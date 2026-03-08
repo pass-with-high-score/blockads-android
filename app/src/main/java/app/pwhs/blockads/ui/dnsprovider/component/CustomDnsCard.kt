@@ -60,7 +60,7 @@ fun CustomDnsCard(
                 if (isSelected) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "$upstreamDns / $fallbackDns",
+                        text = if (fallbackDns.isBlank()) upstreamDns else "$upstreamDns / $fallbackDns",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Medium
