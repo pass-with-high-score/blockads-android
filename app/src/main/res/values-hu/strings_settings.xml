@@ -444,4 +444,6 @@
     <string name="rule_docs_category_app">Alkalmazás és folyamat</string>
     <string name="proxy_add_choice_wireguard_file">WireGuard importálása (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">WireGuard vagy AmneziaWG konfigurációs fájl importálása</string>
+    <string name="settings_telegram_channel">Telegram-csatorna</string>
+    <string name="settings_telegram_channel_desc">Kövesd a frissítéseket és bejelentéseket a Telegramon</string>
 </resources>

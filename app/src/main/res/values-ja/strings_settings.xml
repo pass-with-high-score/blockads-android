@@ -422,4 +422,6 @@
     <string name="rule_docs_category_app">アプリとプロセス</string>
     <string name="proxy_add_choice_wireguard_file">WireGuard (.conf) をインポート</string>
     <string name="proxy_add_choice_wireguard_file_desc">WireGuardまたはAmneziaWGの設定ファイルをインポート</string>
+    <string name="settings_telegram_channel">Telegram チャンネル</string>
+    <string name="settings_telegram_channel_desc">Telegram で最新情報やお知らせをフォロー</string>
 </resources>

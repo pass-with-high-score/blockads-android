@@ -422,4 +422,6 @@
     <string name="rule_docs_category_app">Қолданба және процесс</string>
     <string name="proxy_add_choice_wireguard_file">WireGuard (.conf) импорттау</string>
     <string name="proxy_add_choice_wireguard_file_desc">WireGuard немесе AmneziaWG конфигурация файлын импорттау</string>
+    <string name="settings_telegram_channel">Telegram арнасы</string>
+    <string name="settings_telegram_channel_desc">Telegram арқылы жаңартулар мен хабарландыруларды қадағалаңыз</string>
 </resources>

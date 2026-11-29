@@ -422,4 +422,6 @@
     <string name="rule_docs_category_app">앱 및 프로세스</string>
     <string name="proxy_add_choice_wireguard_file">WireGuard 가져오기 (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">WireGuard 또는 AmneziaWG 구성 파일 가져오기</string>
+    <string name="settings_telegram_channel">Telegram 채널</string>
+    <string name="settings_telegram_channel_desc">Telegram에서 업데이트 및 공지사항 팔로우</string>
 </resources>
