@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -33,6 +36,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,8 +71,10 @@ fun HomeAppBar(
     onResetWidgets: () -> Unit = {},
 ) {
     val telegramUri = stringResource(R.string.telegram_link).toUri()
+    val telegramChannelUri = stringResource(R.string.telegram_channel_link).toUri()
     val testBlockUri = stringResource(R.string.test_block_link).toUri()
     val context = LocalContext.current
+    var showTelegramMenu by remember { mutableStateOf(false) }
 
     TopAppBar(
         modifier = modifier,
@@ -85,18 +94,50 @@ fun HomeAppBar(
                             modifier = Modifier.size(24.dp)
                         )
                     }
-                    IconButton(onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            data = telegramUri
+                    Box {
+                        IconButton(onClick = { showTelegramMenu = true }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_telegram),
+                                contentDescription = stringResource(R.string.settings_telegram),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
-                        context.startActivity(intent)
-                    }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_telegram),
-                            contentDescription = stringResource(R.string.settings_telegram),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        DropdownMenu(
+                            expanded = showTelegramMenu,
+                            onDismissRequest = { showTelegramMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.settings_telegram_channel)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_telegram),
+                                        contentDescription = null,
+                                        tint = Color(0xFF0088CC),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                },
+                                onClick = {
+                                    showTelegramMenu = false
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, telegramChannelUri))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.settings_telegram)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_telegram),
+                                        contentDescription = null,
+                                        tint = Color(0xFF0088CC),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                },
+                                onClick = {
+                                    showTelegramMenu = false
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, telegramUri))
+                                }
+                            )
+                        }
                     }
                 }
             }

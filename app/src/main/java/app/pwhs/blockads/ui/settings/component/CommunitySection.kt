@@ -26,6 +26,7 @@ fun CommunitySection(
     val context = LocalContext.current
     val redditUri = stringResource(R.string.reddit_link).toUri()
     val telegramUri = stringResource(R.string.telegram_link).toUri()
+    val telegramChannelUri = stringResource(R.string.telegram_channel_link).toUri()
     val dividerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
 
     Column(modifier = modifier) {
@@ -42,6 +43,19 @@ fun CommunitySection(
                 desc = stringResource(R.string.settings_reddit_desc),
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, redditUri))
+                }
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = dividerColor
+            )
+            SettingItem(
+                iconPainter = painterResource(R.drawable.ic_telegram),
+                iconTint = Color(0xFF0088CC),
+                title = stringResource(R.string.settings_telegram_channel),
+                desc = stringResource(R.string.settings_telegram_channel_desc),
+                onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, telegramChannelUri))
                 }
             )
             HorizontalDivider(
