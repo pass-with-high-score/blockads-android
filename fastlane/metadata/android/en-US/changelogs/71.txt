@@ -1,0 +1,4 @@
+- Added a Home screen update banner with multi-line changelog and cached APK reuse
+- Fixed settings export/import corruption when overwriting backups on Android 10+ and added automatic recovery for previously corrupted backup files
+- Fixed Tailscale login handoff, status polling, and VPN restart race
+- Updated Android TV banners and added official Telegram channel link
