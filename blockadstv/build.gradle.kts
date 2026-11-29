@@ -214,6 +214,12 @@ dependencies {
     "storeImplementation"(libs.play.app.update)
     "storeImplementation"(libs.play.app.update.ktx)
 
+    // Align concurrent-futures with Compose ui-test-junit4 (1.13.0) so AGP androidTest
+    // classpath locking does not conflict with transitive 1.1.0 from profileinstaller.
+    constraints {
+        implementation("androidx.concurrent:concurrent-futures:1.2.0")
+    }
+
     // Testing
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
