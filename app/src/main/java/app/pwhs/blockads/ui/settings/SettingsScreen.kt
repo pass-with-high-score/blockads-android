@@ -304,7 +304,13 @@ fun SettingsScreen(
                         },
                         onImport = {
                             try {
-                                importLauncher.launch(arrayOf("application/json"))
+                                importLauncher.launch(
+                                    arrayOf(
+                                        "application/json",
+                                        "text/plain",
+                                        "application/octet-stream"
+                                    )
+                                )
                             } catch (e: ActivityNotFoundException) {
                                 Timber.w(e, "ActivityNotFoundException on OpenDocument for settings import")
                             }

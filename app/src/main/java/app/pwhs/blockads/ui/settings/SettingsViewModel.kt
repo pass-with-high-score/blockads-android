@@ -426,6 +426,7 @@ class SettingsViewModel(
                 _events.toast(R.string.filter_settings_imported)
                 requestVpnRestart()
             } catch (e: Exception) {
+                timber.log.Timber.e(e, "Import settings failed for URI: %s", uri)
                 _events.toast(R.string.filter_import_failed, listOf("${e.message}"))
             }
         }
