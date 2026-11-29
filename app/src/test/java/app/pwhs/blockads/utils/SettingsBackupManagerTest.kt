@@ -1,7 +1,10 @@
 package app.pwhs.blockads.utils
 
 import android.app.Application
+import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
+import io.mockk.verify
 import androidx.test.core.app.ApplicationProvider
 import app.pwhs.blockads.data.dao.ConfigDao
 import app.pwhs.blockads.data.dao.CustomDnsRuleDao
@@ -173,6 +176,89 @@ class SettingsBackupManagerTest {
                 it.id == 1L && it.content.contains("server = 9.9.9.9")
             })
         }
+    }
+
+    @Test
+    fun testImportRecoversTrailingGarbageFromNonTruncatedOverwrite() = runTest {
+        val validBackup = SettingsBackup(
+            version = 2,
+            configProfiles = listOf(
+                ConfigProfileBackup(
+                    name = "Default",
+                    content = "[dns]\nserver = 94.140.14.14\n[filter_local]\nhost, \"quoted{brace}.ad\", reject",
+                    isActive = true,
+                    isBuiltIn = true
+                )
+            )
+        )
+        val validJson = Json { prettyPrint = true; encodeDefaults = false }
+            .encodeToString(SettingsBackup.serializer(), validBackup)
+        val corruptedJson = "\uFEFF" + validJson +
+            "\n}er.pwhs.app/filters_adtidy_android_filters_16_optimized.zip\",\n\"isEnabled\": false\n},\n]}"
+
+        val tempFile = File(app.cacheDir, "corrupted_overwrite.json")
+        tempFile.writeText(corruptedJson)
+        val uri = Uri.fromFile(tempFile)
+
+        coEvery { configDao.getAll() } returns emptyList()
+        coEvery { configDao.insert(any()) } returns 42L
+
+        manager.importBackup(uri)
+
+        coVerify {
+            configDao.insert(match {
+                it.name == "Default" &&
+                    it.content.contains("server = 94.140.14.14") &&
+                    it.content.contains("\"quoted{brace}.ad\"")
+            })
+        }
+        coVerify { configDao.setActive(42L) }
+    }
+
+    @Test
+    fun testExportTruncatesExistingLargerFile() = runTest {
+        val testProfile = ConfigProfile(
+            id = 1,
+            name = "Default",
+            content = "[dns]\nserver = 1.1.1.1",
+            isActive = true,
+            isBuiltIn = true
+        )
+        coEvery { configDao.getAll() } returns listOf(testProfile)
+
+        val tempFile = File(app.cacheDir, "overwrite_truncate.json")
+        tempFile.writeText("x".repeat(20_000))
+        val uri = Uri.fromFile(tempFile)
+
+        manager.exportBackup(uri)
+
+        val exported = tempFile.readText()
+        assertTrue(exported.length < 5_000)
+        val decoded = Json { ignoreUnknownKeys = true }.decodeFromString<SettingsBackup>(exported)
+        assertEquals(2, decoded.version)
+        assertEquals(1, decoded.configProfiles.size)
+    }
+
+    @Test
+    fun testExportHelperOpensContentUriWithTruncateModeAndFallsBack() {
+        val contentUri = Uri.parse("content://com.android.externalstorage.documents/document/primary:backup.json")
+        val resolver = mockk<ContentResolver>()
+        val mockContext = mockk<Context>()
+        val outWt = ByteArrayOutputStream()
+        every { mockContext.contentResolver } returns resolver
+        every { resolver.openOutputStream(contentUri, "wt") } returns outWt
+
+        val stream = ExportHelper.openOutputStream(mockContext, contentUri)
+        assertEquals(outWt, stream)
+        verify(exactly = 1) { resolver.openOutputStream(contentUri, "wt") }
+
+        val outFallback = ByteArrayOutputStream()
+        every { resolver.openOutputStream(contentUri, "wt") } throws IllegalArgumentException("wt unsupported")
+        every { resolver.openOutputStream(contentUri) } returns outFallback
+
+        val fallbackStream = ExportHelper.openOutputStream(mockContext, contentUri)
+        assertEquals(outFallback, fallbackStream)
+        verify(exactly = 1) { resolver.openOutputStream(contentUri) }
     }
 
     @After

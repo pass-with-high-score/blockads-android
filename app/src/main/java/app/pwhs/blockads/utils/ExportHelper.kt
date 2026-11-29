@@ -86,7 +86,17 @@ object ExportHelper {
         return if (uri.scheme == "file") {
             uri.path?.let { File(it).outputStream() }
         } else {
-            context.contentResolver.openOutputStream(uri)
+            // Android 10+ SAF defaults to "w" without truncating existing file contents.
+            try {
+                context.contentResolver.openOutputStream(uri, "wt")
+                    ?: context.contentResolver.openOutputStream(uri)
+            } catch (e: IllegalArgumentException) {
+                Timber.w(e, "Mode 'wt' unsupported for %s, falling back to default mode", uri)
+                context.contentResolver.openOutputStream(uri)
+            } catch (e: UnsupportedOperationException) {
+                Timber.w(e, "Mode 'wt' unsupported for %s, falling back to default mode", uri)
+                context.contentResolver.openOutputStream(uri)
+            }
         }
     }
 

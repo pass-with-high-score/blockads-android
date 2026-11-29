@@ -23,7 +23,10 @@ import app.pwhs.blockads.worker.DailySummaryScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import timber.log.Timber
+import java.io.File
 
 class SettingsBackupManager(
     private val context: Context,
@@ -40,7 +43,11 @@ class SettingsBackupManager(
         prettyPrint = true
         encodeDefaults = false
     }
-    private val jsonLenient = Json { ignoreUnknownKeys = true }
+    private val jsonLenient = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+    }
 
     suspend fun exportBackup(uri: Uri) = withContext(Dispatchers.IO) {
         val currentDnsId = appPrefs.dnsProviderId.first()
@@ -114,11 +121,15 @@ class SettingsBackupManager(
     }
 
     suspend fun importBackup(uri: Uri) = withContext(Dispatchers.IO) {
-        val jsonStr = context.contentResolver.openInputStream(uri)?.use { input ->
-            input.bufferedReader().readText()
+        val rawJson = if (uri.scheme == "file") {
+            uri.path?.let { File(it).readText(Charsets.UTF_8) }
+        } else {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                input.bufferedReader(Charsets.UTF_8).readText()
+            }
         } ?: throw IllegalStateException("Cannot read file from URI: $uri")
 
-        val backup = jsonLenient.decodeFromString(SettingsBackup.serializer(), jsonStr)
+        val backup = decodeBackupJson(rawJson)
 
         // 1. Config profiles — restore all profiles and apply active profile's .conf
         if (backup.configProfiles.isNotEmpty()) {
@@ -293,5 +304,57 @@ class SettingsBackupManager(
                 )
             }
         }
+    }
+
+    internal fun decodeBackupJson(rawJson: String): SettingsBackup {
+        val normalized = rawJson.removePrefix("\uFEFF").trim()
+        return try {
+            jsonLenient.decodeFromString(SettingsBackup.serializer(), normalized)
+        } catch (primaryError: SerializationException) {
+            // Recover backups previously corrupted by non-truncated SAF overwrites (trailing bytes after root object).
+            val recovered = extractFirstJsonObject(normalized)
+                ?: throw primaryError
+            if (recovered.length == normalized.length) throw primaryError
+            Timber.w(
+                primaryError,
+                "Recovered backup JSON after stripping %d trailing chars",
+                normalized.length - recovered.length
+            )
+            jsonLenient.decodeFromString(SettingsBackup.serializer(), recovered)
+        }
+    }
+
+    private fun extractFirstJsonObject(text: String): String? {
+        val start = text.indexOf('{')
+        if (start == -1) return null
+
+        var depth = 0
+        var inString = false
+        var escaped = false
+
+        for (i in start until text.length) {
+            val ch = text[i]
+            if (inString) {
+                if (escaped) {
+                    escaped = false
+                } else if (ch == '\\') {
+                    escaped = true
+                } else if (ch == '"') {
+                    inString = false
+                }
+            } else {
+                when (ch) {
+                    '"' -> inString = true
+                    '{' -> depth++
+                    '}' -> {
+                        depth--
+                        if (depth == 0) {
+                            return text.substring(start, i + 1)
+                        }
+                    }
+                }
+            }
+        }
+        return null
     }
 }
