@@ -228,6 +228,8 @@
     <string name="settings_reddit_desc">Join our community on Reddit</string>
     <string name="settings_telegram" translatable="false">Telegram</string>
     <string name="settings_telegram_desc">Join our chat on Telegram</string>
+    <string name="settings_telegram_channel">Telegram Channel</string>
+    <string name="settings_telegram_channel_desc">Follow updates and announcements on Telegram</string>
     <string name="settings_root_proxy">Root Proxy Mode</string>
     <string name="settings_root_proxy_desc">Redirect DNS via iptables instead of VPN (requires Root)</string>
     <string name="settings_privacy_diagnostics_title">Privacy &amp; Diagnostics</string>

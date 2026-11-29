@@ -156,6 +156,8 @@
     <string name="settings_community">Cộng đồng</string>
     <string name="settings_reddit_desc">Tham gia cộng đồng trên Reddit</string>
     <string name="settings_telegram_desc">Tham gia nhóm chat trên Telegram</string>
+    <string name="settings_telegram_channel">Kênh Telegram</string>
+    <string name="settings_telegram_channel_desc">Theo dõi cập nhật và thông báo trên Telegram</string>
     <string name="settings_show_bottom_nav_labels">Hiển thị chữ ở thanh điều hướng</string>
     <string name="settings_show_bottom_nav_labels_desc">Hiển thị văn bản bên dưới biểu tượng ở thanh điều hướng dưới cùng</string>
     <string name="settings_navigation">Điều hướng</string>
