@@ -423,4 +423,6 @@
     <string name="rule_docs_category_app">التطبيق والعملية</string>
     <string name="proxy_add_choice_wireguard_file">استيراد WireGuard (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">استيراد ملف إعداد WireGuard أو AmneziaWG</string>
+    <string name="settings_telegram_channel">قناة Telegram</string>
+    <string name="settings_telegram_channel_desc">تابع التحديثات والإعلانات على Telegram</string>
 </resources>

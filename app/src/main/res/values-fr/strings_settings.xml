@@ -472,4 +472,6 @@
     <string name="rule_docs_category_app">Application et processus</string>
     <string name="proxy_add_choice_wireguard_file">Importer WireGuard (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">Importer un fichier de configuration WireGuard ou AmneziaWG</string>
+    <string name="settings_telegram_channel">Chaîne Telegram</string>
+    <string name="settings_telegram_channel_desc">Suivez les mises à jour et annonces sur Telegram</string>
 </resources>

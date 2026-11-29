@@ -423,4 +423,6 @@ Veri toplama yok. İzleme yok.&quot;</string>
     <string name="rule_docs_category_app">Uygulama ve İşlem</string>
     <string name="proxy_add_choice_wireguard_file">WireGuard İçe Aktar (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">Bir WireGuard veya AmneziaWG yapılandırma dosyası içe aktar</string>
+    <string name="settings_telegram_channel">Telegram Kanalı</string>
+    <string name="settings_telegram_channel_desc">Telegram üzerinden güncellemeleri ve duyuruları takip edin</string>
 </resources>
