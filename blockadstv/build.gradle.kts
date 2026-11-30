@@ -36,7 +36,7 @@ android {
         minSdk = 22
         targetSdk = 36
         versionCode = 2016
-        versionName = "7.6.0"
+        versionName = "7.7.0"
     }
 
     flavorDimensions += "distribution"
