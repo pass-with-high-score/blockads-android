@@ -1,0 +1,2 @@
+- Domain details now name the security filter list that blocked a request, not just the filter-list case
+- App firewall, WireGuard/SOCKS5 proxy modes, and rule attribution were verified for this release

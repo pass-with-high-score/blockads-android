@@ -111,9 +111,12 @@ fun DomainDetailContent(
     }
 
     val blockingLists = remember(entry) { androidx.compose.runtime.mutableStateOf<List<String>?>(null) }
+    val blockReason = entry.blockedBy.uppercase()
+    val namesBlockingList = blockReason == FilterListRepository.BLOCK_REASON_FILTER_LIST ||
+        blockReason == FilterListRepository.BLOCK_REASON_SECURITY
 
     LaunchedEffect(entry) {
-        if (entry.isBlocked && entry.blockedBy.equals(FilterListRepository.BLOCK_REASON_FILTER_LIST, ignoreCase = true)) {
+        if (entry.isBlocked && namesBlockingList) {
             viewModel.getBlockingFilterLists(entry.domain) { lists ->
                 blockingLists.value = lists
             }
@@ -228,8 +231,12 @@ fun DomainDetailContent(
                                 "$baseText (${lists.joinToString(", ")})"
                             }
                         }
-                        FilterListRepository.BLOCK_REASON_SECURITY ->
-                            stringResource(R.string.block_reason_security)
+                        FilterListRepository.BLOCK_REASON_SECURITY -> {
+                            val baseText = stringResource(R.string.block_reason_security)
+                            val lists = blockingLists.value
+                            if (lists.isNullOrEmpty()) baseText
+                            else "$baseText (${lists.joinToString(", ")})"
+                        }
                         FilterListRepository.BLOCK_REASON_FIREWALL ->
                             stringResource(R.string.block_reason_firewall)
                         FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() ->

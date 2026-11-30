@@ -109,7 +109,7 @@ Rất nhiều user (*FIROZ PATEL, K K, JAI, M, Layker84, Sandrito*) phàn nàn: 
 - [x] **In-app Updater (GitHub Releases)**: Kiểm tra và tải cập nhật tự động trong app.
 - [x] **BlockAds-Lite Preset**: Chế độ siêu nhẹ chỉ dùng Secure DNS không nạp danh sách lọc (Lightweight Mode).
 
-### Giai đoạn 3: Tường lửa & Tính năng nâng cao
-- [ ] **App Firewall**: Giao diện chọn app và chặn truy cập mạng (Wi-Fi/Cellular).
-- [ ] **Hoàn thiện WireGuard Upstream & SOCKS5 Proxy Mode**: Cho phép kết hợp với VPN ngoài và các thiết bị Root.
-- [ ] **Rule Attribution**: Truy vết chính xác filter list đã chặn domain.
+### Giai đoạn 3: Tường lửa & Tính năng nâng cao — hoàn thành v7.7.0
+- [x] **App Firewall**: Giao diện chọn app và chặn truy cập mạng (Wi-Fi/Cellular), kèm lịch chặn và chặn tại tầng L4.
+- [x] **Hoàn thiện WireGuard Upstream & SOCKS5 Proxy Mode**: Cho phép kết hợp với VPN ngoài và các thiết bị Root.
+- [x] **Rule Attribution**: Truy vết chính xác filter list đã chặn domain, bao gồm cả filter list bảo mật.
