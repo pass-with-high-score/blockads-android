@@ -1,6 +1,5 @@
 package app.pwhs.blockads.ui.home.component
 
-import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,18 +24,17 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.AppStat
+import app.pwhs.blockads.ui.component.rememberAppIconDrawable
 import app.pwhs.blockads.ui.theme.DangerRed
 import app.pwhs.blockads.ui.theme.TextSecondary
 import app.pwhs.blockads.utils.formatCount
@@ -50,8 +48,6 @@ fun HomeTopAppsCard(
     modifier: Modifier = Modifier,
 ) {
     if (topApps.isEmpty()) return
-
-    val context = LocalContext.current
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -98,15 +94,7 @@ fun HomeTopAppsCard(
         ) {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                 topApps.forEach { app ->
-                    val appIcon: Drawable? = remember(app.packageName) {
-                        if (app.packageName.isNotEmpty() && app.packageName.contains(".")) {
-                            try {
-                                context.packageManager.getApplicationIcon(app.packageName)
-                            } catch (_: Exception) {
-                                null
-                            }
-                        } else null
-                    }
+                    val appIcon = rememberAppIconDrawable(app.packageName)
                     val blockRatio = if (app.totalQueries > 0) {
                         (app.blockedQueries.toFloat() / app.totalQueries.toFloat()).coerceIn(0f, 1f)
                     } else 0f

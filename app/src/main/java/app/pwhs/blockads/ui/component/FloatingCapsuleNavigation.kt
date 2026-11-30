@@ -1,18 +1,16 @@
 package app.pwhs.blockads.ui.component
 
+import android.animation.ValueAnimator
+import android.content.res.Configuration
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -33,9 +30,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,104 +41,115 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.ui.data.BottomBarScreen
-import kotlin.math.PI
+import app.pwhs.blockads.ui.theme.BlockadsTheme
 import kotlin.math.abs
-import kotlin.math.sin
+import kotlin.math.roundToInt
 
 val LocalFloatingBottomBarPadding = compositionLocalOf { 0.dp }
 
-private val CapsuleSpringSpec = spring<Dp>(
-    dampingRatio = 0.78f,
-    stiffness = Spring.StiffnessMediumLow
-)
+private fun Modifier.capsuleScrubGesture(
+    motion: LiquidCapsuleMotionState,
+    tabCount: Int,
+    innerPaddingPx: Float,
+    stepPx: Float,
+    containerSpanPx: Float,
+    maxDockShiftPx: Float,
+    horizontal: Boolean,
+    onPointerActiveChanged: (Boolean) -> Unit,
+    onHapticTick: () -> Unit,
+    onSelectIndex: (Int) -> Unit,
+): Modifier = pointerInput(motion, tabCount, innerPaddingPx, stepPx, containerSpanPx, horizontal) {
+    val cancelThreshold = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val downAxis = if (horizontal) down.position.x else down.position.y
+        val initialContinuous = resolveContinuousTabIndex(downAxis, innerPaddingPx, stepPx, tabCount)
+        onPointerActiveChanged(true)
+        motion.onPointerDown(down.position, initialContinuous, tabCount)
 
-private class CapsuleTouchState {
-    var touchPos by mutableStateOf(Offset.Unspecified)
-    var isPressed by mutableStateOf(false)
-}
+        var dragging = false
+        var cancelled = false
+        var lastHapticTab = initialContinuous.roundToInt().coerceIn(0, (tabCount - 1).coerceAtLeast(0))
 
-@Composable
-private fun rememberCapsuleTouchGlow(state: CapsuleTouchState): Float {
-    val touchGlow by animateFloatAsState(
-        targetValue = if (state.isPressed) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = if (state.isPressed) 120 else 360,
-            easing = FastOutSlowInEasing
-        ),
-        label = "capsuleTouchGlow"
-    )
-    return touchGlow
-}
-
-private fun Modifier.trackCapsuleTouch(state: CapsuleTouchState): Modifier =
-    pointerInput(state) {
-        awaitPointerEventScope {
-            while (true) {
-                // Observe on Initial pass without consuming so child tab clickables continue working.
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                val activePointer = event.changes.firstOrNull { it.pressed }
-                if (activePointer != null) {
-                    state.touchPos = activePointer.position
-                    state.isPressed = true
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
+            if (change == null || !change.pressed) {
+                onPointerActiveChanged(false)
+                if (!cancelled && tabCount > 0) {
+                    val axis = change?.let { if (horizontal) it.position.x else it.position.y } ?: downAxis
+                    val target = resolveContinuousTabIndex(axis, innerPaddingPx, stepPx, tabCount)
+                        .roundToInt().coerceIn(0, tabCount - 1)
+                    motion.onPointerRelease(target)
+                    onSelectIndex(target)
                 } else {
-                    state.isPressed = false
+                    motion.onPointerCancel()
+                }
+                break
+            }
+
+            val dx = change.position.x - down.position.x
+            val dy = change.position.y - down.position.y
+            val primaryDelta = if (horizontal) dx else dy
+            val crossDelta = if (horizontal) dy else dx
+
+            if (!dragging) {
+                if (abs(crossDelta) > cancelThreshold && abs(crossDelta) > abs(primaryDelta)) {
+                    cancelled = true
+                    onPointerActiveChanged(false)
+                    motion.onPointerCancel()
+                    break
+                }
+                // Engage scrubbing immediately on axis motion with no touchSlop lag.
+                if (abs(primaryDelta) >= 2f && abs(primaryDelta) >= abs(crossDelta)) {
+                    dragging = true
+                }
+            }
+
+            if (dragging) {
+                change.consume()
+                val axisPos = if (horizontal) change.position.x else change.position.y
+                val continuous = resolveContinuousTabIndex(axisPos, innerPaddingPx, stepPx, tabCount)
+                val rubberBand = computeRubberBandDockOffset(primaryDelta * 0.28f, containerSpanPx, maxDockShiftPx)
+                motion.onPointerDrag(change.position, continuous, rubberBand, tabCount)
+                val hovered = continuous.roundToInt().coerceIn(0, (tabCount - 1).coerceAtLeast(0))
+                if (hovered != lastHapticTab) {
+                    lastHapticTab = hovered
+                    onHapticTick()
                 }
             }
         }
-    }
-
-private data class JellyDeformation(val scaleX: Float, val scaleY: Float)
-
-private fun computeJellyDeformation(
-    targetOffset: Dp,
-    indicatorOffset: Dp,
-    stepSize: Dp,
-    touchGlow: Float,
-    horizontal: Boolean,
-): JellyDeformation {
-    val velocityFactor = if (stepSize > 0.dp) {
-        (abs((targetOffset - indicatorOffset).value) / stepSize.value).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val jellyWave = sin(PI * velocityFactor).toFloat()
-    val liftScale = 1f + 0.04f * jellyWave + 0.025f * touchGlow
-    val stretch = (1f + 0.16f * jellyWave) * liftScale
-    val squash = (1f - 0.08f * jellyWave) * liftScale
-    return if (horizontal) {
-        JellyDeformation(scaleX = stretch, scaleY = squash)
-    } else {
-        JellyDeformation(scaleX = squash, scaleY = stretch)
-    }
-}
-
-@Composable
-private fun rememberLensTouchPos(
-    touchPos: Offset,
-    innerPadding: Dp,
-    indicatorOffset: Dp,
-    horizontal: Boolean,
-): Offset {
-    if (!touchPos.isSpecified) return Offset.Unspecified
-    val density = LocalDensity.current
-    val paddingPx = with(density) { innerPadding.toPx() }
-    val offsetPx = with(density) { indicatorOffset.toPx() }
-    return if (horizontal) {
-        touchPos - Offset(paddingPx + offsetPx, paddingPx)
-    } else {
-        touchPos - Offset(paddingPx, paddingPx + offsetPx)
     }
 }
 
@@ -151,81 +160,24 @@ fun FloatingCapsuleBottomBar(
     firewallEnabled: Boolean,
     showLabels: Boolean,
     onSelectTab: (BottomBarScreen) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    val selectedIndex = screens.indexOf(currentTab).coerceAtLeast(0)
     val barHeight = if (showLabels) 64.dp else 56.dp
-    val innerPadding = 4.dp
-    val touchState = remember { CapsuleTouchState() }
-    val touchGlow = rememberCapsuleTouchGlow(touchState)
-
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
-        CapsuleContainer(
-            touchState = touchState,
-            touchGlow = touchGlow,
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .height(barHeight)
-        ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                val tabWidth = maxWidth / screens.size.coerceAtLeast(1)
-                val targetOffset = tabWidth * selectedIndex
-                val indicatorOffset by animateDpAsState(
-                    targetValue = targetOffset,
-                    animationSpec = CapsuleSpringSpec,
-                    label = "bottomCapsuleIndicatorOffset"
-                )
-                val jelly = computeJellyDeformation(
-                    targetOffset = targetOffset,
-                    indicatorOffset = indicatorOffset,
-                    stepSize = tabWidth,
-                    touchGlow = touchGlow,
-                    horizontal = true,
-                )
-                val lensTouchPos = rememberLensTouchPos(
-                    touchPos = touchState.touchPos,
-                    innerPadding = innerPadding,
-                    indicatorOffset = indicatorOffset,
-                    horizontal = true,
-                )
-
-                CapsuleIndicator(
-                    jellyScaleX = jelly.scaleX,
-                    jellyScaleY = jelly.scaleY,
-                    touchPos = lensTouchPos,
-                    touchGlow = touchGlow,
-                    modifier = Modifier
-                        .offset(x = indicatorOffset)
-                        .width(tabWidth)
-                        .fillMaxHeight()
-                )
-
-                Row(modifier = Modifier.fillMaxSize()) {
-                    screens.forEach { screen ->
-                        CapsuleTabItem(
-                            screen = screen,
-                            selected = currentTab == screen,
-                            firewallEnabled = firewallEnabled,
-                            showLabels = showLabels,
-                            onClick = { onSelectTab(screen) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
-                    }
-                }
-            }
+        BoxWithConstraints(modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().height(barHeight)) {
+            val innerPadding = 4.dp
+            val tabWidth = (maxWidth - innerPadding * 2) / screens.size.coerceAtLeast(1)
+            FloatingCapsuleTrack(
+                screens, currentTab, firewallEnabled, showLabels, horizontal = true,
+                innerPadding = innerPadding, containerSpan = maxWidth, itemStep = tabWidth,
+                shape = CircleShape, cornerRadius = null, onSelectTab = onSelectTab, modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -237,84 +189,236 @@ fun FloatingCapsuleNavigationRail(
     firewallEnabled: Boolean,
     showLabels: Boolean,
     onSelectTab: (BottomBarScreen) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    val selectedIndex = screens.indexOf(currentTab).coerceAtLeast(0)
     val railWidth = if (showLabels) 84.dp else 64.dp
     val itemHeight = if (showLabels) 64.dp else 56.dp
     val innerPadding = 4.dp
-    val innerHeight = itemHeight * screens.size.coerceAtLeast(1)
-    // Match outer corner radius to (indicatorRadius + innerPadding) so top/bottom indicators never clip.
+    val totalHeight = itemHeight * screens.size.coerceAtLeast(1) + innerPadding * 2
     val cornerRadius = itemHeight / 2 + innerPadding
-    val containerShape = RoundedCornerShape(cornerRadius)
-    val touchState = remember { CapsuleTouchState() }
-    val touchGlow = rememberCapsuleTouchGlow(touchState)
+    Box(
+        modifier = modifier.fillMaxHeight().statusBarsPadding().navigationBarsPadding().padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        FloatingCapsuleTrack(
+            screens, currentTab, firewallEnabled, showLabels, horizontal = false,
+            innerPadding = innerPadding, containerSpan = totalHeight, itemStep = itemHeight,
+            shape = RoundedCornerShape(cornerRadius), cornerRadius = cornerRadius, onSelectTab = onSelectTab,
+            modifier = Modifier.width(railWidth).height(totalHeight),
+        )
+    }
+}
 
+@Composable
+private fun FloatingCapsuleTrack(
+    screens: List<BottomBarScreen>,
+    currentTab: BottomBarScreen,
+    firewallEnabled: Boolean,
+    showLabels: Boolean,
+    horizontal: Boolean,
+    innerPadding: Dp,
+    containerSpan: Dp,
+    itemStep: Dp,
+    shape: Shape,
+    cornerRadius: Dp?,
+    onSelectTab: (BottomBarScreen) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedIndex = screens.indexOf(currentTab).coerceAtLeast(0)
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val inspectionMode = LocalInspectionMode.current
+    val backdrop = LocalLiquidGlassBackdrop.current
+    val preset = LocalLiquidGlassPreset.current
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val motion = remember(horizontal) { LiquidCapsuleMotionState(selectedIndex, horizontal) }
+    var originInWindow by remember { mutableStateOf(Offset.Zero) }
+    val innerPaddingPx = with(density) { innerPadding.toPx() }
+    val stepPx = with(density) { itemStep.toPx() }.coerceAtLeast(1f)
+    val containerSpanPx = with(density) { containerSpan.toPx() }
+    val maxDockShiftPx = with(density) { 3.5.dp.toPx() }
+
+    motion.reduceMotion = if (inspectionMode) false else !ValueAnimator.areAnimatorsEnabled()
+
+    LaunchedEffect(selectedIndex) {
+        motion.syncSelectedIndex(selectedIndex)
+    }
+    LaunchedEffect(motion, motion.activeSignal) {
+        motion.runLoop()
+    }
+
+    val dockStyle = rememberDockGlassStyle(preset)
+    val dropletStyleProvider = rememberDropletGlassStyleProvider(preset)
+    val shadowAlpha = if (dockStyle.isDark) 0.45f else 0.16f
+    val fallbackBgColor = MaterialTheme.colorScheme.background
+    val useOpticalIconLens = !inspectionMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val backdropStrip = rememberDockBackdropStrip()
+    val activeStrip = if (useOpticalIconLens && backdrop != null) backdropStrip else null
+    val iconsLayer = rememberGraphicsLayer()
+    val isMagnifying = useOpticalIconLens && motion.isMagnifying
+    val freezeBackdrop = motion.isGliding || motion.isMagnifying
+
+    LaunchedEffect(backdrop, freezeBackdrop) {
+        backdrop?.freezeCapture = freezeBackdrop
+        if (!freezeBackdrop) {
+            backdrop?.requestRefresh()
+        }
+    }
+    DisposableEffect(backdrop) {
+        onDispose { backdrop?.freezeCapture = false }
+    }
+
+    // Keep position measurement and touch detection on the stationary outer wrapper so
+    // dock translation never creates pointer coordinate oscillation.
     Box(
         modifier = modifier
-            .fillMaxHeight()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 10.dp),
-        contentAlignment = Alignment.Center
+            .onGloballyPositioned { originInWindow = it.positionInWindow() }
+            .capsuleScrubGesture(
+                motion, screens.size, innerPaddingPx, stepPx, containerSpanPx, maxDockShiftPx, horizontal,
+                onPointerActiveChanged = { active -> if (active) backdrop?.freezeCapture = true },
+                onHapticTick = { view.post { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } },
+                onSelectIndex = { idx -> screens.getOrNull(idx)?.let(onSelectTab) },
+            ),
     ) {
-        CapsuleContainer(
-            touchState = touchState,
-            touchGlow = touchGlow,
-            shape = containerShape,
-            cornerRadius = cornerRadius,
-            modifier = Modifier.width(railWidth)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { if (horizontal) translationX = motion.panelOffsetPx else translationY = motion.panelOffsetPx },
         ) {
             Box(
                 modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxWidth()
-                    .height(innerHeight)
-            ) {
-                val targetOffset = itemHeight * selectedIndex
-                val indicatorOffset by animateDpAsState(
-                    targetValue = targetOffset,
-                    animationSpec = CapsuleSpringSpec,
-                    label = "railCapsuleIndicatorOffset"
-                )
-                val jelly = computeJellyDeformation(
-                    targetOffset = targetOffset,
-                    indicatorOffset = indicatorOffset,
-                    stepSize = itemHeight,
-                    touchGlow = touchGlow,
-                    horizontal = false,
-                )
-                val lensTouchPos = rememberLensTouchPos(
-                    touchPos = touchState.touchPos,
-                    innerPadding = innerPadding,
-                    indicatorOffset = indicatorOffset,
-                    horizontal = false,
+                    .fillMaxSize()
+                    .shadow(12.dp, shape, clip = false, Color.Black.copy(alpha = shadowAlpha), Color.Black.copy(alpha = shadowAlpha))
+                    .drawBehind {
+                        if (useOpticalIconLens && backdrop != null && backdrop.layer.size.width > 0 && backdrop.layer.size.height > 0) {
+                            backdrop.refreshSignal
+                            val shift = if (horizontal) Offset(motion.panelOffsetPx, 0f) else Offset(0f, motion.panelOffsetPx)
+                            captureDockBackdropStripIfNeeded(
+                                backdropStrip, backdrop, originInWindow + shift,
+                                IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                                fallbackBgColor, freezeBackdrop,
+                            )
+                        }
+                    }
+                    .liquidGlassSurface(
+                        backdrop = backdrop,
+                        styleProvider = { dockStyle },
+                        surfaceOffsetInWindow = {
+                            originInWindow + if (horizontal) Offset(motion.panelOffsetPx, 0f) else Offset(0f, motion.panelOffsetPx)
+                        },
+                        cornerRadius = cornerRadius,
+                        touchPosProvider = { motion.touchPos },
+                        touchGlowProvider = { motion.touchGlow },
+                        backdropStrip = activeStrip,
+                        recordOnlyOnStripChange = activeStrip != null,
+                    ),
+            )
+
+            Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                val dropletModifier = if (horizontal) Modifier.width(itemStep).fillMaxHeight() else Modifier.fillMaxWidth().height(itemStep)
+                // Resting indicator behind icons crossfades with the optical lens as press fades out.
+                Box(
+                    modifier = dropletModifier
+                        .zIndex(0f)
+                        .graphicsLayer {
+                            val axisPx = motion.visualIndex * stepPx
+                            if (horizontal) translationX = axisPx else translationY = axisPx
+                            scaleX = motion.scaleX
+                            scaleY = motion.scaleY
+                            alpha = if (useOpticalIconLens) 1f - (motion.press / 0.35f).coerceIn(0f, 1f) else 1f
+                        }
+                        .drawBehind {
+                            val radius = CornerRadius(size.minDimension * 0.5f)
+                            drawRoundRect(
+                                color = primaryColor.copy(alpha = if (dockStyle.isDark) 0.22f else 0.16f),
+                                cornerRadius = radius,
+                            )
+                            drawRoundRect(
+                                brush = Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = if (dockStyle.isDark) 0.10f else 0.32f), Color.Transparent),
+                                ),
+                                cornerRadius = radius,
+                            )
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = if (dockStyle.isDark) 0.20f else 0.55f),
+                                cornerRadius = radius,
+                                style = Stroke(width = 0.65.dp.toPx()),
+                            )
+                        },
                 )
 
-                CapsuleIndicator(
-                    jellyScaleX = jelly.scaleX,
-                    jellyScaleY = jelly.scaleY,
-                    touchPos = lensTouchPos,
-                    touchGlow = touchGlow,
-                    modifier = Modifier
-                        .offset(y = indicatorOffset)
-                        .fillMaxWidth()
-                        .height(itemHeight)
-                )
-
-                Column(modifier = Modifier.fillMaxSize()) {
-                    screens.forEach { screen ->
+                val renderTabs: @Composable (Modifier) -> Unit = { itemModifier ->
+                    screens.forEachIndexed { index, screen ->
                         CapsuleTabItem(
-                            screen = screen,
-                            selected = currentTab == screen,
-                            firewallEnabled = firewallEnabled,
-                            showLabels = showLabels,
-                            onClick = { onSelectTab(screen) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(itemHeight)
+                            screen, index == motion.highlightedIndex, motion.isPressed && index == motion.highlightedIndex,
+                            firewallEnabled, showLabels, { onSelectTab(screen) }, itemModifier,
                         )
                     }
+                }
+                val iconsRecordModifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(0.5f)
+                    .drawWithContent {
+                        if (isMagnifying) {
+                            iconsLayer.record { this@drawWithContent.drawContent() }
+                            drawLayer(iconsLayer)
+                        } else {
+                            drawContent()
+                        }
+                    }
+                if (horizontal) {
+                    Row(modifier = iconsRecordModifier) { renderTabs(Modifier.weight(1f).fillMaxHeight()) }
+                } else {
+                    Column(modifier = iconsRecordModifier) { renderTabs(Modifier.fillMaxWidth().height(itemStep)) }
+                }
+
+                if (isMagnifying) {
+                    Box(
+                        modifier = dropletModifier
+                            .zIndex(1f)
+                            .graphicsLayer {
+                                val axisPx = motion.visualIndex * stepPx
+                                if (horizontal) translationX = axisPx else translationY = axisPx
+                                scaleX = motion.scaleX
+                                scaleY = motion.scaleY
+                                alpha = (motion.press / 0.35f).coerceIn(0f, 1f)
+                            }
+                            .liquidGlassSurface(
+                                backdrop = backdrop,
+                                styleProvider = { dropletStyleProvider(motion.press) },
+                                surfaceOffsetInWindow = {
+                                    val panelShift = if (horizontal) Offset(motion.panelOffsetPx, 0f) else Offset(0f, motion.panelOffsetPx)
+                                    val axisPx = motion.visualIndex * stepPx
+                                    val dShift = if (horizontal) Offset(innerPaddingPx + axisPx, innerPaddingPx) else Offset(innerPaddingPx, innerPaddingPx + axisPx)
+                                    originInWindow + panelShift + dShift
+                                },
+                                touchPosProvider = {
+                                    val touch = motion.touchPos
+                                    if (!touch.isSpecified) Offset.Unspecified else {
+                                        val axisPx = motion.visualIndex * stepPx
+                                        touch - if (horizontal) Offset(innerPaddingPx + axisPx, innerPaddingPx) else Offset(innerPaddingPx, innerPaddingPx + axisPx)
+                                    }
+                                },
+                                touchGlowProvider = { motion.touchGlow },
+                                overlayColorProvider = { primaryColor.copy(alpha = (0.10f * (1f - motion.press)).coerceAtLeast(0f)) },
+                                lensForegroundLayer = iconsLayer,
+                                lensForegroundOffsetProvider = {
+                                    val a = motion.visualIndex * stepPx
+                                    if (horizontal) Offset(a, 0f) else Offset(0f, a)
+                                },
+                                refractForegroundProvider = { true },
+                                lensBackdropTintColor = dockStyle.tintColor,
+                                backdropStrip = activeStrip,
+                                localOffsetInStripProvider = if (activeStrip != null) {
+                                    {
+                                        val a = motion.visualIndex * stepPx
+                                        if (horizontal) Offset(innerPaddingPx + a, innerPaddingPx) else Offset(innerPaddingPx, innerPaddingPx + a)
+                                    }
+                                } else null,
+                                recordOnlyOnStripChange = activeStrip != null,
+                                fallbackSurfaceColor = primaryColor.copy(alpha = 0.16f),
+                            ),
+                    )
                 }
             }
         }
@@ -322,114 +426,40 @@ fun FloatingCapsuleNavigationRail(
 }
 
 @Composable
-private fun CapsuleContainer(
-    touchState: CapsuleTouchState,
-    touchGlow: Float,
-    modifier: Modifier = Modifier,
-    shape: Shape = CircleShape,
-    cornerRadius: Dp? = null,
-    content: @Composable () -> Unit
-) {
-    Surface(
-        modifier = modifier.trackCapsuleTouch(touchState),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 4.dp,
-        shadowElevation = 10.dp,
-        border = BorderStroke(
-            width = 0.75.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        )
-    ) {
-        Box(
-            modifier = Modifier.liquidGlassBar(
-                touchPos = touchState.touchPos,
-                touchGlow = touchGlow,
-                cornerRadius = cornerRadius
-            )
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun CapsuleIndicator(
-    jellyScaleX: Float,
-    jellyScaleY: Float,
-    touchPos: Offset,
-    touchGlow: Float,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = jellyScaleX
-                scaleY = jellyScaleY
-            }
-            .clip(CircleShape)
-            .liquidGlassLens(
-                touchPos = touchPos,
-                touchGlow = touchGlow
-            )
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-            .border(
-                width = 0.75.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                shape = CircleShape
-            )
-    )
-}
-
-@Composable
 private fun CapsuleTabItem(
     screen: BottomBarScreen,
     selected: Boolean,
+    pressed: Boolean,
     firewallEnabled: Boolean,
     showLabels: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = when {
-            isPressed -> 0.92f
+            pressed -> 1.08f
             selected -> 1.04f
             else -> 1f
         },
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "capsuleTabScale"
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "capsuleTabScale",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "capsuleTabColor"
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "capsuleTabColor",
     )
 
     Column(
         modifier = modifier
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick
-            )
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+                onClick { onSelect(); true }
             }
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             NavTabIcon(screen = screen, firewallEnabled = firewallEnabled)
@@ -437,6 +467,30 @@ private fun CapsuleTabItem(
                 Spacer(modifier = Modifier.height(2.dp))
                 NavTabLabel(screen = screen)
             }
+        }
+    }
+}
+
+@Preview(name = "Liquid Glass Pill - Light", showBackground = true)
+@Preview(name = "Liquid Glass Pill - Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun FloatingCapsuleBottomBarPreview() {
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    BlockadsTheme(themeMode = if (isDark) AppPreferences.THEME_DARK else AppPreferences.THEME_LIGHT) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .background(Brush.horizontalGradient(listOf(Color(0xFF2563EB), Color(0xFF10B981), Color(0xFFF59E0B)))),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            FloatingCapsuleBottomBar(
+                screens = listOf(BottomBarScreen.Home, BottomBarScreen.FilterSetup, BottomBarScreen.Firewall, BottomBarScreen.DomainRule, BottomBarScreen.Settings),
+                currentTab = BottomBarScreen.Home,
+                firewallEnabled = true,
+                showLabels = false,
+                onSelectTab = {},
+            )
         }
     }
 }

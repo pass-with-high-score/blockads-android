@@ -32,8 +32,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -278,16 +278,12 @@ fun BentoToggleCard(
                 }
             }
 
-            Switch(
+            LiquidGlassSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
-                modifier = Modifier.size(width = 40.dp, height = 24.dp),
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = activeColor,
-                    uncheckedThumbColor = Color.White.copy(alpha = 0.6f),
-                    uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
-                )
+                modifier = Modifier.scale(0.8f),
+                checkedTrackColor = activeColor,
+                uncheckedTrackColor = Color.White.copy(alpha = 0.1f),
             )
         }
     }

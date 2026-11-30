@@ -71,6 +71,10 @@ class AppPreferences internal constructor(
         const val NAV_POSITION_RIGHT = AppearancePreferences.NAV_POSITION_RIGHT
         const val NAV_POSITION_BOTTOM = AppearancePreferences.NAV_POSITION_BOTTOM
 
+        const val GLASS_PRESET_CLEAR = AppearancePreferences.GLASS_PRESET_CLEAR
+        const val GLASS_PRESET_BALANCED = AppearancePreferences.GLASS_PRESET_BALANCED
+        const val GLASS_PRESET_FROSTED = AppearancePreferences.GLASS_PRESET_FROSTED
+
         const val THEME_SYSTEM = AppearancePreferences.THEME_SYSTEM
         const val THEME_DARK = AppearancePreferences.THEME_DARK
         const val THEME_LIGHT = AppearancePreferences.THEME_LIGHT
@@ -190,6 +194,8 @@ class AppPreferences internal constructor(
     suspend fun setNavRailPosition(position: String) = appearance.setNavRailPosition(position)
     val floatingCapsuleNav: Flow<Boolean> get() = appearance.floatingCapsuleNav
     suspend fun setFloatingCapsuleNav(enabled: Boolean) = appearance.setFloatingCapsuleNav(enabled)
+    val liquidGlassPreset: Flow<String> get() = appearance.liquidGlassPreset
+    suspend fun setLiquidGlassPreset(preset: String) = appearance.setLiquidGlassPreset(preset)
     val homeWidgets: Flow<String?> get() = appearance.homeWidgets
     suspend fun setHomeWidgets(serialized: String) = appearance.setHomeWidgets(serialized)
 

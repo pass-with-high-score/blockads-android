@@ -30,8 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -150,7 +150,7 @@ fun TrustedNetworksScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Switch(checked = enabled, onCheckedChange = { viewModel.setPauseOnTrustedEnabled(it) })
+                        LiquidGlassSwitch(checked = enabled, onCheckedChange = { viewModel.setPauseOnTrustedEnabled(it) })
                     }
 
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
@@ -179,7 +179,7 @@ fun TrustedNetworksScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Switch(checked = useSystemDns, onCheckedChange = { viewModel.setUseSystemDnsOnTrustedEnabled(it) })
+                        LiquidGlassSwitch(checked = useSystemDns, onCheckedChange = { viewModel.setUseSystemDnsOnTrustedEnabled(it) })
                     }
                 }
             }

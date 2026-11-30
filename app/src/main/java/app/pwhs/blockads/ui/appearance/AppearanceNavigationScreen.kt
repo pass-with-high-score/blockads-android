@@ -1,13 +1,17 @@
 package app.pwhs.blockads.ui.appearance
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.appearance.component.AppearanceScaffold
 import app.pwhs.blockads.ui.appearance.component.NavigationCard
+import app.pwhs.blockads.ui.appearance.component.NavigationGlassPreviewCard
 import app.pwhs.blockads.ui.component.rememberIsTabletOrFold
 import org.koin.androidx.compose.koinViewModel
 
@@ -22,6 +26,7 @@ fun AppearanceNavigationScreen(
     val bottomNavSecondaryTab by viewModel.bottomNavSecondaryTab.collectAsStateWithLifecycle()
     val navRailPosition by viewModel.navRailPosition.collectAsStateWithLifecycle()
     val floatingCapsuleNav by viewModel.floatingCapsuleNav.collectAsStateWithLifecycle()
+    val liquidGlassPreset by viewModel.liquidGlassPreset.collectAsStateWithLifecycle()
     val isTabletOrFold = rememberIsTabletOrFold()
 
     AppearanceScaffold(
@@ -30,6 +35,13 @@ fun AppearanceNavigationScreen(
         onNavigateBack = onNavigateBack,
         modifier = modifier
     ) {
+        AnimatedVisibility(visible = floatingCapsuleNav) {
+            NavigationGlassPreviewCard(
+                selectedPreset = liquidGlassPreset,
+                onSelectPreset = { viewModel.setLiquidGlassPreset(it) },
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        }
         NavigationCard(
             showBottomNavLabels = showBottomNavLabels,
             onToggleShowBottomNavLabels = { viewModel.setShowBottomNavLabels(it) },

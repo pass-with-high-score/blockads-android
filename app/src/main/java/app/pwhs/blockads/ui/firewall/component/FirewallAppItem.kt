@@ -23,9 +23,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -169,14 +168,11 @@ fun FirewallAppItem(
             }
 
             // Quick Toggle Switch
-            Switch(
+            LiquidGlassSwitch(
                 checked = isBlocked,
                 onCheckedChange = { onToggle() },
                 modifier = Modifier.scale(0.85f),
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = MaterialTheme.colorScheme.error
-                )
+                checkedTrackColor = MaterialTheme.colorScheme.error,
             )
         }
     }

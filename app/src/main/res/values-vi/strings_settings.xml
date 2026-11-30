@@ -432,6 +432,11 @@
     <string name="settings_nav_position_bottom">Dưới cùng (Bottom)</string>
     <string name="settings_nav_capsule_style">Thanh điều hướng dạng con nhộng</string>
     <string name="settings_nav_capsule_style_desc">Bo tròn nổi dạng viên nhộng cho thanh điều hướng</string>
+    <string name="settings_glass_preview_title">Xem trước kính lỏng</string>
+    <string name="settings_glass_preview_desc">Chạm hoặc giữ và kéo trên thanh để thử</string>
+    <string name="settings_glass_preset_clear">Trong</string>
+    <string name="settings_glass_preset_balanced">Cân bằng</string>
+    <string name="settings_glass_preset_frosted">Mờ</string>
     <string name="settings_theme_and_colors">Chủ đề &amp; Màu nhấn</string>
     <string name="settings_theme_and_colors_desc">Chế độ tối, OLED và màu nhấn</string>
     <string name="settings_navigation_desc">Nhãn, tab hiển thị và bố cục thanh điều hướng</string>
