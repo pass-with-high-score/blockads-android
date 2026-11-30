@@ -235,6 +235,7 @@ private class SwitchEffectCache {
     var lastStep = -1
     var cachedEffect: androidx.compose.ui.graphics.RenderEffect? = null
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun getOrBuild(shader: RuntimeShader, w: Float, h: Float, density: Float, press: Float): androidx.compose.ui.graphics.RenderEffect {
         val step = (press.coerceIn(0f, 1f) * 20f).roundToInt()
         val current = cachedEffect
@@ -273,7 +274,13 @@ fun LiquidGlassSwitch(
         } else null
     }
 
-    motion.reduceMotion = if (inspectionMode) false else !ValueAnimator.areAnimatorsEnabled()
+    motion.reduceMotion = if (inspectionMode) {
+        false
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        !ValueAnimator.areAnimatorsEnabled()
+    } else {
+        false
+    }
     LaunchedEffect(checked) { motion.syncChecked(checked) }
     LaunchedEffect(motion, motion.activeSignal) { motion.runLoop() }
 

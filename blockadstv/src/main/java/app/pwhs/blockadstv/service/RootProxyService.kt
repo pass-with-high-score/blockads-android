@@ -209,8 +209,8 @@ class RootProxyService : Service() {
                 startTimestamp = System.currentTimeMillis()
 
                 withContext(Dispatchers.Main) {
-                    val nm = getSystemService(NotificationManager::class.java)
-                    nm.notify(
+                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                    nm?.notify(
                         NOTIFICATION_ID,
                         buildNotification("${getString(R.string.app_name)} Root Proxy Active", "$domainCount filter rules loaded")
                     )
@@ -280,7 +280,12 @@ class RootProxyService : Service() {
 
             withContext(Dispatchers.Main) {
                 _state.value = VpnState.STOPPED
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
                 stopSelf()
                 Timber.d("RootProxyService stopped on TV")
             }
@@ -308,7 +313,7 @@ class RootProxyService : Service() {
                 description = "Root Proxy mode notification"
                 setShowBadge(false)
             }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            (getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.createNotificationChannel(channel)
         }
     }
 

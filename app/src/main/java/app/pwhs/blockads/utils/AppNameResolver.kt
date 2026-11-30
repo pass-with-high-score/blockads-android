@@ -299,7 +299,7 @@ internal fun parseProcNetUdp(lines: List<String>, ownUid: Int): Map<Int, Int> {
             val port = localAddress.substring(colonIndex + 1).toInt(16)
             val uid = parts[7].toIntOrNull() ?: continue
             if (uid == ownUid) continue
-            map.putIfAbsent(port, uid)
+            if (!map.containsKey(port)) map[port] = uid
         } catch (_: Exception) {
             // Skip header / malformed lines
         }

@@ -46,7 +46,7 @@ object AppDataUsageProvider {
         uids: List<Int>,
         timeRange: AppUsageTimeRange
     ): Pair<Boolean, Map<Int, UidTrafficStats>> {
-        if (hasUsageStatsPermission(context)) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M && hasUsageStatsPermission(context)) {
             val nsm = context.getSystemService(Context.NETWORK_STATS_SERVICE) as? NetworkStatsManager
             if (nsm != null) {
                 val endTime = System.currentTimeMillis()
@@ -86,6 +86,7 @@ object AppDataUsageProvider {
         return cal.timeInMillis
     }
 
+    @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.M)
     @Suppress("DEPRECATION")
     private fun queryNetworkType(
         nsm: NetworkStatsManager,

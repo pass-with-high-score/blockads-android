@@ -51,7 +51,7 @@
 * HTTPS Filtering with userspace TCP/IP stack — per-app MITM, cosmetic CSS, JS scriptlets
 * CA cert install verification (auto-refresh after returning from Settings)
 * 284-domain curated passthrough list keeps banking, payments and gov apps working
-* Multiple built-in filter lists (StevenBlack, AdGuard DNS, EasyList, and more)
+* 135+ built-in filter lists curated (StevenBlack, AdGuard DNS, EasyList, OISD, HaGeZi, 1Hosts, GoodbyeAds, and regional/security feeds)
 * Region-aware defaults — auto-enables filters for your language
 * Real-time DNS query logs with search & filtering
 * Security protection — blocks phishing, malware, and malvertising domains
@@ -60,12 +60,38 @@
 * Quick Settings tile & home screen widget
 * Custom block/allow rules and whitelisting
 * Per-app filtering (bypass VPN for selected apps)
-* DNS-over-HTTPS (DoH) support with multiple providers
+* Encrypted DNS (DoH, DoH/3, DoT, DoQ, ODoH, and DNS Stamps) with 40 built-in providers (AdGuard, Cloudflare, Quad9, Mullvad, Control D, CleanBrowsing, NextDNS, DNS.SB, LibreDNS, FFMUC, dnsforge.de, and more)
 * Auto-update filter lists on schedule (6h / 12h / 24h / 48h)
 * Export / Import settings backup
 * Auto-reconnect on boot
 * Multi-language support (English, Vietnamese, Japanese, Korean, Chinese, Thai, Spanish)
 * 100% local — all data stays on your device
+
+---
+
+## Roadmap & Planned Enhancements
+
+The following roadmap reflects end-user feedback, security hardening priorities, and developer-driven architectural improvements:
+
+### Phase 1 — Security Hardening & Reliability (v7.3.x)
+* [ ] **Automation Intent Security**: Gate `TaskerReceiver` broadcasts behind a user opt-in toggle and signature/token or calling-package verification so third-party apps cannot silently disable protection or switch proxy profiles.
+* [ ] **In-App Browser Hardening**: Restrict `WebView.setWebContentsDebuggingEnabled` to debug builds only, validate intent URL schemes (`http://`/`https://` only) in `BrowserActivity`, disable `allowFileAccess`/`allowContentAccess`, and gate `ElementPickerBridge` callbacks on active picker state.
+* [ ] **Backup & Secret Hygiene**: Configure `backup_rules.xml` and `data_extraction_rules.xml` to exclude sensitive WireGuard keys, proxy credentials, Tailscale state, and the local MITM CA private key (`ca.key`) from unencrypted cloud backups; add optional encrypted backup export.
+* [ ] **Root Proxy Engine Watchdog**: Add active Go engine liveness probing in `RootProxyService` so `iptables` rules are torn down immediately if the engine exits unexpectedly, preventing silent DNS blackouts.
+* [ ] **API 22+ & ARMv7 Compatibility**: Maintain full Android 5.1+ (API 22+) and 32-bit `armeabi-v7a` support across services, workers, and network monitors.
+
+### Phase 2 — End-User Core Experience & Controls (v7.4.x)
+* [ ] **Interactive Query Log Actions & Attribution**: Tap any DNS query log entry to see exactly which filter list(s) blocked it, and one-tap **Allow / Block globally or per-app** directly from the log sheet.
+* [ ] **Per-App Domain Rules & App Exclusion**: Allow/block specific domains per application without disabling protection globally, plus quick per-app adblock bypass (`addDisallowedApplication` / UID exclusion).
+* [ ] **Pause Timer Choices & Quick Re-Enable**: Extend the notification/tile pause options beyond 1 hour (15m / 30m / 1h / 4h / until Wi-Fi change) with a live countdown.
+* [ ] **Whitelist Filter List Subscriptions**: Native support for subscribing to `allowlist` / `@@||` exception lists alongside blocklists so false positives can be managed automatically.
+* [ ] **Filter Health & Latency Testing**: Built-in DNS provider latency benchmark (ping/DoH/DoQ RTT) and custom DNS/domain rule tester before saving changes.
+
+### Phase 3 — Profiles, Automation & Network Intelligence (v7.5.x)
+* [ ] **Context-Aware Auto-Profiles**: Automatically switch DNS provider, WireGuard/proxy profile, and filter aggressiveness based on Trusted Wi-Fi SSID, cellular network, or roaming state.
+* [ ] **Firewall Default-Deny & LAN Isolation**: Optional "Block internet for newly installed apps" prompt, roaming-only block toggle, and per-app LAN (`RFC1918`) access restriction.
+* [ ] **Bandwidth & Battery Insights**: Minimal notification mode (hide live counters to reduce wakeups), per-app blocked request trends, and estimated data/battery saved.
+* [ ] **Shizuku / ADB Mode & Multi-Tunnel WireGuard**: Support non-root ADB/Shizuku setup where applicable and multiple concurrent or app-scoped WireGuard split-tunnels.
 
 ---  
 
@@ -89,7 +115,7 @@ improve the app.
 
 * [Android Studio](https://developer.android.com/studio) Ladybug or newer
 * JDK 17 or higher
-* Android SDK 36 (min SDK 24)
+* Android SDK 36 (min SDK 22, including 32-bit `armeabi-v7a`)
 * *(Optional - only needed if modifying Go tunnel)* [Go](https://go.dev/doc/install) 1.23+ and [gomobile](https://pkg.go.dev/golang.org/x/mobile/cmd/gomobile)
 
 ### Steps

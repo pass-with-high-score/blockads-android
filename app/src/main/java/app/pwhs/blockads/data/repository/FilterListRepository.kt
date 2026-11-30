@@ -70,7 +70,8 @@ class FilterListRepository(
         File(context.filesDir, "remote_filters").mkdirs()
     }
 
-    private val whitelistedDomains = ConcurrentHashMap.newKeySet<String>()
+    private val whitelistedDomains: MutableSet<String> =
+        java.util.Collections.newSetFromMap(ConcurrentHashMap())
 
     @Volatile
     private var customRuleMatcher: CustomRuleMatcher = CustomRuleMatcher.EMPTY
@@ -252,14 +253,22 @@ class FilterListRepository(
                 var totalCount = 0
 
                 for (filter in enabledLists) {
-                    if (filter.bloomUrl.isEmpty() || filter.trieUrl.isEmpty()) {
-                        Timber.d("Skipping ${filter.name}: no pre-compiled URLs")
+                    val effectiveFilter = if ((filter.bloomUrl.isEmpty() || filter.trieUrl.isEmpty()) && filter.originalUrl.isNotBlank()) {
+                        Timber.d("Compiling built-in filter locally: ${filter.name}")
+                        CustomFilterLocalCompiler(context, client, filterListDao)
+                            .recompileOrUpdateLocally(filter)
+                            .getOrNull() ?: filter
+                    } else {
+                        filter
+                    }
+                    if (effectiveFilter.bloomUrl.isEmpty() || effectiveFilter.trieUrl.isEmpty()) {
+                        Timber.d("Skipping ${effectiveFilter.name}: no pre-compiled URLs")
                         continue
                     }
-                    val result = downloadManager.downloadFilterList(filter, forceUpdate = false)
+                    val result = downloadManager.downloadFilterList(effectiveFilter, forceUpdate = false)
                     if (result.isSuccess) {
                         val paths = result.getOrNull() ?: continue
-                        if (filter.category == FilterList.CATEGORY_SECURITY) {
+                        if (effectiveFilter.category == FilterList.CATEGORY_SECURITY) {
                             paths.triePath?.let { secTrieSb.append(it).append(",") }
                             paths.bloomPath?.let { secBloomSb.append(it).append(",") }
                         } else {
@@ -268,16 +277,16 @@ class FilterListRepository(
                         }
                         paths.ipsPath?.let { ipsSb.append(it).append("\n") }
                         // Update per-filter domainCount so UI shows the correct value
-                        if (filter.domainCount != filter.ruleCount) {
+                        if (effectiveFilter.domainCount != effectiveFilter.ruleCount) {
                             filterListDao.updateStats(
-                                id = filter.id,
-                                count = filter.ruleCount,
+                                id = effectiveFilter.id,
+                                count = effectiveFilter.ruleCount,
                                 timestamp = System.currentTimeMillis()
                             )
                         }
-                        totalCount += filter.ruleCount
+                        totalCount += effectiveFilter.ruleCount
                     } else {
-                        Timber.e("Failed to download filter: ${filter.name}")
+                        Timber.e("Failed to download filter: ${effectiveFilter.name}")
                     }
                 }
 
@@ -560,15 +569,25 @@ class FilterListRepository(
             var totalCount = 0
 
             for (filter in enabledBuiltIn) {
-                // Force download the binary files from the remote server
-                val result = downloadManager.downloadFilterList(filter, forceUpdate = true)
-                if (result.isSuccess) {
+                val isSuccess = if (filter.bloomUrl.isEmpty() || filter.trieUrl.isEmpty() || filter.trieUrl.startsWith("local://")) {
+                    if (filter.originalUrl.isNotBlank()) {
+                        CustomFilterLocalCompiler(context, client, filterListDao)
+                            .recompileOrUpdateLocally(filter)
+                            .isSuccess
+                    } else {
+                        downloadManager.downloadFilterList(filter, forceUpdate = true).isSuccess
+                    }
+                } else {
+                    downloadManager.downloadFilterList(filter, forceUpdate = true).isSuccess
+                }
+                if (isSuccess) {
+                    val refreshed = filterListDao.getById(filter.id) ?: filter
                     filterListDao.updateStats(
-                        id = filter.id,
-                        count = filter.ruleCount,
+                        id = refreshed.id,
+                        count = refreshed.ruleCount,
                         timestamp = System.currentTimeMillis()
                     )
-                    totalCount += filter.ruleCount
+                    totalCount += refreshed.ruleCount
                 } else {
                     Timber.e("Failed to force update built-in filter: ${filter.name}")
                 }

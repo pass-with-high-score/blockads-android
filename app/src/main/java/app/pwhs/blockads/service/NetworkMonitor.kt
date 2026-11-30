@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Build
 import timber.log.Timber
 
 /**
@@ -34,14 +35,19 @@ class NetworkMonitor(
 
         override fun onLost(network: Network) {
             Timber.d("Network lost: $network")
-            onNetworkActiveChanged?.invoke(connectivityManager.activeNetwork)
+            val active = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                connectivityManager.activeNetwork
+            } else {
+                null
+            }
+            onNetworkActiveChanged?.invoke(active)
             onNetworkLost()
         }
 
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
             val hasInternet =
                 capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            val hasValidated =
+            val hasValidated = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
                 capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
             Timber.d("Network capabilities changed: hasInternet=$hasInternet, validated=$hasValidated")
         }
@@ -62,10 +68,12 @@ class NetworkMonitor(
         }
 
         try {
-            val networkRequest = NetworkRequest.Builder()
+            val builder = NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                .build()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                builder.addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
+            val networkRequest = builder.build()
 
             connectivityManager.registerNetworkCallback(networkRequest, networkCallback)
             isRegistered = true
@@ -94,9 +102,13 @@ class NetworkMonitor(
      * Check if network is currently available.
      */
     fun isNetworkAvailable(): Boolean {
-        val network = connectivityManager.activeNetwork ?: return false
-        val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = connectivityManager.activeNetwork ?: return false
+            val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+            return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
                 capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }
+        @Suppress("DEPRECATION")
+        return connectivityManager.activeNetworkInfo?.isConnected == true
     }
 }

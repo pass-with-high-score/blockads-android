@@ -35,7 +35,12 @@ object ExportHelper {
         if (uri == null) {
             return resolveDownloadsUri(context, defaultFileName, mimeType)
         }
-        if (DocumentsContract.isTreeUri(uri)) {
+        val isTree = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            DocumentsContract.isTreeUri(uri)
+        } else {
+            uri.pathSegments.firstOrNull() == "tree"
+        }
+        if (isTree) {
             val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(
                 uri,
                 DocumentsContract.getTreeDocumentId(uri)

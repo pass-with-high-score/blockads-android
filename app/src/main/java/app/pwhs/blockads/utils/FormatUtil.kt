@@ -65,12 +65,12 @@ fun formatUptimeShort(ms: Long): String {
     }
 }
 
-val hourFormat: ThreadLocal<SimpleDateFormat?> = ThreadLocal.withInitial {
-    SimpleDateFormat("HH", Locale.getDefault())
+val hourFormat: ThreadLocal<SimpleDateFormat?> = object : ThreadLocal<SimpleDateFormat?>() {
+    override fun initialValue(): SimpleDateFormat = SimpleDateFormat("HH", Locale.getDefault())
 }
 
-val dayFormat: ThreadLocal<SimpleDateFormat?> = ThreadLocal.withInitial {
-    SimpleDateFormat("EEE", Locale.getDefault())
+val dayFormat: ThreadLocal<SimpleDateFormat?> = object : ThreadLocal<SimpleDateFormat?>() {
+    override fun initialValue(): SimpleDateFormat = SimpleDateFormat("EEE", Locale.getDefault())
 }
 
 

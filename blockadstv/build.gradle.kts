@@ -33,10 +33,10 @@ android {
 
     defaultConfig {
         applicationId = "app.pwhs.blockads"
-        minSdk = 24
+        minSdk = 22
         targetSdk = 36
-        versionCode = 2012
-        versionName = "7.2.2"
+        versionCode = 2013
+        versionName = "7.2.3"
     }
 
     flavorDimensions += "distribution"

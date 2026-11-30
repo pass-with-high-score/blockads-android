@@ -124,16 +124,22 @@ fun OnboardingScreen(
 
     // Battery optimization
     val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-    val initialBatteryOptimizationExcluded =
+    val initialBatteryOptimizationExcluded = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
         powerManager.isIgnoringBatteryOptimizations(context.packageName)
+    } else {
+        true
+    }
     var batteryOptimizationExcluded by remember {
         mutableStateOf(initialBatteryOptimizationExcluded)
     }
     val batteryOptLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        batteryOptimizationExcluded =
+        batteryOptimizationExcluded = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             powerManager.isIgnoringBatteryOptimizations(context.packageName)
+        } else {
+            true
+        }
     }
 
     val isBatteryOptSupported = remember {

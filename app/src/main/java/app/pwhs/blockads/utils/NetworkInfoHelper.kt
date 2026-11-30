@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.NetworkCapabilities
+import android.os.Build
 import app.pwhs.blockads.R
 import app.pwhs.blockads.service.TrustedNetworkManager
 import io.ktor.client.HttpClient
@@ -36,6 +37,21 @@ object NetworkInfoHelper {
     fun getNetworkNameAndType(context: Context): Pair<String, CurrentNetworkType> {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            @Suppress("DEPRECATION")
+            val activeInfo = cm.activeNetworkInfo
+            if (activeInfo == null || !activeInfo.isConnected) {
+                return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
+            }
+            @Suppress("DEPRECATION")
+            return when (activeInfo.type) {
+                ConnectivityManager.TYPE_WIFI -> context.getString(R.string.proxy_hero_network_wifi) to CurrentNetworkType.WIFI
+                ConnectivityManager.TYPE_MOBILE -> context.getString(R.string.proxy_hero_network_cellular) to CurrentNetworkType.CELLULAR
+                ConnectivityManager.TYPE_ETHERNET -> context.getString(R.string.proxy_hero_network_ethernet) to CurrentNetworkType.ETHERNET
+                else -> context.getString(R.string.proxy_hero_network_wifi) to CurrentNetworkType.WIFI
+            }
+        }
 
         val network = cm.activeNetwork
             ?: return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
@@ -123,9 +139,16 @@ object NetworkInfoHelper {
     fun hasRoutableIpv6(context: Context): Boolean {
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-            val network = cm.activeNetwork ?: return false
-            val lp = cm.getLinkProperties(network) ?: return false
-            hasRoutableIpv6(lp)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                val network = cm.activeNetwork ?: return false
+                val lp = cm.getLinkProperties(network) ?: return false
+                return hasRoutableIpv6(lp)
+            }
+            @Suppress("DEPRECATION")
+            cm.allNetworks.any { network ->
+                val lp = cm.getLinkProperties(network)
+                hasRoutableIpv6(lp)
+            }
         } catch (e: Exception) {
             Timber.w(e, "hasRoutableIpv6 failed")
             false

@@ -238,7 +238,13 @@ private fun FloatingCapsuleTrack(
     val containerSpanPx = with(density) { containerSpan.toPx() }
     val maxDockShiftPx = with(density) { 3.5.dp.toPx() }
 
-    motion.reduceMotion = if (inspectionMode) false else !ValueAnimator.areAnimatorsEnabled()
+    motion.reduceMotion = if (inspectionMode) {
+        false
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        !ValueAnimator.areAnimatorsEnabled()
+    } else {
+        false
+    }
 
     LaunchedEffect(selectedIndex) {
         motion.syncSelectedIndex(selectedIndex)

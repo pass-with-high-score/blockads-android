@@ -97,7 +97,7 @@ jobs:
           mkdir -p $ANDROID_HOME/cmdline-tools
           export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | sdkmanager --licenses > /dev/null 2>&1
-          sdkmanager "ndk;26.1.10909125" "platforms;android-24"
+          sdkmanager "ndk;26.1.10909125" "platforms;android-22"
 
           # Use patched gomobile from SagerNet to strip absolute build paths
           export GOFLAGS='-buildvcs=false'
@@ -108,7 +108,7 @@ jobs:
           cd tunnel
           export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125
           # gomobile also emits tunnel-$VERSION-sources.jar next to the aar.
-          gomobile bind -target=android -androidapi 24 -trimpath \
+          gomobile bind -target=android -androidapi 22 -trimpath \
             -ldflags='-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384' \
             -o "../dist/tunnel-$VERSION.aar" github.com/nqmgaming/blockads-tunnel
 

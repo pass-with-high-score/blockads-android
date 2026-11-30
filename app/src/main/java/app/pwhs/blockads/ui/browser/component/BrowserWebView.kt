@@ -74,7 +74,9 @@ fun BrowserWebView(
                     setSupportMultipleWindows(true)
                     cacheMode = WebSettings.LOAD_DEFAULT
                     mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                    offscreenPreRaster = true
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        offscreenPreRaster = true
+                    }
 
                     val defaultUa = userAgentString
                     userAgentString = BrowserAdBlocker.spoofChromeUserAgent(defaultUa)

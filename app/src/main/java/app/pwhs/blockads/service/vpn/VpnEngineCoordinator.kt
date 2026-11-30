@@ -385,15 +385,19 @@ class VpnEngineCoordinator(
             Timber.w(e, "Failed to query physical networks for DNS")
         }
 
-        // 2. Fallback to activeNetwork (if not the synthetic VPN DNS)
-        val activeNetwork = connectivityManager.activeNetwork
-        if (activeNetwork != null) {
-            val lp = connectivityManager.getLinkProperties(activeNetwork)
-            val servers = lp?.dnsServers?.mapNotNull { it.hostAddress }
-                ?.filter { it.isNotEmpty() && !isInternalVpnDns(it) }
-                ?: emptyList()
-            if (servers.isNotEmpty()) {
-                return servers
+        // 2. Fallback to activeNetwork (if not the synthetic VPN DNS).
+        // SDK_INT == 0 only occurs in non-Robolectric JVM unit tests.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M || android.os.Build.VERSION.SDK_INT == 0) {
+            @android.annotation.SuppressLint("NewApi")
+            val activeNetwork = connectivityManager.activeNetwork
+            if (activeNetwork != null) {
+                val lp = connectivityManager.getLinkProperties(activeNetwork)
+                val servers = lp?.dnsServers?.mapNotNull { it.hostAddress }
+                    ?.filter { it.isNotEmpty() && !isInternalVpnDns(it) }
+                    ?: emptyList()
+                if (servers.isNotEmpty()) {
+                    return servers
+                }
             }
         }
 

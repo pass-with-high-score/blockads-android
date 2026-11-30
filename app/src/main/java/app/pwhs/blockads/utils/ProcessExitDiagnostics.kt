@@ -34,9 +34,11 @@ object ProcessExitDiagnostics {
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
 
-        val ignoringBatteryOpt = runCatching {
-            powerManager?.isIgnoringBatteryOptimizations(context.packageName)
-        }.getOrNull()
+        val ignoringBatteryOpt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            runCatching { powerManager?.isIgnoringBatteryOptimizations(context.packageName) }.getOrNull()
+        } else {
+            null
+        }
 
         val powerSaveMode = runCatching {
             powerManager?.isPowerSaveMode

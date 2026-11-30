@@ -238,7 +238,7 @@ internal object NonDomainRuleScanner {
             if (!category.matches(kind)) return
             val clean = raw.trim()
             if (clean.isNotEmpty()) {
-                result.putIfAbsent(clean, kind)
+                if (!result.containsKey(clean)) result[clean] = kind
             }
         }
 

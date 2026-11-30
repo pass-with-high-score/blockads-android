@@ -32,7 +32,7 @@ class VpnNotificationManager(private val context: Context) {
     }
 
     private val notificationManager =
-        context.getSystemService(NotificationManager::class.java)
+        context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
     fun createChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -173,34 +173,28 @@ class VpnNotificationManager(private val context: Context) {
             // No action buttons while stopping
         } else if (isPhysicalNetworkLost) {
             builder.addAction(
-                Notification.Action.Builder(
-                    null, context.getString(R.string.vpn_notification_action_stop), stopPendingIntent
-                ).build()
+                noIconAction(context.getString(R.string.vpn_notification_action_stop), stopPendingIntent)
             )
         } else if (isReconnecting || retryCount > 0) {
             builder.addAction(
-                Notification.Action.Builder(
-                    null, context.getString(R.string.vpn_notification_action_retry), retryPendingIntent
-                ).build()
+                noIconAction(context.getString(R.string.vpn_notification_action_retry), retryPendingIntent)
             ).addAction(
-                Notification.Action.Builder(
-                    null, context.getString(R.string.vpn_notification_action_stop), stopPendingIntent
-                ).build()
+                noIconAction(context.getString(R.string.vpn_notification_action_stop), stopPendingIntent)
             )
         } else {
             builder.addAction(
-                Notification.Action.Builder(
-                    null, context.getString(R.string.vpn_notification_action_pause), pausePendingIntent
-                ).build()
+                noIconAction(context.getString(R.string.vpn_notification_action_pause), pausePendingIntent)
             ).addAction(
-                Notification.Action.Builder(
-                    null, context.getString(R.string.vpn_notification_action_stop), stopPendingIntent
-                ).build()
+                noIconAction(context.getString(R.string.vpn_notification_action_stop), stopPendingIntent)
             )
         }
 
         return builder.build()
     }
+
+    @Suppress("DEPRECATION")
+    private fun noIconAction(title: String, intent: PendingIntent): Notification.Action =
+        Notification.Action.Builder(0, title, intent).build()
 
     fun showPausedNotification() {
         createChannels()
@@ -241,11 +235,7 @@ class VpnNotificationManager(private val context: Context) {
             .setSmallIcon(R.drawable.ic_shield_off)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
-            .addAction(
-                Notification.Action.Builder(
-                    null, context.getString(R.string.vpn_stopped_action_enable), startPendingIntent
-                ).build()
-            )
+            .addAction(noIconAction(context.getString(R.string.vpn_stopped_action_enable), startPendingIntent))
             .build()
 
         notificationManager?.notify(NOTIFICATION_ID, notification)
@@ -290,11 +280,7 @@ class VpnNotificationManager(private val context: Context) {
             .setSmallIcon(R.drawable.ic_shield_off)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
-            .addAction(
-                Notification.Action.Builder(
-                    null, context.getString(R.string.vpn_stopped_action_enable), startPendingIntent
-                ).build()
-            )
+            .addAction(noIconAction(context.getString(R.string.vpn_stopped_action_enable), startPendingIntent))
             .build()
 
         notificationManager?.notify(NOTIFICATION_ID, notification)

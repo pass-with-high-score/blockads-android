@@ -397,15 +397,21 @@ class AdBlockVpnService : VpnService() {
         override fun cancelWireGuardConfigIssue() = VpnNotificationManager.cancelWireGuardConfigIssue(this@AdBlockVpnService)
         override fun showStoppedNotification() = vpnNotificationManager.showStoppedNotification()
 
-        override fun stopForeground(removeNotification: Boolean) =
-            this@AdBlockVpnService.stopForeground(if (removeNotification) STOP_FOREGROUND_REMOVE else STOP_FOREGROUND_DETACH)
+        override fun stopForeground(removeNotification: Boolean) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                this@AdBlockVpnService.stopForeground(if (removeNotification) STOP_FOREGROUND_REMOVE else STOP_FOREGROUND_DETACH)
+            } else {
+                @Suppress("DEPRECATION")
+                this@AdBlockVpnService.stopForeground(removeNotification)
+            }
+        }
 
         override fun stopSelf() = this@AdBlockVpnService.stopSelf()
 
         override fun refreshPrivateDnsState() {
             if (::privateDnsMonitor.isInitialized) {
                 privateDnsMonitor.refresh()
-            } else {
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 runCatching {
                     val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                     updatePrivateDnsState(cm.activeNetwork?.let { cm.getLinkProperties(it) })

@@ -33,13 +33,23 @@ class ConfigUpdateWorker(
             val wifiOnly = appPreferences.autoUpdateWifiOnly.first()
             if (wifiOnly) {
                 val cm = applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                val network = cm.activeNetwork
-                val capabilities = cm.getNetworkCapabilities(network)
-                val isUnmeteredOrWifi = capabilities != null && (
+                val isUnmeteredOrWifi = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                    val network = cm.activeNetwork
+                    val capabilities = cm.getNetworkCapabilities(network)
+                    capabilities != null && (
                         capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
-                                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
                         )
+                } else {
+                    @Suppress("DEPRECATION")
+                    val info = cm.activeNetworkInfo
+                    @Suppress("DEPRECATION")
+                    info != null && info.isConnected && (
+                        info.type == ConnectivityManager.TYPE_WIFI ||
+                            info.type == ConnectivityManager.TYPE_ETHERNET
+                        )
+                }
 
                 if (!isUnmeteredOrWifi) {
                     Timber.d("Config update skipped: not on unmetered/Wi-Fi")

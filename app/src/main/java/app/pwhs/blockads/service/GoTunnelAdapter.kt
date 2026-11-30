@@ -260,7 +260,14 @@ class GoTunnelAdapter(
                 val pm = context.packageManager
                 val browsers = selectedBrowsers ?: TunnelRuleLoader.loadPresetBrowsers(context)
                 val uids = browsers.mapNotNull { pkg ->
-                    runCatching { pm.getPackageUid(pkg, 0) }.getOrNull()
+                    runCatching {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                            pm.getPackageUid(pkg, 0)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            pm.getApplicationInfo(pkg, 0).uid
+                        }
+                    }.getOrNull()
                 }.joinToString(",")
 
                 engine.startStackMitm(certDir)

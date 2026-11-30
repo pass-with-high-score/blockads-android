@@ -341,12 +341,30 @@ class BrowserMediaService : Service() {
             Notification.Builder(this)
         }
 
-        val prevIcon = android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_previous)
-        val playPauseIconObj = android.graphics.drawable.Icon.createWithResource(
-            this,
-            if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
-        )
-        val nextIcon = android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_next)
+        val actions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val prevIcon = android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_previous)
+            val playPauseIconObj = android.graphics.drawable.Icon.createWithResource(
+                this,
+                if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+            )
+            val nextIcon = android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_next)
+            listOf(
+                Notification.Action.Builder(prevIcon, "Previous", prevIntent).build(),
+                Notification.Action.Builder(playPauseIconObj, playPauseTitle, playPauseIntent).build(),
+                Notification.Action.Builder(nextIcon, "Next", nextIntent).build()
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            listOf(
+                Notification.Action.Builder(android.R.drawable.ic_media_previous, "Previous", prevIntent).build(),
+                Notification.Action.Builder(
+                    if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
+                    playPauseTitle,
+                    playPauseIntent
+                ).build(),
+                Notification.Action.Builder(android.R.drawable.ic_media_next, "Next", nextIntent).build()
+            )
+        }
 
         val notification = builder
             .setStyle(mediaStyle)
@@ -361,10 +379,8 @@ class BrowserMediaService : Service() {
                 currentArtworkBitmap?.let { bmp ->
                     setLargeIcon(bmp)
                 }
+                actions.forEach { addAction(it) }
             }
-            .addAction(Notification.Action.Builder(prevIcon, "Previous", prevIntent).build())
-            .addAction(Notification.Action.Builder(playPauseIconObj, playPauseTitle, playPauseIntent).build())
-            .addAction(Notification.Action.Builder(nextIcon, "Next", nextIntent).build())
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
