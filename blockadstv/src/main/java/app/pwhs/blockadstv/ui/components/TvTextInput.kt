@@ -25,6 +25,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -44,6 +45,7 @@ fun TvTextInput(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     BasicTextField(
         value = value,
@@ -57,20 +59,25 @@ fun TvTextInput(
                 color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) {
                     when (event.key) {
+                        // On a TV remote the center key must bring up the on-screen keyboard,
+                        // otherwise the field can never be edited.
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                            keyboardController?.show()
+                            true
+                        }
                         Key.DirectionDown -> {
+                            keyboardController?.hide()
                             focusManager.moveFocus(FocusDirection.Down)
                             true
                         }
                         Key.DirectionUp -> {
+                            keyboardController?.hide()
                             focusManager.moveFocus(FocusDirection.Up)
-                            true
-                        }
-                        Key.Back -> {
-                            focusManager.clearFocus()
                             true
                         }
                         else -> false
@@ -88,6 +95,7 @@ fun TvTextInput(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(
             onDone = {
+                keyboardController?.hide()
                 onDone()
                 focusManager.moveFocus(FocusDirection.Down)
             },

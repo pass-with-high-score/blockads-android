@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -41,6 +42,7 @@ import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.data.datastore.TvPreferences
 import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.ui.components.TvSwitch
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
 import app.pwhs.blockadstv.ui.update.TvUpdateChannelDialog
@@ -156,7 +158,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(48.dp),
     ) {
         // Header
         Row(
@@ -389,6 +391,8 @@ private fun ResponseTypeDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val firstFocusRequester = rememberInitialFocusRequester()
+
     Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
@@ -425,13 +429,16 @@ private fun ResponseTypeDialog(
                     Triple("0.0.0.0 (Null IP)", "Standard block address, fastest response", "0.0.0.0"),
                     Triple("NXDOMAIN", "Domain does not exist, standard DNS response", "NXDOMAIN"),
                     Triple("REFUSED", "Query refused by resolver", "REFUSED"),
-                ).forEach { (label, desc, value) ->
+                ).forEachIndexed { index, (label, desc, value) ->
                     var isFocused by remember { mutableStateOf(false) }
                     val isSelected = currentType == value
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(
+                                if (index == 0) Modifier.focusRequester(firstFocusRequester) else Modifier
+                            )
                             .padding(vertical = 4.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(

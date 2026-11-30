@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +35,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.data.datastore.TvPreferences
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
 
@@ -44,6 +46,8 @@ fun ModeSelectionDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val firstFocusRequester = rememberInitialFocusRequester()
+
     Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
@@ -68,6 +72,7 @@ fun ModeSelectionDialog(
                         iconRes = R.drawable.ic_shield,
                         isSelected = currentMode == TvPreferences.ROUTING_MODE_DIRECT,
                         onClick = { onSelect(TvPreferences.ROUTING_MODE_DIRECT) },
+                        modifier = Modifier.focusRequester(firstFocusRequester),
                     )
                     ModeDialogItem(
                         title = stringResource(R.string.proxy_mode_proxy_vpn),
@@ -97,11 +102,12 @@ private fun ModeDialogItem(
     iconRes: Int,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(if (isFocused) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)

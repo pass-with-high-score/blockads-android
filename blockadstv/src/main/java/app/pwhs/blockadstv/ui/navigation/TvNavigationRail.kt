@@ -22,13 +22,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -65,6 +69,14 @@ fun TvNavigationDrawer(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // Keeps a usable focus target at app start and every time the selected screen
+    // changes (including when Back returns here), so the D-pad never goes dead.
+    val selectedItemRequester = remember { FocusRequester() }
+    LaunchedEffect(selectedScreen) {
+        withFrameNanos { }
+        runCatching { selectedItemRequester.requestFocus() }
+    }
+
     Row(modifier = modifier.fillMaxSize()) {
         // Left navigation rail
         Column(
@@ -99,6 +111,11 @@ fun TvNavigationDrawer(
                     label = stringResource(screen.labelRes),
                     selected = selectedScreen == screen,
                     onClick = { onScreenSelected(screen) },
+                    modifier = if (screen == selectedScreen) {
+                        Modifier.focusRequester(selectedItemRequester)
+                    } else {
+                        Modifier
+                    },
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -122,6 +139,7 @@ private fun NavRailItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
@@ -141,7 +159,7 @@ private fun NavRailItem(
     }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 6.dp)
             .clip(RoundedCornerShape(12.dp))

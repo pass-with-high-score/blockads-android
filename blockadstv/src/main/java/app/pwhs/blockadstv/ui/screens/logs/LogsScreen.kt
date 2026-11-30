@@ -98,7 +98,7 @@ fun LogsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(48.dp),
     ) {
         // Header
         Row(

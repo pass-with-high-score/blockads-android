@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
 import app.pwhs.blockadstv.update.UpdateChannel
@@ -54,6 +56,7 @@ fun TvUpdateDialog(
     when (state) {
         is UpdateState.Available -> {
             Dialog(onDismissRequest = { if (!state.info.isImmediate) onDismiss(false) }) {
+                val firstFocusRequester = rememberInitialFocusRequester()
                 TvDialogCard(title = stringResource(R.string.update_available_title, state.info.versionName)) {
                     val notes = state.info.changelog.ifBlank {
                         stringResource(R.string.update_available_default_notes)
@@ -79,7 +82,10 @@ fun TvUpdateDialog(
                                 Text(stringResource(R.string.update_action_later))
                             }
                         }
-                        Button(onClick = onStartUpdate) {
+                        Button(
+                            onClick = onStartUpdate,
+                            modifier = Modifier.focusRequester(firstFocusRequester),
+                        ) {
                             Text(stringResource(R.string.update_action_now))
                         }
                     }
@@ -111,6 +117,7 @@ fun TvUpdateDialog(
 
         is UpdateState.Downloaded -> {
             Dialog(onDismissRequest = { onDismiss(false) }) {
+                val firstFocusRequester = rememberInitialFocusRequester()
                 TvDialogCard(title = stringResource(R.string.update_ready_install)) {
                     Text(
                         text = stringResource(R.string.update_available_default_notes),
@@ -125,7 +132,10 @@ fun TvUpdateDialog(
                         OutlinedButton(onClick = { onDismiss(false) }) {
                             Text(stringResource(R.string.update_action_later))
                         }
-                        Button(onClick = onStartUpdate) {
+                        Button(
+                            onClick = onStartUpdate,
+                            modifier = Modifier.focusRequester(firstFocusRequester),
+                        ) {
                             Text(stringResource(R.string.update_action_install))
                         }
                     }
@@ -135,6 +145,7 @@ fun TvUpdateDialog(
 
         is UpdateState.PlayReadyToInstall -> {
             Dialog(onDismissRequest = { onDismiss(false) }) {
+                val firstFocusRequester = rememberInitialFocusRequester()
                 TvDialogCard(title = stringResource(R.string.update_ready_install)) {
                     Text(
                         text = stringResource(R.string.update_available_default_notes),
@@ -149,7 +160,10 @@ fun TvUpdateDialog(
                         OutlinedButton(onClick = { onDismiss(false) }) {
                             Text(stringResource(R.string.update_action_later))
                         }
-                        Button(onClick = onCompleteUpdate) {
+                        Button(
+                            onClick = onCompleteUpdate,
+                            modifier = Modifier.focusRequester(firstFocusRequester),
+                        ) {
                             Text(stringResource(R.string.update_action_restart))
                         }
                     }
@@ -159,6 +173,7 @@ fun TvUpdateDialog(
 
         is UpdateState.Error -> {
             Dialog(onDismissRequest = { onDismiss(false) }) {
+                val firstFocusRequester = rememberInitialFocusRequester()
                 TvDialogCard(title = stringResource(R.string.update_check_title)) {
                     Text(
                         text = stringResource(R.string.update_error_prefix, state.message),
@@ -170,7 +185,10 @@ fun TvUpdateDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        Button(onClick = { onDismiss(false) }) {
+                        Button(
+                            onClick = { onDismiss(false) },
+                            modifier = Modifier.focusRequester(firstFocusRequester),
+                        ) {
                             Text(stringResource(R.string.proxy_cancel))
                         }
                     }
@@ -189,10 +207,12 @@ fun TvUpdateChannelDialog(
     onSelect: (UpdateChannel) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val firstFocusRequester = rememberInitialFocusRequester()
+
     Dialog(onDismissRequest = onDismiss) {
         TvDialogCard(title = stringResource(R.string.update_channel_title)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                UpdateChannel.entries.forEach { channel ->
+                UpdateChannel.entries.forEachIndexed { index, channel ->
                     val label = when (channel) {
                         UpdateChannel.STABLE -> stringResource(R.string.update_channel_stable)
                         UpdateChannel.BETA -> stringResource(R.string.update_channel_beta)
@@ -203,6 +223,9 @@ fun TvUpdateChannelDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(
+                                if (index == 0) Modifier.focusRequester(firstFocusRequester) else Modifier
+                            )
                             .clip(RoundedCornerShape(8.dp))
                             .background(
                                 when {

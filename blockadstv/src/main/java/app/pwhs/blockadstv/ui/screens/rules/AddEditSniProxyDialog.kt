@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -36,6 +37,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.data.model.SniProxyRule
 import app.pwhs.blockadstv.ui.components.TvTextInput
+import app.pwhs.blockadstv.ui.components.bringIntoViewOnFocus
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
@@ -55,6 +58,7 @@ fun AddEditSniProxyDialog(
     var domainsText by remember { mutableStateOf(initialRule?.domains?.joinToString(", ").orEmpty()) }
     var packagesText by remember { mutableStateOf(initialRule?.packageNames?.joinToString(", ").orEmpty()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    val firstFocusRequester = rememberInitialFocusRequester()
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -85,7 +89,9 @@ fun AddEditSniProxyDialog(
                 value = name,
                 onValueChange = { name = it },
                 placeholder = "e.g. YouTube TV SNI Proxy",
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(firstFocusRequester),
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -240,6 +246,7 @@ private fun DialogButton(
                 color = if (isFocused) color else Color.Transparent,
                 shape = RoundedCornerShape(8.dp),
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
             .focusable()
             .onKeyEvent { event ->
