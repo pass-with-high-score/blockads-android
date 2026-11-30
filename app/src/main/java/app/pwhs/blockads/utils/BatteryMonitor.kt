@@ -113,11 +113,7 @@ class BatteryMonitor(private val context: Context) {
      * Log current battery status
      */
     fun logBatteryStatus() {
-        val info = getBatteryInfo()
-        Timber.d(
-            "%snull", "Battery Status: ${info.level}%, Charging: ${info.isCharging}, " +
-                    "Method: ${info.chargingMethod}, Health: ${info.health}, "
-        )
+        Timber.d(getBatteryInfo().toString())
     }
 
     private fun getBatteryStatus(): Intent? {

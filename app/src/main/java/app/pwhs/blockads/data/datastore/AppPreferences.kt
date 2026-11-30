@@ -149,6 +149,7 @@ class AppPreferences internal constructor(
     val firewallEnabled: Flow<Boolean> get() = vpnSecurity.firewallEnabled
     val firewallPromptEnabled: Flow<Boolean> get() = vpnSecurity.firewallPromptEnabled
     val crashReportingEnabled: Flow<Boolean> get() = vpnSecurity.crashReportingEnabled
+    val diagnosticLoggingEnabled: Flow<Boolean> get() = vpnSecurity.diagnosticLoggingEnabled
     val hideFromRecents: Flow<Boolean> get() = vpnSecurity.hideFromRecents
     val trustedSsids: Flow<Set<String>> get() = vpnSecurity.trustedSsids
     val pauseOnTrustedEnabled: Flow<Boolean> get() = vpnSecurity.pauseOnTrustedEnabled
@@ -249,6 +250,7 @@ class AppPreferences internal constructor(
     fun getSelectedBrowsersSnapshot(): Set<String> = vpnSecurity.getSelectedBrowsersSnapshot()
     fun getSelectedBrowsersOrNullSnapshot(): Set<String>? = vpnSecurity.getSelectedBrowsersOrNullSnapshot()
     suspend fun setCrashReportingEnabled(enabled: Boolean) = vpnSecurity.setCrashReportingEnabled(enabled)
+    suspend fun setDiagnosticLoggingEnabled(enabled: Boolean) = vpnSecurity.setDiagnosticLoggingEnabled(enabled)
     suspend fun setHideFromRecents(enabled: Boolean) = vpnSecurity.setHideFromRecents(enabled)
     suspend fun setTrustedSsids(ssids: Set<String>) = vpnSecurity.setTrustedSsids(ssids)
     suspend fun toggleTrustedSsid(ssid: String) = vpnSecurity.toggleTrustedSsid(ssid)

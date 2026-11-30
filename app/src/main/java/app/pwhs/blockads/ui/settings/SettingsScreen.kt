@@ -112,6 +112,7 @@ fun SettingsScreen(
     val autoUpdateNotification by viewModel.autoUpdateNotification.collectAsStateWithLifecycle()
     val filterBuildMode by viewModel.filterBuildMode.collectAsStateWithLifecycle()
     val crashReportingEnabled by viewModel.crashReportingEnabled.collectAsStateWithLifecycle()
+    val diagnosticLoggingEnabled by viewModel.diagnosticLoggingEnabled.collectAsStateWithLifecycle()
     val hideFromRecents by viewModel.hideFromRecents.collectAsStateWithLifecycle()
     val routingMode by viewModel.routingMode.collectAsStateWithLifecycle()
     val excludeLan by viewModel.excludeLan.collectAsStateWithLifecycle()
@@ -285,7 +286,9 @@ fun SettingsScreen(
                         crashReportingEnabled = crashReportingEnabled,
                         onSetCrashReportingEnabled = { viewModel.setCrashReportingEnabled(it) },
                         hideFromRecents = hideFromRecents,
-                        onSetHideFromRecents = { viewModel.setHideFromRecents(it) }
+                        onSetHideFromRecents = { viewModel.setHideFromRecents(it) },
+                        diagnosticLoggingEnabled = diagnosticLoggingEnabled,
+                        onSetDiagnosticLoggingEnabled = { viewModel.setDiagnosticLoggingEnabled(it) },
                     )
 
                     DataSection(

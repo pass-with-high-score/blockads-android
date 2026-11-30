@@ -37,6 +37,8 @@ fun PrivacySection(
     onSetCrashReportingEnabled: (Boolean) -> Unit,
     hideFromRecents: Boolean,
     onSetHideFromRecents: (Boolean) -> Unit,
+    diagnosticLoggingEnabled: Boolean = true,
+    onSetDiagnosticLoggingEnabled: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -99,7 +101,19 @@ fun PrivacySection(
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
 
-                // 3. Export diagnostics logs
+                // 3. Local debug logging
+                SettingsToggleItem(
+                    iconPainter = painterResource(R.drawable.ic_settings_diagnostics),
+                    iconTint = Color(0xFF64748B),
+                    title = stringResource(id = R.string.settings_local_logging_title),
+                    subtitle = stringResource(id = R.string.settings_local_logging_subtitle),
+                    isChecked = diagnosticLoggingEnabled,
+                    onCheckedChange = onSetDiagnosticLoggingEnabled
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
+
+                // 4. Export diagnostics logs
                 SettingItem(
                     iconPainter = painterResource(R.drawable.ic_settings_export),
                     iconTint = Color(0xFF64748B),

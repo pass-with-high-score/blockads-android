@@ -315,6 +315,9 @@ class AdBlockVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val startedFromBoot = intent?.getBooleanExtra(EXTRA_STARTED_FROM_BOOT, false) ?: false
+        Timber.i(
+            "VPN onStartCommand: action=${intent?.action ?: "null (system restart)"}, flags=$flags, startId=$startId, fromBoot=$startedFromBoot"
+        )
         return when (intent?.action) {
             ACTION_STOP -> { isPaused = false; session.stop(); START_NOT_STICKY }
             ACTION_PAUSE_1H -> { pauseVpn(); START_NOT_STICKY }
@@ -343,6 +346,7 @@ class AdBlockVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        Timber.w("VPN service onDestroy called (state=${status.state.value})")
         if (::privateDnsMonitor.isInitialized) {
             privateDnsMonitor.stop()
         }
