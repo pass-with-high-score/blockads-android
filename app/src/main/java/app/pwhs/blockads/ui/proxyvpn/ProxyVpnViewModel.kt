@@ -64,6 +64,24 @@ class ProxyVpnViewModel(
         initialValue = AppPreferences.PREFERRED_IP_AUTO
     )
 
+    private val torDelegate = app.pwhs.blockads.ui.proxyvpn.delegate.TorConnectDelegate(
+        app = application,
+        appPrefs = appPrefs,
+        scope = viewModelScope,
+        onDisableHttpsFiltering = { disableHttpsFilteringIfNeeded() },
+        emitEvent = { _events.emit(it) },
+        onError = { _error.value = it }
+    )
+    val torHost: StateFlow<String> = torDelegate.torHost
+    val torPort: StateFlow<Int> = torDelegate.torPort
+    val isTorReachable: StateFlow<Boolean?> = torDelegate.isTorReachable
+    val isCheckingTor: StateFlow<Boolean> = torDelegate.isCheckingTor
+
+    fun checkTorStatus(host: String = torHost.value, port: Int = torPort.value) = torDelegate.checkStatus(host, port)
+    fun connectTor(host: String, port: String) = torDelegate.connectTor(host, port)
+    fun disconnectTor() = torDelegate.disconnectTor()
+    fun openOrInstallOrbot() = torDelegate.openOrInstallOrbot()
+
     private val networkInfoDelegate = app.pwhs.blockads.ui.proxyvpn.delegate.ProxyNetworkInfoDelegate(
         context = application,
         httpClient = httpClient,
@@ -161,17 +179,31 @@ class ProxyVpnViewModel(
     private val _activeSsProfileId = MutableStateFlow<String?>(null)
     val activeSsProfileId: StateFlow<String?> = _activeSsProfileId.asStateFlow()
 
-    private val _pingResults = MutableStateFlow<Map<String, NodePingResult>>(emptyMap())
-    val pingResults: StateFlow<Map<String, NodePingResult>> = _pingResults.asStateFlow()
-
-    private val _isPingingAll = MutableStateFlow(false)
-    val isPingingAll: StateFlow<Boolean> = _isPingingAll.asStateFlow()
-
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
     private val _events = MutableSharedFlow<ProxyVpnUiEvent>()
     val events: SharedFlow<ProxyVpnUiEvent> = _events.asSharedFlow()
+
+    private val proxyNodesDelegate by lazy {
+        app.pwhs.blockads.ui.proxyvpn.delegate.ProxyNodesDelegate(
+            app = application,
+            appPrefs = appPrefs,
+            scope = viewModelScope,
+            profilesFlow = _proxyProfiles,
+            activeProfileIdFlow = _activeProxyProfileId,
+            isProxyActiveFlow = _isProxyActive,
+            activeProxyTypeFlow = _activeProxyType,
+            emitEvent = { _events.emit(it) }
+        )
+    }
+    val pingResults: StateFlow<Map<String, NodePingResult>> get() = proxyNodesDelegate.pingResults
+    val isPingingAll: StateFlow<Boolean> get() = proxyNodesDelegate.isPingingAll
+
+    fun pingProxyNode(profileId: String) = proxyNodesDelegate.pingNode(profileId)
+    fun pingAllProxyNodes() = proxyNodesDelegate.pingAllNodes()
+    fun renameProxyProfile(id: String, newName: String) = proxyNodesDelegate.renameNode(id, newName)
+    fun deleteProxyProfile(id: String) = proxyNodesDelegate.deleteNode(id)
 
     init {
         combine(appPrefs.wgProfiles, appPrefs.wgActiveProfileId) { l, a -> l to a }
@@ -184,6 +216,10 @@ class ProxyVpnViewModel(
             .onEach { (list, active) ->
                 _proxyProfiles.value = list
                 _activeProxyProfileId.value = active ?: list.firstOrNull()?.id
+                val torNode = list.firstOrNull { it.id == app.pwhs.blockads.utils.TorConnectHelper.TOR_PROFILE_ID }
+                if (torNode != null) {
+                    torDelegate.syncFromExistingProfiles(torNode.server, torNode.port)
+                }
             }.launchIn(viewModelScope)
 
         combine(appPrefs.ssProfiles, appPrefs.activeSsProfileId) { l, a -> l to a }
@@ -270,7 +306,8 @@ class ProxyVpnViewModel(
                         stream.bufferedReader().readText()
                     } ?: throw IllegalArgumentException("Could not read file")
                 }
-                val displayName = deriveNameFromUri(uri) ?: defaultUniqueName()
+                val displayName = ProxyVpnHelpers.deriveNameFromUri(getApplication(), uri)
+                    ?: ProxyVpnHelpers.defaultUniqueName(_wgProfiles.value)
                 val parsed = WireGuardConfigParser.parse(content)
                 val profile = WireGuardProfile(
                     id = WireGuardProfile.newId(),
@@ -361,7 +398,7 @@ class ProxyVpnViewModel(
 
         // 1. Subscription URL (http/https) — unless it's a single HTTP/HTTPS proxy URI (user:pass@host:port or host:port with no path)
         if ((trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) &&
-            !isLikelyHttpProxyUri(trimmed)
+            !ProxyVpnHelpers.isLikelyHttpProxyUri(trimmed)
         ) {
             val importResult = subscriptionDelegate.subscriptionManager.importOrUpdateSubscription(trimmed)
             return importResult.fold(
@@ -422,82 +459,9 @@ class ProxyVpnViewModel(
         )
     }
 
-    private fun isLikelyHttpProxyUri(raw: String): Boolean = try {
-        val uri = java.net.URI(raw)
-        !uri.rawUserInfo.isNullOrEmpty() ||
-            ((uri.path.isNullOrEmpty() || uri.path == "/") && uri.port != -1)
-    } catch (_: Exception) {
-        false
-    }
-
-    fun pingProxyNode(profileId: String) {
-        val target = _proxyProfiles.value.firstOrNull { it.id == profileId } ?: return
-        viewModelScope.launch {
-            _pingResults.update { it + (profileId to NodePingResult.Testing) }
-            val res = ProxyPingTester.pingNode(target)
-            _pingResults.update { it + (profileId to res) }
-        }
-    }
-
-    fun pingAllProxyNodes() {
-        val profiles = _proxyProfiles.value
-        if (profiles.isEmpty() || _isPingingAll.value) return
-        viewModelScope.launch {
-            _isPingingAll.value = true
-            _pingResults.update { current ->
-                current + profiles.associate { it.id to NodePingResult.Testing }
-            }
-            ProxyPingTester.pingAll(profiles) { id, res ->
-                _pingResults.update { it + (id to res) }
-            }
-            _isPingingAll.value = false
-        }
-    }
-
-    fun renameProxyProfile(id: String, newName: String) {
-        val name = newName.trim()
-        if (name.isEmpty()) return
-        viewModelScope.launch {
-            appPrefs.renameProxyProfile(id, name)
-            _events.emit(ProxyVpnUiEvent.ProfileRenamed)
-        }
-    }
-
-    fun deleteProxyProfile(id: String) {
-        viewModelScope.launch {
-            val target = _proxyProfiles.value.firstOrNull { it.id == id } ?: return@launch
-            val wasActive = _activeProxyProfileId.value == id
-            appPrefs.deleteProxyProfile(id)
-            _events.emit(ProxyVpnUiEvent.ProfileDeleted(target.displayName))
-            if (wasActive && _isProxyActive.value && (_activeProxyType.value == AppPreferences.PROXY_TYPE_SHADOWSOCKS || _activeProxyType.value == AppPreferences.PROXY_TYPE_NODE)) {
-                if (appPrefs.getActiveProxyProfileSnapshot() == null) {
-                    appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
-                    _events.emit(ProxyVpnUiEvent.ProxyVpnToggled(false))
-                }
-                ServiceController.requestRestart(getApplication())
-            }
-        }
-    }
-
     private fun fixFirstMessage(profile: WireGuardProfile, issue: WgConfigIssue): String {
         val res = getApplication<Application>().resources
         return res.getString(R.string.wireguard_issue_fix_first, profile.name, issue.describe(res))
-    }
-
-    private fun deriveNameFromUri(uri: Uri): String? = runCatching {
-        getApplication<Application>().contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-            if (idx >= 0 && cursor.moveToFirst()) {
-                cursor.getString(idx)?.removeSuffix(".conf")?.takeIf { it.isNotBlank() }
-            } else null
-        }
-    }.getOrNull()
-
-    private fun defaultUniqueName(): String {
-        val existing = _wgProfiles.value.map { it.name }.toSet()
-        var n = 1
-        while ("Tunnel $n" in existing) n++
-        return "Tunnel $n"
     }
 
     override fun onCleared() {

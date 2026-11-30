@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import androidx.collection.LruCache
 import java.util.concurrent.ConcurrentHashMap
 
 data class PendingFirewallPrompt(
@@ -44,7 +45,7 @@ class FirewallPromptManager(
         java.util.Collections.newSetFromMap(ConcurrentHashMap())
     private val sessionAllowed: MutableSet<String> =
         java.util.Collections.newSetFromMap(ConcurrentHashMap())
-    private val promptableCache = ConcurrentHashMap<String, Boolean>()
+    private val promptableCache = LruCache<String, Boolean>(256)
 
     @Volatile
     private var activeFirewall: FirewallManager? = null
@@ -59,7 +60,8 @@ class FirewallPromptManager(
      */
     fun onUndecidedRequest(packageName: String): Boolean {
         if (packageName in sessionAllowed) return false
-        val promptable = promptableCache.getOrPut(packageName) { isPromptable(packageName) }
+        val promptable = promptableCache[packageName]
+            ?: isPromptable(packageName).also { promptableCache.put(packageName, it) }
         if (!promptable) return false
         if (pendingKeys.add(packageName)) enqueue(packageName)
         return true
@@ -95,6 +97,7 @@ class FirewallPromptManager(
         _pendingPrompts.value.forEach { notifier.cancel(it.packageName) }
         pendingKeys.clear()
         sessionAllowed.clear()
+        promptableCache.evictAll()
         _snoozedPackages.value = emptySet()
         _pendingPrompts.value = emptyList()
     }

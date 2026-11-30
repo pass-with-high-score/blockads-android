@@ -5,10 +5,10 @@ import android.net.Uri
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import androidx.collection.LruCache
 import app.pwhs.blockads.ui.browser.rules.BrowserRulePackage
 import java.io.ByteArrayInputStream
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * AdGuard-grade network interceptor and scriptlet manager for in-app WebView.
@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object BrowserAdBlocker {
 
-    private val scriptCache = ConcurrentHashMap<String, String>()
+    private val scriptCache = LruCache<String, String>(8)
 
     @Volatile
     private var activeHostSuffixes: Set<String> = emptySet()
@@ -241,33 +241,44 @@ object BrowserAdBlocker {
         return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromeVersion.0.0.0 Mobile Safari/537.36"
     }
 
+    private inline fun getOrCache(key: String, loader: () -> String): String {
+        scriptCache[key]?.let { return it }
+        val loaded = loader()
+        scriptCache.put(key, loaded)
+        return loaded
+    }
+
+    fun clearTransientCaches() {
+        scriptCache.evictAll()
+    }
+
     fun getServiceWorkerKillerScript(context: Context): String {
-        return scriptCache.getOrPut("service_worker_killer.js") {
+        return getOrCache("service_worker_killer.js") {
             readAsset(context, "browser/service_worker_killer.js")
         }
     }
 
     fun getYoutubeSanitizerScript(context: Context): String {
-        return scriptCache.getOrPut("youtube_sanitizer.js") {
+        return getOrCache("youtube_sanitizer.js") {
             readAsset(context, "browser/youtube_sanitizer.js")
         }
     }
 
     fun getAdguardScriptlets(context: Context): String {
         return activeScriptletsJs?.takeIf { it.isNotBlank() }
-            ?: scriptCache.getOrPut("adguard_scriptlets.js") {
+            ?: getOrCache("adguard_scriptlets.js") {
                 readAsset(context, "browser/adguard_scriptlets.js")
             }
     }
 
     fun getBackgroundPlayScript(context: Context): String {
-        return scriptCache.getOrPut("background_play.js") {
+        return getOrCache("background_play.js") {
             readAsset(context, "browser/background_play.js")
         }
     }
 
     fun getCosmeticCssScript(context: Context): String {
-        return scriptCache.getOrPut("adblock_cosmetic.css") {
+        return getOrCache("adblock_cosmetic.css") {
             val rawCss = (activeCosmeticCss?.takeIf { it.isNotBlank() }
                 ?: readAsset(context, "browser/adblock_cosmetic.css"))
                 .replace("\\", "\\\\")

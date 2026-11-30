@@ -294,4 +294,38 @@ class DnsProviderViewModelTest {
         vm.onIntent(DnsProviderUiIntent.ToggleBlockWebRtcLeak(true))
         coVerify { appPrefs.setBlockWebRtcLeak(true) }
     }
+
+    @Test
+    fun `uncensored category filters uncensored resolvers`() {
+        val uncensored = DnsProviders.ALL_PROVIDERS.filter { it.category == DnsCategory.UNCENSORED }
+        assertTrue(uncensored.size >= 8)
+        assertTrue(uncensored.any { it.id == DnsProviders.UNCENSOREDDNS.id })
+        assertTrue(uncensored.any { it.id == DnsProviders.LIBREDNS.id })
+    }
+
+    @Test
+    fun `selecting fastest DNS benchmarks category and applies lowest latency provider`() = runTest {
+        val fakeTester = mockk<app.pwhs.blockads.utils.DnsLatencyTester>()
+        coEvery { fakeTester.pingAll(any(), any(), any()) } coAnswers {
+            val list = firstArg<List<app.pwhs.blockads.data.entities.DnsProvider>>()
+            val cb = thirdArg<suspend (String, app.pwhs.blockads.utils.NodePingResult) -> Unit>()
+            list.mapIndexed { idx, p ->
+                val ms = if (p.id == DnsProviders.NJALLA.id) 12L else (50L + idx * 5L)
+                cb(p.id, app.pwhs.blockads.utils.NodePingResult.Success(ms))
+            }
+        }
+        val benchVm = DnsProviderViewModel(appPrefs, mockk(relaxed = true), fakeTester)
+        keepHot(benchVm.state)
+
+        benchVm.onIntent(DnsProviderUiIntent.SelectCategory(DnsCategory.UNCENSORED))
+        benchVm.effects.test {
+            benchVm.onIntent(DnsProviderUiIntent.SelectFastestDns)
+            val effect = awaitItem()
+            assertTrue(effect is DnsProviderUiEffect.ShowToastMessage)
+        }
+
+        assertEquals(DnsProviders.NJALLA.id, providerId.value)
+        assertTrue(benchVm.state.value.sortByFastest)
+        assertEquals(DnsProviders.NJALLA.id, benchVm.state.value.fastestProviderId)
+    }
 }

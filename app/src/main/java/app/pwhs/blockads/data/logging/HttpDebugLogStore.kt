@@ -44,7 +44,7 @@ data class HttpDebugLogEntry(
  */
 object HttpDebugLogStore {
 
-    private const val MAX_ENTRIES = 800
+    private const val MAX_ENTRIES = 400
     private const val FILE_NAME = "http_debug_logs.json"
     private const val PREFS_NAME = "http_debug_log_prefs"
     private const val KEY_RECORDING = "recording_enabled"

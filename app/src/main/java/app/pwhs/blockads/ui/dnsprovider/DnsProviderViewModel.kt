@@ -25,8 +25,16 @@ import timber.log.Timber
 
 class DnsProviderViewModel(
     private val appPrefs: AppPreferences,
-    application: Application
+    application: Application,
+    private val latencyTester: app.pwhs.blockads.utils.DnsLatencyTester = app.pwhs.blockads.utils.DnsLatencyTester()
 ) : AndroidViewModel(application) {
+
+    private data class BenchmarkUiState(
+        val pingResults: Map<String, app.pwhs.blockads.utils.NodePingResult> = emptyMap(),
+        val isBenchmarking: Boolean = false,
+        val sortByFastest: Boolean = false,
+        val fastestProviderId: String? = null
+    )
 
     private val _effects = MutableSharedFlow<DnsProviderUiEffect>(extraBufferCapacity = 1)
     val effects: SharedFlow<DnsProviderUiEffect> = _effects.asSharedFlow()
@@ -35,6 +43,8 @@ class DnsProviderViewModel(
     private val _selectedCategory = MutableStateFlow<DnsCategory?>(null)
     private val _showCustomSheet = MutableStateFlow(false)
     private val _showFallbackSheet = MutableStateFlow(false)
+    private val _benchmarkState = MutableStateFlow(BenchmarkUiState())
+    private var benchmarkJob: kotlinx.coroutines.Job? = null
 
     val state: StateFlow<DnsProviderUiState> = combine(
         appPrefs.dnsProviderId,
@@ -48,7 +58,8 @@ class DnsProviderViewModel(
         _selectedTab,
         _selectedCategory,
         _showCustomSheet,
-        _showFallbackSheet
+        _showFallbackSheet,
+        _benchmarkState
     ) { args: Array<Any?> ->
         val providerId = args[0] as String?
         val upstream = args[1] as String
@@ -62,6 +73,7 @@ class DnsProviderViewModel(
         val category = args[9] as DnsCategory?
         val showCustom = args[10] as Boolean
         val showFallback = args[11] as Boolean
+        val bench = args[12] as BenchmarkUiState
 
         val isCustom = providerId == AppPreferences.CUSTOM_DNS_PROVIDER_ID ||
                 (providerId == null && DnsProviders.getByIp(upstream) == null)
@@ -101,7 +113,11 @@ class DnsProviderViewModel(
             blockDohBypass = dohBypass,
             blockWebRtcLeak = webRtcLeak,
             showCustomSheet = showCustom,
-            showFallbackSheet = showFallback
+            showFallbackSheet = showFallback,
+            pingResults = bench.pingResults,
+            isBenchmarking = bench.isBenchmarking,
+            sortByFastest = bench.sortByFastest,
+            fastestProviderId = bench.fastestProviderId
         )
     }.stateIn(
         viewModelScope,
@@ -114,6 +130,14 @@ class DnsProviderViewModel(
             is DnsProviderUiIntent.SelectTab -> _selectedTab.value = intent.tabIndex
             is DnsProviderUiIntent.SelectCategory -> _selectedCategory.value = intent.category
             is DnsProviderUiIntent.SelectProvider -> selectProvider(intent.provider)
+            is DnsProviderUiIntent.BenchmarkAllDns -> benchmarkProviders(autoSelectFastest = false)
+            is DnsProviderUiIntent.SelectFastestDns -> benchmarkProviders(autoSelectFastest = true)
+            is DnsProviderUiIntent.ToggleSortByFastest -> {
+                _benchmarkState.value = _benchmarkState.value.copy(
+                    sortByFastest = !_benchmarkState.value.sortByFastest
+                )
+            }
+            is DnsProviderUiIntent.PingSingleDns -> pingSingleDns(intent.provider)
             is DnsProviderUiIntent.OpenCustomSheet -> _showCustomSheet.value = true
             is DnsProviderUiIntent.CloseCustomSheet -> _showCustomSheet.value = false
             is DnsProviderUiIntent.SaveCustomDns -> saveCustomDns(intent.protocol, intent.endpoint, intent.relayUrl)
@@ -123,6 +147,93 @@ class DnsProviderViewModel(
             is DnsProviderUiIntent.ToggleBlockDohBypass -> toggleBlockDohBypass(intent.enabled)
             is DnsProviderUiIntent.ToggleBlockWebRtcLeak -> toggleBlockWebRtcLeak(intent.enabled)
         }
+    }
+
+    private fun pingSingleDns(provider: DnsProvider) {
+        viewModelScope.launch {
+            val current = _benchmarkState.value
+            _benchmarkState.value = current.copy(
+                pingResults = current.pingResults + (provider.id to app.pwhs.blockads.utils.NodePingResult.Testing)
+            )
+            val result = latencyTester.pingProvider(provider)
+            val updatedMap = _benchmarkState.value.pingResults + (provider.id to result)
+            _benchmarkState.value = _benchmarkState.value.copy(
+                pingResults = updatedMap,
+                fastestProviderId = resolveFastestId(updatedMap)
+            )
+        }
+    }
+
+    private fun benchmarkProviders(autoSelectFastest: Boolean) {
+        val cat = _selectedCategory.value
+        val targets = if (cat == null) {
+            DnsProviders.ALL_PROVIDERS
+        } else {
+            DnsProviders.ALL_PROVIDERS.filter { it.category == cat }
+        }
+        if (targets.isEmpty()) return
+
+        benchmarkJob?.cancel()
+        benchmarkJob = viewModelScope.launch {
+            val testingMap = targets.associate { it.id to app.pwhs.blockads.utils.NodePingResult.Testing }
+            _benchmarkState.value = _benchmarkState.value.copy(
+                isBenchmarking = true,
+                pingResults = _benchmarkState.value.pingResults + testingMap
+            )
+            try {
+                latencyTester.pingAll(targets) { id, res ->
+                    val nextResults = _benchmarkState.value.pingResults + (id to res)
+                    _benchmarkState.value = _benchmarkState.value.copy(
+                        pingResults = nextResults,
+                        fastestProviderId = resolveFastestId(nextResults)
+                    )
+                }
+                val resultsNow = _benchmarkState.value.pingResults
+                val candidatePool = targets.filter { it.id != DnsProviders.SYSTEM.id }
+                val fastestEntry = candidatePool.mapNotNull { p ->
+                    val res = resultsNow[p.id] as? app.pwhs.blockads.utils.NodePingResult.Success
+                    res?.let { p to it.latencyMs }
+                }.minByOrNull { it.second }
+
+                _benchmarkState.value = _benchmarkState.value.copy(
+                    isBenchmarking = false,
+                    sortByFastest = if (autoSelectFastest) true else _benchmarkState.value.sortByFastest,
+                    fastestProviderId = fastestEntry?.first?.id ?: resolveFastestId(resultsNow)
+                )
+
+                if (autoSelectFastest) {
+                    if (fastestEntry != null) {
+                        val (winner, ms) = fastestEntry
+                        selectProvider(winner)
+                        _effects.emit(
+                            DnsProviderUiEffect.ShowToastMessage(
+                                getApplication<Application>().getString(R.string.dns_fastest_selected, winner.name, ms)
+                            )
+                        )
+                    } else {
+                        _effects.emit(DnsProviderUiEffect.ShowToast(R.string.dns_no_reachable_servers))
+                    }
+                }
+            } finally {
+                if (_benchmarkState.value.isBenchmarking) {
+                    _benchmarkState.value = _benchmarkState.value.copy(isBenchmarking = false)
+                }
+            }
+        }
+    }
+
+    private fun resolveFastestId(results: Map<String, app.pwhs.blockads.utils.NodePingResult>): String? =
+        results.entries
+            .filter { it.key != DnsProviders.SYSTEM.id }
+            .mapNotNull { (id, res) ->
+                (res as? app.pwhs.blockads.utils.NodePingResult.Success)?.let { id to it.latencyMs }
+            }
+            .minByOrNull { it.second }
+            ?.first
+
+    override fun onCleared() {
+        benchmarkJob?.cancel()
+        super.onCleared()
     }
 
     private fun selectProvider(provider: DnsProvider) {

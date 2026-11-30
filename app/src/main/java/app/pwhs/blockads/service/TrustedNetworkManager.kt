@@ -17,6 +17,7 @@ import app.pwhs.blockads.data.datastore.AppPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -78,6 +79,14 @@ class TrustedNetworkManager(
                 .distinctUntilChanged()
                 .collect { evaluate() }
         }
+    }
+
+    fun stop() {
+        if (registered) {
+            runCatching { cm.unregisterNetworkCallback(callback) }
+            registered = false
+        }
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancelChildren()
     }
 
     private fun evaluate() {

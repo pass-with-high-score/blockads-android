@@ -1,5 +1,11 @@
 # BlockAds Android — ToDos
 
+## Completed (v7.2.4)
+- [x] Memory footprint optimization & leak elimination (mmap GeoIP DB, unified/bounded `AppIconCache`, `LruCache` bounds for `BrowserAdBlocker` & `FirewallPromptManager`, shared `AppScope`, `VpnEngineCoordinator` watcher cancellation, `TrustedNetworkManager.stop()`, WebView/popup teardown, `BlockAdsApplication.onTrimMemory`)
+- [x] Uncensored DNS category (`DnsCategory.UNCENSORED`) with 8 live-verified no-filter resolvers
+- [x] Live DNS latency & ping testing across all 47 resolvers + one-tap **Fastest DNS** auto-selection & latency sort
+- [x] **Tor Network Connect** card & delegate routing traffic through Tor SOCKS5 (Orbot / InviZible Pro) with automatic anti-loop exclusion in `VpnTunnelBuilder`
+
 ## Completed (v7.2.3)
 - [x] Perform security engineer vulnerability & exploit audit
 - [x] Perform developer code quality, concurrency & API compatibility audit
