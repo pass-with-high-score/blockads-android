@@ -45,7 +45,8 @@ fun MilestoneBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val configuration = LocalConfiguration.current
-    val currentLocale = configuration.locales[0]
+    val currentLocale = androidx.core.os.ConfigurationCompat.getLocales(configuration)[0]
+        ?: java.util.Locale.getDefault()
     val formattedCount = remember(milestone, currentLocale) {
         NumberFormat.getNumberInstance(currentLocale).format(milestone)
     }

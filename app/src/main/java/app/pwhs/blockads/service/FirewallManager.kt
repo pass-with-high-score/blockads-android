@@ -76,16 +76,28 @@ class FirewallManager(
 
     private fun isBlockedOnCurrentNetwork(rule: FirewallRule): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = cm.activeNetwork ?: return true // No network → block
-        val caps = cm.getNetworkCapabilities(network) ?: return true
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            val network = cm.activeNetwork ?: return true // No network → block
+            val caps = cm.getNetworkCapabilities(network) ?: return true
 
-        val isWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-        val isCellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+            val isWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            val isCellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
 
-        return when {
-            isWifi -> rule.blockWifi
-            isCellular -> rule.blockMobileData
-            else -> rule.blockWifi || rule.blockMobileData // Other transports: block if either is set
+            return when {
+                isWifi -> rule.blockWifi
+                isCellular -> rule.blockMobileData
+                else -> rule.blockWifi || rule.blockMobileData // Other transports: block if either is set
+            }
+        }
+        @Suppress("DEPRECATION")
+        val info = cm.activeNetworkInfo ?: return true
+        @Suppress("DEPRECATION")
+        if (!info.isConnected) return true
+        @Suppress("DEPRECATION")
+        return when (info.type) {
+            ConnectivityManager.TYPE_WIFI -> rule.blockWifi
+            ConnectivityManager.TYPE_MOBILE -> rule.blockMobileData
+            else -> rule.blockWifi || rule.blockMobileData
         }
     }
 

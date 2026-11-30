@@ -52,7 +52,8 @@ class FilterListSeeder(
             return@withContext
         }
         val existingBuiltIns = filterListDao.getAllSync().count { it.isBuiltIn }
-        if (existingBuiltIns < 90) {
+        val bundledCount = loadBundledNames().size.coerceAtLeast(90)
+        if (existingBuiltIns < bundledCount) {
             seedFromBundledAsset(allowInStore)
             fetchAndSyncRemoteFilterLists(allowInStore)
         }

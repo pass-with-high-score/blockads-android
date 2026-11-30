@@ -304,11 +304,21 @@ class RootProxyService : Service() {
             appPrefs.setVpnEnabled(false)
         }
         startTimestamp = 0L
-        if (showPausedNotification) {
-            stopForeground(STOP_FOREGROUND_DETACH)
-            showPausedNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            if (showPausedNotification) {
+                stopForeground(STOP_FOREGROUND_DETACH)
+                showPausedNotification()
+            } else {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
         } else {
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            @Suppress("DEPRECATION")
+            if (showPausedNotification) {
+                stopForeground(false)
+                showPausedNotification()
+            } else {
+                stopForeground(true)
+            }
         }
         stopSelf()
     }
@@ -422,8 +432,8 @@ class RootProxyService : Service() {
                 description = "Shows when Root Proxy ad blocker is active"
                 setShowBadge(false)
             }
-            val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(channel)
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            nm?.createNotificationChannel(channel)
         }
     }
 
@@ -478,19 +488,15 @@ class RootProxyService : Service() {
         }
 
         return builder
-            .addAction(
-                Notification.Action.Builder(
-                    null, getString(R.string.vpn_notification_action_pause), pausePendingIntent
-                ).build()
-            )
-            .addAction(
-                Notification.Action.Builder(
-                    null, getString(R.string.vpn_notification_action_stop), stopPendingIntent
-                ).build()
-            )
+            .addAction(noIconAction(getString(R.string.vpn_notification_action_pause), pausePendingIntent))
+            .addAction(noIconAction(getString(R.string.vpn_notification_action_stop), stopPendingIntent))
             .setOngoing(true)
             .build()
     }
+
+    @Suppress("DEPRECATION")
+    private fun noIconAction(title: String, intent: PendingIntent): Notification.Action =
+        Notification.Action.Builder(0, title, intent).build()
     
     private fun showPausedNotification() {
         createNotificationChannel()
@@ -531,15 +537,11 @@ class RootProxyService : Service() {
             .setSmallIcon(R.drawable.ic_shield_off)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
-            .addAction(
-                Notification.Action.Builder(
-                    null, getString(R.string.vpn_stopped_action_enable), startPendingIntent
-                ).build()
-            )
+            .addAction(noIconAction(getString(R.string.vpn_stopped_action_enable), startPendingIntent))
             .build()
 
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager.notify(NOTIFICATION_ID, notification)
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notificationManager?.notify(NOTIFICATION_ID, notification)
     }
     
     private fun showStartFailedNotification() {
@@ -582,15 +584,11 @@ class RootProxyService : Service() {
             .setSmallIcon(R.drawable.ic_shield_off)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
-            .addAction(
-                Notification.Action.Builder(
-                    null, getString(R.string.vpn_stopped_action_enable), retryPendingIntent
-                ).build()
-            )
+            .addAction(noIconAction(getString(R.string.vpn_stopped_action_enable), retryPendingIntent))
             .build()
 
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager.notify(NOTIFICATION_ID, notification)
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notificationManager?.notify(NOTIFICATION_ID, notification)
     }
 
     private fun startNotificationUpdates() {
@@ -625,8 +623,8 @@ class RootProxyService : Service() {
 
     private fun updateNotification() {
         val notification = buildNotification()
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager.notify(NOTIFICATION_ID, notification)
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notificationManager?.notify(NOTIFICATION_ID, notification)
     }
 
     private fun formatUptime(millis: Long): String {

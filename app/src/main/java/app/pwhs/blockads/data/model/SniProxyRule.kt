@@ -89,7 +89,14 @@ object SniProxyRuleCodec {
                 emptyList()
             } else {
                 rule.packageNames.mapNotNull { pkg ->
-                    runCatching { packageManager.getPackageUid(pkg, 0) }.getOrNull()
+                    runCatching {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                            packageManager.getPackageUid(pkg, 0)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            packageManager.getApplicationInfo(pkg, 0).uid
+                        }
+                    }.getOrNull()
                 }
             }
             // Skip app-scoped rules whose packages aren't installed so they don't act as wildcards.

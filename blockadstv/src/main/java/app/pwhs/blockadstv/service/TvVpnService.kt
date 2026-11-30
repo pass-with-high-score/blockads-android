@@ -200,10 +200,10 @@ class TvVpnService : VpnService() {
                 startTimestamp = System.currentTimeMillis()
 
                 withContext(Dispatchers.Main) {
-                    val nm = getSystemService(NotificationManager::class.java)
+                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                     val appName = getString(R.string.app_name)
                     val title = if (isProxyVpn) "$appName Proxy Active" else "$appName Active"
-                    nm.notify(
+                    nm?.notify(
                         NOTIFICATION_ID,
                         buildNotification(title, "$domainCount filter rules loaded")
                     )
@@ -429,7 +429,12 @@ class TvVpnService : VpnService() {
             withContext(Dispatchers.Main) {
                 if (_state.value != VpnState.STOPPING) return@withContext
                 _state.value = VpnState.STOPPED
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
                 stopSelf()
                 Timber.d("VPN stopped")
             }
@@ -461,7 +466,7 @@ class TvVpnService : VpnService() {
                 description = "VPN service notification"
                 setShowBadge(false)
             }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            (getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.createNotificationChannel(channel)
         }
     }
 

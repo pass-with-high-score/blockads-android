@@ -133,7 +133,7 @@ fun CertInstallationWizardScreen(
                     onNavigateBack()
                 }
                 is CertInstallationWizardUiEffect.CopyToClipboard -> {
-                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
                     val clip = android.content.ClipData.newPlainText("cert_filename", effect.text)
                     clipboard?.setPrimaryClip(clip)
                     snackbarHostState.showSnackbar(filenameCopiedMsg)
@@ -230,7 +230,7 @@ fun CertInstallationWizardScreen(
                                         }
                                     },
                                     onCopyFileName = {
-                                        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
                                         val clip = android.content.ClipData.newPlainText("cert_filename", uiState.fileName)
                                         clipboard?.setPrimaryClip(clip)
                                     }

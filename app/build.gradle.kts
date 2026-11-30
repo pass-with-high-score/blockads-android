@@ -64,10 +64,10 @@ android {
 
     defaultConfig {
         applicationId = "app.pwhs.blockads"
-        minSdk = 24
+        minSdk = 22
         targetSdk = 36
-        versionCode = 71
-        versionName = "7.2.2"
+        versionCode = 72
+        versionName = "7.2.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

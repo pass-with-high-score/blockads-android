@@ -40,8 +40,10 @@ class FirewallPromptManager(
     private val _snoozedPackages = MutableStateFlow<Set<String>>(emptySet())
     val snoozedPackages: StateFlow<Set<String>> = _snoozedPackages.asStateFlow()
 
-    private val pendingKeys = ConcurrentHashMap.newKeySet<String>()
-    private val sessionAllowed = ConcurrentHashMap.newKeySet<String>()
+    private val pendingKeys: MutableSet<String> =
+        java.util.Collections.newSetFromMap(ConcurrentHashMap())
+    private val sessionAllowed: MutableSet<String> =
+        java.util.Collections.newSetFromMap(ConcurrentHashMap())
     private val promptableCache = ConcurrentHashMap<String, Boolean>()
 
     @Volatile
