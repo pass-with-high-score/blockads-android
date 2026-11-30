@@ -44,6 +44,9 @@ class AppearanceViewModel(
     val liquidGlassPreset: StateFlow<String> = appPrefs.liquidGlassPreset
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppPreferences.GLASS_PRESET_BALANCED)
 
+    val reduceMotion: StateFlow<Boolean> = appPrefs.reduceMotion
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     fun setBottomNavSecondaryTab(tab: String) {
         viewModelScope.launch { appPrefs.setBottomNavSecondaryTab(tab) }
     }
@@ -58,6 +61,10 @@ class AppearanceViewModel(
 
     fun setLiquidGlassPreset(preset: String) {
         viewModelScope.launch { appPrefs.setLiquidGlassPreset(preset) }
+    }
+
+    fun setReduceMotion(enabled: Boolean) {
+        viewModelScope.launch { appPrefs.setReduceMotion(enabled) }
     }
 
     fun setShowBottomNavLabels(show: Boolean) {

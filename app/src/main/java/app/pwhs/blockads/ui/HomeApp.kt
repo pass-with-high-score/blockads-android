@@ -87,6 +87,7 @@ import app.pwhs.blockads.ui.component.BlockAdsNavigationBar
 import app.pwhs.blockads.ui.component.BlockAdsNavigationRail
 import app.pwhs.blockads.ui.component.LiquidGlassPreset
 import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
+import app.pwhs.blockads.ui.component.LocalReduceMotion
 import app.pwhs.blockads.ui.component.LocalLiquidGlassBackdrop
 import app.pwhs.blockads.ui.component.LocalLiquidGlassPreset
 import app.pwhs.blockads.ui.component.liquidGlassBackdropSource
@@ -154,6 +155,9 @@ fun HomeApp(
     )
     val liquidGlassPreset by appPrefs.liquidGlassPreset.collectAsStateWithLifecycle(
         initialValue = AppPreferences.GLASS_PRESET_BALANCED,
+    )
+    val reduceMotion by appPrefs.reduceMotion.collectAsStateWithLifecycle(
+        initialValue = false,
     )
     val homeStack = rememberNavBackStack(HomeKey)
     val filterStack = rememberNavBackStack(FilterKey)
@@ -644,6 +648,7 @@ fun HomeApp(
             LocalFloatingBottomBarPadding provides floatingBottomPadding,
             LocalLiquidGlassBackdrop provides if (showFloatingBottomOverlay) liquidGlassBackdrop else null,
             LocalLiquidGlassPreset provides LiquidGlassPreset.fromKey(liquidGlassPreset),
+            LocalReduceMotion provides reduceMotion,
         ) {
             Scaffold(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),

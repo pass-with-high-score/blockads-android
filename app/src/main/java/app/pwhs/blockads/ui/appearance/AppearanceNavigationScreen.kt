@@ -27,6 +27,7 @@ fun AppearanceNavigationScreen(
     val navRailPosition by viewModel.navRailPosition.collectAsStateWithLifecycle()
     val floatingCapsuleNav by viewModel.floatingCapsuleNav.collectAsStateWithLifecycle()
     val liquidGlassPreset by viewModel.liquidGlassPreset.collectAsStateWithLifecycle()
+    val reduceMotion by viewModel.reduceMotion.collectAsStateWithLifecycle()
     val isTabletOrFold = rememberIsTabletOrFold()
 
     AppearanceScaffold(
@@ -51,7 +52,9 @@ fun AppearanceNavigationScreen(
             onToggleFloatingCapsuleNav = { viewModel.setFloatingCapsuleNav(it) },
             isTabletOrFold = isTabletOrFold,
             navRailPosition = navRailPosition,
-            onSelectNavRailPosition = { viewModel.setNavRailPosition(it) }
+            onSelectNavRailPosition = { viewModel.setNavRailPosition(it) },
+            reduceMotion = reduceMotion,
+            onToggleReduceMotion = { viewModel.setReduceMotion(it) }
         )
     }
 }

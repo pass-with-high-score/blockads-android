@@ -1,0 +1,2 @@
+- Added a Reduce Motion option so navigation animations can be disabled on low-end devices
+- DNS log filters for Allowed and Blocked queries, Private DNS conflict warning, and Android TV banner icon are now verified in this release

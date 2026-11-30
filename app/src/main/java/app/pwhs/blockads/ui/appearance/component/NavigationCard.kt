@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Menu
@@ -51,6 +52,8 @@ fun NavigationCard(
     isTabletOrFold: Boolean,
     navRailPosition: String,
     onSelectNavRailPosition: (String) -> Unit,
+    reduceMotion: Boolean = false,
+    onToggleReduceMotion: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val secondaryTabOptions = listOf(
@@ -98,7 +101,22 @@ fun NavigationCard(
                 thickness = 0.5.dp
             )
 
-            // Row 3: Secondary Tab Picker (Filter vs VPN)
+            // Row 3: Reduce motion
+            NavigationToggleRow(
+                icon = Icons.Default.Animation,
+                iconTint = Color(0xFF7C3AED),
+                title = stringResource(R.string.settings_reduce_motion),
+                description = stringResource(R.string.settings_reduce_motion_desc),
+                checked = reduceMotion,
+                onCheckedChange = onToggleReduceMotion
+            )
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                thickness = 0.5.dp
+            )
+
+            // Row 4: Secondary Tab Picker (Filter vs VPN)
             NavigationDropdownRow(
                 icon = Icons.Default.ViewCarousel,
                 iconTint = Color(0xFF2563EB),

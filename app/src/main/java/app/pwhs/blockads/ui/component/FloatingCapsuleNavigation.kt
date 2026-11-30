@@ -7,7 +7,9 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -238,13 +240,11 @@ private fun FloatingCapsuleTrack(
     val containerSpanPx = with(density) { containerSpan.toPx() }
     val maxDockShiftPx = with(density) { 3.5.dp.toPx() }
 
-    motion.reduceMotion = if (inspectionMode) {
-        false
-    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        !ValueAnimator.areAnimatorsEnabled()
-    } else {
-        false
-    }
+    val userReduceMotion = LocalReduceMotion.current
+    motion.reduceMotion = !inspectionMode && (
+        userReduceMotion ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled())
+        )
 
     LaunchedEffect(selectedIndex) {
         motion.syncSelectedIndex(selectedIndex)
@@ -357,7 +357,7 @@ private fun FloatingCapsuleTrack(
                     screens.forEachIndexed { index, screen ->
                         CapsuleTabItem(
                             screen, index == motion.highlightedIndex, motion.isPressed && index == motion.highlightedIndex,
-                            firewallEnabled, showLabels, { onSelectTab(screen) }, itemModifier,
+                            firewallEnabled, showLabels, motion.reduceMotion, { onSelectTab(screen) }, itemModifier,
                         )
                     }
                 }
@@ -438,6 +438,7 @@ private fun CapsuleTabItem(
     pressed: Boolean,
     firewallEnabled: Boolean,
     showLabels: Boolean,
+    reduceMotion: Boolean,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -447,11 +448,16 @@ private fun CapsuleTabItem(
             selected -> 1.04f
             else -> 1f
         },
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = if (reduceMotion) {
+            snap()
+        } else {
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+        },
         label = "capsuleTabScale",
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = if (reduceMotion) snap() else tween(),
         label = "capsuleTabColor",
     )
 
