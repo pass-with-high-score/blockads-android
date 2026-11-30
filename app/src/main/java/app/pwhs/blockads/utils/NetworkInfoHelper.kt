@@ -53,10 +53,7 @@ object NetworkInfoHelper {
             }
         }
 
-        val network = cm.activeNetwork
-            ?: return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
-
-        val caps = cm.getNetworkCapabilities(network)
+        val caps = resolvePhysicalCapabilities(cm)
             ?: return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
 
         return when {
@@ -79,6 +76,36 @@ object NetworkInfoHelper {
                 context.getString(R.string.proxy_hero_network_wifi) to CurrentNetworkType.WIFI
             }
         }
+    }
+
+    /**
+     * Unwraps TRANSPORT_VPN active networks on API 23+ so callers inspect the real underlying
+     * physical transport (Wi-Fi, Cellular, Ethernet) rather than synthetic VPN capabilities.
+     */
+    @Suppress("DEPRECATION")
+    fun resolvePhysicalCapabilities(cm: ConnectivityManager): NetworkCapabilities? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
+        val activeNet = cm.activeNetwork ?: return null
+        val activeCaps = cm.getNetworkCapabilities(activeNet) ?: return null
+        if (activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        ) {
+            return activeCaps
+        }
+        if (activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+            val underlying = runCatching { cm.allNetworks }.getOrNull()
+                ?.mapNotNull { net -> cm.getNetworkCapabilities(net) }
+                ?.firstOrNull { caps ->
+                    !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                        (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+                }
+            if (underlying != null) return underlying
+        }
+        return activeCaps
     }
 
     fun getLocalIpAddress(): String? {

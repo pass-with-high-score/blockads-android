@@ -28,6 +28,7 @@ class FirewallManager(
 
     // isEnabled = true -> blocked, isEnabled = false -> explicitly allowed by the user
     private val rulesCache = ConcurrentHashMap<String, FirewallRule>()
+    internal var sdkIntProvider: () -> Int = { android.os.Build.VERSION.SDK_INT }
 
     init {
         if (promptEnabled) promptManager?.attach(this)
@@ -74,11 +75,30 @@ class FirewallManager(
         return promptManager?.onUndecidedRequest(packageName) ?: false
     }
 
+    @Suppress("DEPRECATION")
     private fun isBlockedOnCurrentNetwork(rule: FirewallRule): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+        if (sdkIntProvider() >= android.os.Build.VERSION_CODES.M) {
             val network = cm.activeNetwork ?: return true // No network → block
-            val caps = cm.getNetworkCapabilities(network) ?: return true
+            var caps = cm.getNetworkCapabilities(network) ?: return true
+
+            // Unwrap VPN transport to the underlying physical interface so Wi-Fi/Cellular rules stay accurate.
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+            ) {
+                val physicalCaps = runCatching { cm.allNetworks }.getOrNull()
+                    ?.mapNotNull { cm.getNetworkCapabilities(it) }
+                    ?.firstOrNull { c ->
+                        !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                            c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                            (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                                c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                                c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+                    }
+                if (physicalCaps != null) caps = physicalCaps
+            }
 
             val isWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             val isCellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
@@ -89,11 +109,8 @@ class FirewallManager(
                 else -> rule.blockWifi || rule.blockMobileData // Other transports: block if either is set
             }
         }
-        @Suppress("DEPRECATION")
         val info = cm.activeNetworkInfo ?: return true
-        @Suppress("DEPRECATION")
         if (!info.isConnected) return true
-        @Suppress("DEPRECATION")
         return when (info.type) {
             ConnectivityManager.TYPE_WIFI -> rule.blockWifi
             ConnectivityManager.TYPE_MOBILE -> rule.blockMobileData

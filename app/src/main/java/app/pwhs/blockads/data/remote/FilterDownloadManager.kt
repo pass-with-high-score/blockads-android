@@ -151,7 +151,7 @@ class FilterDownloadManager(
                 }
             }
 
-            val extractedFiles = mutableListOf<File>()
+            val stagedPairs = mutableListOf<Pair<File, File>>()
             try {
                 java.util.zip.ZipFile(tempZip).use { zip ->
                     val entries = zip.entries()
@@ -171,9 +171,10 @@ class FilterDownloadManager(
                             else -> null
                         }
                         targetFile?.let { out ->
-                            extractedFiles.add(out)
+                            val tempOut = File(filterDir, "${out.name}.part")
+                            stagedPairs.add(tempOut to out)
                             zip.getInputStream(entry).use { input ->
-                                FileOutputStream(out).use { output ->
+                                FileOutputStream(tempOut).use { output ->
                                     var read: Int
                                     while (input.read(buf).also { read = it } >= 0) {
                                         if (read > 0) {
@@ -191,8 +192,16 @@ class FilterDownloadManager(
                         }
                     }
                 }
+                // Commit staged files atomically only after the whole archive validates cleanly.
+                for ((tempOut, targetOut) in stagedPairs) {
+                    if (targetOut.exists()) targetOut.delete()
+                    if (!tempOut.renameTo(targetOut)) {
+                        tempOut.copyTo(targetOut, overwrite = true)
+                        tempOut.delete()
+                    }
+                }
             } catch (e: Exception) {
-                extractedFiles.forEach { it.delete() }
+                stagedPairs.forEach { (tempOut, _) -> tempOut.delete() }
                 throw e
             }
             Timber.d("Successfully extracted zip for filter")
