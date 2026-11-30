@@ -96,6 +96,8 @@
     <string name="settings_add">Add</string>
     <string name="settings_cancel">Cancel</string>
     <string name="settings_add_domain_hint">Domain (e.g. example.com)</string>
+    <string name="settings_lite_mode">Lightweight Mode</string>
+    <string name="settings_lite_mode_desc">Skip filter lists and rely on secure DNS only — lowest RAM usage</string>
     <string name="settings_auto_reconnect">Auto-reconnect</string>
     <string name="settings_auto_reconnect_desc">Restart ad blocker on device boot</string>
     <string name="settings_safe_search">SafeSearch</string>

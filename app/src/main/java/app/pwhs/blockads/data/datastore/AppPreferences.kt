@@ -219,6 +219,7 @@ class AppPreferences internal constructor(
     val geoIpCustomUrl: Flow<String> get() = filter.geoIpCustomUrl
     val geoIpAutoUpdate: Flow<Boolean> get() = filter.geoIpAutoUpdate
     val filterBuildMode: Flow<String> get() = filter.filterBuildMode
+    val liteMode: Flow<Boolean> get() = filter.liteMode
     val customFilterTags: Flow<Set<String>> get() = filter.customFilterTags
     suspend fun addCustomFilterTag(tag: String) = filter.addCustomFilterTag(tag)
     suspend fun removeCustomFilterTag(tag: String) = filter.removeCustomFilterTag(tag)
@@ -309,6 +310,8 @@ class AppPreferences internal constructor(
     suspend fun setAutoUpdateWifiOnly(wifiOnly: Boolean) = filter.setAutoUpdateWifiOnly(wifiOnly)
     suspend fun setAutoUpdateNotification(type: String) = filter.setAutoUpdateNotification(type)
     suspend fun setProtectionLevel(level: String) = filter.setProtectionLevel(level)
+    suspend fun setLiteMode(enabled: Boolean) = filter.setLiteMode(enabled)
+    suspend fun getLiteModeSnapshot(): Boolean = filter.getLiteModeSnapshot()
     suspend fun setSafeSearchEnabled(enabled: Boolean) = filter.setSafeSearchEnabled(enabled)
     suspend fun setYoutubeRestrictedMode(enabled: Boolean) = filter.setYoutubeRestrictedMode(enabled)
     suspend fun setGeoIpCustomUrl(url: String) = filter.setGeoIpCustomUrl(url)

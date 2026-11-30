@@ -35,6 +35,11 @@ class FilterUpdateWorker(
 
     override suspend fun doWork(): Result {
         return try {
+            if (appPreferences.liteMode.first()) {
+                Timber.d("Filter update skipped: Lite mode uses DNS-only filtering")
+                return Result.success()
+            }
+
             val wifiOnly = appPreferences.autoUpdateWifiOnly.first()
             if (wifiOnly) {
                 val cm =

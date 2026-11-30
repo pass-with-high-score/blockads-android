@@ -1,0 +1,2 @@
+- Added Lightweight Mode: DNS-only filtering that skips filter lists to keep RAM and battery use minimal
+- Filter auto-update jobs now stand down while Lightweight Mode is active

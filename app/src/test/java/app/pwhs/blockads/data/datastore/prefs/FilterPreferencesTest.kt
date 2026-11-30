@@ -27,6 +27,7 @@ class FilterPreferencesTest {
         assertEquals(FilterPreferences.BUILD_MODE_ONLINE, prefs.filterBuildMode.first())
         assertFalse(prefs.safeSearchEnabled.first())
         assertFalse(prefs.youtubeRestrictedMode.first())
+        assertFalse(prefs.liteMode.first())
     }
 
     @Test
@@ -50,5 +51,9 @@ class FilterPreferencesTest {
         assertEquals(FilterPreferences.BUILD_MODE_LOCAL, prefs.filterBuildMode.first())
         assertTrue(prefs.safeSearchEnabled.first())
         assertTrue(prefs.youtubeRestrictedMode.first())
+
+        prefs.setLiteMode(true)
+        assertTrue(prefs.liteMode.first())
+        assertTrue(prefs.getLiteModeSnapshot())
     }
 }
