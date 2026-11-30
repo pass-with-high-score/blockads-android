@@ -12,7 +12,6 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -64,7 +63,6 @@ class FilterDownloadManagerTest {
         return zip.copyOf().also { it[30 + nameLen + extraLen] = (it[30 + nameLen + extraLen].toInt() or 0x06).toByte() }
     }
 
-    @Ignore("known bug: a bad zip truncates the cached filter before extraction")
     @Test
     fun `a zip that fails to extract leaves the cached filter intact`() = runTest {
         val filesDir = tempFolder.newFolder()

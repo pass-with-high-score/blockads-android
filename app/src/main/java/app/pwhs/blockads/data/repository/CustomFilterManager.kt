@@ -13,6 +13,8 @@ import app.pwhs.blockads.worker.FilterCompileWorker
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.io.File
 
@@ -25,6 +27,11 @@ class CustomFilterManager(
     companion object {
         private const val CUSTOM_FILTERS_DIR = "custom_filters"
         private const val REMOTE_FILTERS_DIR = "remote_filters"
+        private val infoJsonParser = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            coerceInputValues = true
+        }
     }
 
     private val localCompiler = CustomFilterLocalCompiler(context, client, filterListDao)
@@ -379,6 +386,15 @@ class CustomFilterManager(
         )
     }
 
+    @Serializable
+    private data class FilterInfoDto(
+        val name: String = "Custom Filter",
+        val url: String = "",
+        val ruleCount: Int = 0,
+        val updatedAt: String = "",
+        val stats: app.pwhs.blockads.data.remote.models.FilterStats? = null
+    )
+
     internal data class FilterInfo(
         val name: String,
         val url: String,
@@ -388,37 +404,24 @@ class CustomFilterManager(
 
     internal fun parseInfoJson(json: String): FilterInfo {
         return runCatching {
-            val obj = org.json.JSONObject(json)
-            val baseRuleCount = obj.optInt("ruleCount", 0)
-            val statsTotal = obj.optJSONObject("stats")?.let { s ->
-                s.optInt("domains", 0) +
-                    s.optInt("ips", 0) +
-                    s.optInt("cosmetic", 0) +
-                    s.optInt("cosmeticExceptions", 0) +
-                    s.optInt("injectCss", 0) +
-                    s.optInt("scriptlets", 0) +
-                    s.optInt("scriptletExceptions", 0) +
-                    s.optInt("blockPaths", 0) +
-                    s.optInt("removeParams", 0)
+            val dto = infoJsonParser.decodeFromString<FilterInfoDto>(json)
+            val statsTotal = dto.stats?.let { s ->
+                s.domains + s.ips + s.cosmetic + s.cosmeticExceptions +
+                    s.injectCss + s.scriptlets + s.scriptletExceptions +
+                    s.blockPaths + s.removeParams
             } ?: 0
             FilterInfo(
-                name = obj.optString("name", "Custom Filter").ifBlank { "Custom Filter" },
-                url = obj.optString("url", ""),
-                ruleCount = maxOf(baseRuleCount, statsTotal),
-                updatedAt = obj.optString("updatedAt", "")
+                name = dto.name.ifBlank { "Custom Filter" },
+                url = dto.url,
+                ruleCount = maxOf(dto.ruleCount, statsTotal),
+                updatedAt = dto.updatedAt
             )
         }.getOrElse {
-            fun extractString(key: String): String? =
-                "\"$key\"\\s*:\\s*\"(.*?)\"".toRegex().find(json)?.groupValues?.get(1)
-
-            fun extractInt(key: String): Int =
-                "\"$key\"\\s*:\\s*(\\d+)".toRegex().find(json)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-
             FilterInfo(
-                name = extractString("name") ?: "Custom Filter",
-                url = extractString("url") ?: "",
-                ruleCount = extractInt("ruleCount"),
-                updatedAt = extractString("updatedAt") ?: ""
+                name = "Custom Filter",
+                url = "",
+                ruleCount = 0,
+                updatedAt = ""
             )
         }
     }

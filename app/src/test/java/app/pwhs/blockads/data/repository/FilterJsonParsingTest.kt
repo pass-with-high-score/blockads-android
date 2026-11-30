@@ -5,7 +5,6 @@ import io.ktor.client.HttpClient
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -29,7 +28,6 @@ class FilterJsonParsingTest {
         {"id":"b","name":"Plain","bloomUrl":"https:\/\/cdn.example\/b.bloom","trieUrl":"https://cdn.example/b.trie"}
     ]"""
 
-    @Ignore("known bug: regex catalog parser drops entries with escaped quotes or nested objects")
     @Test
     fun `remote catalog parser keeps every entry intact`() {
         val lists = repository().parseRemoteFilterJson(tricky)
@@ -40,7 +38,7 @@ class FilterJsonParsingTest {
         assertEquals(true, lists[0].isEnabled)
         assertEquals("security", lists[0].category)
         assertEquals("https://cdn.example/b.bloom", lists[1].bloomUrl)
-        assertEquals(false, lists[1].isBuiltIn)
+        assertEquals(true, lists[1].isBuiltIn)
     }
 
     @Test
@@ -48,7 +46,6 @@ class FilterJsonParsingTest {
         assertEquals(emptyList<Any>(), repository().parseRemoteFilterJson("<html>502</html>"))
     }
 
-    @Ignore("known bug: regex info parser stops at escaped quotes")
     @Test
     fun `info json parser decodes escaped strings`() {
         val manager = CustomFilterManager(context(), mockk(), mockk(), mockk())

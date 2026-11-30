@@ -265,8 +265,11 @@ class VpnTunnelBuilder(
                 builder.allowBypass()
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // On API 22+ leaving underlying networks unset avoids locking apps onto TRANSPORT_VPN alone.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
                 builder.setUnderlyingNetworks(null)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 builder.setMetered(false)
             }
 

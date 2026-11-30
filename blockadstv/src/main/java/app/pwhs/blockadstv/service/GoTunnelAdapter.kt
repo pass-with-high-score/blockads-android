@@ -301,6 +301,8 @@ class GoTunnelAdapter(
         }
     }
 
+    fun isEngineRunning(): Boolean = engine.isRunning
+
     fun stop() {
         isRunning = false
         engine.stop()

@@ -98,6 +98,19 @@ class RootProxyService : Service() {
                 context.startService(intent)
             }
         }
+
+        internal enum class WatchdogAction {
+            OK,
+            REAPPLY_IPTABLES,
+            TEARDOWN_ENGINE_DEAD
+        }
+
+        internal fun evaluateWatchdogState(engineRunning: Boolean, iptablesActive: Boolean): WatchdogAction =
+            when {
+                !engineRunning -> WatchdogAction.TEARDOWN_ENGINE_DEAD
+                !iptablesActive -> WatchdogAction.REAPPLY_IPTABLES
+                else -> WatchdogAction.OK
+            }
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -374,27 +387,32 @@ class RootProxyService : Service() {
     }
 
     /**
-     * Watchdog monitors Go engine health every 10 seconds.
-     * If the engine is dead, teardown iptables to prevent internet loss.
+     * Watchdog monitors Go engine health and iptables chains every 10 seconds.
+     * If the engine exits unexpectedly, tears down iptables immediately to avoid a silent DNS blackout.
      */
     private fun startWatchdog() {
         watchdogJob?.cancel()
         watchdogJob = serviceScope.launch {
             while (isActive && _state.value == VpnState.RUNNING) {
                 delay(10_000)
-                // TODO: Check Go engine health
-                // if (!goEngine.isRunning()) {
-                //     Timber.w("Go engine died — tearing down iptables")
-                //     IptablesManager.teardownRules()
-                //     isRunning = false
-                //     stopSelf()
-                //     break
-                // }
-
-                // For now, check if iptables rules are still active
-                if (!IptablesManager.isActive()) {
-                    Timber.w("iptables rules disappeared — re-applying")
-                    IptablesManager.setupRules(this@RootProxyService, whitelistUids = whitelistedUids)
+                if (!isActive || _state.value != VpnState.RUNNING) break
+                when (evaluateWatchdogState(goTunnelAdapter.isEngineRunning(), IptablesManager.isActive())) {
+                    WatchdogAction.TEARDOWN_ENGINE_DEAD -> {
+                        Timber.e("Go root engine died unexpectedly — tearing down iptables")
+                        _state.value = VpnState.STOPPED
+                        stopNotificationUpdates()
+                        if (::appNameResolver.isInitialized) appNameResolver.stopSnapshotter()
+                        IptablesManager.teardownRules()
+                        appPrefs.setVpnEnabled(false)
+                        showStartFailedNotification()
+                        stopSelf()
+                        break
+                    }
+                    WatchdogAction.REAPPLY_IPTABLES -> {
+                        Timber.w("iptables rules disappeared — re-applying")
+                        IptablesManager.setupRules(this@RootProxyService, whitelistUids = whitelistedUids)
+                    }
+                    WatchdogAction.OK -> Unit
                 }
             }
         }

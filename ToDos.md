@@ -1,5 +1,12 @@
 # BlockAds Android — ToDos
 
+## Completed (v7.4.0 — Workstream 2 Reliability & Bug Fixes)
+- [x] Implement Go engine liveness check (`isEngineRunning()`) in `RootProxyService.startWatchdog()` (phone & TV) with immediate `iptables` teardown + stopped notification on engine exit
+- [x] Make `CustomFilterLocalCompiler.recompileOrUpdateLocally()` and `FilterDownloadManager.downloadAndExtractZip()` atomic via temp `.tmp`/`.part` files (un-`@Ignore`d `FilterDownloadManagerTest`)
+- [x] Replace regex/naive splitting in `FilterListSeeder.parseWithFallback()` and `CustomFilterManager.parseInfoJson()` with `kotlinx.serialization.json.Json` (un-`@Ignore`d `FilterJsonParsingTest`)
+- [x] Remove main-thread `runBlocking` from `MainActivity` widget/shortcut handlers using `lifecycleScope.launch`
+- [x] Harden physical network / transport detection (`NetworkInfoHelper.resolvePhysicalCapabilities`, `FirewallManager` `TRANSPORT_VPN` unwrap, API 22+ `VpnTunnelBuilder.setUnderlyingNetworks(null)`)
+
 ## Completed (v7.3.0 — Workstream 1 Security Hardening)
 - [x] Gate `TaskerReceiver` broadcasts behind opt-in `automationEnabled` toggle and constant-time bearer token (`EXTRA_TOKEN`) verification + Settings UI (`AutomationSecurityDialog`)
 - [x] Gate `WebView.setWebContentsDebuggingEnabled` to `BuildConfig.DEBUG`, restrict `BrowserActivity` intents to `http://`/`https://`, disable `allowFileAccess`/`allowContentAccess`, and verify `isElementPickerActive` + active host + selector safety in `BrowserViewModel`
@@ -22,14 +29,7 @@
 - [x] Lower `minSdk` to `22` (Android 5.1+) with `armeabi-v7a` 32-bit ABI support and guard API 23+/24+ system calls
 - [x] Update `README.md` with end-user feature enhancements and roadmap
 
-## Upcoming — Reliability & Bug Fixes (v7.4.0 — Workstream 2)
-- [ ] Implement Go engine liveness check in `RootProxyService.startWatchdog()`
-- [ ] Make `CustomFilterLocalCompiler.recompileOrUpdateLocally()` atomic via temp files
-- [ ] Fix `FilterListSeeder.parseWithFallback()` to handle nested JSON objects safely
-- [ ] Replace main-thread `runBlocking` in `MainActivity` widget/shortcut handlers with async coroutine dispatch
-- [ ] Harden physical network / transport detection against VPN interface confusion
-
-## Upcoming — End-User Features (v7.4.x – v7.5.x)
+## Upcoming — End-User Features (v7.5.0 — Workstream 3)
 - [ ] Interactive DNS Query Log actions (one-tap Allow/Block global & per-app + filter attribution)
 - [ ] Flexible pause durations (15m / 30m / 1h / 4h / until Wi-Fi change) & minimal notification mode
 - [ ] Allowlist/whitelist filter list subscription support

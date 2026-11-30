@@ -35,7 +35,11 @@ class FirewallManagerNetworkTest {
     private var rules = listOf<FirewallRule>()
     private val dao: FirewallRuleDao = mockk { coEvery { getAllSnapshot() } answers { rules } }
 
-    private suspend fun manager(vararg r: FirewallRule) = FirewallManager(context, dao).also {
+    private suspend fun manager(
+        vararg r: FirewallRule,
+        sdkInt: Int = android.os.Build.VERSION_CODES.P
+    ) = FirewallManager(context, dao).also {
+        it.sdkIntProvider = { sdkInt }
         rules = r.toList()
         it.loadRules()
     }
@@ -101,5 +105,30 @@ class FirewallManagerNetworkTest {
         m.loadRules()
         assertFalse(m.shouldBlock("first"))
         assertTrue(m.shouldBlock("second"))
+    }
+
+    @Test
+    fun `VPN active network unwraps underlying physical WiFi or cellular transport`() = runTest {
+        val vpnCaps = mockk<NetworkCapabilities> {
+            every { hasTransport(any()) } returns false
+            every { hasTransport(NetworkCapabilities.TRANSPORT_VPN) } returns true
+        }
+        val physicalWifiCaps = mockk<NetworkCapabilities> {
+            every { hasTransport(any()) } returns false
+            every { hasTransport(NetworkCapabilities.TRANSPORT_WIFI) } returns true
+            every { hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } returns true
+        }
+        val vpnNet = mockk<Network>()
+        val wifiNet = mockk<Network>()
+        @Suppress("DEPRECATION")
+        every { cm.activeNetwork } returns vpnNet
+        every { cm.getNetworkCapabilities(vpnNet) } returns vpnCaps
+        every { cm.getNetworkCapabilities(wifiNet) } returns physicalWifiCaps
+        @Suppress("DEPRECATION")
+        every { cm.allNetworks } returns arrayOf(vpnNet, wifiNet)
+
+        val m = manager(rule("wifiOnly", wifi = true, mobile = false), rule("mobileOnly", wifi = false, mobile = true))
+        assertTrue(m.shouldBlock("wifiOnly"))
+        assertFalse(m.shouldBlock("mobileOnly"))
     }
 }
