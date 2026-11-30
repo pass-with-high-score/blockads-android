@@ -36,14 +36,15 @@ object ServiceController {
      * Start the VPN or Root Proxy depending on AppPreferences.
      */
     fun requestStart(context: Context) {
-        CoroutineScope(Dispatchers.IO).launch {
-            val appPrefs = AppPreferences(context)
+        app.pwhs.blockads.utils.AppScope.io.launch {
+            val appCtx = context.applicationContext
+            val appPrefs = AppPreferences(appCtx)
             val routingMode = appPrefs.routingMode.first()
 
             if (routingMode == AppPreferences.ROUTING_MODE_ROOT) {
-                RootProxyService.start(context)
+                RootProxyService.start(appCtx)
             } else {
-                AdBlockVpnService.start(context)
+                AdBlockVpnService.start(appCtx)
             }
         }
     }

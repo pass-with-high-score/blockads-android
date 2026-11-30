@@ -94,8 +94,9 @@ object VpnUtils {
      * Runs awaitVpnTransportTeardown on IO dispatcher and dispatches onFinalized on Main dispatcher.
      */
     fun scheduleStopFinalization(context: Context, onFinalized: () -> Unit) {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            awaitVpnTransportTeardown(context)
+        val appCtx = context.applicationContext
+        AppScope.io.launch {
+            awaitVpnTransportTeardown(appCtx)
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 onFinalized()
             }

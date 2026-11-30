@@ -49,6 +49,9 @@ fun ActiveDnsHeroCard(
     fallbackDns: String,
     onEditFallback: () -> Unit,
     onTestDnsLeak: () -> Unit = {},
+    isBenchmarking: Boolean = false,
+    onBenchmarkAll: () -> Unit = {},
+    onSelectFastest: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val (protocolLabel, protocolIcon, protocolColor) = when (protocol) {
@@ -192,6 +195,63 @@ fun ActiveDnsHeroCard(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onBenchmarkAll,
+                    enabled = !isBenchmarking,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    if (isBenchmarking) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Wifi,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (isBenchmarking) R.string.dns_benchmark_testing else R.string.dns_benchmark_all
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = onSelectFastest,
+                    enabled = !isBenchmarking,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Bolt,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.dns_fastest_btn),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

@@ -403,7 +403,9 @@ fun BrowserWebView(
                             return false
                         }
                         val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-                        val tempWebView = WebView(view?.context ?: return false)
+                        val hostCtx = view?.context ?: return false
+                        val tempWebView = WebView(hostCtx)
+                        val destroyTemp = { wv: WebView? -> wv?.post { disposeWebViewSafely(wv) } }
                         tempWebView.webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(
                                 view: WebView?,
@@ -412,16 +414,20 @@ fun BrowserWebView(
                                 val targetUrl = request?.url?.toString() ?: return false
                                 if (uiState.adBlockEnabled && (BrowserAdBlocker.shouldBlock(request) || BrowserAdBlocker.shouldBlockNavigation(request, view?.url))) {
                                     onIntent(BrowserUiIntent.AdBlocked)
+                                    destroyTemp(view)
                                     return true
                                 }
                                 if (uiState.popupBlockEnabled && isBlockedPopupUrl(targetUrl)) {
                                     onIntent(BrowserUiIntent.AdBlocked)
+                                    destroyTemp(view)
                                     return true
                                 }
                                 onIntent(BrowserUiIntent.LoadUrl(targetUrl))
+                                destroyTemp(view)
                                 return true
                             }
                         }
+                        tempWebView.postDelayed({ disposeWebViewSafely(tempWebView) }, 5_000L)
                         transport.webView = tempWebView
                         resultMsg.sendToTarget()
                         return true

@@ -1,5 +1,6 @@
 package app.pwhs.blockads.ui.component
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.collection.LruCache
@@ -12,7 +13,8 @@ import kotlinx.coroutines.withContext
 
 internal object AppIconCache {
     private val MISSING = Any()
-    private val cache = LruCache<String, Any>(128)
+    private const val MAX_ENTRIES = 48
+    private val cache = LruCache<String, Any>(MAX_ENTRIES)
 
     fun isCached(packageName: String): Boolean =
         !packageName.contains(".") || cache[packageName] != null
@@ -23,8 +25,9 @@ internal object AppIconCache {
     fun load(context: Context, packageName: String): Drawable? {
         if (!packageName.contains(".")) return null
         cache[packageName]?.let { return it as? Drawable }
+        val appContext = context.applicationContext
         val loaded = try {
-            val icon = context.packageManager.getApplicationIcon(packageName)
+            val icon = appContext.packageManager.getApplicationIcon(packageName)
             if (icon.intrinsicWidth > 0 && icon.intrinsicHeight > 0) icon else null
         } catch (_: Exception) {
             null
@@ -32,6 +35,16 @@ internal object AppIconCache {
         cache.put(packageName, loaded ?: MISSING)
         return loaded
     }
+
+    @Suppress("DEPRECATION")
+    fun trimMemory(level: Int) {
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> cache.evictAll()
+            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> cache.trimToSize(16)
+        }
+    }
+
+    fun clear() = cache.evictAll()
 }
 
 @Composable

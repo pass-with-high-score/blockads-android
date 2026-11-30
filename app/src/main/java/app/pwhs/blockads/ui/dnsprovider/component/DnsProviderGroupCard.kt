@@ -32,12 +32,16 @@ import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.ui.settings.component.SettingsCard
+import app.pwhs.blockads.utils.NodePingResult
 
 @Composable
 fun DnsProviderGroupCard(
     providers: List<DnsProvider>,
     selectedProviderId: String?,
     onSelectProvider: (DnsProvider) -> Unit,
+    pingResults: Map<String, NodePingResult> = emptyMap(),
+    fastestProviderId: String? = null,
+    onPingProvider: (DnsProvider) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val dividerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
@@ -106,6 +110,22 @@ fun DnsProviderGroupCard(
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
+
+                            if (provider.id == fastestProviderId) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Surface(
+                                    color = Color(0xFF10B981).copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.dns_fastest_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF059669),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(3.dp))
@@ -123,6 +143,38 @@ fun DnsProviderGroupCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                                 fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    val pingResult = pingResults[provider.id]
+                    if (pingResult != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        val (pingText, pingColor, pingBg) = when (pingResult) {
+                            is NodePingResult.Testing -> Triple("…", MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
+                            is NodePingResult.Success -> {
+                                val ms = pingResult.latencyMs
+                                val c = when {
+                                    ms <= 60L -> Color(0xFF059669)
+                                    ms <= 150L -> Color(0xFFD97706)
+                                    else -> Color(0xFFDC2626)
+                                }
+                                Triple("${ms} ms", c, c.copy(alpha = 0.14f))
+                            }
+                            is NodePingResult.Timeout -> Triple(stringResource(R.string.proxy_ping_timeout), Color(0xFFDC2626), Color(0xFFDC2626).copy(alpha = 0.12f))
+                            is NodePingResult.Error -> Triple(pingResult.message.take(10), MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
+                        }
+                        Surface(
+                            color = pingBg,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.clickable { onPingProvider(provider) }
+                        ) {
+                            Text(
+                                text = pingText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = pingColor,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
                         }
                     }

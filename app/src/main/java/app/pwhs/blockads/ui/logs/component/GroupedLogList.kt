@@ -2,7 +2,6 @@ package app.pwhs.blockads.ui.logs.component
 
 import android.content.Context
 import android.graphics.drawable.Drawable
-import androidx.collection.LruCache
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -48,25 +47,6 @@ import app.pwhs.blockads.ui.theme.TextSecondary
 import app.pwhs.blockads.utils.formatTimestamp
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 
-internal object LogAppIconCache {
-    private val MISSING = Any()
-    private val cache = LruCache<String, Any>(128)
-
-    fun get(context: Context, packageName: String): Drawable? {
-        if (!packageName.contains(".")) return null
-        val cached = cache[packageName]
-        if (cached != null) return cached as? Drawable
-        val icon = try {
-            val loaded = context.packageManager.getApplicationIcon(packageName)
-            if (loaded.intrinsicWidth > 0 && loaded.intrinsicHeight > 0) loaded else null
-        } catch (_: Exception) {
-            null
-        }
-        cache.put(packageName, icon ?: MISSING)
-        return icon
-    }
-}
-
 @Composable
 fun LogGroupCard(
     group: LogGroup,
@@ -78,7 +58,7 @@ fun LogGroupCard(
     val context = LocalContext.current
     val appIcon: Drawable? = remember(group.packageName, grouping) {
         if (grouping == LogGrouping.BY_APP) {
-            LogAppIconCache.get(context, group.packageName)
+            app.pwhs.blockads.ui.component.AppIconCache.load(context, group.packageName)
         } else null
     }
     val chevronRotation by animateFloatAsState(

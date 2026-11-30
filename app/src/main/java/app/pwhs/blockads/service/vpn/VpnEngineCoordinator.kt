@@ -50,12 +50,13 @@ class VpnEngineCoordinator(
     private val filterRepo: FilterListRepository,
     private val firewallRuleDao: FirewallRuleDao
 ) {
+    private var coordinatorScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val tailscalePeerNotifier by lazy { TailscalePeerNotifier(context) }
     private val taildropManager by lazy {
         TailscaleTaildropManager(
             context = context,
             tailscalePreferences = appPrefs.tailscale,
-            scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            scope = coordinatorScope
         )
     }
     private var tailscaleMonitorJob: Job? = null
@@ -64,7 +65,10 @@ class VpnEngineCoordinator(
 
     fun startTailscaleBackgroundMonitor(goTunnelAdapter: GoTunnelAdapter) {
         tailscaleMonitorJob?.cancel()
-        tailscaleMonitorJob = CoroutineScope(Dispatchers.IO).launch {
+        if (!coordinatorScope.isActive) {
+            coordinatorScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        }
+        tailscaleMonitorJob = coordinatorScope.launch {
             while (isActive) {
                 delay(10_000)
                 if (appPrefs.tailscale.isEnabledSnapshot()) {
@@ -78,6 +82,10 @@ class VpnEngineCoordinator(
     fun stopTailscaleMonitor() {
         tailscaleMonitorJob?.cancel()
         tailscaleMonitorJob = null
+        filterWatcherJob?.cancel()
+        filterWatcherJob = null
+        langWatcherJob?.cancel()
+        langWatcherJob = null
     }
 
     suspend fun prepareStartupConfig(): StartupConfig {

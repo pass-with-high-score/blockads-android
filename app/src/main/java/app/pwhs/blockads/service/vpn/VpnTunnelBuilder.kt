@@ -214,19 +214,22 @@ class VpnTunnelBuilder(
                         Timber.w(e, "Failed to exclude LAN routes")
                     }
                 }
-                if (isProxyOutbound && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val activeProxy = runBlocking {
+                val activeOutboundProxy = if (isProxyOutbound) {
+                    runBlocking {
                         try {
                             appPrefs.getActiveProxyProfileSnapshot()
                         } catch (_: Exception) {
                             null
                         }
                     }
-                    val proxyHost = activeProxy?.server?.trim()
+                } else null
+                if (isProxyOutbound && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val proxyHost = activeOutboundProxy?.server?.trim()
                     if (!proxyHost.isNullOrEmpty()) {
                         try {
                             val addrs = InetAddress.getAllByName(proxyHost)
                             for (addr in addrs) {
+                                if (addr.isLoopbackAddress) continue
                                 val prefix = if (addr is Inet4Address) 32 else 128
                                 b.excludeRoute(IpPrefix(addr, prefix))
                                 Timber.d("Proxy server $addr excluded from VPN routes")
@@ -239,7 +242,13 @@ class VpnTunnelBuilder(
                 b
             }
 
-            val allExcludedApps = (whitelistedApps + vpnService.packageName)
+            // Exclude Orbot / Tor daemon packages when Tor SOCKS5 proxy is active to prevent routing loops.
+            val torExclusions = if (isProxyOutbound) {
+                app.pwhs.blockads.utils.TorConnectHelper.getInstalledTorPackages(vpnService)
+            } else {
+                emptySet()
+            }
+            val allExcludedApps = (whitelistedApps + torExclusions + vpnService.packageName)
             for (appPackage in allExcludedApps) {
                 try {
                     builder.addDisallowedApplication(appPackage)

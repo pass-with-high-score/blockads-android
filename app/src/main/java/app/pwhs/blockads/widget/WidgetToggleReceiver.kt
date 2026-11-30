@@ -29,7 +29,7 @@ class WidgetToggleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_TOGGLE_VPN) {
             val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
+            app.pwhs.blockads.utils.AppScope.io.launch {
                 try {
                     toggleVpn(context)
                     AdBlockWidgetProvider.sendUpdateBroadcast(context)

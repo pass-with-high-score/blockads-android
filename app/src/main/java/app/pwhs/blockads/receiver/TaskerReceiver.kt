@@ -49,7 +49,7 @@ class TaskerReceiver : BroadcastReceiver() {
         const val EXTRA_PROFILE_ID = "profile_id"
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = app.pwhs.blockads.utils.AppScope.io
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return

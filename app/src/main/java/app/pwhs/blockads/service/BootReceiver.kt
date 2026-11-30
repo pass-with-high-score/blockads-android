@@ -23,7 +23,7 @@ class BootReceiver : BroadcastReceiver() {
 
         val pendingResult = goAsync()
 
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        app.pwhs.blockads.utils.AppScope.io.launch {
             try {
                 val userManager = context.getSystemService(Context.USER_SERVICE) as? android.os.UserManager
                 val isLocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&

@@ -60,7 +60,10 @@
 * Quick Settings tile & home screen widget
 * Custom block/allow rules and whitelisting
 * Per-app filtering (bypass VPN for selected apps)
-* Encrypted DNS (DoH, DoH/3, DoT, DoQ, ODoH, and DNS Stamps) with 40 built-in providers (AdGuard, Cloudflare, Quad9, Mullvad, Control D, CleanBrowsing, NextDNS, DNS.SB, LibreDNS, FFMUC, dnsforge.de, and more)
+* Encrypted DNS (DoH, DoH/3, DoT, DoQ, ODoH, and DNS Stamps) with 47 built-in providers (AdGuard, Cloudflare, Quad9, Mullvad, Control D, CleanBrowsing, NextDNS, DNS.SB, UncensoredDNS, Digitale Gesellschaft, Njalla, LibreDNS, FFMUC, Applied Privacy, Quad101, dnsforge.de, and more), live latency benchmarking, and one-tap **Fastest DNS** selection
+* Dedicated **Uncensored** DNS category for zero-filter, censorship-resistant resolvers
+* **Tor Network Connect** via SOCKS5 (`127.0.0.1:9050` / Orbot / InviZible Pro) with automatic Tor daemon VPN-bypass prevention
+* Low-memory footprint architecture (read-only memory-mapped GeoIP DB, bounded LRU icon/script/firewall caches, `onTrimMemory` eviction, and lifecycle-scoped workers/WebViews)
 * Auto-update filter lists on schedule (6h / 12h / 24h / 48h)
 * Export / Import settings backup
 * Auto-reconnect on boot

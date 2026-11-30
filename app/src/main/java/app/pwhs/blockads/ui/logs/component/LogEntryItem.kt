@@ -134,7 +134,7 @@ fun LogEntryItem(
             // App icon with status badge, or plain status indicator
             val context = LocalContext.current
             val appIcon: Drawable? = remember(entry.packageName) {
-                LogAppIconCache.get(context, entry.packageName)
+                app.pwhs.blockads.ui.component.AppIconCache.load(context, entry.packageName)
             }
 
             if (appIcon != null) {

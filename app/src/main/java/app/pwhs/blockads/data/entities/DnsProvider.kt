@@ -17,6 +17,7 @@ data class DnsProvider(
 enum class DnsCategory {
     STANDARD,
     PRIVACY,
+    UNCENSORED,
     FAMILY,
     CUSTOM
 }
@@ -323,15 +324,14 @@ object DnsProviders {
         iconRes = R.drawable.ic_dns_system
     )
 
-    val LIBREDNS = DnsProvider(
-        id = "libredns",
-        name = "LibreDNS",
-        category = DnsCategory.PRIVACY,
-        ipAddress = "116.202.176.26",
-        dohUrl = "https://doh.libredns.gr/dns-query",
-        description = "Open, uncensored, no-log DoH resolver in Germany",
-        iconRes = R.drawable.ic_dns_system
-    )
+    val LIBREDNS = UncensoredDnsProviders.LIBREDNS
+    val UNCENSOREDDNS = UncensoredDnsProviders.UNCENSOREDDNS
+    val UNCENSOREDDNS_UNICAST = UncensoredDnsProviders.UNCENSOREDDNS_UNICAST
+    val DIGITALE_GESELLSCHAFT = UncensoredDnsProviders.DIGITALE_GESELLSCHAFT
+    val NJALLA = UncensoredDnsProviders.NJALLA
+    val MULLVAD_UNCENSORED = UncensoredDnsProviders.MULLVAD_UNCENSORED
+    val APPLIED_PRIVACY = UncensoredDnsProviders.APPLIED_PRIVACY
+    val QUAD101 = UncensoredDnsProviders.QUAD101
 
     val LIBREDNS_NOADS = DnsProvider(
         id = "libredns_noads",
@@ -454,6 +454,13 @@ object DnsProviders {
         GOOGLE_H3,
         LIBREDNS,
         LIBREDNS_NOADS,
+        UNCENSOREDDNS,
+        UNCENSOREDDNS_UNICAST,
+        DIGITALE_GESELLSCHAFT,
+        NJALLA,
+        MULLVAD_UNCENSORED,
+        APPLIED_PRIVACY,
+        QUAD101,
         NEXTDNS,
         OPENDNS,
         OPENDNS_FAMILY,
@@ -470,31 +477,24 @@ object DnsProviders {
 
     fun getByIp(ip: String): DnsProvider? = ALL_PROVIDERS.find { it.ipAddress == ip }
 
-    fun getSecondaryIp(provider: DnsProvider): String? = when (provider.id) {
-        QUAD9.id, QUAD9_DOQ.id -> "149.112.112.112"
-        CLOUDFLARE.id, CLOUDFLARE_H3.id, CLOUDFLARE_STAMP.id, CLOUDFLARE_ODOH.id -> "1.0.0.1"
-        CLOUDFLARE_SECURITY.id -> "1.0.0.2"
-        CLOUDFLARE_FAMILY.id -> "1.0.0.3"
-        ADGUARD.id, ADGUARD_DOQ.id, ADGUARD_STAMP.id -> "94.140.14.15"
-        ADGUARD_UNFILTERED.id -> "94.140.14.141"
-        ADGUARD_FAMILY.id, ADGUARD_FAMILY_DOQ.id -> "94.140.15.16"
-        GOOGLE.id, GOOGLE_H3.id -> "8.8.4.4"
-        OPENDNS.id -> "208.67.220.220"
-        OPENDNS_FAMILY.id -> "208.67.220.123"
-        DNSBUNKER.id, DNSBUNKER_DOQ.id -> "185.250.250.62"
-        CONTROLD_UNFILTERED.id -> "76.76.10.0"
-        CONTROLD_MALWARE.id -> "76.76.10.1"
-        CONTROLD_ADS.id -> "76.76.10.2"
-        CONTROLD_FAMILY.id -> "76.76.10.4"
-        CLEANBROWSING_SECURITY.id -> "185.228.169.9"
-        CLEANBROWSING_ADULT.id -> "185.228.169.10"
-        CLEANBROWSING_FAMILY.id -> "185.228.169.168"
-        NEXTDNS.id -> "45.90.30.0"
-        DNS_SB.id -> "45.11.45.11"
-        FFMUC.id, FFMUC_DOQ.id -> "185.150.99.255"
-        DNSFORGE.id -> "176.9.1.117"
-        ALIDNS.id, ALIDNS_DOQ.id -> "223.6.6.6"
-        DNSPOD.id -> "119.28.28.28"
-        else -> null
-    }
+    private val SECONDARY_IPS = mapOf(
+        QUAD9.id to "149.112.112.112", QUAD9_DOQ.id to "149.112.112.112",
+        CLOUDFLARE.id to "1.0.0.1", CLOUDFLARE_H3.id to "1.0.0.1",
+        CLOUDFLARE_STAMP.id to "1.0.0.1", CLOUDFLARE_ODOH.id to "1.0.0.1",
+        CLOUDFLARE_SECURITY.id to "1.0.0.2", CLOUDFLARE_FAMILY.id to "1.0.0.3",
+        ADGUARD.id to "94.140.14.15", ADGUARD_DOQ.id to "94.140.14.15", ADGUARD_STAMP.id to "94.140.14.15",
+        ADGUARD_UNFILTERED.id to "94.140.14.141", ADGUARD_FAMILY.id to "94.140.15.16", ADGUARD_FAMILY_DOQ.id to "94.140.15.16",
+        GOOGLE.id to "8.8.4.4", GOOGLE_H3.id to "8.8.4.4",
+        OPENDNS.id to "208.67.220.220", OPENDNS_FAMILY.id to "208.67.220.123",
+        DNSBUNKER.id to "185.250.250.62", DNSBUNKER_DOQ.id to "185.250.250.62",
+        CONTROLD_UNFILTERED.id to "76.76.10.0", CONTROLD_MALWARE.id to "76.76.10.1",
+        CONTROLD_ADS.id to "76.76.10.2", CONTROLD_FAMILY.id to "76.76.10.4",
+        CLEANBROWSING_SECURITY.id to "185.228.169.9", CLEANBROWSING_ADULT.id to "185.228.169.10", CLEANBROWSING_FAMILY.id to "185.228.169.168",
+        NEXTDNS.id to "45.90.30.0", DNS_SB.id to "45.11.45.11",
+        FFMUC.id to "185.150.99.255", FFMUC_DOQ.id to "185.150.99.255",
+        DNSFORGE.id to "176.9.1.117", ALIDNS.id to "223.6.6.6", ALIDNS_DOQ.id to "223.6.6.6",
+        DNSPOD.id to "119.28.28.28", DIGITALE_GESELLSCHAFT.id to "185.95.218.43", QUAD101.id to "101.102.103.104"
+    )
+
+    fun getSecondaryIp(provider: DnsProvider): String? = SECONDARY_IPS[provider.id]
 }

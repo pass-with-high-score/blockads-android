@@ -26,6 +26,8 @@ class BlockAdsApplication : Application() {
     // attachBaseContext never deadlocks waiting on a Main-bound DataStore edit transform.
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    private var trustedNetworkManager: app.pwhs.blockads.service.TrustedNetworkManager? = null
+
     override fun onCreate() {
         super.onCreate()
         startKoin {
@@ -85,6 +87,30 @@ class BlockAdsApplication : Application() {
         }
 
         // Trusted Wi-Fi networks (#197): auto-pause/resume on SSID change.
-        app.pwhs.blockads.service.TrustedNetworkManager(this, appPreferences).start()
+        trustedNetworkManager = app.pwhs.blockads.service.TrustedNetworkManager(this, appPreferences).also {
+            it.start()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        app.pwhs.blockads.ui.component.AppIconCache.trimMemory(level)
+        if (level >= TRIM_MEMORY_MODERATE || level == TRIM_MEMORY_RUNNING_CRITICAL) {
+            app.pwhs.blockads.service.IpDomainResolver.clear()
+            app.pwhs.blockads.ui.browser.interceptor.BrowserAdBlocker.clearTransientCaches()
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        app.pwhs.blockads.ui.component.AppIconCache.clear()
+        app.pwhs.blockads.service.IpDomainResolver.clear()
+        app.pwhs.blockads.ui.browser.interceptor.BrowserAdBlocker.clearTransientCaches()
+    }
+
+    override fun onTerminate() {
+        trustedNetworkManager?.stop()
+        super.onTerminate()
     }
 }

@@ -56,15 +56,26 @@ object GeoIpLookup {
         val file = getStorageFile(context)
         if (file.exists() && file.length() > 0) {
             try {
-                val bytes = file.readBytes()
-                val buf = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN)
-                buffer = buf
-                recordCount = bytes.size / RECORD_SIZE
+                // Memory-map disk database read-only so lookups stay off the JVM GC heap.
+                val fileSize = file.length()
+                val mapped = java.io.RandomAccessFile(file, "r").use { raf ->
+                    raf.channel.map(java.nio.channels.FileChannel.MapMode.READ_ONLY, 0L, fileSize)
+                        .order(ByteOrder.BIG_ENDIAN)
+                }
+                buffer = mapped
+                recordCount = (fileSize / RECORD_SIZE).toInt()
                 isInitialized = true
-                Timber.d("GeoIpLookup loaded from local storage with $recordCount records")
+                Timber.d("GeoIpLookup mmap-loaded from local storage with $recordCount records")
                 return
             } catch (e: Exception) {
-                Timber.w(e, "Failed to load GeoIP database from local storage")
+                Timber.w(e, "Failed to mmap GeoIP database, falling back to heap read")
+                runCatching {
+                    val bytes = file.readBytes()
+                    buffer = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN)
+                    recordCount = bytes.size / RECORD_SIZE
+                    isInitialized = true
+                    return
+                }
             }
         }
 
