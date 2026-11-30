@@ -136,36 +136,64 @@ class FilterDownloadManager(
             }
 
             val channel = response.bodyAsChannel()
+            var zipDownloaded = 0L
             FileOutputStream(tempZip).use { output ->
                 val buffer = ByteArray(16 * 1024)
                 var bytesRead: Int
                 while (channel.readAvailable(buffer).also { bytesRead = it } >= 0) {
-                    if (bytesRead > 0) output.write(buffer, 0, bytesRead)
+                    if (bytesRead > 0) {
+                        zipDownloaded += bytesRead
+                        if (zipDownloaded > MAX_ZIP_DOWNLOAD_BYTES) {
+                            throw IllegalStateException("Aborting ZIP download: exceeded max size limit ($MAX_ZIP_DOWNLOAD_BYTES bytes)")
+                        }
+                        output.write(buffer, 0, bytesRead)
+                    }
                 }
             }
 
-            java.util.zip.ZipFile(tempZip).use { zip ->
-                val entries = zip.entries()
-                while (entries.hasMoreElements()) {
-                    val entry = entries.nextElement()
-                    val targetFile = when {
-                        entry.name.endsWith(".bloom") -> bloomFile
-                        entry.name.endsWith(".trie") -> trieFile
-                        entry.name.endsWith(".css") -> cssFile
-                        entry.name.endsWith(".scriptlets") -> scriptletFile
-                        entry.name.endsWith(".modules.json") -> modulesFile
-                        entry.name.endsWith(".ips") -> ipsFile
-                        entry.name == "info.json" || entry.name.endsWith("/info.json") -> infoFile
-                        else -> null
-                    }
-                    targetFile?.let { out ->
-                        zip.getInputStream(entry).use { input ->
-                            FileOutputStream(out).use { output ->
-                                input.copyTo(output)
+            val extractedFiles = mutableListOf<File>()
+            try {
+                java.util.zip.ZipFile(tempZip).use { zip ->
+                    val entries = zip.entries()
+                    var totalExtracted = 0L
+                    val buf = ByteArray(16 * 1024)
+                    while (entries.hasMoreElements()) {
+                        val entry = entries.nextElement()
+                        if (entry.isDirectory) continue
+                        val targetFile = when {
+                            entry.name.endsWith(".bloom") -> bloomFile
+                            entry.name.endsWith(".trie") -> trieFile
+                            entry.name.endsWith(".css") -> cssFile
+                            entry.name.endsWith(".scriptlets") -> scriptletFile
+                            entry.name.endsWith(".modules.json") -> modulesFile
+                            entry.name.endsWith(".ips") -> ipsFile
+                            entry.name == "info.json" || entry.name.endsWith("/info.json") -> infoFile
+                            else -> null
+                        }
+                        targetFile?.let { out ->
+                            extractedFiles.add(out)
+                            zip.getInputStream(entry).use { input ->
+                                FileOutputStream(out).use { output ->
+                                    var read: Int
+                                    while (input.read(buf).also { read = it } >= 0) {
+                                        if (read > 0) {
+                                            totalExtracted += read
+                                            if (totalExtracted > MAX_ZIP_EXTRACTED_BYTES) {
+                                                throw IllegalStateException(
+                                                    "Aborting ZIP extraction: exceeded max uncompressed size ($MAX_ZIP_EXTRACTED_BYTES bytes)"
+                                                )
+                                            }
+                                            output.write(buf, 0, read)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            } catch (e: Exception) {
+                extractedFiles.forEach { it.delete() }
+                throw e
             }
             Timber.d("Successfully extracted zip for filter")
             true
@@ -229,6 +257,10 @@ class FilterDownloadManager(
     }
 
     companion object {
+        // Hard upper bounds protect device storage against malformed or malicious filter archives.
+        private const val MAX_ZIP_DOWNLOAD_BYTES = 100L * 1024L * 1024L
+        private const val MAX_ZIP_EXTRACTED_BYTES = 250L * 1024L * 1024L
+
         /**
          * Streams normalized AdBlock cosmetic lines from [file] directly to [writer]
          * without buffering the whole file in heap memory.

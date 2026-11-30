@@ -47,6 +47,20 @@ class TaskerReceiver : BroadcastReceiver() {
         const val EXTRA_PROFILE = "profile"
         const val EXTRA_PROFILE_NAME = "profile_name"
         const val EXTRA_PROFILE_ID = "profile_id"
+        const val EXTRA_TOKEN = "token"
+
+        internal fun verifyAuthorization(
+            automationEnabled: Boolean,
+            expectedToken: String,
+            providedToken: String?
+        ): Boolean {
+            if (!automationEnabled || expectedToken.isBlank()) return false
+            val supplied = providedToken.orEmpty()
+            return java.security.MessageDigest.isEqual(
+                expectedToken.toByteArray(Charsets.UTF_8),
+                supplied.toByteArray(Charsets.UTF_8)
+            )
+        }
     }
 
     private val scope = app.pwhs.blockads.utils.AppScope.io
@@ -54,49 +68,30 @@ class TaskerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         Timber.d("TaskerReceiver received action: $action")
-
-        when (action) {
-            ACTION_START -> {
-                ServiceController.requestStart(context)
-            }
-            ACTION_STOP -> {
-                ServiceController.requestStop(context)
-            }
-            ACTION_START_PROXY, ACTION_PROXY_START, ACTION_LEGACY_START_PROXY -> {
-                val pending = goAsync()
-                scope.launch {
-                    try {
+        val pending = goAsync()
+        scope.launch {
+            try {
+                val appPrefs = AppPreferences(context.applicationContext)
+                val enabled = appPrefs.getAutomationEnabledSnapshot()
+                val expectedToken = appPrefs.getOrCreateAutomationToken()
+                if (!verifyAuthorization(enabled, expectedToken, intent.getStringExtra(EXTRA_TOKEN))) {
+                    Timber.w("Rejected unauthorized TaskerReceiver broadcast for action=%s", action)
+                    return@launch
+                }
+                when (action) {
+                    ACTION_START -> ServiceController.requestStart(context)
+                    ACTION_STOP -> ServiceController.requestStop(context)
+                    ACTION_START_PROXY, ACTION_PROXY_START, ACTION_LEGACY_START_PROXY ->
                         startProxy(context, intent)
-                    } catch (e: Exception) {
-                        Timber.e(e, "Failed to start proxy from TaskerReceiver")
-                    } finally {
-                        pending?.finish()
-                    }
-                }
-            }
-            ACTION_STOP_PROXY, ACTION_PROXY_STOP, ACTION_LEGACY_STOP_PROXY -> {
-                val pending = goAsync()
-                scope.launch {
-                    try {
+                    ACTION_STOP_PROXY, ACTION_PROXY_STOP, ACTION_LEGACY_STOP_PROXY ->
                         stopProxy(context)
-                    } catch (e: Exception) {
-                        Timber.e(e, "Failed to stop proxy from TaskerReceiver")
-                    } finally {
-                        pending?.finish()
-                    }
-                }
-            }
-            ACTION_TOGGLE_PROXY, ACTION_LEGACY_TOGGLE_PROXY -> {
-                val pending = goAsync()
-                scope.launch {
-                    try {
+                    ACTION_TOGGLE_PROXY, ACTION_LEGACY_TOGGLE_PROXY ->
                         toggleProxy(context, intent)
-                    } catch (e: Exception) {
-                        Timber.e(e, "Failed to toggle proxy from TaskerReceiver")
-                    } finally {
-                        pending?.finish()
-                    }
                 }
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to handle TaskerReceiver action=%s", action)
+            } finally {
+                pending?.finish()
             }
         }
     }

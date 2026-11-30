@@ -60,9 +60,7 @@ import app.pwhs.blockads.ui.logs.dialog.ConfirmClearLogDialog
 import app.pwhs.blockads.ui.settings.component.AdvancedSection
 import app.pwhs.blockads.ui.settings.component.ApplicationsSection
 import app.pwhs.blockads.ui.settings.component.CommunitySection
-import app.pwhs.blockads.ui.settings.component.ConfirmResetSettingsDialog
 import app.pwhs.blockads.ui.settings.component.DataSection
-import app.pwhs.blockads.ui.settings.component.DnsResponseTypeDialog
 import app.pwhs.blockads.ui.settings.component.DnsResponseTypePane
 import app.pwhs.blockads.ui.settings.component.FilterSetupSection
 import app.pwhs.blockads.ui.settings.component.InformationSection
@@ -71,6 +69,7 @@ import app.pwhs.blockads.ui.settings.component.NotificationsSection
 import app.pwhs.blockads.ui.settings.component.PrivacySection
 import app.pwhs.blockads.ui.settings.component.ProtectionSection
 import app.pwhs.blockads.ui.settings.component.SettingsDetailPaneContent
+import app.pwhs.blockads.ui.settings.component.SettingsDialogsHost
 import app.pwhs.blockads.ui.settings.component.SettingsOptionItem
 import app.pwhs.blockads.ui.settings.component.SettingsOptionPane
 import app.pwhs.blockads.ui.settings.geoip.GeoIpScreen
@@ -126,21 +125,34 @@ fun SettingsScreen(
     val upstreamDNS by viewModel.upstreamDns.collectAsStateWithLifecycle()
     val logRetentionDays by viewModel.logRetentionDays.collectAsStateWithLifecycle()
     val updateChannel by viewModel.updateChannel.collectAsStateWithLifecycle()
+    val automationEnabled by viewModel.automationEnabled.collectAsStateWithLifecycle()
+    val automationToken by viewModel.automationToken.collectAsStateWithLifecycle()
+    val pendingEncryptedImportUri by viewModel.pendingEncryptedImportUri.collectAsStateWithLifecycle()
+    val importPassphraseError by viewModel.importPassphraseError.collectAsStateWithLifecycle()
 
     var showDnsResponseTypeDialog by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showRetentionDialog by remember { mutableStateOf(false) }
+    var showAutomationDialog by remember { mutableStateOf(false) }
+    var showExportPassphraseDialog by remember { mutableStateOf(false) }
+    var pendingExportPassphrase by remember { mutableStateOf<String?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> uri?.let { viewModel.exportSettings(it) } }
+    ) { uri ->
+        val passphrase = pendingExportPassphrase
+        pendingExportPassphrase = null
+        uri?.let { viewModel.exportSettings(it, passphrase) }
+    }
 
     val folderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { treeUri ->
+        val passphrase = pendingExportPassphrase
+        pendingExportPassphrase = null
         if (treeUri != null) {
-            viewModel.exportSettings(treeUri)
+            viewModel.exportSettings(treeUri, passphrase)
         }
     }
 
@@ -213,6 +225,8 @@ fun SettingsScreen(
                             if (isListDetail) activeDetailPane = SettingsDetailPane.TAILSCALE
                             else onNavigateToTailscale()
                         },
+                        automationEnabled = automationEnabled,
+                        onOpenAutomationSecurity = { showAutomationDialog = true },
                         showVpnSetting = !hasVpnInBottomBar
                     )
 
@@ -292,19 +306,7 @@ fun SettingsScreen(
                     )
 
                     DataSection(
-                        onExport = {
-                            try {
-                                exportLauncher.launch("blockads_settings.json")
-                            } catch (e: ActivityNotFoundException) {
-                                Timber.w(e, "ActivityNotFoundException on CreateDocument, falling back to folder picker")
-                                try {
-                                    folderLauncher.launch(null)
-                                } catch (e2: ActivityNotFoundException) {
-                                    Timber.w(e2, "ActivityNotFoundException on OpenDocumentTree, falling back to Downloads")
-                                    viewModel.exportSettings(null)
-                                }
-                            }
-                        },
+                        onExport = { showExportPassphraseDialog = true },
                         onImport = {
                             try {
                                 importLauncher.launch(
@@ -441,44 +443,42 @@ fun SettingsScreen(
                 }
             }
 
-        // Dialogs
-        if (showDnsResponseTypeDialog) {
-            DnsResponseTypeDialog(
-                dnsResponseType = dnsResponseType,
-                onUpdateResponseType = { type ->
-                    viewModel.setDnsResponseType(type)
-                    showDnsResponseTypeDialog = false
-                },
-                onDismiss = { showDnsResponseTypeDialog = false }
-            )
-        }
-
-        if (showClearConfirm) {
-            ConfirmClearLogDialog(
-                onClear = {
-                    viewModel.clearLogs()
-                    showClearConfirm = false
-                },
-                onDismiss = { showClearConfirm = false }
-            )
-        }
-
-        if (showRetentionDialog) {
-            app.pwhs.blockads.ui.logs.dialog.LogRetentionDialog(
-                selectedDays = logRetentionDays,
-                onSelectDays = { viewModel.setLogRetentionDays(it) },
-                onDismiss = { showRetentionDialog = false }
-            )
-        }
-
-        if (showResetConfirm) {
-            ConfirmResetSettingsDialog(
-                onReset = {
-                    viewModel.resetSettings()
-                    showResetConfirm = false
-                },
-                onDismiss = { showResetConfirm = false }
-            )
-        }
+        SettingsDialogsHost(
+            viewModel = viewModel,
+            dnsResponseType = dnsResponseType,
+            logRetentionDays = logRetentionDays,
+            automationEnabled = automationEnabled,
+            automationToken = automationToken,
+            showDnsResponseTypeDialog = showDnsResponseTypeDialog,
+            onDismissDnsResponseTypeDialog = { showDnsResponseTypeDialog = false },
+            showClearConfirm = showClearConfirm,
+            onDismissClearConfirm = { showClearConfirm = false },
+            showRetentionDialog = showRetentionDialog,
+            onDismissRetentionDialog = { showRetentionDialog = false },
+            showResetConfirm = showResetConfirm,
+            onDismissResetConfirm = { showResetConfirm = false },
+            showAutomationDialog = showAutomationDialog,
+            onDismissAutomationDialog = { showAutomationDialog = false },
+            showExportPassphraseDialog = showExportPassphraseDialog,
+            onConfirmExportPassphrase = { passphrase ->
+                showExportPassphraseDialog = false
+                pendingExportPassphrase = passphrase
+                try {
+                    exportLauncher.launch("blockads_settings.json")
+                } catch (e: ActivityNotFoundException) {
+                    Timber.w(e, "ActivityNotFoundException on CreateDocument, falling back to folder picker")
+                    try {
+                        folderLauncher.launch(null)
+                    } catch (e2: ActivityNotFoundException) {
+                        Timber.w(e2, "ActivityNotFoundException on OpenDocumentTree, falling back to Downloads")
+                        pendingExportPassphrase = null
+                        viewModel.exportSettings(null, passphrase)
+                    }
+                }
+            },
+            onDismissExportPassphraseDialog = { showExportPassphraseDialog = false },
+            pendingEncryptedImportUri = pendingEncryptedImportUri,
+            importPassphraseError = importPassphraseError
+        )
     }
 }

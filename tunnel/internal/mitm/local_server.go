@@ -97,11 +97,31 @@ func serveCSS(req *http.Request) *http.Response {
 	return buildTextResponse(req, 200, "text/css; charset=utf-8", css)
 }
 
+// sanitizeAssetHost ensures per-host CSS/JS path segments contain strictly valid hostname characters
+// and cannot break out of CSS/JS comment blocks or inject directives.
+func sanitizeAssetHost(raw string) (string, bool) {
+	h := strings.ToLower(strings.TrimSpace(raw))
+	if len(h) == 0 || len(h) > 253 {
+		return "", false
+	}
+	for i := 0; i < len(h); i++ {
+		c := h[i]
+		isValid := (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-'
+		if !isValid {
+			return "", false
+		}
+	}
+	return h, true
+}
+
 // servePerHostCSS returns cosmetic CSS specific to the requested hostname.
 func servePerHostCSS(req *http.Request) *http.Response {
 	path := req.URL.Path
-	host := strings.TrimSuffix(strings.TrimPrefix(path, "/cs-"), ".css")
-	host = strings.ToLower(host)
+	rawHost := strings.TrimSuffix(strings.TrimPrefix(path, "/cs-"), ".css")
+	host, ok := sanitizeAssetHost(rawHost)
+	if !ok {
+		return buildRestrictedResponse(req, 400, "text/plain; charset=utf-8", "Invalid host")
+	}
 
 	css := defaultCosmeticStore.GetCSSForHost(host)
 	if modCSS := ActiveModuleStore.GetCosmeticCSS(host); len(modCSS) > 0 {
@@ -170,8 +190,11 @@ func serveScriptlets(req *http.Request) *http.Response {
 // rules apply to the host the response is an empty JS comment.
 func servePerHostScriptlets(req *http.Request) *http.Response {
 	path := req.URL.Path
-	host := strings.TrimSuffix(strings.TrimPrefix(path, "/sl-"), ".js")
-	host = strings.ToLower(host)
+	rawHost := strings.TrimSuffix(strings.TrimPrefix(path, "/sl-"), ".js")
+	host, ok := sanitizeAssetHost(rawHost)
+	if !ok {
+		return buildRestrictedResponse(req, 400, "text/plain; charset=utf-8", "Invalid host")
+	}
 
 	scriptletsMu.RLock()
 	store := scriptletDb
@@ -220,19 +243,38 @@ func servePerHostScriptlets(req *http.Request) *http.Response {
 	return buildTextResponse(req, 200, "application/javascript; charset=utf-8", js)
 }
 
-// serveHealth returns a simple health check (useful for debugging).
+// serveHealth returns a simple health check without cross-origin wildcard headers.
 func serveHealth(req *http.Request) *http.Response {
 	cosmeticMu.RLock()
 	cssLen := len(cosmeticCSS)
 	cosmeticMu.RUnlock()
 
 	body := fmt.Sprintf(`{"status":"ok","css_bytes":%d}`, cssLen)
-	return buildTextResponse(req, 200, "application/json", body)
+	return buildRestrictedResponse(req, 200, "application/json", body)
 }
 
 // serve404 returns a 404 for unknown paths.
 func serve404(req *http.Request) *http.Response {
-	return buildTextResponse(req, 404, "text/plain", "Not Found")
+	return buildRestrictedResponse(req, 404, "text/plain", "Not Found")
+}
+
+// buildRestrictedResponse omits wildcard CORS headers for sensitive local endpoints (/health, /cert.crt).
+func buildRestrictedResponse(req *http.Request, status int, contentType, body string) *http.Response {
+	return &http.Response{
+		StatusCode: status,
+		Status:     fmt.Sprintf("%d %s", status, http.StatusText(status)),
+		Proto:      "HTTP/1.1",
+		ProtoMajor: 1,
+		ProtoMinor: 1,
+		Header: http.Header{
+			"Content-Type":   []string{contentType},
+			"Content-Length": []string{fmt.Sprintf("%d", len(body))},
+			"Cache-Control":  []string{"no-store"},
+		},
+		Body:          readCloserFromString(body),
+		ContentLength: int64(len(body)),
+		Request:       req,
+	}
 }
 
 // buildTextResponse creates an *http.Response with the given status, content-type, and body.
@@ -299,15 +341,15 @@ func serveCACert(req *http.Request) *http.Response {
 	certMu.RUnlock()
 
 	if cm == nil {
-		return buildTextResponse(req, 503, "text/plain; charset=utf-8", "BlockAds Root CA not initialized yet")
+		return buildRestrictedResponse(req, 503, "text/plain; charset=utf-8", "BlockAds Root CA not initialized yet")
 	}
 
 	pemStr := cm.GetCACertPEM()
 	if pemStr == "" {
-		return buildTextResponse(req, 404, "text/plain; charset=utf-8", "No CA certificate available")
+		return buildRestrictedResponse(req, 404, "text/plain; charset=utf-8", "No CA certificate available")
 	}
 
-	resp := buildTextResponse(req, 200, "application/x-x509-ca-cert", pemStr)
+	resp := buildRestrictedResponse(req, 200, "application/x-x509-ca-cert", pemStr)
 	resp.Header.Set("Content-Disposition", `attachment; filename="BlockAds-CA.crt"`)
 	return resp
 }

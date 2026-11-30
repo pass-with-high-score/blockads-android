@@ -170,6 +170,12 @@ class AppPreferences internal constructor(
     val stabilityTipLastAlwaysOn: Flow<Boolean> get() = vpnSecurity.stabilityTipLastAlwaysOn
     val dismissedFeatureTips: Flow<Set<String>> get() = vpnSecurity.dismissedFeatureTips
     val preferredIPType: Flow<String> get() = vpnSecurity.preferredIPType
+    val automationEnabled: Flow<Boolean> get() = vpnSecurity.automationEnabled
+    val automationToken: Flow<String> get() = vpnSecurity.automationToken
+    suspend fun getAutomationEnabledSnapshot(): Boolean = vpnSecurity.getAutomationEnabledSnapshot()
+    suspend fun setAutomationEnabled(enabled: Boolean) = vpnSecurity.setAutomationEnabled(enabled)
+    suspend fun getOrCreateAutomationToken(): String = vpnSecurity.getOrCreateAutomationToken()
+    suspend fun regenerateAutomationToken(): String = vpnSecurity.regenerateAutomationToken()
 
     // ── DNS Flows ────────────────────────────────────────────────────────
     val upstreamDns: Flow<String> get() = dns.upstreamDns

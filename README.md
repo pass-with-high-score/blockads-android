@@ -76,12 +76,13 @@
 
 The following roadmap reflects end-user feedback, security hardening priorities, and developer-driven architectural improvements:
 
-### Phase 1 — Security Hardening & Reliability (v7.3.x)
-* [ ] **Automation Intent Security**: Gate `TaskerReceiver` broadcasts behind a user opt-in toggle and signature/token or calling-package verification so third-party apps cannot silently disable protection or switch proxy profiles.
-* [ ] **In-App Browser Hardening**: Restrict `WebView.setWebContentsDebuggingEnabled` to debug builds only, validate intent URL schemes (`http://`/`https://` only) in `BrowserActivity`, disable `allowFileAccess`/`allowContentAccess`, and gate `ElementPickerBridge` callbacks on active picker state.
-* [ ] **Backup & Secret Hygiene**: Configure `backup_rules.xml` and `data_extraction_rules.xml` to exclude sensitive WireGuard keys, proxy credentials, Tailscale state, and the local MITM CA private key (`ca.key`) from unencrypted cloud backups; add optional encrypted backup export.
-* [ ] **Root Proxy Engine Watchdog**: Add active Go engine liveness probing in `RootProxyService` so `iptables` rules are torn down immediately if the engine exits unexpectedly, preventing silent DNS blackouts.
-* [ ] **API 22+ & ARMv7 Compatibility**: Maintain full Android 5.1+ (API 22+) and 32-bit `armeabi-v7a` support across services, workers, and network monitors.
+### Phase 1 — Security Hardening & Reliability (v7.3.0 – v7.4.0)
+* [x] **Automation Intent Security (v7.3.0)**: Gate `TaskerReceiver` broadcasts behind a user opt-in toggle and constant-time bearer token verification so third-party apps cannot silently disable protection or switch proxy profiles.
+* [x] **In-App Browser Hardening (v7.3.0)**: Restrict `WebView.setWebContentsDebuggingEnabled` to debug builds only, validate intent URL schemes (`http://`/`https://` only) in `BrowserActivity`, disable `allowFileAccess`/`allowContentAccess`, and gate `ElementPickerBridge` callbacks on active picker state.
+* [x] **Backup & Secret Hygiene (v7.3.0)**: Configure `backup_rules.xml` and `data_extraction_rules.xml` to exclude sensitive WireGuard keys, proxy credentials, Tailscale state, and the local MITM CA private key (`ca.key`) from unencrypted cloud backups; add optional AES-256-GCM encrypted backup export/import.
+* [x] **Updater, ZIP & Filter Hardening (v7.3.0)**: Verify APK SHA-256 & signing certificate match in `GitHubUpdateController`, enforce ZIP download/extracted caps in `FilterDownloadManager`, block `!#include` HTTPS downgrades, and harden Go MITM local server headers/UID gating.
+* [ ] **Root Proxy Engine Watchdog (v7.4.0)**: Add active Go engine liveness probing in `RootProxyService` so `iptables` rules are torn down immediately if the engine exits unexpectedly, preventing silent DNS blackouts.
+* [x] **API 22+ & ARMv7 Compatibility**: Maintain full Android 5.1+ (API 22+) and 32-bit `armeabi-v7a` support across services, workers, and network monitors.
 
 ### Phase 2 — End-User Core Experience & Controls (v7.4.x)
 * [ ] **Interactive Query Log Actions & Attribution**: Tap any DNS query log entry to see exactly which filter list(s) blocked it, and one-tap **Allow / Block globally or per-app** directly from the log sheet.
