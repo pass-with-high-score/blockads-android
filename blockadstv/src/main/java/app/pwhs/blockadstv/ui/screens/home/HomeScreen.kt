@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +39,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.service.VpnState
+import app.pwhs.blockadstv.ui.components.bringIntoViewOnFocus
 import app.pwhs.blockadstv.ui.theme.AccentBlue
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen
@@ -78,7 +73,7 @@ fun HomeScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 32.dp, vertical = 20.dp),
+            .padding(horizontal = 48.dp, vertical = 32.dp),
     ) {
         // Status header
         Row(
@@ -289,9 +284,9 @@ private fun TopBlockedItem(
                 color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable { /* focusable item */ }
+            .clickable { /* informational card, kept focusable so it can be read */ }
             .padding(8.dp),
     ) {
         Column {
@@ -357,17 +352,12 @@ private fun PowerButton(
                 color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
                 shape = CircleShape,
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable(onClick = onClick)
-            .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyUp && (event.key == Key.Enter || event.key == Key.DirectionCenter)) {
-                    onClick()
-                    true
-                } else {
-                    false
-                }
-            },
+            // clickable already makes the button focusable and activates it on the
+            // center key, so it must not be combined with focusable()/onKeyEvent
+            // (that fired the action twice per press).
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -406,8 +396,8 @@ private fun StatCard(
                 color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(10.dp),
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {

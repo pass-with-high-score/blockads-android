@@ -20,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import app.pwhs.blockadstv.ui.components.TvTextInput
+import app.pwhs.blockadstv.ui.components.bringIntoViewOnFocus
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -64,6 +67,7 @@ fun CustomDnsDialog(
     var endpointInput by remember { mutableStateOf(initialEndpoint) }
     var relayUrlInput by remember { mutableStateOf(initialRelayUrl.ifBlank { "https://odoh-relay.cloudflare.com/proxy" }) }
     var stampNotice by remember { mutableStateOf<String?>(null) }
+    val firstFocusRequester = rememberInitialFocusRequester()
 
     val protocols = listOf(
         DnsProtocol.DOH to "DoH (HTTPS)",
@@ -212,7 +216,9 @@ fun CustomDnsDialog(
                         }
                     },
                     placeholder = endpointPlaceholder,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(firstFocusRequester),
                 )
 
                 stampNotice?.let { notice ->
@@ -335,6 +341,7 @@ private fun ProtocolChipItem(
                 color = if (isFocused || isSelected) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -363,6 +370,7 @@ private fun QuickTemplateChip(
                 color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(6.dp),
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -404,6 +412,7 @@ private fun TvDialogButton(
                 color = if (!isPrimary && isFocused) NeonGreen else Color.Transparent,
                 shape = RoundedCornerShape(8.dp),
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 18.dp, vertical = 10.dp),

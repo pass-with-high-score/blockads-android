@@ -2,6 +2,7 @@ package app.pwhs.blockadstv
 
 import android.net.VpnService
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -111,6 +112,11 @@ fun BlockAdsTvApp(
 ) {
     var selectedScreen by remember { mutableStateOf(TvScreen.Home) }
     val context = androidx.compose.ui.platform.LocalContext.current
+
+    // TV convention: Back returns to the first screen before leaving the app.
+    BackHandler(enabled = selectedScreen != TvScreen.Home) {
+        selectedScreen = TvScreen.Home
+    }
     val tvPrefs: TvPreferences = koinInject()
     val updateController: TvUpdateController = koinInject()
     val updateState by updateController.state.collectAsStateWithLifecycle()

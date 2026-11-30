@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +32,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.ui.components.TvTextInput
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
@@ -43,6 +45,7 @@ fun AddProxyDialog(
     onDismiss: () -> Unit,
 ) {
     var linkText by remember { mutableStateOf("") }
+    val firstFocusRequester = rememberInitialFocusRequester()
 
     Dialog(onDismissRequest = onDismiss) {
         Box(
@@ -74,6 +77,7 @@ fun AddProxyDialog(
                     onDone = {
                         if (linkText.isNotBlank()) onSave(linkText.trim())
                     },
+                    modifier = Modifier.focusRequester(firstFocusRequester),
                 )
 
                 if (!errorMessage.isNullOrEmpty()) {

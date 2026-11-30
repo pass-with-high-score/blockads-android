@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +39,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.data.datastore.TvPreferences
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
 
@@ -54,6 +56,7 @@ fun ThemeSelectionDialog(
         Triple(stringResource(R.string.settings_theme_light), "Clean high-contrast light theme", TvPreferences.THEME_LIGHT),
         Triple(stringResource(R.string.settings_theme_system), "Follow system display settings", TvPreferences.THEME_SYSTEM),
     )
+    val firstFocusRequester = rememberInitialFocusRequester()
 
     Dialog(onDismissRequest = onDismiss) {
         Box(
@@ -87,12 +90,17 @@ fun ThemeSelectionDialog(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
-                themeOptions.forEach { (label, desc, value) ->
+                themeOptions.forEachIndexed { index, (label, desc, value) ->
                     SelectionRow(
                         label = label,
                         description = desc,
                         isSelected = currentTheme == value,
                         onClick = { onSelect(value) },
+                        modifier = if (index == 0) {
+                            Modifier.focusRequester(firstFocusRequester)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             }
@@ -140,6 +148,8 @@ fun LanguageSelectionDialog(
         )
     }
 
+    val firstFocusRequester = rememberInitialFocusRequester()
+
     Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
@@ -180,11 +190,16 @@ fun LanguageSelectionDialog(
                         .fillMaxWidth()
                         .heightIn(max = 360.dp),
                 ) {
-                    items(languages) { item ->
+                    itemsIndexed(languages) { index, item ->
                         LanguageGridRow(
                             item = item,
                             isSelected = currentLanguage == item.code,
                             onClick = { onSelect(item.code) },
+                            modifier = if (index == 0) {
+                                Modifier.focusRequester(firstFocusRequester)
+                            } else {
+                                Modifier
+                            },
                         )
                     }
                 }
@@ -199,11 +214,12 @@ private fun LanguageGridRow(
     item: TvLanguageItem,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(
@@ -251,11 +267,12 @@ private fun SelectionRow(
     description: String,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(8.dp))
