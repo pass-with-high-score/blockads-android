@@ -98,11 +98,11 @@ Rất nhiều user (*FIROZ PATEL, K K, JAI, M, Layker84, Sandrito*) phàn nàn: 
 
 ## 3. Lộ trình triển khai đề xuất (Roadmap)
 
-### Giai đoạn 1: Sửa lỗi tồn đọng & Cải tiến nhanh (Quick Wins)
-- [ ] **Android TV Launcher Icon**: Bổ sung `banner` và leanback launcher intent cho Android TV.
-- [ ] **DNS Logs Filter**: Thêm chip lọc `Allowed` / `Blocked` trong màn hình Logs.
-- [ ] **Private DNS Warning**: Hiển thị cảnh báo hướng dẫn nếu máy đang bật Private DNS gây xung đột.
-- [ ] **Toggle Disable Animations**: Tùy chọn tắt hiệu ứng cho máy yếu.
+### Giai đoạn 1: Sửa lỗi tồn đọng & Cải tiến nhanh (Quick Wins) — hoàn thành v7.5.0
+- [x] **Android TV Launcher Icon**: Bổ sung `banner` và leanback launcher intent cho Android TV.
+- [x] **DNS Logs Filter**: Thêm chip lọc `Allowed` / `Blocked` trong màn hình Logs.
+- [x] **Private DNS Warning**: Hiển thị cảnh báo hướng dẫn nếu máy đang bật Private DNS gây xung đột.
+- [x] **Toggle Disable Animations**: Tùy chọn tắt hiệu ứng cho máy yếu (Giảm chuyển động).
 
 ### Giai đoạn 2: Phát triển các công cụ trong "Tools Tab"
 - [ ] **DNS Speed & Leak Test**: Công cụ kiểm tra tốc độ phản hồi và rò rỉ DNS.

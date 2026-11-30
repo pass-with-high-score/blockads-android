@@ -204,6 +204,8 @@ class AppPreferences internal constructor(
     suspend fun setLiquidGlassPreset(preset: String) = appearance.setLiquidGlassPreset(preset)
     val homeWidgets: Flow<String?> get() = appearance.homeWidgets
     suspend fun setHomeWidgets(serialized: String) = appearance.setHomeWidgets(serialized)
+    val reduceMotion: Flow<Boolean> get() = appearance.reduceMotion
+    suspend fun setReduceMotion(enabled: Boolean) = appearance.setReduceMotion(enabled)
 
     // ── Filter Flows ─────────────────────────────────────────────────────
     val filterUrl: Flow<String> get() = filter.filterUrl

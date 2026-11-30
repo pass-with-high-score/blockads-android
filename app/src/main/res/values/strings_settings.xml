@@ -487,6 +487,8 @@
     <string name="settings_nav_position_bottom">Bottom</string>
     <string name="settings_nav_capsule_style">Capsule Navigation Style</string>
     <string name="settings_nav_capsule_style_desc">Use a floating pill-shaped navigation bar</string>
+    <string name="settings_reduce_motion">Reduce Motion</string>
+    <string name="settings_reduce_motion_desc">Turn off navigation and transition animations to save battery on low-end devices</string>
     <string name="settings_glass_preview_title">Liquid Glass Preview</string>
     <string name="settings_glass_preview_desc">Tap or hold and drag across the pill to test</string>
     <string name="settings_glass_preset_clear">Clear</string>
