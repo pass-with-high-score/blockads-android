@@ -16,8 +16,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -247,7 +247,7 @@ fun TlsRealityCard(
                     text = stringResource(R.string.proxy_field_allow_insecure),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Switch(
+                LiquidGlassSwitch(
                     checked = state.allowInsecure,
                     onCheckedChange = { onIntent(ProxyEditIntent.SetAllowInsecure(it)) }
                 )
@@ -327,7 +327,7 @@ fun RawJsonCard(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
-                Switch(
+                LiquidGlassSwitch(
                     checked = isRawMode,
                     onCheckedChange = onToggle
                 )

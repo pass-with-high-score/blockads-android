@@ -13,8 +13,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -92,7 +92,7 @@ fun TailscaleSettingsSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(
+                    LiquidGlassSwitch(
                         checked = uiState.advertiseExitNode,
                         onCheckedChange = onToggleAdvertiseExitNode
                     )
@@ -128,7 +128,7 @@ fun TailscaleSettingsSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(
+                    LiquidGlassSwitch(
                         checked = uiState.adblockEnabled,
                         onCheckedChange = onToggleAdBlock
                     )

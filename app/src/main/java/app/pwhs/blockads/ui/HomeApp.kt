@@ -85,8 +85,13 @@ import app.pwhs.blockads.ui.filter.overlap.FilterOverlapScreen
 import app.pwhs.blockads.ui.firewall.FirewallScreen
 import app.pwhs.blockads.ui.component.BlockAdsNavigationBar
 import app.pwhs.blockads.ui.component.BlockAdsNavigationRail
+import app.pwhs.blockads.ui.component.LiquidGlassPreset
 import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
+import app.pwhs.blockads.ui.component.LocalLiquidGlassBackdrop
+import app.pwhs.blockads.ui.component.LocalLiquidGlassPreset
+import app.pwhs.blockads.ui.component.liquidGlassBackdropSource
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
+import app.pwhs.blockads.ui.component.rememberLiquidGlassBackdropState
 import app.pwhs.blockads.ui.home.HomeScreen
 import app.pwhs.blockads.ui.home.component.FeatureBadgeKind
 import app.pwhs.blockads.ui.home.component.HomeFeatureTipType
@@ -146,6 +151,9 @@ fun HomeApp(
     )
     val floatingCapsuleNav by appPrefs.floatingCapsuleNav.collectAsStateWithLifecycle(
         initialValue = false,
+    )
+    val liquidGlassPreset by appPrefs.liquidGlassPreset.collectAsStateWithLifecycle(
+        initialValue = AppPreferences.GLASS_PRESET_BALANCED,
     )
     val homeStack = rememberNavBackStack(HomeKey)
     val filterStack = rememberNavBackStack(FilterKey)
@@ -630,8 +638,13 @@ fun HomeApp(
         val showFloatingBottomOverlay = !useNavRail && floatingCapsuleNav && showBottomBar
         val showDockedBottomBar = !useNavRail && !floatingCapsuleNav && showBottomBar
         val floatingBottomPadding = if (showFloatingBottomOverlay) 80.dp else 0.dp
+        val liquidGlassBackdrop = rememberLiquidGlassBackdropState()
 
-        CompositionLocalProvider(LocalFloatingBottomBarPadding provides floatingBottomPadding) {
+        CompositionLocalProvider(
+            LocalFloatingBottomBarPadding provides floatingBottomPadding,
+            LocalLiquidGlassBackdrop provides if (showFloatingBottomOverlay) liquidGlassBackdrop else null,
+            LocalLiquidGlassPreset provides LiquidGlassPreset.fromKey(liquidGlassPreset),
+        ) {
             Scaffold(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
@@ -651,6 +664,10 @@ fun HomeApp(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
+                            .liquidGlassBackdropSource(
+                                state = liquidGlassBackdrop,
+                                enabled = showFloatingBottomOverlay,
+                            )
                             .background(MaterialTheme.colorScheme.background)
                             .padding(bottom = innerPadding.calculateBottomPadding())
                             .consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding()))

@@ -159,6 +159,16 @@ fun HomeEditableStatsList(
         previousWidgetCount = activeWidgets.size
     }
 
+    // Stage below-the-fold widgets across initial frames so returning to Home never stalls frame 1.
+    var mountedLimit by remember { mutableIntStateOf(if (isEditing) Int.MAX_VALUE else 2) }
+    LaunchedEffect(isEditing, displayOrder.size) {
+        if (isEditing) { mountedLimit = Int.MAX_VALUE; return@LaunchedEffect }
+        while (mountedLimit < displayOrder.size) {
+            withFrameNanos { }
+            mountedLimit += 2
+        }
+    }
+
     val handleDragDelta: (HomeWidgetId, Float) -> Unit = { widgetId, deltaY ->
         dragOffsetY += deltaY
         val widgets = latestActiveWidgets
@@ -222,7 +232,9 @@ fun HomeEditableStatsList(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        for (widgetId in displayOrder) {
+        val limit = minOf(displayOrder.size, mountedLimit)
+        for (i in 0 until limit) {
+            val widgetId = displayOrder[i]
             key(widgetId) {
                 val isDragging = draggedWidget == widgetId
                 val hasVisibleBody = isEditing || when (widgetId) {
@@ -255,16 +267,10 @@ fun HomeEditableStatsList(
                         visibleState = visibilityStates.getValue(widgetId),
                         enter = expandVertically(tween(260, easing = FastOutSlowInEasing)) +
                             fadeIn(tween(200, delayMillis = 80, easing = FastOutSlowInEasing)) +
-                            scaleIn(
-                                animationSpec = tween(200, delayMillis = 80, easing = FastOutSlowInEasing),
-                                initialScale = 0.92f
-                            ),
-                        exit = scaleOut(
-                            animationSpec = tween(160, easing = FastOutSlowInEasing),
-                            targetScale = 0.92f
-                        ) +
+                            scaleIn(tween(200, delayMillis = 80, easing = FastOutSlowInEasing), initialScale = 0.92f),
+                        exit = scaleOut(tween(160, easing = FastOutSlowInEasing), targetScale = 0.92f) +
                             fadeOut(tween(160, easing = FastOutSlowInEasing)) +
-                            shrinkVertically(tween(240, delayMillis = 80, easing = FastOutSlowInEasing))
+                            shrinkVertically(tween(240, delayMillis = 80, easing = FastOutSlowInEasing)),
                     ) {
                         Box(
                             modifier = Modifier

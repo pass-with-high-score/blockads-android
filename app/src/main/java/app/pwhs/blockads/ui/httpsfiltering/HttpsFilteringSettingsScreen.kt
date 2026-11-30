@@ -32,8 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -142,7 +142,7 @@ fun HttpsFilteringSettingsScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
-                            Switch(
+                            LiquidGlassSwitch(
                                 checked = useBuiltIn,
                                 onCheckedChange = { enabled ->
                                     scope.launch(Dispatchers.IO) {
@@ -293,7 +293,7 @@ fun HttpsFilteringSettingsScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Switch(
+                        LiquidGlassSwitch(
                             checked = filterHttp3,
                             onCheckedChange = { enabled ->
                                 scope.launch(Dispatchers.IO) {

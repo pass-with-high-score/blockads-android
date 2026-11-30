@@ -17,9 +17,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -82,14 +81,10 @@ fun FirewallTopBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Switch(
+                LiquidGlassSwitch(
                     checked = isFirewallEnabled,
                     onCheckedChange = onToggleFirewall,
                     modifier = Modifier.scale(0.85f),
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary
-                    )
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 IconButton(onClick = onToggleSearch) {
