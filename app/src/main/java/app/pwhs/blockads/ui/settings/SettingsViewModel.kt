@@ -112,6 +112,9 @@ class SettingsViewModel(
     val safeSearchEnabled: StateFlow<Boolean> = appPrefs.safeSearchEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val liteMode: StateFlow<Boolean> = appPrefs.liteMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
 
     val youtubeRestrictedMode: StateFlow<Boolean> = appPrefs.youtubeRestrictedMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -319,6 +322,13 @@ class SettingsViewModel(
     fun setSafeSearchEnabled(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.setSafeSearchEnabled(enabled)
+            requestVpnRestart()
+        }
+    }
+
+    fun setLiteMode(enabled: Boolean) {
+        viewModelScope.launch {
+            appPrefs.setLiteMode(enabled)
             requestVpnRestart()
         }
     }

@@ -204,4 +204,37 @@ class FilterListRepositoryTest {
         assertTrue(thirdResult.isSuccess)
         assertTrue(compiledCss.readText().contains("##.updated-banner"))
     }
+
+    @Test
+    fun `lite mode skips every filter list and clears compiled paths`() = runTest {
+        db.filterListDao().insert(
+            FilterList(
+                name = "Ads",
+                url = "https://example.com/ads.txt",
+                isEnabled = true,
+                isBuiltIn = false,
+                bloomUrl = "https://cdn.example/ads.bloom",
+                trieUrl = "https://cdn.example/ads.trie",
+            )
+        )
+        val prefs = mockk<app.pwhs.blockads.data.datastore.AppPreferences> {
+            coEvery { getLiteModeSnapshot() } returns true
+        }
+        val repo = FilterListRepository(
+            context = ApplicationProvider.getApplicationContext(),
+            filterListDao = db.filterListDao(),
+            whitelistDomainDao = db.whitelistDomainDao(),
+            customDnsRuleDao = db.customDnsRuleDao(),
+            client = HttpClient(MockEngine { respond(catalog, HttpStatusCode.OK) }),
+            downloadManager = downloadManager,
+            appPreferences = prefs,
+        )
+
+        val result = repo.loadAllEnabledFilters()
+
+        assertEquals(0, result.getOrNull())
+        assertEquals("", repo.getAdTriePath())
+        assertEquals(0, repo.domainCount)
+        io.mockk.coVerify(exactly = 0) { downloadManager.downloadFilterList(any(), any()) }
+    }
 }

@@ -22,9 +22,11 @@ fun ProtectionSection(
     youtubeRestrictedMode: Boolean,
     dnsResponseType: String,
     upstreamDNS: String,
+    liteMode: Boolean = false,
     onSetAutoReconnect: (Boolean) -> Unit,
     onSetSafeSearchEnabled: (Boolean) -> Unit,
     onSetYoutubeRestrictedMode: (Boolean) -> Unit,
+    onSetLiteMode: (Boolean) -> Unit = {},
     onShowDnsResponseTypeDialog: () -> Unit,
     onNavigateToDNSProvider: () -> Unit,
     modifier: Modifier = Modifier
@@ -66,7 +68,19 @@ fun ProtectionSection(
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
 
-                // 3. Auto-reconnect
+                // 3. Lite mode (DNS only, no filter lists)
+                SettingsToggleItem(
+                    iconPainter = painterResource(R.drawable.ic_settings_filter_lists),
+                    iconTint = Color(0xFF7C3AED),
+                    title = stringResource(R.string.settings_lite_mode),
+                    subtitle = stringResource(R.string.settings_lite_mode_desc),
+                    isChecked = liteMode,
+                    onCheckedChange = onSetLiteMode
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
+
+                // 4. Auto-reconnect
                 SettingsToggleItem(
                     iconPainter = painterResource(R.drawable.ic_settings_auto_reconnect),
                     iconTint = Color(0xFF2563EB),
@@ -78,7 +92,7 @@ fun ProtectionSection(
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
 
-                // 4. Safe Search
+                // 5. Safe Search
                 SettingsToggleItem(
                     iconPainter = painterResource(R.drawable.ic_settings_safesearch),
                     iconTint = Color(0xFF059669),
@@ -90,7 +104,7 @@ fun ProtectionSection(
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
 
-                // 5. YouTube Restricted
+                // 6. YouTube Restricted
                 SettingsToggleItem(
                     iconPainter = painterResource(R.drawable.ic_settings_youtube),
                     iconTint = Color(0xFFE11D48),

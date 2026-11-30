@@ -104,10 +104,10 @@ Rất nhiều user (*FIROZ PATEL, K K, JAI, M, Layker84, Sandrito*) phàn nàn: 
 - [x] **Private DNS Warning**: Hiển thị cảnh báo hướng dẫn nếu máy đang bật Private DNS gây xung đột.
 - [x] **Toggle Disable Animations**: Tùy chọn tắt hiệu ứng cho máy yếu (Giảm chuyển động).
 
-### Giai đoạn 2: Phát triển các công cụ trong "Tools Tab"
-- [ ] **DNS Speed & Leak Test**: Công cụ kiểm tra tốc độ phản hồi và rò rỉ DNS.
-- [ ] **In-app Updater (GitHub Releases)**: Kiểm tra và tải cập nhật tự động trong app.
-- [ ] **BlockAds-Lite Preset**: Chế độ siêu nhẹ chỉ dùng Secure DNS không nạp danh sách lọc.
+### Giai đoạn 2: Phát triển các công cụ trong "Tools Tab" — hoàn thành v7.6.0
+- [x] **DNS Speed & Leak Test**: Công cụ kiểm tra tốc độ phản hồi và rò rỉ DNS.
+- [x] **In-app Updater (GitHub Releases)**: Kiểm tra và tải cập nhật tự động trong app.
+- [x] **BlockAds-Lite Preset**: Chế độ siêu nhẹ chỉ dùng Secure DNS không nạp danh sách lọc (Lightweight Mode).
 
 ### Giai đoạn 3: Tường lửa & Tính năng nâng cao
 - [ ] **App Firewall**: Giao diện chọn app và chặn truy cập mạng (Wi-Fi/Cellular).

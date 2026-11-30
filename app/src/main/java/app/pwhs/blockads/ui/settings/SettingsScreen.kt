@@ -117,6 +117,7 @@ fun SettingsScreen(
     val excludeLan by viewModel.excludeLan.collectAsStateWithLifecycle()
     val dnsResponseType by viewModel.dnsResponseType.collectAsStateWithLifecycle()
     val safeSearchEnabled by viewModel.safeSearchEnabled.collectAsStateWithLifecycle()
+    val liteMode by viewModel.liteMode.collectAsStateWithLifecycle()
 
     val youtubeRestrictedMode by viewModel.youtubeRestrictedMode.collectAsStateWithLifecycle()
     val dailySummaryEnabled by viewModel.dailySummaryEnabled.collectAsStateWithLifecycle()
@@ -200,9 +201,11 @@ fun SettingsScreen(
                         youtubeRestrictedMode = youtubeRestrictedMode,
                         dnsResponseType = dnsResponseType,
                         upstreamDNS = upstreamDNS,
+                        liteMode = liteMode,
                         onSetAutoReconnect = { viewModel.setAutoReconnect(it) },
                         onSetSafeSearchEnabled = { viewModel.setSafeSearchEnabled(it) },
                         onSetYoutubeRestrictedMode = { viewModel.setYoutubeRestrictedMode(it) },
+                        onSetLiteMode = { viewModel.setLiteMode(it) },
                         onShowDnsResponseTypeDialog = {
                             if (isListDetail) activeDetailPane = SettingsDetailPane.DNS_RESPONSE_TYPE
                             else showDnsResponseTypeDialog = true

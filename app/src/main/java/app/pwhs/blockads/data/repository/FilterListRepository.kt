@@ -228,19 +228,8 @@ class FilterListRepository(
             try {
                 invalidateLegacyFilterCacheIfNeeded()
                 val enabledLists = filterListDao.getEnabled()
-                if (enabledLists.isEmpty()) {
-                    adTriePaths = ""
-                    securityTriePaths = ""
-                    adBloomPaths = ""
-                    securityBloomPaths = ""
-                    ipBlocklistPaths = ""
-                    lastCompiledSignature = ""
-                    File(context.filesDir, "$CACHE_DIR/cosmetic_rules.css").delete()
-                    File(context.filesDir, "$CACHE_DIR/cosmetic_engine_merged.css").delete()
-                    File(context.filesDir, "$CACHE_DIR/scriptlets_combined.txt").delete()
-                    File(context.filesDir, "$CACHE_DIR/filter_modules.json").delete()
-                    File(context.filesDir, "$CACHE_DIR/$COMPILED_SIGNATURE_FILE").delete()
-                    _domainCountFlow.value = 0
+                if (enabledLists.isEmpty() || isLiteModeEnabled()) {
+                    clearCompiledFilterState()
                     return@withContext Result.success(0)
                 }
 
@@ -324,6 +313,24 @@ class FilterListRepository(
                 Result.failure(e)
             }
         }
+    }
+
+    private suspend fun isLiteModeEnabled(): Boolean =
+        runCatching { appPreferences?.getLiteModeSnapshot() == true }.getOrDefault(false)
+
+    private fun clearCompiledFilterState() {
+        adTriePaths = ""
+        securityTriePaths = ""
+        adBloomPaths = ""
+        securityBloomPaths = ""
+        ipBlocklistPaths = ""
+        lastCompiledSignature = ""
+        File(context.filesDir, "$CACHE_DIR/cosmetic_rules.css").delete()
+        File(context.filesDir, "$CACHE_DIR/cosmetic_engine_merged.css").delete()
+        File(context.filesDir, "$CACHE_DIR/scriptlets_combined.txt").delete()
+        File(context.filesDir, "$CACHE_DIR/filter_modules.json").delete()
+        File(context.filesDir, "$CACHE_DIR/$COMPILED_SIGNATURE_FILE").delete()
+        _domainCountFlow.value = 0
     }
 
     private fun buildSidecarSignature(enabledLists: List<FilterList>): String {
