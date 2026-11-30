@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,6 +24,8 @@ fun AdvancedSection(
     onNavigateToHttpsFiltering: () -> Unit,
     onNavigateToWireGuardImport: () -> Unit,
     onNavigateToTailscale: () -> Unit = {},
+    automationEnabled: Boolean = false,
+    onOpenAutomationSecurity: () -> Unit = {},
     modifier: Modifier = Modifier,
     showVpnSetting: Boolean = true
 ) {
@@ -78,6 +82,18 @@ fun AdvancedSection(
                     subtitle = stringResource(R.string.settings_root_proxy_desc),
                     isChecked = routingMode == AppPreferences.ROUTING_MODE_ROOT,
                     onCheckedChange = onSetRoutingMode
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
+
+                // 4. Automation Intent Control
+                SettingItem(
+                    icon = Icons.Default.Key,
+                    iconTint = if (automationEnabled) Color(0xFF10B981) else Color(0xFF64748B),
+                    title = stringResource(R.string.settings_automation_security),
+                    desc = stringResource(R.string.settings_automation_security_desc),
+                    statusValue = if (automationEnabled) stringResource(R.string.status_enabled) else stringResource(R.string.status_disabled),
+                    onClick = onOpenAutomationSecurity
                 )
             }
         }

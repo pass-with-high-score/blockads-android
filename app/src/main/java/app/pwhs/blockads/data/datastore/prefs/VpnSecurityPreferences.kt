@@ -56,6 +56,8 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
         val KEY_HAS_RATED_APP = booleanPreferencesKey("has_rated_app")
         val KEY_RATE_PROMPT_LAST_DISMISSED = longPreferencesKey("rate_prompt_last_dismissed")
         val KEY_SNI_PROXY_RULES = stringPreferencesKey("sni_proxy_rules")
+        val KEY_AUTOMATION_ENABLED = booleanPreferencesKey("automation_enabled")
+        val KEY_AUTOMATION_TOKEN = stringPreferencesKey("automation_token")
 
         const val PREFERRED_IP_AUTO = "auto"
         const val PREFERRED_IP_IPV4 = "ipv4"
@@ -80,6 +82,8 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
             prefs.remove(KEY_PAUSED_BY_TRUSTED)
             prefs.remove(KEY_PAUSED_TRUSTED_SSID)
             prefs.remove(KEY_PREFERRED_IP_TYPE)
+            prefs.remove(KEY_AUTOMATION_ENABLED)
+            prefs.remove(KEY_AUTOMATION_TOKEN)
         }
     }
 
@@ -449,6 +453,45 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setRatePromptLastDismissed(timestamp: Long) {
         dataStore.edit { prefs -> prefs[KEY_RATE_PROMPT_LAST_DISMISSED] = timestamp }
+    }
+
+    val automationEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_AUTOMATION_ENABLED] ?: false
+    }
+
+    suspend fun getAutomationEnabledSnapshot(): Boolean = automationEnabled.first()
+
+    suspend fun setAutomationEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_AUTOMATION_ENABLED] = enabled
+            if (enabled && prefs[KEY_AUTOMATION_TOKEN].isNullOrBlank()) {
+                prefs[KEY_AUTOMATION_TOKEN] = generateAutomationToken()
+            }
+        }
+    }
+
+    val automationToken: Flow<String> = dataStore.data.map { prefs ->
+        prefs[KEY_AUTOMATION_TOKEN] ?: ""
+    }
+
+    suspend fun getOrCreateAutomationToken(): String {
+        val current = dataStore.data.map { it[KEY_AUTOMATION_TOKEN] }.first()
+        if (!current.isNullOrBlank()) return current
+        val created = generateAutomationToken()
+        dataStore.edit { prefs -> prefs[KEY_AUTOMATION_TOKEN] = created }
+        return created
+    }
+
+    suspend fun regenerateAutomationToken(): String {
+        val created = generateAutomationToken()
+        dataStore.edit { prefs -> prefs[KEY_AUTOMATION_TOKEN] = created }
+        return created
+    }
+
+    private fun generateAutomationToken(): String {
+        val bytes = ByteArray(24)
+        java.security.SecureRandom().nextBytes(bytes)
+        return bytes.joinToString("") { "%02x".format(it) }
     }
 
     suspend fun reset() {

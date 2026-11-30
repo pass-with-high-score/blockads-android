@@ -25,10 +25,18 @@ class TaskerReceiverTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private lateinit var appPrefs: AppPreferences
 
+    private lateinit var authToken: String
+
     @Before
-    fun setUp() {
+    fun setUp() = runBlocking {
         appPrefs = AppPreferences(app)
+        appPrefs.setAutomationEnabled(true)
+        authToken = appPrefs.getOrCreateAutomationToken()
         AdBlockVpnService.status.state.value = VpnState.STOPPED
+    }
+
+    private fun authedIntent(action: String): Intent = Intent(action).apply {
+        putExtra(TaskerReceiver.EXTRA_TOKEN, authToken)
     }
 
     @After
@@ -37,9 +45,33 @@ class TaskerReceiverTest {
     }
 
     @Test
+    fun `unauthenticated or disabled TASKER_START is rejected`() = runBlocking {
+        val receiver = TaskerReceiver()
+
+        // Valid opt-in state, missing token -> rejected
+        receiver.onReceive(app, Intent(TaskerReceiver.ACTION_START))
+        delay(150)
+        assertEquals(null, shadowOf(app).nextStartedService)
+
+        // Wrong token -> rejected
+        receiver.onReceive(
+            app,
+            Intent(TaskerReceiver.ACTION_START).putExtra(TaskerReceiver.EXTRA_TOKEN, "wrong-token")
+        )
+        delay(150)
+        assertEquals(null, shadowOf(app).nextStartedService)
+
+        // Automation disabled, even with token -> rejected
+        appPrefs.setAutomationEnabled(false)
+        receiver.onReceive(app, authedIntent(TaskerReceiver.ACTION_START))
+        delay(150)
+        assertEquals(null, shadowOf(app).nextStartedService)
+    }
+
+    @Test
     fun `TASKER_START requests start of VPN service`() = runBlocking {
         val receiver = TaskerReceiver()
-        val intent = Intent(TaskerReceiver.ACTION_START)
+        val intent = authedIntent(TaskerReceiver.ACTION_START)
 
         receiver.onReceive(app, intent)
         delay(200)
@@ -53,7 +85,7 @@ class TaskerReceiverTest {
         AdBlockVpnService.status.state.value = VpnState.RUNNING
 
         val receiver = TaskerReceiver()
-        val intent = Intent(TaskerReceiver.ACTION_STOP)
+        val intent = authedIntent(TaskerReceiver.ACTION_STOP)
 
         receiver.onReceive(app, intent)
         delay(200)
@@ -68,7 +100,7 @@ class TaskerReceiverTest {
         appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
 
         val receiver = TaskerReceiver()
-        val intent = Intent(TaskerReceiver.ACTION_START_PROXY)
+        val intent = authedIntent(TaskerReceiver.ACTION_START_PROXY)
 
         receiver.onReceive(app, intent)
         delay(200)
@@ -90,7 +122,7 @@ class TaskerReceiverTest {
         appPrefs.addProxyProfile(proxyProfile)
 
         val receiver = TaskerReceiver()
-        val intent = Intent(TaskerReceiver.ACTION_START_PROXY).apply {
+        val intent = authedIntent(TaskerReceiver.ACTION_START_PROXY).apply {
             putExtra(TaskerReceiver.EXTRA_PROFILE, "Tokyo Node")
         }
 
@@ -110,7 +142,7 @@ class TaskerReceiverTest {
         appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
 
         val receiver = TaskerReceiver()
-        val intent = Intent(TaskerReceiver.ACTION_STOP_PROXY)
+        val intent = authedIntent(TaskerReceiver.ACTION_STOP_PROXY)
 
         receiver.onReceive(app, intent)
         delay(200)
@@ -126,7 +158,7 @@ class TaskerReceiverTest {
         appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
 
         val receiver = TaskerReceiver()
-        val intent = Intent(TaskerReceiver.ACTION_TOGGLE_PROXY)
+        val intent = authedIntent(TaskerReceiver.ACTION_TOGGLE_PROXY)
 
         receiver.onReceive(app, intent)
         delay(200)
@@ -140,7 +172,7 @@ class TaskerReceiverTest {
         appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
 
         val receiver = TaskerReceiver()
-        val intent = Intent(TaskerReceiver.ACTION_TOGGLE_PROXY)
+        val intent = authedIntent(TaskerReceiver.ACTION_TOGGLE_PROXY)
 
         receiver.onReceive(app, intent)
         delay(200)

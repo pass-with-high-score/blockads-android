@@ -218,4 +218,27 @@
     <string name="rule_reorder_mode">Reorder priority</string>
     <string name="rule_bulk_selected">%1$d selected</string>
     <string name="rule_bulk_deleted">Removed %1$d rules</string>
+
+    <!-- Workstream 1: Security Hardening (Automation & Encrypted Backups) -->
+    <string name="settings_automation_security">Automation Intent Control</string>
+    <string name="settings_automation_security_desc">Allow Tasker or external scripts with bearer token</string>
+    <string name="automation_dialog_title">Automation Intent Control</string>
+    <string name="automation_dialog_enable">Allow external Tasker intents</string>
+    <string name="automation_dialog_enable_desc">Disabled by default. When enabled, callers must pass extra \"%1$s\" matching the token below.</string>
+    <string name="automation_dialog_token_label">Bearer Token</string>
+    <string name="automation_dialog_copy">Copy Token</string>
+    <string name="automation_dialog_copied">Automation token copied</string>
+    <string name="automation_dialog_regenerate">Regenerate</string>
+    <string name="automation_dialog_usage">Example: am broadcast -a app.pwhs.blockads.TASKER_START --es token &lt;token&gt;</string>
+    <string name="backup_encrypt_dialog_title">Export Settings Backup</string>
+    <string name="backup_encrypt_dialog_desc">Enter an optional passphrase to encrypt your backup (AES-256-GCM). Leave blank to export plain JSON.</string>
+    <string name="backup_decrypt_dialog_title">Encrypted Backup</string>
+    <string name="backup_decrypt_dialog_desc">This backup is encrypted. Enter the passphrase used when exporting it.</string>
+    <string name="backup_passphrase_hint">Passphrase</string>
+    <string name="backup_passphrase_wrong">Incorrect passphrase or corrupted encrypted backup</string>
+    <string name="backup_export_plain">Export JSON</string>
+    <string name="backup_export_encrypted">Export Encrypted</string>
+    <string name="backup_decrypt_confirm">Decrypt &amp; Import</string>
+    <string name="status_enabled">Enabled</string>
+    <string name="status_disabled">Disabled</string>
 </resources>

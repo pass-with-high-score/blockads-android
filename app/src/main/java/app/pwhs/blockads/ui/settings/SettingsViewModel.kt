@@ -37,10 +37,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -157,6 +159,31 @@ class SettingsViewModel(
 
     val excludeLan: StateFlow<Boolean> = appPrefs.excludeLan
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val automationEnabled: StateFlow<Boolean> = appPrefs.automationEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val automationToken: StateFlow<String> = appPrefs.automationToken
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+
+    private val _pendingEncryptedImportUri = MutableStateFlow<Uri?>(null)
+    val pendingEncryptedImportUri: StateFlow<Uri?> = _pendingEncryptedImportUri.asStateFlow()
+
+    private val _importPassphraseError = MutableStateFlow(false)
+    val importPassphraseError: StateFlow<Boolean> = _importPassphraseError.asStateFlow()
+
+    private val backupCoordinator by lazy {
+        SettingsBackupCoordinator(
+            application = getApplication(),
+            appPrefs = appPrefs,
+            filterRepo = filterRepo,
+            whitelistDomainDao = whitelistDomainDao,
+            filterListDao = filterListDao,
+            customDnsRuleDao = customDnsRuleDao,
+            firewallRuleDao = firewallRuleDao,
+            providedBackupManager = backupManager
+        )
+    }
 
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 1)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
@@ -388,76 +415,54 @@ class SettingsViewModel(
         }
     }
 
-    // ── Export Settings ──────────────────────────────────────────────
-    fun exportSettings(uri: Uri? = null) {
+    fun setAutomationEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            try {
-                val targetUri = withContext(Dispatchers.IO) {
-                    ExportHelper.resolveTargetUri(
-                        context = getApplication(),
-                        uri = uri,
-                        defaultFileName = "blockads_settings.json",
-                        mimeType = "application/json"
-                    )
-                }
-                val mgr = backupManager ?: createFallbackBackupManager()
-                mgr.exportBackup(targetUri)
-                _events.toast(R.string.filter_settings_export)
-            } catch (e: Exception) {
-                timber.log.Timber.e(e, "Export settings failed, attempting Downloads fallback")
-                if (uri != null) {
-                    try {
-                        val fallbackUri = withContext(Dispatchers.IO) {
-                            ExportHelper.resolveDownloadsUri(
-                                context = getApplication(),
-                                fileName = "blockads_settings.json",
-                                mimeType = "application/json"
-                            )
-                        }
-                        val mgr = backupManager ?: createFallbackBackupManager()
-                        mgr.exportBackup(fallbackUri)
-                        _events.toast(R.string.filter_settings_export)
-                        return@launch
-                    } catch (e2: Exception) {
-                        timber.log.Timber.e(e2, "Fallback to Downloads also failed")
-                    }
-                }
-                _events.toast(R.string.filter_export_failed, listOf("${e.message}"))
-            }
+            appPrefs.setAutomationEnabled(enabled)
+        }
+    }
+
+    fun regenerateAutomationToken() {
+        viewModelScope.launch {
+            appPrefs.regenerateAutomationToken()
+        }
+    }
+
+    // ── Export Settings ──────────────────────────────────────────────
+    fun exportSettings(uri: Uri? = null, passphrase: String? = null) {
+        viewModelScope.launch {
+            backupCoordinator.export(uri, passphrase, _events)
         }
     }
 
     // ── Import Settings ──────────────────────────────────────────────
-    fun importSettings(uri: Uri) {
+    fun importSettings(uri: Uri, passphrase: String? = null) {
         viewModelScope.launch {
-            try {
-                val mgr = backupManager ?: createFallbackBackupManager()
-                mgr.importBackup(uri)
-                _events.toast(R.string.filter_settings_imported)
-                requestVpnRestart()
-            } catch (e: Exception) {
-                timber.log.Timber.e(e, "Import settings failed for URI: %s", uri)
-                _events.toast(R.string.filter_import_failed, listOf("${e.message}"))
-            }
+            _importPassphraseError.value = false
+            backupCoordinator.import(
+                uri = uri,
+                passphrase = passphrase,
+                events = _events,
+                onRequirePassphrase = { wrong ->
+                    _pendingEncryptedImportUri.value = uri
+                    _importPassphraseError.value = wrong
+                },
+                onSuccess = {
+                    _pendingEncryptedImportUri.value = null
+                    _importPassphraseError.value = false
+                    requestVpnRestart()
+                }
+            )
         }
     }
 
-    private fun createFallbackBackupManager(): app.pwhs.blockads.utils.SettingsBackupManager {
-        val configDao = try {
-            org.koin.java.KoinJavaComponent.get<app.pwhs.blockads.data.dao.ConfigDao>(app.pwhs.blockads.data.dao.ConfigDao::class.java)
-        } catch (_: Exception) {
-            app.pwhs.blockads.data.AppDatabase.getInstance(getApplication()).configDao()
-        }
-        return app.pwhs.blockads.utils.SettingsBackupManager(
-            context = getApplication(),
-            appPrefs = appPrefs,
-            filterListDao = filterListDao,
-            whitelistDomainDao = whitelistDomainDao,
-            customDnsRuleDao = customDnsRuleDao,
-            firewallRuleDao = firewallRuleDao,
-            configDao = configDao,
-            filterRepo = filterRepo
-        )
+    fun submitEncryptedImportPassphrase(passphrase: String) {
+        val uri = _pendingEncryptedImportUri.value ?: return
+        importSettings(uri, passphrase)
+    }
+
+    fun dismissEncryptedImportDialog() {
+        _pendingEncryptedImportUri.value = null
+        _importPassphraseError.value = false
     }
 
     private fun requestVpnRestart() {

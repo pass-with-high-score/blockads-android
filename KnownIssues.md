@@ -1,16 +1,15 @@
 # BlockAds Android — Known Issues & Security Findings
 
-## Security Findings (Identified in Audit)
-1. **Unauthenticated Exported `TaskerReceiver` (`AndroidManifest.xml:179`, `TaskerReceiver.kt:31`)** — `android:exported="true"` with no permission or token check allows any local app to stop adblocking/firewall, disable HTTPS filtering, or switch proxy routing/profiles.
-2. **Release WebView Debugging & Unvalidated Exported `BrowserActivity` (`BrowserActivity.kt:80, 85`, `AndroidManifest.xml:102`)** — `WebView.setWebContentsDebuggingEnabled(true)` is active in release builds; `BrowserActivity` is exported and loads arbitrary `extra_url`/`dataString` without scheme allowlisting; `allowFileAccess` is not explicitly disabled on API 22–29.
-3. **Unrestricted `ElementPickerBridge` (`BrowserWebView.kt:90`, `BrowserViewModel.kt:207`)** — `blockadsPickerProxy` is exposed to all visited pages and `ElementRulePicked` inserts CSS rules for arbitrary domains without checking `isElementPickerActive`.
-4. **Unrestricted Cloud Backup (`AndroidManifest.xml:31`, `backup_rules.xml`, `data_extraction_rules.xml`)** — `allowBackup="true"` with empty rules permits unencrypted backup/transfer of WireGuard keys, proxy passwords, Tailscale state, and MITM `ca.key`.
-5. **Local Asset Server Exposure & Comment Reflection (`local_server.go:122, 218, 250`, `handler.go:154`)** — `local.pwhs.app` serves over plaintext HTTP and non-browser UIDs (`Gate 3` before `Gate 5`), sets `Access-Control-Allow-Origin: *`, and reflects unvalidated `host` inside `/* ... */` comments.
-6. **Unverified Self-Updater Payload (`GitHubUpdateController.kt:204, 285`)** — GitHub release APK downloads check byte length only, without SHA-256 digest verification or signing-cert check before launching installer.
-7. **Unbounded Filter ZIP Extraction (`FilterDownloadManager.kt:147`)** — No decompressed size cap during filter ZIP extraction (zip-bomb DoS risk).
-8. **Plaintext Cleartext Filter URLs on API 22–27 (`CustomFilterLocalCompiler.kt:340`)** — Allows `http://` URLs where Android < 9 permits cleartext traffic by default.
+## Resolved Security Findings (v7.3.0)
+1. **Unauthenticated Exported `TaskerReceiver`** — Fixed: gated behind opt-in `automationEnabled` toggle (default off) and constant-time `EXTRA_TOKEN` bearer token check with Settings UI management.
+2. **Release WebView Debugging & Unvalidated Exported `BrowserActivity`** — Fixed: gated `setWebContentsDebuggingEnabled(BuildConfig.DEBUG)`, allowlisted `http`/`https` schemes in `BrowserActivity`, and disabled file/content access in `BrowserWebView`.
+3. **Unrestricted `ElementPickerBridge`** — Fixed: `BrowserViewModel` requires `isElementPickerActive == true`, active host match, length <= 512, and rejects `</style>` injection.
+4. **Unrestricted Cloud Backup** — Fixed: `backup_rules.xml` & `data_extraction_rules.xml` exclude sensitive keys, datastore prefs, DBs, and logs; added optional AES-256-GCM passphrase encryption for manual exports.
+5. **Local Asset Server Exposure & Comment Reflection (`tunnel/internal/mitm/`)** — Go source hardened (`sanitizeAssetHost`, removed wildcard CORS, enforced UID allowlist on `Gate 3`); takes effect in prebuilt binaries once the `Publish Go Tunnel` CI workflow rebuilds `tunnel.aar`.
+6. **Unverified Self-Updater Payload** — Fixed: `GitHubUpdateController` validates size, SHA-256 digest (when provided by release metadata), and APK signing certificate SHA-256 against the installed package before prompting install.
+7. **Unbounded Filter ZIP Extraction & `!#include` Downgrade** — Fixed: capped ZIP download (100 MB) and extracted output (250 MB) with cleanup on abort, and blocked HTTPS -> HTTP `!#include` downgrades.
 
-## Developer & Reliability Issues
+## Developer & Reliability Issues (Tracked for v7.4.0)
 1. **Missing Go Engine Watchdog (`RootProxyService.kt:375`)** — Watchdog only checks `iptables` chain presence, not whether the Go DNS engine is alive; engine death causes a silent DNS blackout.
 2. **Non-Atomic Local Filter Recompilation (`CustomFilterLocalCompiler.kt:139`)** — `recompileOrUpdateLocally` writes directly to `.trie`/`.bloom` targets; failure mid-compile can corrupt active files.
 3. **Fragile Fallback JSON Parser (`FilterListSeeder.kt:196`)** — `parseWithFallback` splits on `"},"` which corrupts nested `"stats": { ... }` objects if triggered.

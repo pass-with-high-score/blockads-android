@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 @OptIn(FlowPreview::class)
 class BrowserViewModel(
@@ -205,12 +206,29 @@ class BrowserViewModel(
                 _uiState.update { it.copy(isElementPickerActive = false) }
             }
             is BrowserUiIntent.ElementRulePicked -> {
+                if (!_uiState.value.isElementPickerActive) {
+                    Timber.w("Ignored unrequested ElementRulePicked callback")
+                    return
+                }
+                val cleanDomain = intent.domain.trim().lowercase().removePrefix("www.")
+                val activeUrl = _uiState.value.displayUrl.ifBlank { _uiState.value.currentUrl }
+                val activeHost = android.net.Uri.parse(activeUrl).host
+                    ?.lowercase()?.removePrefix("www.")
+                val cleanSelector = intent.cssSelector.trim()
+                if (cleanDomain.isBlank() ||
+                    (activeHost != null && cleanDomain != activeHost) ||
+                    cleanSelector.isBlank() ||
+                    cleanSelector.length > 512 ||
+                    cleanSelector.contains("</style", ignoreCase = true)
+                ) {
+                    Timber.w("Rejected invalid ElementRulePicked payload for domain=%s", cleanDomain)
+                    return
+                }
                 viewModelScope.launch {
-                    val cleanDomain = intent.domain.removePrefix("www.")
                     elementRuleDao.insert(
                         ElementRule(
                             domain = cleanDomain,
-                            cssSelector = intent.cssSelector
+                            cssSelector = cleanSelector
                         )
                     )
                     _uiState.update { it.copy(isElementPickerActive = false) }

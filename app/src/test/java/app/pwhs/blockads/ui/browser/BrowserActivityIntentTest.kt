@@ -46,7 +46,6 @@ class BrowserActivityIntentTest {
         assertEquals("https://c.test", activity.currentUrl)
     }
 
-    @Ignore("the exported browser loads a javascript: URL from EXTRA_URL or intent data into the open page")
     @Test
     fun `javascript urls from intents are refused`() {
         val activity = launch(browserIntent().putExtra(BrowserActivity.EXTRA_URL, "javascript:alert(document.cookie)"))

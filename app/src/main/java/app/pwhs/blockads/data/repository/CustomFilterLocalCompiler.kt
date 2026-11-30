@@ -339,6 +339,10 @@ internal class CustomFilterLocalCompiler(
             val resolved = baseUri.resolve(target).normalize()
             val scheme = resolved.scheme?.lowercase()
             if (scheme != "http" && scheme != "https") return null
+            if (baseUri.scheme?.lowercase() == "https" && scheme == "http") {
+                Timber.w("Blocked insecure HTTPS -> HTTP downgrade in !#include: $resolved")
+                return null
+            }
             val resolvedOrigin = extractOrigin(resolved.toString())
             if (rootOrigin == null || resolvedOrigin != rootOrigin) {
                 Timber.w("Blocked cross-origin !#include: $resolved (root origin: $rootOrigin)")

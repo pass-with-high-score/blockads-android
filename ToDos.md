@@ -1,5 +1,13 @@
 # BlockAds Android — ToDos
 
+## Completed (v7.3.0 — Workstream 1 Security Hardening)
+- [x] Gate `TaskerReceiver` broadcasts behind opt-in `automationEnabled` toggle and constant-time bearer token (`EXTRA_TOKEN`) verification + Settings UI (`AutomationSecurityDialog`)
+- [x] Gate `WebView.setWebContentsDebuggingEnabled` to `BuildConfig.DEBUG`, restrict `BrowserActivity` intents to `http://`/`https://`, disable `allowFileAccess`/`allowContentAccess`, and verify `isElementPickerActive` + active host + selector safety in `BrowserViewModel`
+- [x] Sanitize `host` reflection and gate `local.pwhs.app` CORS/UID exposure in `tunnel/internal/mitm/local_server.go` & `handler.go` (pending CI `tunnel.aar` rebuild)
+- [x] Exclude `file/certs`, `file/datastore`, `database/.`, and debug logs in `backup_rules.xml` & `data_extraction_rules.xml`, and add optional AES-256-GCM encrypted backup export/import (`BackupCryptoHelper` + `EncryptedBackupDialog`)
+- [x] Verify APK SHA-256 digest (when present in GitHub release metadata) & signing certificate match before launching installer in `GitHubUpdateController`
+- [x] Cap filter ZIP download & uncompressed extraction size (`100 MB` / `250 MB`) in `FilterDownloadManager` and block HTTPS -> HTTP `!#include` downgrade in `CustomFilterLocalCompiler`
+
 ## Completed (v7.2.4)
 - [x] Memory footprint optimization & leak elimination (mmap GeoIP DB, unified/bounded `AppIconCache`, `LruCache` bounds for `BrowserAdBlocker` & `FirewallPromptManager`, shared `AppScope`, `VpnEngineCoordinator` watcher cancellation, `TrustedNetworkManager.stop()`, WebView/popup teardown, `BlockAdsApplication.onTrimMemory`)
 - [x] Uncensored DNS category (`DnsCategory.UNCENSORED`) with 8 live-verified no-filter resolvers
@@ -14,14 +22,12 @@
 - [x] Lower `minSdk` to `22` (Android 5.1+) with `armeabi-v7a` 32-bit ABI support and guard API 23+/24+ system calls
 - [x] Update `README.md` with end-user feature enhancements and roadmap
 
-## Upcoming — Security & Stability (v7.3.x)
-- [ ] Gate `TaskerReceiver` broadcasts behind opt-in toggle and secret token verification
-- [ ] Gate `WebView.setWebContentsDebuggingEnabled` to `BuildConfig.DEBUG`, validate `BrowserActivity` URL schemes, disable `allowFileAccess`/`allowContentAccess`, and verify `isElementPickerActive` in `BrowserViewModel`
-- [ ] Sanitize hostname reflection and gate `local.pwhs.app` CORS/exposure in `tunnel/internal/mitm/local_server.go`
-- [ ] Populate `backup_rules.xml` & `data_extraction_rules.xml` to exclude `ca.key`, WireGuard/proxy secrets, Tailscale keys, and logs; add encrypted `.blockads` backup option
-- [ ] Verify APK SHA-256 & signing certificate before launching installer in `GitHubUpdateController`
+## Upcoming — Reliability & Bug Fixes (v7.4.0 — Workstream 2)
 - [ ] Implement Go engine liveness check in `RootProxyService.startWatchdog()`
 - [ ] Make `CustomFilterLocalCompiler.recompileOrUpdateLocally()` atomic via temp files
+- [ ] Fix `FilterListSeeder.parseWithFallback()` to handle nested JSON objects safely
+- [ ] Replace main-thread `runBlocking` in `MainActivity` widget/shortcut handlers with async coroutine dispatch
+- [ ] Harden physical network / transport detection against VPN interface confusion
 
 ## Upcoming — End-User Features (v7.4.x – v7.5.x)
 - [ ] Interactive DNS Query Log actions (one-tap Allow/Block global & per-app + filter attribution)

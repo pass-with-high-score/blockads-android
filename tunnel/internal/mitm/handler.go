@@ -150,8 +150,12 @@ func NewMitmTcpHandler(
 		hostname = strings.ToLower(strings.TrimSpace(hostname))
 
 		// Gate 3 — local asset server (local.pwhs.app).
-		// Always intercepted and served locally from memory regardless of UID allowlist.
+		// Require allowed browser UID when UID allowlist is configured so untrusted apps cannot probe local assets.
 		if IsLocalAssetHost(hostname) {
+			if filter.HasAllowedUIDs() && (uid == UIDUnknown || !filter.IsUIDAllowed(uid)) {
+				relayDirectPeeked(conn, peekedReader, flow, hostname, blocker, protectFn)
+				return
+			}
 			if classification == classTLS {
 				serveLocalAssetTLS(conn, peekedReader, certMgr, hostname)
 			} else {

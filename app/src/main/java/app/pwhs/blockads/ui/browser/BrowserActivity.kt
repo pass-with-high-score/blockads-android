@@ -60,11 +60,18 @@ class BrowserActivity : ComponentActivity() {
         super.attachBaseContext(LocaleHelper.wrapContext(newBase, savedLang))
     }
 
+    private fun sanitizeExternalUrl(raw: String?): String? {
+        val candidate = raw?.trim().orEmpty()
+        if (candidate.isEmpty()) return null
+        val scheme = android.net.Uri.parse(candidate).scheme?.lowercase()
+        return if (scheme == "http" || scheme == "https") candidate else null
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val newUrl = intent.getStringExtra(EXTRA_URL) ?: intent.dataString
-        if (!newUrl.isNullOrBlank()) {
+        val newUrl = sanitizeExternalUrl(intent.getStringExtra(EXTRA_URL) ?: intent.dataString)
+        if (newUrl != null) {
             _currentUrl.value = newUrl
         }
     }
@@ -77,12 +84,13 @@ class BrowserActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        android.webkit.WebView.setWebContentsDebuggingEnabled(true)
+        android.webkit.WebView.setWebContentsDebuggingEnabled(app.pwhs.blockads.BuildConfig.DEBUG)
 
         checkNotificationPermission()
         requestMediaAudioFocus()
 
-        val targetUrl = intent.getStringExtra(EXTRA_URL) ?: intent.dataString ?: "https://m.youtube.com"
+        val targetUrl = sanitizeExternalUrl(intent.getStringExtra(EXTRA_URL) ?: intent.dataString)
+            ?: "https://m.youtube.com"
         _currentUrl.value = targetUrl
 
         isAutoPipEnabled = getSharedPreferences("browser_settings", Context.MODE_PRIVATE)
