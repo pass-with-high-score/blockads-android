@@ -67,6 +67,9 @@ class SettingsViewModel(
     val crashReportingEnabled: StateFlow<Boolean> = appPrefs.crashReportingEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val diagnosticLoggingEnabled: StateFlow<Boolean> = appPrefs.diagnosticLoggingEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
     val hideFromRecents: StateFlow<Boolean> = appPrefs.hideFromRecents
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -172,6 +175,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             appPrefs.setCrashReportingEnabled(enabled)
             CrashReportingManager.toggleSentry(getApplication(), enabled)
+        }
+    }
+
+    fun setDiagnosticLoggingEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            appPrefs.setDiagnosticLoggingEnabled(enabled)
+            app.pwhs.blockads.utils.FileLoggingTree.setEnabled(getApplication(), enabled)
         }
     }
 

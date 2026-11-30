@@ -236,6 +236,8 @@
     <string name="settings_privacy_diagnostics_desc">Manage crash reporting and local logs</string>
     <string name="settings_crash_reporting_title">Anonymous Crash Reporting</string>
     <string name="settings_crash_reporting_subtitle">Automatically send error logs to help us fix issues. No personal data is included.</string>
+    <string name="settings_local_logging_title">Local Debug Logging</string>
+    <string name="settings_local_logging_subtitle">Record offline debug logs on device for troubleshooting. Turn off to stop writing log files.</string>
     <string name="settings_export_logs_title">Export Local Logs</string>
     <string name="settings_export_logs_subtitle">Share offline debug logs directly via Email, Telegram, etc.</string>
     <string name="settings_export_logs_chooser_title">Share Logs</string>

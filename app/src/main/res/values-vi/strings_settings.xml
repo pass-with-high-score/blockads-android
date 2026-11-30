@@ -168,6 +168,8 @@
     <string name="settings_privacy_diagnostics_desc">Quản lý báo cáo sự cố và nhật ký cục bộ</string>
     <string name="settings_crash_reporting_title">Gửi báo cáo sự cố ẩn danh</string>
     <string name="settings_crash_reporting_subtitle">Tự động gửi nhật ký lỗi để giúp chúng tôi khắc phục sự cố. Không bao gồm dữ liệu cá nhân của bạn.</string>
+    <string name="settings_local_logging_title">Ghi nhật ký cục bộ</string>
+    <string name="settings_local_logging_subtitle">Lưu nhật ký gỡ lỗi ngoại tuyến trên thiết bị. Tắt để dừng ghi tệp nhật ký.</string>
     <string name="settings_export_logs_title">Xuất nhật ký cục bộ</string>
     <string name="settings_export_logs_subtitle">Chia sẻ trực tiếp tệp nhật ký ngoại tuyến qua Email, Telegram, v.v.</string>
     <string name="settings_export_logs_chooser_title">Chia sẻ nhật ký</string>
