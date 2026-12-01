@@ -59,6 +59,44 @@ func TestPortFirewallGlobalRangeAndDirection(t *testing.T) {
 }
 
 // An app with no rules of its own must still be closed by the strict catch-all.
+// A re-applied document must describe only the current rules, so a deleted or
+// changed rule is gone from the matcher the tunnel evaluates.
+func TestPortFirewallComposedDocumentReplacesRules(t *testing.T) {
+	compose := func(portRules ...string) string {
+		doc := "[filter_local]\n"
+		for _, line := range portRules {
+			doc += line + "\n"
+		}
+		return doc + "\n[filter_local]\nFINAL,DIRECT\n"
+	}
+	policyFor := func(content string, port int) string {
+		cfg, err := ParseRuleset(content)
+		if err != nil {
+			t.Fatalf("ParseRuleset: %v", err)
+		}
+		policy, _ := MatchRuleContext(NewMatcher(cfg), MatchContext{
+			DstPort: port, Network: "TCP", UID: 10500, DSCP: -1, InType: "TUN",
+		})
+		return policy
+	}
+
+	first := compose("AND,((UID,10500),(DST-PORT,22),(NETWORK,TCP)),REJECT-DROP")
+	if got := policyFor(first, 22); got != PolicyRejectDrop {
+		t.Fatalf("initial rule blocked=%q, want REJECT-DROP", got)
+	}
+
+	second := compose("AND,((UID,10500),(DST-PORT,8080),(NETWORK,TCP)),REJECT-DROP")
+	if got := policyFor(second, 22); got == PolicyRejectDrop {
+		t.Fatalf("replaced document still blocks port 22: %q", got)
+	}
+	if got := policyFor(second, 8080); got != PolicyRejectDrop {
+		t.Fatalf("replacement rule blocked=%q, want REJECT-DROP", got)
+	}
+	if got := policyFor(compose(), 8080); got == PolicyRejectDrop {
+		t.Fatalf("document without port rules still blocks 8080: %q", got)
+	}
+}
+
 func TestPortFirewallDefaultDenyCoversUntouchedApps(t *testing.T) {
 	m := portFirewallMatcher(t)
 	for _, netName := range []string{"TCP", "UDP"} {
