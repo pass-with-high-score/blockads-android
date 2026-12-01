@@ -83,12 +83,22 @@ val appModule = module {
     single { get<AppDatabase>().configDao() }
     single { get<AppDatabase>().firewallRuleDao() }
     single { get<AppDatabase>().elementRuleDao() }
+    single { get<AppDatabase>().portRuleDao() }
 
     // Preferences
     single { AppPreferences(androidContext()) }
 
     // Interactive firewall prompt
     single { app.pwhs.blockads.service.FirewallPromptManager(androidContext(), get()) }
+
+    // Port-level firewall (port rules -> engine ruleset lines)
+    single {
+        app.pwhs.blockads.service.portrules.PortFirewallManager(
+            context = androidContext(),
+            dao = get(),
+            prefs = get<AppPreferences>().portFirewall
+        )
+    }
 
     // Repository
     single { FilterDownloadManager(androidContext(), get()) }
@@ -234,6 +244,14 @@ val appModule = module {
             appPrefs = get(),
             firewallRuleDao = get(),
             promptManager = get(),
+            application = androidApplication()
+        )
+    }
+    viewModel {
+        app.pwhs.blockads.ui.firewall.ports.PortRulesViewModel(
+            appPrefs = get(),
+            portRuleDao = get(),
+            portFirewall = get(),
             application = androidApplication()
         )
     }

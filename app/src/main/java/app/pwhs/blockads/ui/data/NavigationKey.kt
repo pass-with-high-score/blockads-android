@@ -23,6 +23,9 @@ data object FilterKey : NavKey
 data object FireWallKey : NavKey
 
 @Serializable
+data object PortRulesKey : NavKey
+
+@Serializable
 data object DnsProviderKey : NavKey
 
 @Serializable

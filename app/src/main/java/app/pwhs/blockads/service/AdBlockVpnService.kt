@@ -110,6 +110,8 @@ class AdBlockVpnService : VpnService() {
     private lateinit var firewallRuleDao: FirewallRuleDao
     private lateinit var configDao: ConfigDao
     private lateinit var customDnsRuleDao: app.pwhs.blockads.data.dao.CustomDnsRuleDao
+    private lateinit var portRuleDao: app.pwhs.blockads.data.dao.PortRuleDao
+    private lateinit var portFirewall: app.pwhs.blockads.service.portrules.PortFirewallManager
     private lateinit var appNameResolver: AppNameResolver
     private lateinit var session: VpnSessionController
     private lateinit var privateDnsMonitor: PrivateDnsMonitor
@@ -118,6 +120,7 @@ class AdBlockVpnService : VpnService() {
     val connectingPhase: String get() = if (::session.isInitialized) session.connectingPhase else ""
 
     @Volatile private var isRecordDnsLogsEnabled = true
+    private var lastPortRules: List<String> = emptyList()
 
     override fun onCreate() {
         super.onCreate()
@@ -142,6 +145,8 @@ class AdBlockVpnService : VpnService() {
         firewallRuleDao = koin.get()
         configDao = koin.get()
         customDnsRuleDao = koin.get()
+        portRuleDao = koin.get()
+        portFirewall = koin.get()
         geoIpManager = koin.get()
 
         appNameResolver = AppNameResolver(this)
@@ -272,6 +277,8 @@ class AdBlockVpnService : VpnService() {
             ) { activeConfig, customRules -> activeConfig to customRules }
                 .collect { (activeConfig, customRules) ->
                     if (::goTunnelAdapter.isInitialized) {
+                        portFirewall.seedDefaultsIfNeeded()
+                        portFirewall.refresh()
                         val userRuleLines = customRules
                             .filter {
                                 it.isEnabled &&
@@ -291,13 +298,30 @@ class AdBlockVpnService : VpnService() {
                                 append(base)
                             }
                         }
-                        val count = goTunnelAdapter.setRulesetConfig(merged)
+                        val count = goTunnelAdapter.setRulesetConfig(merged, portFirewall.lines())
                         Timber.d(
                             "Active ruleset config updated in Go engine: %s + %d user rules (%d total)",
                             activeConfig?.name,
                             userRuleLines.size,
                             count
                         )
+                    }
+                }
+        }
+        // Port rules apply live: a new or edited rule re-applies without a restart.
+        serviceScope.launch {
+            kotlinx.coroutines.flow.combine(
+                portRuleDao.getAll(),
+                appPrefs.portFirewall.enabled,
+                appPrefs.portFirewall.strict
+            ) { _, _, _ -> Unit }
+                .collect {
+                    portFirewall.refresh()
+                    val lines = portFirewall.lines()
+                    // Appends are cumulative in the engine, so only push real changes.
+                    if (lines != lastPortRules && ::goTunnelAdapter.isInitialized) {
+                        lastPortRules = lines
+                        goTunnelAdapter.reapplyPortRules(lines)
                     }
                 }
         }
