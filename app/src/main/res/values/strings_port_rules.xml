@@ -4,7 +4,7 @@
     <string name="port_rules_open">Port rules</string>
     <string name="port_rules_platform">%1$s default rules</string>
     <string name="port_rules_strict_title">Block every port unless allowed</string>
-    <string name="port_rules_strict_desc">For apps with explicit allow rules, close all other ports.</string>
+    <string name="port_rules_strict_desc">Every app keeps only the ports you allow. Trusted system apps stay fully open.</string>
     <string name="port_rules_all_apps">All apps</string>
     <string name="port_rules_per_app">Per app</string>
     <string name="port_rules_empty">No port rules yet. Add one, or restore the built-in defaults.</string>

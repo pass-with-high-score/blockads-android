@@ -405,6 +405,7 @@ class GoTunnelAdapter(
     fun getStats(): String = engine.stats
 
     fun setRulesetConfig(content: String, portRules: List<String> = emptyList()): Long = runCatching {
+        rulesetBase = content
         val base = if (content.isBlank() && portRules.isNotEmpty()) portRulesetYaml(portRules) else content
         val count = engine.setRulesetConfig(base)
         TunnelRuleLoader.loadCachedRemoteRulesets(context, engine)
@@ -414,19 +415,20 @@ class GoTunnelAdapter(
     }.onFailure { Timber.e(it, "Failed to set ruleset config") }.getOrDefault(0L)
 
     /**
-     * Applies port rules to the already-active ruleset, so a rule edit takes
-     * effect without a VPN restart. Appends are replayed only when changed.
+     * Rebuilds the active ruleset from the stored base config plus the new port
+     * rules. Re-setting (instead of appending again) keeps the matcher exact, so
+     * a deleted rule also disappears.
      */
     fun reapplyPortRules(portRules: List<String>) {
-        if (portRules.isEmpty()) return
         runCatching {
-            if (engine.rulesetRuleCount() == 0L) {
-                engine.setRulesetConfig(portRulesetYaml(portRules))
-            } else {
-                appendPortRules(portRules)
+            when {
+                portRules.isEmpty() && rulesetBase.isBlank() -> engine.clearRulesetConfig()
+                else -> setRulesetConfig(rulesetBase, portRules)
             }
         }.onFailure { Timber.e(it, "Failed to reapply port rules") }
     }
+
+    private var rulesetBase: String = ""
 
     private fun appendPortRules(portRules: List<String>) {
         engine.appendRemoteFilterRules(PORT_RULESET_TAG, portRules.joinToString("\n"))
