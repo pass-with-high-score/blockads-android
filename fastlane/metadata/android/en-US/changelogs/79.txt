@@ -1,0 +1,6 @@
+- New Port firewall: block or allow individual ports and port ranges per app, for inbound and outbound traffic, over TCP, UDP or both
+- Port access is deny-by-default for apps you configure: every port stays closed until you allow it
+- Built-in port presets for Android, Fire OS, Windows, Linux, Debian, macOS and iOS keep web, mail, push and calls working out of the box
+- Trusted system apps are pre-allowed so updates, push notifications and launcher traffic are never starved
+- Port rule edits apply to the running tunnel immediately, without restarting the VPN
+- Domain log actions confirmed for this release: block or allow globally, allow for a single app, whitelist subdomains, toggle the app firewall, and see which filter list blocked a request
