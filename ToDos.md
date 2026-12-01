@@ -29,10 +29,25 @@
 - [x] Lower `minSdk` to `22` (Android 5.1+) with `armeabi-v7a` 32-bit ABI support and guard API 23+/24+ system calls
 - [x] Update `README.md` with end-user feature enhancements and roadmap
 
-## Upcoming — End-User Features (v7.5.0 — Workstream 3)
-- [ ] Interactive DNS Query Log actions (one-tap Allow/Block global & per-app + filter attribution)
-- [ ] Flexible pause durations (15m / 30m / 1h / 4h / until Wi-Fi change) & minimal notification mode
-- [ ] Allowlist/whitelist filter list subscription support
-- [ ] Built-in DNS latency benchmark & domain rule tester
-- [ ] Context-aware auto-profiles (Trusted Wi-Fi / Cellular / Roaming)
-- [ ] Firewall default-deny for newly installed apps & per-app LAN access toggle
+## Release map (major version per workstream)
+
+| Release | Workstream | Status |
+| --- | --- | --- |
+| v8.0.0 | WS1 — Interactive DNS query log actions & filter attribution (+ port firewall) | Released |
+| v9.0.0 | WS2 — Flexible pause durations & minimal notification mode | Planned |
+| v10.0.0 | WS3 — Allowlist / whitelist filter list subscriptions | Planned |
+| v11.0.0 | WS4 — DNS latency benchmark & domain rule tester | Planned |
+| v12.0.0 | WS5 — Context-aware auto-profiles (Trusted Wi-Fi / Cellular / Roaming) | Planned |
+| v13.0.0 | WS6 — Firewall default-deny for new installs & per-app LAN access | Planned |
+
+## Completed (v8.0.0 — WS1 Log Actions & Port Firewall)
+- [x] Audit of the interactive log actions: one-tap block, whitelist, wildcard whitelist, per-app allow/block, app firewall toggle and blocked-by filter attribution all present in `DomainDetailBottomSheet` (`DomainDetailBottomSheet` + `LogViewModel`)
+- [x] Per-app inbound/outbound port rules with deny-by-default, presets for 7 OS profiles, and live ruleset re-application (`service/portrules`, `ui/firewall/ports`)
+- [x] Fixed a regression where `AdBlockVpnService` resolved `PortRuleDao`/`PortFirewallManager` from Koin without the test modules defining them
+
+## Remaining workstreams (detail)
+- [ ] WS2: Flexible pause durations (15m / 30m / 1h / 4h / until Wi-Fi change) & minimal notification mode
+- [ ] WS3: Allowlist/whitelist filter list subscription support
+- [ ] WS4: Built-in DNS latency benchmark & domain rule tester
+- [ ] WS5: Context-aware auto-profiles (Trusted Wi-Fi / Cellular / Roaming)
+- [ ] WS6: Firewall default-deny for newly installed apps & per-app LAN access toggle

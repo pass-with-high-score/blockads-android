@@ -1,0 +1,2 @@
+- Version alignment with the phone release 8.0.0
+- The port firewall ships on phones; the TV build keeps its existing app firewall and remote-first navigation
