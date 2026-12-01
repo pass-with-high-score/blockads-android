@@ -33,6 +33,10 @@ class GoTunnelAdapter(
 ) {
     internal val engine = tunnel.Tunnel.newEngine()
 
+    private companion object {
+        const val PORT_RULESET_TAG = "port-firewall"
+    }
+
     init {
         TunnelRuleLoader.loadGeoIPDatabase(context, engine)
     }
@@ -400,12 +404,38 @@ class GoTunnelAdapter(
 
     fun getStats(): String = engine.stats
 
-    fun setRulesetConfig(content: String): Long = runCatching {
-        val count = engine.setRulesetConfig(content)
+    fun setRulesetConfig(content: String, portRules: List<String> = emptyList()): Long = runCatching {
+        val base = if (content.isBlank() && portRules.isNotEmpty()) portRulesetYaml(portRules) else content
+        val count = engine.setRulesetConfig(base)
         TunnelRuleLoader.loadCachedRemoteRulesets(context, engine)
         TunnelRuleLoader.applyProfileDnsIfPresent(engine) { p, f -> configureDns("PLAIN", p, f, "") }
+        if (content.isNotBlank() && portRules.isNotEmpty()) appendPortRules(portRules)
         count
     }.onFailure { Timber.e(it, "Failed to set ruleset config") }.getOrDefault(0L)
+
+    /**
+     * Applies port rules to the already-active ruleset, so a rule edit takes
+     * effect without a VPN restart. Appends are replayed only when changed.
+     */
+    fun reapplyPortRules(portRules: List<String>) {
+        if (portRules.isEmpty()) return
+        runCatching {
+            if (engine.rulesetRuleCount() == 0L) {
+                engine.setRulesetConfig(portRulesetYaml(portRules))
+            } else {
+                appendPortRules(portRules)
+            }
+        }.onFailure { Timber.e(it, "Failed to reapply port rules") }
+    }
+
+    private fun appendPortRules(portRules: List<String>) {
+        engine.appendRemoteFilterRules(PORT_RULESET_TAG, portRules.joinToString("\n"))
+    }
+
+    private fun portRulesetYaml(portRules: List<String>): String = buildString {
+        appendLine("rules:")
+        portRules.forEach { append("  - ").appendLine(it) }
+    }
 
     fun clearRulesetConfig() = engine.clearRulesetConfig()
 

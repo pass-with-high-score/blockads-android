@@ -12,6 +12,7 @@ import app.pwhs.blockads.data.dao.DnsLogDao
 import app.pwhs.blockads.data.dao.ElementRuleDao
 import app.pwhs.blockads.data.dao.FilterListDao
 import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.blockads.data.dao.PortRuleDao
 import app.pwhs.blockads.data.dao.ConfigDao
 import app.pwhs.blockads.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.entities.ConfigProfile
@@ -21,11 +22,12 @@ import app.pwhs.blockads.data.entities.DnsLogEntry
 import app.pwhs.blockads.data.entities.ElementRule
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.blockads.data.entities.PortRule
 import app.pwhs.blockads.data.entities.WhitelistDomain
 
 @Database(
-    entities = [DnsLogEntry::class, FilterList::class, WhitelistDomain::class, DnsErrorEntry::class, CustomDnsRule::class, FirewallRule::class, ConfigProfile::class, ElementRule::class],
-    version = 19,
+    entities = [DnsLogEntry::class, FilterList::class, WhitelistDomain::class, DnsErrorEntry::class, CustomDnsRule::class, FirewallRule::class, ConfigProfile::class, ElementRule::class, PortRule::class],
+    version = 20,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -38,6 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun configDao(): ConfigDao
     abstract fun firewallRuleDao(): FirewallRuleDao
     abstract fun elementRuleDao(): ElementRuleDao
+    abstract fun portRuleDao(): PortRuleDao
 
     companion object {
         @Volatile
@@ -257,10 +260,32 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `port_rules` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `packageName` TEXT NOT NULL,
+                        `direction` TEXT NOT NULL,
+                        `protocol` TEXT NOT NULL,
+                        `portStart` INTEGER NOT NULL,
+                        `portEnd` INTEGER NOT NULL,
+                        `action` TEXT NOT NULL,
+                        `isEnabled` INTEGER NOT NULL,
+                        `presetId` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )"""
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_port_rules_packageName` ON `port_rules` (`packageName`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_port_rules_presetId` ON `port_rules` (`presetId`)")
+            }
+        }
+
         internal val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
             MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
-            MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19
+            MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20
         )
 
         fun getInstance(context: Context): AppDatabase {
