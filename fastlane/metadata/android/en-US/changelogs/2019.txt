@@ -1,0 +1,3 @@
+- Version alignment with the phone release 8.1.1
+- Bundles the hardened HTTPS filtering core (tunnel 2026.12.01): the local helper site answers only allowed browsers, and malformed cosmetic requests are rejected
+- The local certificate and health endpoints no longer send wildcard cross-origin headers

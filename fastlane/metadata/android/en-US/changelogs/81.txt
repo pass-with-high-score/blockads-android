@@ -1,0 +1,4 @@
+- The local helper site used for cosmetic filtering now answers only your allowed browsers, so other apps can no longer probe it
+- Cosmetic CSS and scriptlet requests with malformed hostnames are rejected instead of being served
+- The local certificate and health endpoints no longer answer with wildcard cross-origin headers
+- Bundles the hardened HTTPS filtering core (tunnel 2026.12.01)
