@@ -121,6 +121,12 @@ fun HomeScreen(
                     color = AccentBlue,
                 )
             }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "v${app.pwhs.blockadstv.BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelMedium,
+                color = TextSecondary,
+            )
         }
 
         Spacer(modifier = Modifier.height(4.dp))

@@ -10,7 +10,7 @@ val updateModule = module {
             context = androidContext(),
             httpClient = get(),
             prefs = get<AppPreferences>(),
-            modulePrefix = "app-",
+            modulePrefix = "blockads_",
         )
     }
 }
