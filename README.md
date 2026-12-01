@@ -4,6 +4,7 @@
   <p><strong>BlockAds</strong> is a free, open-source ad blocker for Android.</p>
 <p>It blocks ads, trackers, and malware system-wide using local VPN-based DNS filtering — no root required, no data collection.</p>
 <p>Built with Jetpack Compose and Material 3 for a modern, premium experience.</p>
+<p><em>A fork of <a href="https://github.com/pass-with-high-score/blockads-android">pass-with-high-score/blockads-android</a>, baselined at v7.2.2 and further developed by <a href="https://github.com/yashiscool123">yashiscool123</a>.</em></p>
   <br><br>
   <a href="https://github.com/pass-with-high-score/blockads-android/releases">
     <img src="https://img.shields.io/github/v/release/pass-with-high-score/blockads-android?filter=v*">
@@ -173,7 +174,19 @@ See the full [LICENSE](LICENSE) file for details.
 
 ## Credits
 
-* Developed and maintained by [Nguyen Quang Minh](https://github.com/nqmgaming)
+### Baseline project
+
+This repository is **baselined from** [pass-with-high-score/blockads-android](https://github.com/pass-with-high-score/blockads-android), created and maintained by [Nguyen Quang Minh](https://github.com/nqmgaming).
+
+Our sincere thanks to the upstream owner for allowing this project to be forked and baselined at upstream **v7.2.2**. The original architecture, design, and code that this work started from are theirs, and the credit for that foundation belongs to them and the upstream community.
+
+### Further development
+
+Everything built **on top of** the v7.2.2 baseline — the enhancements, fixes, and new features added since — comes from the knowledge, innovation, and hands-on experience of this repository's owner and developer, [**yashiscool123**](https://github.com/yashiscool123).
+
+* Upstream project: [pass-with-high-score/blockads-android](https://github.com/pass-with-high-score/blockads-android) (GPL-3.0)
+* Upstream author: [Nguyen Quang Minh](https://github.com/nqmgaming)
+* Further enhancements & new features: [yashiscool123](https://github.com/yashiscool123)
 * Built with [Jetpack Compose](https://developer.android.com/jetpack/compose), [Koin](https://insert-koin.io/), and [Compose Destinations](https://github.com/raamcosta/compose-destinations)
 
 ---  
