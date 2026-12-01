@@ -270,23 +270,16 @@ private fun TopBlockedItem(
     item: app.pwhs.blockadstv.data.entities.TopBlockedDomain,
     modifier: Modifier = Modifier,
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
+    // Informational only: no focus target, so the D-pad does not stop here.
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (isFocused) MaterialTheme.colorScheme.surfaceVariant
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .border(
-                width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
             )
-            .bringIntoViewOnFocus()
-            .onFocusChanged { isFocused = it.isFocused }
-            .clickable { /* informational card, kept focusable so it can be read */ }
             .padding(8.dp),
     ) {
         Column {
@@ -294,7 +287,7 @@ private fun TopBlockedItem(
                 text = item.domain,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
-                color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -380,25 +373,17 @@ private fun StatCard(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
+    // Informational only: no focus target, so the D-pad does not stop here.
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (isFocused) MaterialTheme.colorScheme.surfaceVariant
-                else MaterialTheme.colorScheme.surface,
-            )
+            .background(MaterialTheme.colorScheme.surface)
             .border(
-                width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(10.dp),
             )
-            .bringIntoViewOnFocus()
-            .onFocusChanged { isFocused = it.isFocused }
-            .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Column {
@@ -408,14 +393,14 @@ private fun StatCard(
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    tint = if (isFocused) NeonGreen else MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isFocused) MaterialTheme.colorScheme.onSurface else TextSecondary,
+                    color = TextSecondary,
                     maxLines = 1,
                 )
             }
