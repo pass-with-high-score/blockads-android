@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -119,6 +120,39 @@ android {
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
             isUniversalApk = true
+        }
+    }
+}
+
+// APKs are named for humans: BlockAdsTV_<version>_<platform>_<arch>.apk, e.g.
+// BlockAdsTV_7.7.0_arm64_A8.apk. The TV marker keeps TV assets apart from the
+// phone ones, which are published in the same GitHub release. The F-Droid
+// flavor keeps an extra "fdroid" token so the two flavors of one version do
+// not collide either.
+androidComponents {
+    onVariants { variant ->
+        val flavorToken = if (variant.flavorName == "fdroid") "fdroid_" else ""
+        variant.outputs.forEach { output ->
+            val abi = output.filters.firstOrNull {
+                it.filterType == FilterConfiguration.FilterType.ABI
+            }?.identifier
+            val platform = when (abi) {
+                null -> "universal"
+                "arm64-v8a" -> "arm64"
+                "armeabi-v7a" -> "arm32"
+                else -> abi
+            }
+            val arch = when (abi) {
+                null -> "all"
+                "arm64-v8a" -> "A8"
+                "armeabi-v7a" -> "A7"
+                "x86" -> "X86"
+                "x86_64" -> "X64"
+                else -> abi
+            }
+            val version = output.versionName.orNull ?: "0"
+            (output as? com.android.build.api.variant.impl.VariantOutputImpl)?.outputFileName =
+                "BlockAdsTV_${version}_${flavorToken}${platform}_${arch}.apk"
         }
     }
 }

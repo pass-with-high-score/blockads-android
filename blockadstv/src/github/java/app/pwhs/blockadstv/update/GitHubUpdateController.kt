@@ -31,7 +31,7 @@ class GitHubTvUpdateController(
     private val context: Context,
     private val httpClient: HttpClient,
     private val prefs: UpdatePreferencesStore,
-    private val modulePrefix: String = "blockadstv-",
+    private val modulePrefix: String = "blockadstv_",
 ) : TvUpdateController {
 
     private val json = Json { ignoreUnknownKeys = true }
