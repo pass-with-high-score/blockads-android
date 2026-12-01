@@ -22,6 +22,7 @@ import tunnel.AppUidResolver
 import tunnel.DomainChecker
 import tunnel.FirewallChecker
 import tunnel.SocketProtector
+import app.pwhs.blockadstv.service.portrules.PortRulesetContent
 import tunnel.UIDResolver
 
 class GoTunnelAdapter(
@@ -330,13 +331,8 @@ class GoTunnelAdapter(
     fun setPortRules(portRules: List<String>) {
         this.portRules = portRules
         runCatching {
-            engine.setRulesetConfig(portRulesetYaml(portRules))
+            engine.setRulesetConfig(PortRulesetContent.compose("", portRules))
         }.onFailure { Timber.e(it, "Failed to apply port rules") }
-    }
-
-    private fun portRulesetYaml(portRules: List<String>): String = buildString {
-        appendLine("rules:")
-        portRules.forEach { append("  - ").appendLine(it) }
     }
 
     fun setSniProxyRules(rulesJson: String) {
