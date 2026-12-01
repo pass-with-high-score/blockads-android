@@ -83,6 +83,7 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showModeDialog by remember { mutableStateOf(false) }
     var showUpdateChannelDialog by remember { mutableStateOf(false) }
+    var showPortRules by remember { mutableStateOf(false) }
     val updateController: TvUpdateController = koinInject()
     val updateState by updateController.state.collectAsStateWithLifecycle()
     val storedChannel by tvPrefs.updateChannel.collectAsStateWithLifecycle(initialValue = null)
@@ -92,6 +93,10 @@ fun SettingsScreen(
         } else {
             UpdateChannel.fromVersionName(app.pwhs.blockadstv.BuildConfig.VERSION_NAME)
         }
+    }
+
+    if (showPortRules) {
+        app.pwhs.blockadstv.ui.screens.firewall.PortRulesScreen(onDismiss = { showPortRules = false })
     }
 
     if (showUpdateChannelDialog) {
@@ -262,6 +267,18 @@ fun SettingsScreen(
                     isToggle = false,
                     isEnabled = false,
                     onClick = { showLanguageDialog = true },
+                )
+            }
+
+            // Port firewall
+            item {
+                SettingListItem(
+                    iconRes = R.drawable.ic_shield,
+                    title = stringResource(R.string.port_rules_title),
+                    subtitle = stringResource(R.string.port_rules_desc),
+                    isToggle = false,
+                    isEnabled = false,
+                    onClick = { showPortRules = true },
                 )
             }
 

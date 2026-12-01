@@ -25,6 +25,10 @@ class TvPreferences(private val context: Context) : UpdatePreferencesStore {
 
     companion object {
         private val KEY_VPN_ENABLED = booleanPreferencesKey("vpn_enabled")
+        private val KEY_PORT_FW_ENABLED = booleanPreferencesKey("port_firewall_enabled")
+        private val KEY_PORT_FW_STRICT = booleanPreferencesKey("port_firewall_strict")
+        private val KEY_PORT_FW_SEEDED = booleanPreferencesKey("port_firewall_defaults_seeded")
+        private val KEY_PORT_FW_PLATFORM = stringPreferencesKey("port_firewall_platform")
         private val KEY_UPSTREAM_DNS = stringPreferencesKey("upstream_dns")
         private val KEY_FALLBACK_DNS = stringPreferencesKey("fallback_dns")
         private val KEY_DNS_PROTOCOL = stringPreferencesKey("dns_protocol")
@@ -177,6 +181,48 @@ class TvPreferences(private val context: Context) : UpdatePreferencesStore {
             prefs[KEY_FILTERS_DOWNLOADED] = downloaded
         }
     }
+
+    val portFirewallEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[KEY_PORT_FW_ENABLED] ?: false
+    }
+
+    val portFirewallStrict: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[KEY_PORT_FW_STRICT] ?: true
+    }
+
+    suspend fun setPortFirewallEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_PORT_FW_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setPortFirewallStrict(strict: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_PORT_FW_STRICT] = strict
+        }
+    }
+
+    suspend fun setPortFirewallSeeded(seeded: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_PORT_FW_SEEDED] = seeded
+        }
+    }
+
+    suspend fun setPortFirewallPlatform(platform: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_PORT_FW_PLATFORM] = platform
+        }
+    }
+
+    suspend fun getPortFirewallEnabledSnapshot(): Boolean = portFirewallEnabled.first()
+
+    suspend fun getPortFirewallStrictSnapshot(): Boolean = portFirewallStrict.first()
+
+    suspend fun getPortFirewallSeededSnapshot(): Boolean =
+        context.dataStore.data.map { it[KEY_PORT_FW_SEEDED] ?: false }.first()
+
+    suspend fun getPortFirewallPlatformSnapshot(): String =
+        context.dataStore.data.map { it[KEY_PORT_FW_PLATFORM] ?: "" }.first()
 
     suspend fun getWhitelistedAppsSnapshot(): Set<String> {
         return whitelistedApps.first()

@@ -130,4 +130,19 @@
     <string name="update_action_install">Install</string>
     <string name="update_action_restart">Restart to Update</string>
     <string name="update_error_prefix">Update error: %1$s</string>
+    <string name="port_rules_title">Port firewall</string>
+    <string name="port_rules_desc">Allow only the ports you trust. Strict mode blocks every other port for each app.</string>
+    <string name="port_rules_enable">Enable port firewall</string>
+    <string name="port_rules_strict">Strict mode (default deny)</string>
+    <string name="port_rules_add">Add rule</string>
+    <string name="port_rules_load_defaults">Load presets</string>
+    <string name="port_rules_clear">Clear all</string>
+    <string name="port_rules_save">Save</string>
+    <string name="port_rules_allow">Allow</string>
+    <string name="port_rules_block">Block</string>
+    <string name="port_rules_empty">No port rules yet. Load the presets to start.</string>
+    <string name="port_rules_package_hint">App package (blank = all apps)</string>
+    <string name="port_rules_port_hint">Port</string>
+    <string name="port_rules_port_end_hint">End port</string>
+    <string name="port_rules_delete">Delete</string>
 </resources>

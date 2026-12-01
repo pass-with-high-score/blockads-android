@@ -8,11 +8,13 @@ import app.pwhs.blockadstv.data.dao.CustomDnsRuleDao
 import app.pwhs.blockadstv.data.dao.DnsLogDao
 import app.pwhs.blockadstv.data.dao.FilterListDao
 import app.pwhs.blockadstv.data.dao.FirewallRuleDao
+import app.pwhs.blockadstv.data.dao.PortRuleDao
 import app.pwhs.blockadstv.data.dao.WhitelistDomainDao
 import app.pwhs.blockadstv.data.entities.CustomDnsRule
 import app.pwhs.blockadstv.data.entities.DnsLogEntry
 import app.pwhs.blockadstv.data.entities.FilterList
 import app.pwhs.blockadstv.data.entities.FirewallRule
+import app.pwhs.blockadstv.data.entities.PortRule
 import app.pwhs.blockadstv.data.entities.WhitelistDomain
 
 @Database(
@@ -22,8 +24,9 @@ import app.pwhs.blockadstv.data.entities.WhitelistDomain
         WhitelistDomain::class,
         CustomDnsRule::class,
         FirewallRule::class,
+        PortRule::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class TvDatabase : RoomDatabase() {
@@ -33,6 +36,7 @@ abstract class TvDatabase : RoomDatabase() {
     abstract fun whitelistDomainDao(): WhitelistDomainDao
     abstract fun customDnsRuleDao(): CustomDnsRuleDao
     abstract fun firewallRuleDao(): FirewallRuleDao
+    abstract fun portRuleDao(): PortRuleDao
 
     companion object {
         @Volatile
