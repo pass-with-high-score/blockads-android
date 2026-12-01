@@ -219,24 +219,20 @@ android {
     }
 }
 
-// APKs are named for humans: BlockAds_<version>_<platform>_<arch>.apk, e.g.
-// BlockAds_7.7.0_arm64_A8.apk. The F-Droid flavor keeps an extra "fdroid" token
-// because fdroid and github builds of one version are published in the same
-// GitHub release, where duplicate asset names are rejected.
+// APK names carry the version and the tokens the in-app GitHub updater already
+// matches:
+//   BlockAds_<version>_<flavor>-<abi>-<arm generation>-<build type>.apk
+// e.g. BlockAds_7.7.0_github-arm64-v8a-A8-release.apk. The plain ABI names
+// (arm64-v8a, armeabi-v7a, universal) are kept on purpose so the updater's
+// existing "-<abi>-" / universal matching keeps working untouched.
 androidComponents {
     onVariants { variant ->
-        val flavorToken = if (variant.flavorName == "fdroid") "fdroid_" else ""
         variant.outputs.forEach { output ->
             val abi = output.filters.firstOrNull {
                 it.filterType == FilterConfiguration.FilterType.ABI
             }?.identifier
-            val platform = when (abi) {
-                null -> "universal"
-                "arm64-v8a" -> "arm64"
-                "armeabi-v7a" -> "arm32"
-                else -> abi
-            }
-            val arch = when (abi) {
+            val platform = abi ?: "universal"
+            val generation = when (abi) {
                 null -> "all"
                 "arm64-v8a" -> "A8"
                 "armeabi-v7a" -> "A7"
@@ -246,7 +242,7 @@ androidComponents {
             }
             val version = output.versionName.orNull ?: "0"
             (output as? com.android.build.api.variant.impl.VariantOutputImpl)?.outputFileName =
-                "BlockAds_${version}_${flavorToken}${platform}_${arch}.apk"
+                "BlockAds_${version}_${variant.flavorName}-${platform}-${generation}-${variant.buildType}.apk"
         }
     }
 }
