@@ -1,0 +1,4 @@
+- Port firewall is now available on Android TV: block or allow ports and ranges per app, inbound and outbound, over TCP, UDP or both
+- Strict mode denies every port by default for apps you govern, with trusted system apps pre-allowed
+- Rule edits and deletions apply to the running tunnel instantly, no restart needed
+- Version alignment with the phone release 8.1.0
