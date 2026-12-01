@@ -37,6 +37,9 @@ class GoTunnelAdapter(
     @Volatile
     private var isRunning = false
 
+    @Volatile
+    private var portRules: List<String> = emptyList()
+
     fun configureDns(
         protocol: String,
         primary: String,
@@ -238,6 +241,7 @@ class GoTunnelAdapter(
         setupFirewallChecker()
         setupLogCallback()
         updateTries()
+        if (portRules.isNotEmpty()) setPortRules(portRules)
 
         val fd = vpnInterface.fd
         val fullTunnel = useFullTunnel || proxyConfigJson.isNotEmpty()
@@ -267,6 +271,7 @@ class GoTunnelAdapter(
         setupFirewallChecker()
         setupLogCallback()
         updateTries()
+        if (portRules.isNotEmpty()) setPortRules(portRules)
 
         Timber.d("Starting TV Go tunnel engine in STANDALONE mode on port $port")
         val deferred = kotlinx.coroutines.CompletableDeferred<Boolean>()
@@ -316,6 +321,22 @@ class GoTunnelAdapter(
             filterRepo.getAdBloomPath(),
             filterRepo.getSecurityBloomPath(),
         )
+    }
+
+    /**
+     * Port firewall rules compiled for the engine. They are applied as the
+     * active ruleset, so a rule edit takes effect without a VPN restart.
+     */
+    fun setPortRules(portRules: List<String>) {
+        this.portRules = portRules
+        runCatching {
+            engine.setRulesetConfig(portRulesetYaml(portRules))
+        }.onFailure { Timber.e(it, "Failed to apply port rules") }
+    }
+
+    private fun portRulesetYaml(portRules: List<String>): String = buildString {
+        appendLine("rules:")
+        portRules.forEach { append("  - ").appendLine(it) }
     }
 
     fun setSniProxyRules(rulesJson: String) {
