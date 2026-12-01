@@ -8,11 +8,13 @@ import app.pwhs.blockads.data.entities.PortAction
 import app.pwhs.blockads.data.entities.PortDirection
 import app.pwhs.blockads.data.entities.PortProtocol
 import app.pwhs.blockads.data.entities.PortRule
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import timber.log.Timber
 
 /**
  * Owns the compiled port ruleset. The engine evaluates ruleset lines per flow,
- * so [lines] is what actually blocks ports; nothing here needs a VPN restart.
+ * so [lines] is what actually blocks ports; no VPN restart is needed.
  */
 class PortFirewallManager(
     context: Context,
@@ -24,40 +26,55 @@ class PortFirewallManager(
     @Volatile
     private var compiled: List<String> = emptyList()
 
-    @Volatile
-    private var enabledState = false
-
-    @Volatile
-    private var strictState = true
-
-    fun isEnabled(): Boolean = enabledState
-
-    fun isStrict(): Boolean = strictState
-
     fun lines(): List<String> = compiled
 
-    fun hasRules(): Boolean = compiled.isNotEmpty()
-
-    suspend fun refresh() {
-        enabledState = prefs.isEnabledSnapshot()
-        strictState = prefs.isStrictSnapshot()
-        if (!enabledState) {
-            compiled = emptyList()
-            return
-        }
-        compiled = compile(dao.getEnabledSnapshot())
-    }
-
-    /** Recompiles without touching the stored preference state. */
-    suspend fun recompile(): List<String> {
-        compiled = if (enabledState) compile(dao.getEnabledSnapshot()) else emptyList()
+    /** Recompiles from stored state and returns the fresh lines. */
+    suspend fun refresh(): List<String> {
+        compiled = compile(dao.getEnabledSnapshot(), prefs.isEnabledSnapshot(), prefs.isStrictSnapshot())
         return compiled
     }
 
-    private fun compile(rules: List<PortRule>): List<String> {
-        val packages = rules.map { it.packageName }.filter { it.isNotEmpty() }.distinct()
-        val uids = packages.mapNotNull { pkg -> uidOf(pkg)?.let { pkg to it } }.toMap()
-        return PortRuleCompiler.compile(rules, uids, strictState)
+    /** Recompiles whenever a rule, the switch or strict mode changes. */
+    fun observe(): Flow<List<String>> =
+        combine(prefs.enabled, prefs.strict, dao.getAll()) { enabled, strict, rules ->
+            compile(rules.filter { it.isEnabled }, enabled, strict).also { compiled = it }
+        }
+
+    private fun compile(rules: List<PortRule>, enabled: Boolean, strict: Boolean): List<String> {
+        if (!enabled) return emptyList()
+        val governed = governedApps()
+        val uids = governed + rules.map { it.packageName }
+            .filter { it.isNotEmpty() && it !in governed }
+            .mapNotNull { pkg -> uidOf(pkg)?.let { pkg to it } }
+            .toMap()
+        return PortRuleCompiler.compile(
+            rules = rules,
+            uids = uids,
+            strict = strict,
+            governedApps = if (strict) governed else emptyMap()
+        )
+    }
+
+    /**
+     * Every app the firewall governs: installed, holds INTERNET, and is not this
+     * app (its own traffic bypasses the tunnel, so denying it would only fail).
+     */
+    private fun governedApps(): Map<String, Int> = runCatching {
+        val pm = appContext.packageManager
+        pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)
+            .asSequence()
+            .filter { it.packageName != appContext.packageName }
+            .filter { pkg ->
+                pkg.requestedPermissions?.contains(android.Manifest.permission.INTERNET) == true
+            }
+            .mapNotNull { pkg ->
+                val uid = runCatching { pkg.applicationInfo?.uid }.getOrNull() ?: return@mapNotNull null
+                pkg.packageName to uid
+            }
+            .toMap()
+    }.getOrElse { error ->
+        Timber.w(error, "Port firewall: could not enumerate governed apps")
+        emptyMap()
     }
 
     suspend fun seedDefaultsIfNeeded(): Boolean {
@@ -69,12 +86,11 @@ class PortFirewallManager(
 
     /** Replaces every preset rule with the current platform's catalog. */
     suspend fun applyDefaults(): Int {
-        val platform = resolvePlatform()
         dao.deletePresetRules()
-        val presetRules = presetRules(platform)
-        dao.insertAll(presetRules)
-        Timber.d("Port firewall: seeded ${presetRules.size} preset rules for ${platform.id}")
-        return presetRules.size
+        val rules = presetRules(resolvePlatform())
+        dao.insertAll(rules)
+        Timber.d("Port firewall: seeded ${rules.size} preset rules")
+        return rules.size
     }
 
     suspend fun resolvePlatform(): FirewallPlatform {
@@ -89,8 +105,8 @@ class PortFirewallManager(
         refresh()
     }
 
-    private fun presetRules(platform: FirewallPlatform): List<PortRule> {
-        val catalog = PortRuleDefaults.presets(platform).map { preset ->
+    private fun presetRules(platform: FirewallPlatform): List<PortRule> =
+        PortRuleDefaults.presets(platform).map { preset ->
             PortRule(
                 packageName = PortRule.ALL_APPS,
                 direction = preset.direction,
@@ -101,8 +117,7 @@ class PortFirewallManager(
                 presetId = PortRuleDefaults.PRESET_CORE,
                 note = preset.note
             )
-        }
-        val trusted = PortRuleDefaults.TRUSTED_APPS
+        } + PortRuleDefaults.TRUSTED_APPS
             .filter { isInstalled(it) }
             .map { pkg ->
                 PortRule(
@@ -116,8 +131,6 @@ class PortFirewallManager(
                     note = "Trusted system app"
                 )
             }
-        return catalog + trusted
-    }
 
     private fun isInstalled(packageName: String): Boolean = runCatching {
         appContext.packageManager.getPackageInfo(packageName, 0)

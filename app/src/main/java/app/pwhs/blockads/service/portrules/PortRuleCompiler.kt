@@ -6,9 +6,10 @@ import app.pwhs.blockads.data.entities.PortProtocol
 import app.pwhs.blockads.data.entities.PortRule
 
 /**
- * Turns port rules into engine ruleset lines. Blocks are emitted before
- * allows, and in strict mode every app with an explicit allow list also gets a
- * catch-all deny so unlisted ports stay closed.
+ * Compiles port rules into engine ruleset lines. Blocks are emitted before
+ * allows. In strict mode every app in [governedApps] also gets a catch-all deny,
+ * so an app with no rules at all is still closed; an app whose allow rule spans
+ * the whole range (a trusted app) is exempt.
  */
 internal object PortRuleCompiler {
 
@@ -19,42 +20,42 @@ internal object PortRuleCompiler {
         rules: List<PortRule>,
         uids: Map<String, Int>,
         strict: Boolean,
+        governedApps: Map<String, Int> = emptyMap(),
     ): List<String> {
-        if (rules.isEmpty()) return emptyList()
-
         val active = rules.filter { it.isEnabled && it.portStart in 0..65535 }
-        val blocks = active.filter { it.action == PortAction.BLOCK }
-        val allows = active.filter { it.action == PortAction.ALLOW }
-
-        val lines = LinkedHashSet<String>()
-        blocks.forEach { rule -> ruleLines(rule, POLICY_BLOCK, uids)?.let(lines::addAll) }
-        allows.forEach { rule -> ruleLines(rule, POLICY_ALLOW, uids)?.let(lines::addAll) }
-
-        if (strict) {
-            val strictPackages = allows.map { it.packageName }.filter { it.isNotEmpty() }.distinct()
-            for (packageName in strictPackages) {
-                val uid = uids[packageName] ?: continue
-                lines += "AND,((UID,$uid),(NETWORK,TCP)),$POLICY_BLOCK"
-                lines += "AND,((UID,$uid),(NETWORK,UDP)),$POLICY_BLOCK"
-            }
+        // A global PASS would reopen the port for every app, defeating default-deny.
+        val allows = active.filter {
+            it.action == PortAction.ALLOW && (!strict || it.packageName.isNotEmpty())
         }
-        return lines.toList()
+        val trusted = allows
+            .filter { it.packageName.isNotEmpty() && it.portStart <= 1 && it.portEnd >= 65535 }
+            .map { it.packageName }
+            .toSet()
+        val deniedUids = if (strict) governedApps.filterKeys { it !in trusted }.values.distinct() else emptyList()
+
+        return buildList {
+            active.filter { it.action == PortAction.BLOCK }.forEach { addAll(lines(it, POLICY_BLOCK, uids)) }
+            allows.forEach { addAll(lines(it, POLICY_ALLOW, uids)) }
+            deniedUids.forEach { uid ->
+                add("AND,((UID,$uid),(NETWORK,TCP)),$POLICY_BLOCK")
+                add("AND,((UID,$uid),(NETWORK,UDP)),$POLICY_BLOCK")
+            }
+        }.distinct()
     }
 
-    private fun ruleLines(rule: PortRule, policy: String, uids: Map<String, Int>): List<String>? {
-        val uid = if (rule.packageName.isEmpty()) null else uids[rule.packageName] ?: return null
-        val portSelector = if (rule.direction == PortDirection.INBOUND) "SRC-PORT" else "DST-PORT"
-        val portMatches = listOf("$portSelector,${rule.portRange}")
-        val uidMatches = uid?.let { listOf("UID,$it") } ?: emptyList()
-
+    private fun lines(rule: PortRule, policy: String, uids: Map<String, Int>): List<String> {
+        val uid = if (rule.packageName.isEmpty()) null else uids[rule.packageName] ?: return emptyList()
+        val selector = if (rule.direction == PortDirection.INBOUND) "SRC-PORT" else "DST-PORT"
+        val port = "$selector,${rule.portRange}"
+        val uidMatch = uid?.let { "UID,$it" }
         return when (rule.protocol) {
             PortProtocol.ANY -> listOf(
-                logicLine(uidMatches + portMatches + "NETWORK,TCP", policy),
-                logicLine(uidMatches + portMatches + "NETWORK,UDP", policy)
+                logicLine(listOfNotNull(uidMatch, port, "NETWORK,TCP"), policy),
+                logicLine(listOfNotNull(uidMatch, port, "NETWORK,UDP"), policy)
             )
 
-            PortProtocol.TCP -> listOf(logicLine(uidMatches + portMatches + "NETWORK,TCP", policy))
-            PortProtocol.UDP -> listOf(logicLine(uidMatches + portMatches + "NETWORK,UDP", policy))
+            PortProtocol.TCP -> listOf(logicLine(listOfNotNull(uidMatch, port, "NETWORK,TCP"), policy))
+            PortProtocol.UDP -> listOf(logicLine(listOfNotNull(uidMatch, port, "NETWORK,UDP"), policy))
         }
     }
 

@@ -131,8 +131,8 @@ class PortRulesViewModel(
         }
     }
 
-    private fun notify(message: String) {
-        viewModelScope.launch { _effect.emit(PortRulesEffect.ShowMessage(message)) }
+    private suspend fun notify(message: String) {
+        _effect.emit(PortRulesEffect.ShowMessage(message))
     }
 
     private fun loadApps() {

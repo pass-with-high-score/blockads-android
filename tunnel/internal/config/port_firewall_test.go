@@ -15,13 +15,15 @@ AND,((SRC-PORT,445),(NETWORK,TCP)),REJECT-DROP
 AND,((UID,10124),(DST-PORT,443),(NETWORK,TCP)),PASS
 AND,((UID,10124),(NETWORK,TCP)),REJECT-DROP
 AND,((UID,10124),(NETWORK,UDP)),REJECT-DROP
+AND,((UID,10500),(NETWORK,TCP)),REJECT-DROP
+AND,((UID,10500),(NETWORK,UDP)),REJECT-DROP
 `
 
 func portFirewallMatcher(t *testing.T) *Matcher {
 	t.Helper()
 	rules := ParseRuleSnippet(portFirewallRules)
-	if len(rules) != 7 {
-		t.Fatalf("parsed %d rules, want 7", len(rules))
+	if len(rules) != 9 {
+		t.Fatalf("parsed %d rules, want 9", len(rules))
 	}
 	return NewMatcherFromRules(rules, PolicyDirect, nil, nil)
 }
@@ -53,6 +55,23 @@ func TestPortFirewallGlobalRangeAndDirection(t *testing.T) {
 	}
 	if policy, _ := MatchRuleContext(m, MatchContext{DstPort: 1, SrcPort: 445, Network: "TCP", UID: 20000, DSCP: -1, InType: "TUN"}); policy != PolicyRejectDrop {
 		t.Fatalf("inbound source port 445 not blocked: %q", policy)
+	}
+}
+
+// An app with no rules of its own must still be closed by the strict catch-all.
+func TestPortFirewallDefaultDenyCoversUntouchedApps(t *testing.T) {
+	m := portFirewallMatcher(t)
+	for _, netName := range []string{"TCP", "UDP"} {
+		for _, port := range []int{80, 443, 8080, 51820} {
+			policy, _ := MatchRuleContext(m, MatchContext{DstPort: port, Network: netName, UID: 10500, DSCP: -1, InType: "TUN"})
+			if policy != PolicyRejectDrop {
+				t.Fatalf("%s/%d for an app without rules -> %q, want REJECT-DROP", netName, port, policy)
+			}
+		}
+	}
+	// A uid outside the governed set stays untouched, so trusted apps keep working.
+	if policy, _ := MatchRuleContext(m, MatchContext{DstPort: 443, Network: "TCP", UID: 10001, DSCP: -1, InType: "TUN"}); policy != PolicyDirect {
+		t.Fatalf("trusted uid was caught by default-deny: %q", policy)
 	}
 }
 

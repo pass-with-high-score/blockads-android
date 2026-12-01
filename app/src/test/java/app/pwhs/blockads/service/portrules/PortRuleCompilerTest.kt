@@ -90,7 +90,8 @@ class PortRuleCompilerTest {
                 )
             ),
             uids,
-            strict = true
+            strict = true,
+            governedApps = uids
         )
 
         assertEquals(3, lines.size)
@@ -100,7 +101,83 @@ class PortRuleCompilerTest {
     }
 
     @Test
+    fun `strict mode denies apps that have no rules at all`() {
+        val governed = mapOf("com.example.silent" to 10456)
+
+        val lines = PortRuleCompiler.compile(
+            rules = emptyList(),
+            uids = governed,
+            strict = true,
+            governedApps = governed
+        )
+
+        assertEquals(
+            listOf(
+                "AND,((UID,10456),(NETWORK,TCP)),REJECT-DROP",
+                "AND,((UID,10456),(NETWORK,UDP)),REJECT-DROP"
+            ),
+            lines
+        )
+    }
+
+    @Test
+    fun `strict mode exempts apps allowed on every port`() {
+        val governed = mapOf("com.example.trusted" to 10001, "com.example.other" to 10002)
+
+        val lines = PortRuleCompiler.compile(
+            listOf(
+                PortRule(
+                    packageName = "com.example.trusted",
+                    direction = PortDirection.OUTBOUND,
+                    protocol = PortProtocol.ANY,
+                    portStart = 1,
+                    portEnd = 65535,
+                    action = PortAction.ALLOW
+                )
+            ),
+            uids = governed,
+            strict = true,
+            governedApps = governed
+        )
+
+        assertTrue(lines.none { it == "AND,((UID,10001),(NETWORK,TCP)),REJECT-DROP" })
+        assertTrue(lines.none { it == "AND,((UID,10001),(NETWORK,UDP)),REJECT-DROP" })
+        assertTrue(lines.contains("AND,((UID,10002),(NETWORK,TCP)),REJECT-DROP"))
+        assertTrue(lines.contains("AND,((UID,10002),(NETWORK,UDP)),REJECT-DROP"))
+    }
+
+    @Test
+    fun `strict mode ignores global allows so they cannot reopen a port`() {
+        val governed = mapOf("com.example.silent" to 10456)
+
+        val lines = PortRuleCompiler.compile(
+            listOf(
+                PortRule(portStart = 443, protocol = PortProtocol.TCP, action = PortAction.ALLOW)
+            ),
+            uids = governed,
+            strict = true,
+            governedApps = governed
+        )
+
+        assertTrue(lines.none { it.endsWith("PASS") })
+        assertTrue(lines.contains("AND,((UID,10456),(NETWORK,TCP)),REJECT-DROP"))
+    }
+
+    @Test
+    fun `strict mode off keeps untouched apps out of the ruleset`() {
+        val lines = PortRuleCompiler.compile(
+            rules = emptyList(),
+            uids = mapOf("com.example.silent" to 10456),
+            strict = false,
+            governedApps = mapOf("com.example.silent" to 10456)
+        )
+
+        assertTrue(lines.isEmpty())
+    }
+
+    @Test
     fun `rules for apps without a resolved uid are dropped`() {
+        // A package missing from the uid map cannot be expressed and is skipped.
         val lines = PortRuleCompiler.compile(
             listOf(
                 PortRule(
