@@ -88,6 +88,30 @@ jobs:
       - name: Build APK
         run: bundle exec fastlane build_release
 
+      # Installs up to 7.7.0 pick update assets by the old `app-*` / `blockadstv-*`
+      # names, so also publish the universal build under those names. Without
+      # this, pre-rename installs see the new `BlockAds_*` assets, match nothing
+      # and never update again.
+      - name: Add legacy-named universal APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          publish_legacy() {
+            local module="$1" prefix="$2" legacy="$3"
+            local found=("$module"/build/outputs/apk/github/release/"$prefix"_*_github-universal-all-release.apk)
+            if [ "${#found[@]}" -ne 1 ]; then
+              echo "::error::expected exactly one universal release APK for $module, found ${#found[@]}" >&2
+              exit 1
+            fi
+            cp "${found[0]}" "$module/build/outputs/apk/github/release/$legacy"
+            echo "published $legacy from ${found[0]}"
+          }
+
+          publish_legacy app BlockAds app-universal-release.apk
+          publish_legacy blockadstv BlockAdsTV blockadstv-universal-release.apk
+
       - name: Build Store AAB
         run: ./gradlew :app:bundleStoreRelease :blockadstv:bundleStoreRelease
 
