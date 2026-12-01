@@ -1,0 +1,3 @@
+- Strict mode now denies every port for the apps you govern, not just ports you already ruled on; trusted system apps stay allowed
+- The port firewall arrives on Android TV with the same per-app inbound and outbound TCP/UDP rules, ranges and presets
+- Editing or deleting a rule takes effect on the running tunnel immediately, with no VPN restart needed
