@@ -59,6 +59,7 @@ class VpnEngineCoordinatorTest {
         coEvery { getRoutingModeSnapshot() } answers { this@VpnEngineCoordinatorTest.routingMode }
         coEvery { getWgConfigJsonSnapshot() } answers { savedWgJson }
         coEvery { getFilterHttp3Snapshot() } answers { this@VpnEngineCoordinatorTest.filterHttp3 }
+        coEvery { getFilterExemptAppsSnapshot() } returns emptySet()
         coEvery { getBlockDohBypassSnapshot() } returns true
         coEvery { getBlockWebRtcLeakSnapshot() } returns false
         coEvery { getUseSystemDnsOnTrustedEnabledSnapshot() } returns false

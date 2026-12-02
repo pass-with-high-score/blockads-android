@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.pwhs.blockads.data.logging.DnsLogRetention
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -34,6 +35,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
         val KEY_FIREWALL_PROMPT_ENABLED = booleanPreferencesKey("firewall_prompt_enabled")
         val KEY_HTTPS_FILTERING_ENABLED = booleanPreferencesKey("https_filtering_enabled")
         val KEY_FILTER_HTTP3 = booleanPreferencesKey("filter_http3")
+        val KEY_FILTER_EXEMPT_APPS = stringSetPreferencesKey("filter_exempt_apps")
         val KEY_USE_BUILTIN_HTTPS_RULES = booleanPreferencesKey("use_builtin_https_rules")
         val KEY_SELECTED_BROWSERS = stringSetPreferencesKey("selected_browsers")
         val KEY_CRASH_REPORTING_ENABLED = booleanPreferencesKey("crash_reporting_enabled")
@@ -73,6 +75,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
             prefs.remove(KEY_FIREWALL_PROMPT_ENABLED)
             prefs.remove(KEY_HTTPS_FILTERING_ENABLED)
             prefs.remove(KEY_FILTER_HTTP3)
+            prefs.remove(KEY_FILTER_EXEMPT_APPS)
             prefs.remove(KEY_SELECTED_BROWSERS)
             prefs.remove(KEY_CRASH_REPORTING_ENABLED)
             prefs.remove(KEY_HIDE_FROM_RECENTS)
@@ -157,7 +160,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     val logRetentionDays: Flow<Int> = dataStore.data.map { prefs ->
-        prefs[KEY_LOG_RETENTION_DAYS] ?: 0
+        prefs[KEY_LOG_RETENTION_DAYS] ?: DnsLogRetention.DEFAULT_DAYS
     }
 
     val firewallEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
@@ -174,6 +177,11 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
 
     val filterHttp3: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[KEY_FILTER_HTTP3] ?: true
+    }
+
+    // Apps allowed to keep HTTP/3 and DoH while those blocks are on.
+    val filterExemptApps: Flow<Set<String>> = dataStore.data.map { prefs ->
+        prefs[KEY_FILTER_EXEMPT_APPS] ?: emptySet()
     }
 
     val useBuiltInHttpsRules: Flow<Boolean> = dataStore.data.map { prefs ->
@@ -305,6 +313,13 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
 
     suspend fun getFilterHttp3Snapshot(): Boolean =
         dataStore.data.first()[KEY_FILTER_HTTP3] ?: true
+
+    suspend fun setFilterExemptApps(packages: Set<String>) {
+        dataStore.edit { prefs -> prefs[KEY_FILTER_EXEMPT_APPS] = packages }
+    }
+
+    suspend fun getFilterExemptAppsSnapshot(): Set<String> =
+        dataStore.data.first()[KEY_FILTER_EXEMPT_APPS] ?: emptySet()
 
     suspend fun setUseBuiltInHttpsRules(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[KEY_USE_BUILTIN_HTTPS_RULES] = enabled }

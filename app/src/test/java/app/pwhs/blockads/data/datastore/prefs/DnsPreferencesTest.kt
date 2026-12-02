@@ -29,8 +29,8 @@ class DnsPreferencesTest {
         assertNull(prefs.dnsProviderId.first())
         assertEquals(DnsPreferences.DNS_RESPONSE_CUSTOM_IP, prefs.dnsResponseType.first())
         assertEquals("", prefs.splitDnsZones.first())
-        assertFalse(prefs.blockDohBypass.first())
-        assertFalse(prefs.getBlockDohBypassSnapshot())
+        assertTrue(prefs.blockDohBypass.first())
+        assertTrue(prefs.getBlockDohBypassSnapshot())
     }
 
     @Test

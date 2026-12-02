@@ -83,7 +83,7 @@ class AppPreferencesTest {
             assertNull(dnsProviderId.first())
             assertEquals(AppPreferences.DNS_RESPONSE_CUSTOM_IP, dnsResponseType.first())
             assertEquals("", splitDnsZones.first())
-            assertFalse(blockDohBypass.first())
+            assertTrue(blockDohBypass.first())
             assertEquals(AppPreferences.THEME_SYSTEM, themeMode.first())
             assertEquals(AppPreferences.LANGUAGE_SYSTEM, appLanguage.first())
             assertEquals(AppPreferences.ACCENT_GREEN, accentColor.first())

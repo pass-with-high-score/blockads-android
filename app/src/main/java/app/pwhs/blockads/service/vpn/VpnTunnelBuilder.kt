@@ -97,7 +97,9 @@ class VpnTunnelBuilder(
                 val appName = vpnService.getString(R.string.app_name)
                 val b = vpnService.Builder()
                     .setSession("$appName WireGuard")
-                    .setBlocking(false)
+                    // Fail closed: a non-blocking tunnel lets apps reach the network
+                    // unfiltered until this interface is up.
+                    .setBlocking(true)
                     .setMtu(1280)
 
                 for (addr in wgConfig.interfaceConfig.address) {
@@ -171,11 +173,10 @@ class VpnTunnelBuilder(
                 // via protected sockets inside Go's FullTunnel handler.
                 val excludeLan = excludeLanPref && !tailscaleEnabled
                 val preferredIp = runBlocking { appPrefs.preferredIPType.first() }
-                val allowIpv6 = when (preferredIp) {
-                    AppPreferences.PREFERRED_IP_IPV4 -> false
-                    AppPreferences.PREFERRED_IP_IPV6 -> true
-                    else -> hasIpv6Provider()
-                }
+                // The preference only decides which records the engine hands out; it must
+                // not take a family out of the tunnel. Leaving IPv6 unrouted sends it past
+                // the filter, so carry it whenever the device can actually use IPv6.
+                val allowIpv6 = preferredIp == AppPreferences.PREFERRED_IP_IPV6 || hasIpv6Provider()
                 val allowIpv4 = preferredIp != AppPreferences.PREFERRED_IP_IPV6
                 Timber.d("Establishing VPN in direct mode (fullTunnel=true, excludeLan=$excludeLan, excludeLanPref=$excludeLanPref, tailscale=$tailscaleEnabled, preferredIp=$preferredIp, allowIpv6=$allowIpv6)")
                 val appName = vpnService.getString(R.string.app_name)
@@ -184,7 +185,9 @@ class VpnTunnelBuilder(
                     .addAddress("100.64.100.2", 32)
                     .addRoute("100.64.100.1", 32)
                     .addDnsServer("100.64.100.1")
-                    .setBlocking(false)
+                    // Fail closed: no packet leaves the device unfiltered while the
+                    // engine is still starting or after it exits.
+                    .setBlocking(true)
                     .setMtu(1350)
                 if (allowIpv6) {
                     b.addAddress("fd00::2", 128)
@@ -258,11 +261,13 @@ class VpnTunnelBuilder(
                 }
             }
 
-            // A non-bypassable tunnel refuses an app's explicit bind to an
-            // underlying network, which is what breaks wireless Android Auto.
+            // A non-bypassable tunnel refuses an app's explicit bind to an underlying
+            // network, which is what breaks wireless Android Auto. That is a filtering
+            // hole, so it stays off until the user turns it on themselves.
             val allowAppBypass = runBlocking { appPrefs.allowAppBypass.first() }
             if (allowAppBypass) {
                 builder.allowBypass()
+                Timber.w("App bypass enabled: apps pinned to a network skip filtering")
             }
 
             // On API 22+ leaving underlying networks unset avoids locking apps onto TRANSPORT_VPN alone.

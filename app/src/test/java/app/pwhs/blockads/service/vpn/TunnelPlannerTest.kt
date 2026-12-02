@@ -33,7 +33,7 @@ class TunnelPlannerTest {
     private val decomposedLan = SubnetDecomposer.lanBypassRoutes.map { TunnelRoute(Cidr(it.ipString, it.prefix)) }
 
     @Test
-    fun `direct mode is a dual-stack bypassable full tunnel`() {
+    fun `direct mode is a dual-stack fail-closed full tunnel`() {
         val plan = TunnelPlanner.plan(input())
         assertEquals(
             TunnelPlan(
@@ -44,10 +44,11 @@ class TunnelPlannerTest {
                     TunnelRoute(Cidr("100.64.100.1", 32)),
                     TunnelRoute(Cidr("fd00::1", 128)),
                     TunnelRoute(Cidr("0.0.0.0", 0)),
+                    TunnelRoute(Cidr("::", 0)),
                 ),
                 dnsServers = listOf("100.64.100.1", "fd00::1"),
                 disallowedApps = listOf("app.pwhs.blockads"),
-                allowBypass = true,
+                allowBypass = false,
                 resolvedWgConfigJson = "",
                 isWireGuard = false,
                 fellBackToDirect = false,
@@ -60,12 +61,34 @@ class TunnelPlannerTest {
     fun `direct excludeLan swaps the IPv4 default for decomposed routes and never uses excludeRoute`() {
         for (sdk in listOf(29, 32, 33, 35)) {
             val routes = TunnelPlanner.plan(input(excludeLan = true, sdkInt = sdk)).routes
-            assertEquals(2 + decomposedLan.size, routes.size)
-            assertEquals(decomposedLan, routes.drop(2))
+            assertEquals(3 + decomposedLan.size, routes.size)
+            assertEquals(decomposedLan, routes.subList(2, 2 + decomposedLan.size))
             assertTrue(routes.none { it.excluded })
             assertTrue(TunnelRoute(Cidr("0.0.0.0", 0)) !in routes)
-            assertTrue(TunnelRoute(Cidr("::", 0)) !in routes)
         }
+    }
+
+    @Test
+    fun `direct excludeLan keeps IPv6 inside the tunnel`() {
+        assertEquals(TunnelRoute(Cidr("::", 0)), TunnelPlanner.plan(input(excludeLan = true, sdkInt = 33)).routes.last())
+        assertEquals(TunnelRoute(Cidr("2000::", 3)), TunnelPlanner.plan(input(excludeLan = true, sdkInt = 32)).routes.last())
+    }
+
+    @Test
+    fun `preferred IPv4 keeps IPv6 inside the tunnel when the device has it`() {
+        val plan = TunnelPlanner.plan(input().copy(preferredIpType = AppPreferences.PREFERRED_IP_IPV4, hasIpv6Provider = true))
+        assertTrue(TunnelRoute(Cidr("::", 0)) in plan.routes)
+        assertTrue(TunnelRoute(Cidr("0.0.0.0", 0)) in plan.routes)
+        assertTrue(Cidr("fd00::2", 128) in plan.addresses)
+        assertTrue("fd00::1" in plan.dnsServers)
+    }
+
+    @Test
+    fun `IPv6 stays out of the tunnel only when the device has none`() {
+        val plan = TunnelPlanner.plan(input().copy(hasIpv6Provider = false))
+        assertTrue(plan.routes.none { it.cidr.address.contains(":") })
+        assertTrue(plan.addresses.none { it.address.contains(":") })
+        assertTrue(TunnelRoute(Cidr("0.0.0.0", 0)) in plan.routes)
     }
 
     @Test
@@ -124,9 +147,9 @@ class TunnelPlannerTest {
     }
 
     @Test
-    fun `allowBypass is always on in direct mode and opt-in for wireguard`() {
+    fun `app bypass is opt-in for both direct and wireguard tunnels`() {
         for (optIn in listOf(false, true)) {
-            assertTrue(TunnelPlanner.plan(input(allowAppBypass = optIn)).allowBypass)
+            assertEquals(optIn, TunnelPlanner.plan(input(allowAppBypass = optIn)).allowBypass)
             assertEquals(optIn, TunnelPlanner.plan(wg(allowAppBypass = optIn)).allowBypass)
         }
     }

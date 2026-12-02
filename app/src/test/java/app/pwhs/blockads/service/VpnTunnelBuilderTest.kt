@@ -58,6 +58,7 @@ class VpnTunnelBuilderTest {
     private val routes = mutableListOf<String>()
     private val disallowed = mutableListOf<String>()
     private var bypass = false
+    private var blocking = false
     private var mtu = 0
     private var established: ParcelFileDescriptor? = tun
 
@@ -73,7 +74,7 @@ class VpnTunnelBuilderTest {
         mockkConstructor(VpnService.Builder::class)
         every { anyConstructed<VpnService.Builder>().setSession(any()) } answers { sessions += firstArg<String>(); self as VpnService.Builder }
         every { anyConstructed<VpnService.Builder>().setMtu(any()) } answers { mtu = firstArg(); self as VpnService.Builder }
-        every { anyConstructed<VpnService.Builder>().setBlocking(any()) } answers { self as VpnService.Builder }
+        every { anyConstructed<VpnService.Builder>().setBlocking(any()) } answers { blocking = firstArg(); self as VpnService.Builder }
         every { anyConstructed<VpnService.Builder>().addAddress(any<String>(), any()) } answers {
             addresses += "${firstArg<String>()}/${secondArg<Int>()}"; self as VpnService.Builder
         }
@@ -119,6 +120,7 @@ class VpnTunnelBuilderTest {
         assertTrue(routes.containsAll(listOf("0.0.0.0/0", "::/0", "100.64.100.1/32", "fd00::1/128")))
         assertEquals(listOf("com.bank", "app.pwhs.blockads"), disallowed)
         assertEquals(false, bypass)
+        assertEquals(true, blocking)
     }
 
     @Test
@@ -133,14 +135,14 @@ class VpnTunnelBuilderTest {
     }
 
     @Test
-    fun `direct mode omits IPv6 when preferredIPType is IPv4 even if physical network has IPv6`() {
+    fun `preferredIPType IPv4 still carries IPv6 inside the tunnel when the network has it`() {
         every { prefs.preferredIPType } returns flowOf(AppPreferences.PREFERRED_IP_IPV4)
         val result = establish("com.bank", hasIpv6 = true) as TunnelResult.Success
         assertEquals("", result.resolvedWgConfigJson)
         assertTrue(routes.contains("0.0.0.0/0"))
-        assertTrue("::/0" !in routes)
-        assertTrue("fd00::1/128" !in routes)
-        assertTrue("fd00::2/128" !in addresses)
+        assertTrue("::/0" in routes)
+        assertTrue("fd00::1/128" in routes)
+        assertTrue("fd00::2/128" in addresses)
     }
 
     @Test

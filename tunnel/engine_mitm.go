@@ -129,7 +129,7 @@ func (e *Engine) startTcpStackParallel() error {
 		// Phase D path — MITM handler applies the full filtering flow.
 		stack.SetTcpHandler(newMitmTcpHandler(certMgr, filter, &mitmBlockerAdapter{e}, uidr, protectFn))
 		// Drop browser QUIC so HTTP/3 can't bypass the TCP-TLS MITM.
-		stack.SetUdpHandler(newMitmUdpHandler(filter, uidr, e.quicDrop.Load, newProtectedUdpHandler(uidr, protectFn)))
+		stack.SetUdpHandler(newMitmUdpHandler(uidr, e.quicDrop.Load, e.isFilterExempt, newProtectedUdpHandler(uidr, protectFn)))
 		logf("TcpIpStack: MITM handler registered (TCP + QUIC-suppressing UDP)")
 	} else {
 		// Phase C default — direct-dial passthrough, no MITM.
@@ -382,6 +382,10 @@ func (a *mitmBlockerAdapter) CheckDomainBlock(host string) (bool, string) {
 
 func (a *mitmBlockerAdapter) IsDomainWhitelisted(host string) bool {
 	return a.isDomainWhitelisted(host)
+}
+
+func (a *mitmBlockerAdapter) IsFilterExempt(uid int) bool {
+	return a.Engine.isFilterExempt(uid)
 }
 
 func (a *mitmBlockerAdapter) LogMitmQuery(flow mitm.FlowID, domain string, blocked bool, reason string, queryType int) {

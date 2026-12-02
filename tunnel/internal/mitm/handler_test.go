@@ -110,32 +110,24 @@ func TestMitmTcpHandlerGate0Passthrough(t *testing.T) {
 }
 
 func TestMitmUdpHandler(t *testing.T) {
-	filterWith := func(uids ...int) *MitmFilter {
-		f := NewMitmFilter()
-		if len(uids) > 0 {
-			f.SetAllowedUIDs(uids)
-		}
-		return f
-	}
 	for _, tc := range []struct {
 		name      string
-		filter    *MitmFilter
 		uidr      UIDResolver
 		quicDrop  func() bool
+		exemptUID int
 		port      uint16
 		wantRelay bool
 	}{
-		{"quic, no filter", nil, nil, nil, 443, true},
-		{"quic, no browsers configured", filterWith(), nil, nil, 443, true},
-		{"quic, browser uid", filterWith(10100), fixedUID(10100), nil, 443, false},
-		{"quic, unknown uid", filterWith(10100), nil, nil, 443, true},
-		{"quic, other app", filterWith(10100), fixedUID(10200), nil, 443, true},
-		{"quic, quicDrop disabled", filterWith(10100), fixedUID(10100), func() bool { return false }, 443, true},
-		{"dns", filterWith(10100), fixedUID(10100), nil, 53, true},
+		{"quic dropped for every app", fixedUID(10100), nil, 0, 443, false},
+		{"quic dropped when the owner is unknown", nil, nil, 0, 443, false},
+		{"quic kept for an exempt app", fixedUID(10100), nil, 10100, 443, true},
+		{"quic kept when the block is off", fixedUID(10100), func() bool { return false }, 0, 443, true},
+		{"dns is never dropped", fixedUID(10100), nil, 0, 53, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			relayed := false
-			h := NewMitmUdpHandler(tc.filter, tc.uidr, tc.quicDrop, func(adapter.UDPConn) { relayed = true })
+			isExempt := func(uid int) bool { return tc.exemptUID != 0 && uid == tc.exemptUID }
+			h := NewMitmUdpHandler(tc.uidr, tc.quicDrop, isExempt, func(adapter.UDPConn) { relayed = true })
 			conn := &fakeUDPConn{id: endpointID(clientIP, net.ParseIP("93.184.216.34"), 5000, tc.port)}
 			h(conn)
 			if relayed != tc.wantRelay || conn.closed.Load() == tc.wantRelay {
@@ -143,7 +135,7 @@ func TestMitmUdpHandler(t *testing.T) {
 			}
 		})
 	}
-	// A nil base relay must not panic.
+	// A nil base relay and a nil exception list must not panic.
 	NewMitmUdpHandler(nil, nil, nil, nil)(&fakeUDPConn{id: endpointID(clientIP, clientIP, 1, 53)})
 }
 

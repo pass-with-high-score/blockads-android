@@ -98,6 +98,57 @@ func classifyNonDNSPacket(packet []byte, length int, isDoHBlocking bool) packetA
 	return packetActionForward
 }
 
+// isPacketFilterExempt reports whether a raw packet belongs to an app on the
+// HTTP/3 / DoH exception list. Only packet-routed modes (WireGuard, root) decide
+// on raw packets, before a flow exists, so the UID has to come from the 5-tuple.
+func (e *Engine) isPacketFilterExempt(packet []byte, length int) bool {
+	if e.filterExemptUIDs.Load() == nil || length < ipv4HeaderSize {
+		return false
+	}
+
+	var proto byte
+	var srcIP, dstIP net.IP
+	var srcPort, dstPort uint16
+	switch packet[0] >> 4 {
+	case 4:
+		ihl := int(packet[0]&0x0F) * 4
+		if length < ihl+4 {
+			return false
+		}
+		proto = packet[9]
+		srcIP = net.IP(packet[12:16])
+		dstIP = net.IP(packet[16:20])
+		srcPort = binary.BigEndian.Uint16(packet[ihl : ihl+2])
+		dstPort = binary.BigEndian.Uint16(packet[ihl+2 : ihl+4])
+	case 6:
+		if length < ipv6HeaderSize+4 {
+			return false
+		}
+		proto = packet[6]
+		srcIP = net.IP(packet[8:24])
+		dstIP = net.IP(packet[24:40])
+		srcPort = binary.BigEndian.Uint16(packet[ipv6HeaderSize : ipv6HeaderSize+2])
+		dstPort = binary.BigEndian.Uint16(packet[ipv6HeaderSize+2 : ipv6HeaderSize+4])
+	default:
+		return false
+	}
+	if proto != ProtocolTCP && proto != ProtocolUDP {
+		return false
+	}
+	// Only the 443 gates are exemptable, so nothing else pays for a UID lookup.
+	if dstPort != 443 {
+		return false
+	}
+
+	uid := resolveFlowUID(e.uidResolverSnapshot(), int(proto), flowID{
+		appIP:      srcIP,
+		appPort:    int(srcPort),
+		serverIP:   dstIP,
+		serverPort: int(dstPort),
+	})
+	return e.isFilterExempt(uid)
+}
+
 // classifyPacketFirewall checks whether a raw IPv4/IPv6 TCP or UDP packet belongs
 // to a firewalled app in packet-routed modes (e.g. WireGuard).
 func (e *Engine) classifyPacketFirewall(packet []byte, length int) packetAction {

@@ -206,31 +206,31 @@ func quicFlowDropped(t *testing.T, h *netHarness, dst netip.Addr) bool {
 	return false
 }
 
-// Browser QUIC (UDP 443) is dropped only when HTTP/3 filtering is on, and,
-// with MITM UIDs configured, only for allowed UIDs.
+// HTTP/3 (QUIC, UDP 443) is dropped whenever filtering is on, except for apps
+// on the per-app exception list. An unresolved owner is not exempt.
 func TestStartFullQUIC(t *testing.T) {
 	ip := testnet.HostIPv4(t)
 	tests := []struct {
 		name      string
 		filterH3  bool
-		mitmUIDs  string
+		exemptUID string
 		uid       int
 		wantDrop  bool
 		wantDials bool
 	}{
 		{"flag off relays", false, "", 0, false, true},
-		{"flag on without allowed uids relays", true, "", 0, false, true},
-		{"flag on allowed uid drops", true, "10100", 10100, true, false},
-		{"flag on unknown uid relays", true, "10100", UIDUnknown, false, true},
-		{"flag on other uid relays", true, "10100", 10200, false, true},
+		{"flag on drops every app", true, "", 10100, true, false},
+		{"flag on unknown uid drops", true, "", UIDUnknown, true, false},
+		{"flag on exempt uid relays", true, "10100", 10100, false, true},
+		{"flag on non-exempt uid drops", true, "10100", 10200, true, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			e, _ := newNetEngine(t)
 			e.SetFilterHttp3(tt.filterH3)
+			e.SetFilterExemptUIDs(tt.exemptUID)
 			e.StartStackMitm(t.TempDir())
-			if tt.mitmUIDs != "" {
-				e.SetMitmAllowedUIDs(tt.mitmUIDs)
+			if tt.uid != 0 {
 				e.SetUIDResolver(&countingUIDResolver{uid: tt.uid})
 			}
 			p := &countingProtector{}

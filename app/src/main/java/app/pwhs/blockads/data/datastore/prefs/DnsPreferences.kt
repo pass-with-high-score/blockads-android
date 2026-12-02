@@ -139,8 +139,10 @@ class DnsPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    // Default on: an app-side DoH resolver would otherwise see every query
+    // before the engine can filter it.
     val blockDohBypass: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_BLOCK_DOH_BYPASS] ?: false
+        prefs[KEY_BLOCK_DOH_BYPASS] ?: true
     }
 
     suspend fun setBlockDohBypass(enabled: Boolean) {
@@ -150,7 +152,7 @@ class DnsPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun getBlockDohBypassSnapshot(): Boolean =
-        dataStore.data.map { it[KEY_BLOCK_DOH_BYPASS] ?: false }.first()
+        dataStore.data.map { it[KEY_BLOCK_DOH_BYPASS] ?: true }.first()
 
     val blockWebRtcLeak: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[KEY_BLOCK_WEBRTC_LEAK] ?: false

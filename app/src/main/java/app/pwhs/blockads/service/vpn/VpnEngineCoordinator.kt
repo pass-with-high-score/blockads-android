@@ -247,7 +247,10 @@ class VpnEngineCoordinator(
         }
 
         val selectedBrowsers = appPrefs.getSelectedBrowsersOrNullSnapshot()
-        val filterHttp3 = httpsFilteringEnabled && appPrefs.getFilterHttp3Snapshot()
+        // HTTP/3 blocking is a tunnel-level decision, not part of HTTPS filtering:
+        // leaving it inside the MITM branch relays every app's QUIC unfiltered.
+        val filterHttp3 = appPrefs.getFilterHttp3Snapshot()
+        val filterExemptApps = appPrefs.getFilterExemptAppsSnapshot()
         val blockDohBypass = appPrefs.getBlockDohBypassSnapshot()
         val blockWebRtc = appPrefs.getBlockWebRtcLeakSnapshot()
         val sniProxyRules = app.pwhs.blockads.data.model.SniProxyRuleCodec.fromJsonList(
@@ -295,6 +298,7 @@ class VpnEngineCoordinator(
             selectedBrowsers = selectedBrowsers,
             certDir = certDir,
             filterHttp3 = filterHttp3,
+            filterExemptApps = filterExemptApps,
             blockDohBypass = blockDohBypass,
             blockWebRtc = blockWebRtc,
             socketProtector = socketProtector

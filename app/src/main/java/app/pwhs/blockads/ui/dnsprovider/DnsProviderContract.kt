@@ -19,7 +19,7 @@ data class DnsProviderUiState(
     val fallbackDns: String = "",
     val customDnsDisplay: String = "",
     val isCustomDns: Boolean = false,
-    val blockDohBypass: Boolean = false,
+    val blockDohBypass: Boolean = true,
     val blockWebRtcLeak: Boolean = false,
     val showCustomSheet: Boolean = false,
     val showFallbackSheet: Boolean = false,

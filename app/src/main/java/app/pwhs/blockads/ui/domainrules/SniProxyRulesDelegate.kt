@@ -1,6 +1,7 @@
 package app.pwhs.blockads.ui.domainrules
 
 import android.app.Application
+import android.content.Context
 import android.content.pm.ApplicationInfo
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.model.SniProxyRule
@@ -15,11 +16,34 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class InstalledAppOption(
     val packageName: String,
     val label: String
 )
+
+// Shared by every app picker: launchable apps plus the YouTube special case first.
+suspend fun loadInstalledAppOptions(context: Context): List<InstalledAppOption> = withContext(Dispatchers.IO) {
+    val pm = context.packageManager
+    pm.getInstalledApplications(0)
+        .asSequence()
+        .filter { appInfo ->
+            appInfo.packageName != context.packageName &&
+                ((appInfo.flags and ApplicationInfo.FLAG_SYSTEM) == 0 ||
+                    pm.getLaunchIntentForPackage(appInfo.packageName) != null)
+        }
+        .map { appInfo ->
+            InstalledAppOption(
+                packageName = appInfo.packageName,
+                label = pm.getApplicationLabel(appInfo).toString()
+            )
+        }
+        .sortedWith(
+            compareBy({ it.packageName != SniProxyRuleCodec.YOUTUBE_PACKAGE }, { it.label.lowercase() })
+        )
+        .toList()
+}
 
 class SniProxyRulesDelegate(
     private val appPrefs: AppPreferences,
@@ -35,24 +59,8 @@ class SniProxyRulesDelegate(
 
     fun loadInstalledAppsIfNeeded() {
         if (_installedApps.value.isNotEmpty()) return
-        scope.launch(Dispatchers.IO) {
-            val pm = application.packageManager
-            val apps = pm.getInstalledApplications(0)
-                .asSequence()
-                .filter { appInfo ->
-                    appInfo.packageName != application.packageName &&
-                        ((appInfo.flags and ApplicationInfo.FLAG_SYSTEM) == 0 ||
-                            pm.getLaunchIntentForPackage(appInfo.packageName) != null)
-                }
-                .map { appInfo ->
-                    InstalledAppOption(
-                        packageName = appInfo.packageName,
-                        label = pm.getApplicationLabel(appInfo).toString()
-                    )
-                }
-                .sortedWith(compareBy({ it.packageName != SniProxyRuleCodec.YOUTUBE_PACKAGE }, { it.label.lowercase() }))
-                .toList()
-            _installedApps.value = apps
+        scope.launch {
+            _installedApps.value = loadInstalledAppOptions(application)
         }
     }
 
