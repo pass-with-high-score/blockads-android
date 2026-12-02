@@ -79,8 +79,8 @@ android {
         applicationId = "app.pwhs.blockads"
         minSdk = 22
         targetSdk = 36
-        versionCode = 82
-        versionName = "8.2.0"
+        versionCode = 83
+        versionName = "8.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
