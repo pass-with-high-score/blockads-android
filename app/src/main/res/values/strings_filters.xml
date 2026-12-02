@@ -136,7 +136,10 @@
     <string name="https_filtering_browser_section">Browser Selection</string>
     <string name="https_filtering_browser_desc">Select browsers to apply cosmetic ad filtering. Only selected apps are filtered.</string>
     <string name="https_filtering_http3_title">Filter HTTP/3 (QUIC)</string>
-    <string name="https_filtering_http3_desc">Block browser QUIC to force filterable connections for maximum ad filtering. May cause some pages to load partially. Turn off if pages don\'t load fully.</string>
+    <string name="https_filtering_http3_desc">Block QUIC/HTTP/3 (UDP 443) for every app, with or without HTTPS filtering, so traffic has to go through the filter. Some sites then load over TCP.</string>
+    <string name="https_filtering_http3_exceptions_title">Exception apps</string>
+    <string name="https_filtering_http3_exceptions_desc">Keep HTTP/3 and direct DoH working for chosen apps only; everything else stays blocked.</string>
+    <string name="https_filtering_http3_exceptions_count">%1$d app(s) exempt</string>
     <string name="https_filtering_settings_desc">Hide ads visually in browsers</string>
     <string name="https_filtering_step1_title">Step 1: Save Certificate</string>
     <string name="https_filtering_step1_desc">Download the Root CA certificate to your device</string>

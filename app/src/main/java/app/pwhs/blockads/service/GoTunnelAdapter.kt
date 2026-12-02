@@ -226,19 +226,25 @@ class GoTunnelAdapter(
         }
     }
 
+    private fun resolveUids(packages: Set<String>): String =
+        packages.mapNotNull { pkg ->
+            runCatching { context.packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
+        }.joinToString(",")
+
     fun start(
         vpnInterface: android.os.ParcelFileDescriptor, 
         wgConfigJson: String = "",
         httpsFilteringEnabled: Boolean = false,
         selectedBrowsers: Set<String>? = null,
         certDir: String = "",
-        filterHttp3: Boolean = false,
-        blockDohBypass: Boolean = false,
+        filterHttp3: Boolean = true,
+        blockDohBypass: Boolean = true,
         blockWebRtc: Boolean = false,
         socketProtector: ((Int) -> Boolean)? = null,
         ssConfigJson: String = "",
         proxyProtocol: String = "",
-        proxyConfigJson: String = ""
+        proxyConfigJson: String = "",
+        filterExemptApps: Set<String> = emptySet()
     ) {
         if (isRunning) return
         isRunning = true
@@ -277,7 +283,6 @@ class GoTunnelAdapter(
 
                 engine.startStackMitm(certDir)
                 engine.setMitmAllowedUIDs(uids)
-                engine.setFilterHttp3(filterHttp3)
 
                 TunnelRuleLoader.loadExtraPassthrough(context, engine)
                 Timber.d("HTTPS filtering via userspace TCP/IP stack (browsers=${browsers.size}, uids=$uids)")
@@ -287,6 +292,10 @@ class GoTunnelAdapter(
         } else {
             engine.stopStackMitm()
         }
+
+        // Both blocks are tunnel-wide, so they are configured outside the MITM branch.
+        engine.setFilterHttp3(filterHttp3)
+        engine.setFilterExemptUIDs(resolveUids(filterExemptApps))
 
         setupAppResolver()
         setupDomainChecker()

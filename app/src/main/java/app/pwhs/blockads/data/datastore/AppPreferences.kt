@@ -164,6 +164,7 @@ class AppPreferences internal constructor(
     val pausedTrustedSsid: Flow<String> get() = vpnSecurity.pausedTrustedSsid
     val httpsFilteringEnabled: Flow<Boolean> get() = vpnSecurity.httpsFilteringEnabled
     val filterHttp3: Flow<Boolean> get() = vpnSecurity.filterHttp3
+    val filterExemptApps: Flow<Set<String>> get() = vpnSecurity.filterExemptApps
     val useBuiltInHttpsRules: Flow<Boolean> get() = vpnSecurity.useBuiltInHttpsRules
     val vpnRevokedByAnotherApp: Flow<Boolean> get() = vpnSecurity.vpnRevokedByAnotherApp
     val stabilityTipDismissed: Flow<Boolean> get() = vpnSecurity.stabilityTipDismissed
@@ -261,6 +262,8 @@ class AppPreferences internal constructor(
     suspend fun getHttpsFilteringEnabledSnapshot(): Boolean = vpnSecurity.getHttpsFilteringEnabledSnapshot()
     suspend fun setFilterHttp3(enabled: Boolean) = vpnSecurity.setFilterHttp3(enabled)
     suspend fun getFilterHttp3Snapshot(): Boolean = vpnSecurity.getFilterHttp3Snapshot()
+    suspend fun setFilterExemptApps(packages: Set<String>) = vpnSecurity.setFilterExemptApps(packages)
+    suspend fun getFilterExemptAppsSnapshot(): Set<String> = vpnSecurity.getFilterExemptAppsSnapshot()
     suspend fun setUseBuiltInHttpsRules(enabled: Boolean) = vpnSecurity.setUseBuiltInHttpsRules(enabled)
     suspend fun getUseBuiltInHttpsRulesSnapshot(): Boolean = vpnSecurity.getUseBuiltInHttpsRulesSnapshot()
     suspend fun setSelectedBrowsers(packages: Set<String>) = vpnSecurity.setSelectedBrowsers(packages)

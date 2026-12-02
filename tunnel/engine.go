@@ -13,6 +13,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -151,6 +152,11 @@ type Engine struct {
 	// (default), QUIC is relayed so pages load fully/smoothly; DNS-level
 	// ad-blocking still applies. Toggled from the UI via SetFilterHttp3.
 	quicDrop atomic.Bool
+
+	// filterExemptUIDs holds the apps the user exempted from HTTP/3 (QUIC)
+	// and DoH blocking. Nil when the list is empty, which keeps the hot path
+	// to a single atomic load.
+	filterExemptUIDs atomic.Pointer[map[int32]struct{}]
 
 	// blockWebRTC: when true, UDP STUN (ports 3478, 5349, 19302-19309) and
 	// TCP STUN/TURN flows are dropped to prevent WebRTC IP leak on websites.
@@ -450,6 +456,47 @@ func (e *Engine) SetDoHBlocklist(content string) {
 	e.dohDomains = m
 	e.mu.Unlock()
 	logf("DoH Blocklist loaded: %d domains", count)
+}
+
+// SetFilterExemptUIDs sets the per-app exceptions for HTTP/3 and DoH blocking
+// from a comma-separated list of Android UIDs. Empty clears the list.
+func (e *Engine) SetFilterExemptUIDs(uidsCsv string) {
+	set := make(map[int32]struct{})
+	for _, field := range strings.Split(uidsCsv, ",") {
+		field = strings.TrimSpace(field)
+		if field == "" {
+			continue
+		}
+		uid, err := strconv.ParseInt(field, 10, 32)
+		if err != nil || uid < 0 {
+			logf("SetFilterExemptUIDs: ignoring %q", field)
+			continue
+		}
+		set[int32(uid)] = struct{}{}
+	}
+	if len(set) == 0 {
+		e.filterExemptUIDs.Store(nil)
+	} else {
+		e.filterExemptUIDs.Store(&set)
+	}
+	logf("SetFilterExemptUIDs: %d exempt app UID(s)", len(set))
+}
+
+// isFilterExempt reports whether uid may keep HTTP/3 and DoH despite the blocks.
+func (e *Engine) isFilterExempt(uid int) bool {
+	set := e.filterExemptUIDs.Load()
+	if set == nil || uid == UIDUnknown {
+		return false
+	}
+	_, ok := (*set)[int32(uid)]
+	return ok
+}
+
+// uidResolverSnapshot returns the current resolver without holding e.mu for callers.
+func (e *Engine) uidResolverSnapshot() UIDResolver {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.uidResolver
 }
 
 // IsDoHBlockingEnabled reports whether DoH blocking is currently active.
