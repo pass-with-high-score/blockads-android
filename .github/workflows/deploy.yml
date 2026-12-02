@@ -19,6 +19,7 @@ jobs:
     permissions:
       contents: write
     env:
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
       # Forks set a repository variable TUNNEL_REPO pointing at their own
       # releases; unset resolves from upstream (see settings.gradle.kts).
       TUNNEL_REPO: ${{ vars.TUNNEL_REPO }}
