@@ -38,7 +38,7 @@ class GitHubUpdateControllerTest {
     private lateinit var prefs: FakeUpdatePreferencesStore
 
     private val apkBytes = ByteArray(1024) { (it % 127).toByte() }
-    private val assetName = "app-github-universal-release.apk"
+    private val assetName = "BlockAds_99.0.0_github-universal-all-release.apk"
     private val releaseTag = "v99.0.0"
     private val downloadUrl = "https://github.com/example/releases/download/$releaseTag/$assetName"
 
