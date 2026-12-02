@@ -21,6 +21,7 @@ import app.pwhs.blockads.data.entities.FirewallRuleBackup
 import app.pwhs.blockads.data.entities.RuleType
 import app.pwhs.blockads.data.entities.SettingsBackup
 import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.blockads.data.logging.DnsLogRetention
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.ServiceController
@@ -380,10 +381,7 @@ class SettingsViewModel(
             appPrefs.setLogRetentionDays(days)
             val context = getApplication<Application>().applicationContext
             app.pwhs.blockads.worker.LogCleanupWorker.syncSchedule(context, days)
-            if (days > 0) {
-                val cutoff = System.currentTimeMillis() - (days.toLong() * app.pwhs.blockads.worker.LogCleanupWorker.MILLIS_PER_DAY)
-                dnsLogDao.deleteLogsOlderThan(cutoff)
-            }
+            DnsLogRetention.prune(dnsLogDao, days, source = "SettingsViewModel")
         }
     }
 

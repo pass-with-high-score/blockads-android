@@ -13,6 +13,7 @@ import app.pwhs.blockads.MainActivity
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.blockads.data.logging.DnsLogRetention
 import app.pwhs.blockads.utils.startOfDayMillis
 import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
@@ -44,15 +45,13 @@ class DailySummaryWorker(
                 showDailySummaryNotification(blockedToday)
             }
 
-            // Prune stale logs based on user retention setting (fallback to 14 days)
+            // Same retention policy as LogCleanupWorker: no separate fallback window.
             try {
-                val configuredDays = appPreferences.logRetentionDays.first()
-                val retentionDays = if (configuredDays > 0) configuredDays else 14
-                val cutoff = System.currentTimeMillis() - (retentionDays.toLong() * LogCleanupWorker.MILLIS_PER_DAY)
-                val pruned = dnsLogDao.deleteLogsOlderThan(cutoff)
-                if (pruned > 0) {
-                    Timber.d("Daily maintenance: pruned $pruned stale DNS logs older than $retentionDays days")
-                }
+                DnsLogRetention.prune(
+                    dnsLogDao = dnsLogDao,
+                    days = appPreferences.logRetentionDays.first(),
+                    source = "DailySummaryWorker"
+                )
             } catch (e: Exception) {
                 Timber.w(e, "Failed to prune stale logs")
             }

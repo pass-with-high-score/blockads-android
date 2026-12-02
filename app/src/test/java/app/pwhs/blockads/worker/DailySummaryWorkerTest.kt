@@ -26,9 +26,10 @@ import kotlin.math.abs
 class DailySummaryWorkerTest {
 
     private var enabled = true
+    private var retentionDays = 7
     private val prefs: AppPreferences = mockk {
         every { dailySummaryEnabled } answers { flowOf(enabled) }
-        every { logRetentionDays } returns flowOf(14)
+        every { logRetentionDays } answers { flowOf(retentionDays) }
     }
     private val cutoff = slot<Long>()
     private val dao: DnsLogDao = mockk {
@@ -61,17 +62,25 @@ class DailySummaryWorkerTest {
     }
 
     @Test
-    fun `posts the count, prunes 14 days and reschedules for 21h00`() {
+    fun `posts the count, prunes the configured window and reschedules for 21h00`() {
         val before = System.currentTimeMillis()
         assertEquals(Result.success(), h.run<DailySummaryWorker>())
 
         val text = h.notifications.single().extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString()
         assertTrue(text, text.contains("42"))
-        assertTrue(abs(before - TimeUnit.DAYS.toMillis(14) - cutoff.captured) < 5_000)
+        assertTrue(abs(before - TimeUnit.DAYS.toMillis(7) - cutoff.captured) < 5_000)
 
         val work = h.uniqueWork(DailySummaryWorker.WORK_NAME).single()
         assertEquals(WorkInfo.State.ENQUEUED, work.state)
         assertTrue(abs(work.initialDelayMillis - expectedDelayToNext2100()) < 5_000)
+    }
+
+    @Test
+    fun `keep-everything choice is not overridden by a fallback window`() {
+        retentionDays = 0
+        assertEquals(Result.success(), h.run<DailySummaryWorker>())
+        coVerify(exactly = 0) { dao.deleteLogsOlderThan(any()) }
+        assertEquals(1, h.uniqueWork(DailySummaryWorker.WORK_NAME).size)
     }
 
     @Test
