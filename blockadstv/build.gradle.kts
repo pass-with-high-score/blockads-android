@@ -107,6 +107,13 @@ android {
         buildConfig = true
     }
 
+    lint {
+        checkReleaseBuilds = true
+        // Existing findings live in the baseline; anything new fails the build.
+        // Regenerate with ./gradlew :blockadstv:updateLintBaseline after fixing baselined issues.
+        baseline = file("lint-baseline.xml")
+    }
+
     sourceSets {
         getByName("fdroid").assets.directories += "${rootProject.projectDir}/app/src/fdroid/assets"
         getByName("github").assets.directories += "${rootProject.projectDir}/app/src/fdroid/assets"
