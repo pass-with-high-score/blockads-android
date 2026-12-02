@@ -195,9 +195,13 @@
         </receiver>
 
 
+        <!-- Opt-in crash reports must never reach the upstream project's Sentry org.
+             The DSN is injected per build (sentry.dsn in local.properties, -Psentry.dsn,
+             or the SENTRY_DSN environment variable) and is empty when a build has not
+             been given one, which leaves Sentry inert. -->
         <meta-data
             android:name="io.sentry.dsn"
-            android:value="https://c89904e159a2c44d9ba4b7a2c73ba8aa@o4506280416247808.ingest.us.sentry.io/4506280418279424" />
+            android:value="${sentryDsn}" />
 
         <meta-data
             android:name="io.sentry.send-default-pii"
@@ -213,7 +217,7 @@
 
         <meta-data
             android:name="io.sentry.attach-view-hierarchy"
-            android:value="true" />
+            android:value="false" />
 
         <meta-data
             android:name="io.sentry.traces.sample-rate"

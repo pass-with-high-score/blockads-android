@@ -1,6 +1,7 @@
 package app.pwhs.blockads.utils
 
 import android.content.Context
+import app.pwhs.blockads.BuildConfig
 import io.sentry.Sentry
 import io.sentry.android.core.SentryAndroid
 import timber.log.Timber
@@ -17,6 +18,11 @@ object CrashReportingManager {
     }
 
     private fun enableSentry(context: Context) {
+        // Reports go to the DSN this build was given, never to the upstream project's.
+        if (BuildConfig.SENTRY_DSN.isBlank()) {
+            Timber.w("Crash reporting is not configured for this build; no DSN, nothing is sent.")
+            return
+        }
         if (!Sentry.isEnabled()) {
             SentryAndroid.init(context) { options ->
                 options.isEnableAutoSessionTracking = true

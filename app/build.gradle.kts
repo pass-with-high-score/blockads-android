@@ -18,6 +18,18 @@ plugins {
 val tunnelSource = providers.gradleProperty("tunnel.source").orNull
 val tunnelFromFile = tunnelSource == "local" || tunnelSource == "prebuilt"
 
+// Crash reporting DSN owned by whoever builds this fork. It never falls back to the
+// upstream project's DSN, so an unconfigured build sends nothing. Lookup order:
+// -Psentry.dsn, then SENTRY_DSN, then sentry.dsn in local.properties.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val sentryDsn: String = providers.gradleProperty("sentry.dsn").orNull
+    ?: providers.environmentVariable("SENTRY_DSN").orNull
+    ?: localProperties.getProperty("sentry.dsn")
+    ?: ""
+
 val syncBrowserRules = tasks.register<Copy>("syncBrowserRules") {
     from(rootProject.file("rules")) {
         include("*.json")
@@ -71,6 +83,10 @@ android {
         versionName = "8.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Blank unless this build was given a DSN; see sentryDsn above.
+        manifestPlaceholders["sentryDsn"] = sentryDsn
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
     }
 
     flavorDimensions += "distribution"
