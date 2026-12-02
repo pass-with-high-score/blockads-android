@@ -99,6 +99,23 @@ The following roadmap reflects end-user feedback, security hardening priorities,
 * [ ] **Bandwidth & Battery Insights**: Minimal notification mode (hide live counters to reduce wakeups), per-app blocked request trends, and estimated data/battery saved.
 * [ ] **Shizuku / ADB Mode & Multi-Tunnel WireGuard**: Support non-root ADB/Shizuku setup where applicable and multiple concurrent or app-scoped WireGuard split-tunnels.
 
+### Phase 4 — Optional Identity & Fingerprint Hardening (proposed)
+
+Blocking an ad removes one request, but the resolver still sees who asked what, and a page can still recognise the device. Everything below is **opt-in**, off by default, and none of it is implemented yet — the list exists so the direction is explicit and reviewable.
+
+* [ ] **Per-query identity masking**: randomize the DNS transaction ID and source port per upstream query, apply 0x20 case randomization to the query name, and pad with EDNS0 to a fixed block size, so a resolver cannot correlate repeated lookups by packet shape, ID sequence or timing.
+* [ ] **EDNS Client Subnet scrubbing**: strip ECS options from forwarded queries so an upstream resolver (and whoever it forwards to) cannot derive the device's subnet or coarse location.
+* [ ] **Rotating encrypted transports**: reuse one long-lived DoH/ODoH session but rotate the relay and resolver on a schedule, so no single upstream accumulates a browsing pattern; expose it as a "Resolve via relay" switch next to the existing ODoH option.
+* [ ] **CNAME uncloaking**: walk the answer chain and block first-party subdomains that CNAME to known tracker hosts — name matching alone cannot see these.
+* [ ] **Local DNS response cache**: serve repeated lookups from memory with a short TTL to cut latency, battery use and the number of queries leaving the device.
+* [ ] **Fail-closed switch**: opt-in mode that drops traffic instead of leaking it when the engine is not ready, and refuses per-app VPN bypass / `allowBypass()` so wireless Android Auto stops being an implicit filtering hole.
+* [ ] **Block QUIC and DoH3 by default**: ship the existing "Block QUIC (UDP 443)" port preset enabled so browsers cannot resolve and fetch around the filter, with a one-tap exception list for sites that need it.
+* [ ] **Browser header fingerprint masking**: randomize User-Agent, Client Hints and `Accept-Language` per site in the in-app browser, trim Referer, and strip `utm_*` / `fbclid` parameters before the request leaves the device.
+* [ ] **Hostname and local-discovery leaks**: randomize the device hostname announced over mDNS/LLMNR and the DHCP client identifier, so the model and the owner's chosen name are not broadcast on every Wi-Fi network joined.
+* [ ] **Canvas / WebGL / audio noise** for the in-app browser, applied per session and per site, so scripted fingerprinting cannot build a stable device ID across visits.
+* [ ] **Traffic shaping for HTTPS Filtering**: pad MITM'd TLS records and add jitter so record sizes and burst timing do not fingerprint the page being loaded.
+* [ ] **Retention-first defaults**: DNS log recording is on by default and the retention setting accepts "off", while the daily maintenance pass still prunes at a 14-day fallback; propose one consistent policy, a 3–7 day default window, and a short in-app explanation of exactly what the local database stores.
+
 ---  
 
 ## Community
