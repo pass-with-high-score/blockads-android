@@ -1,5 +1,6 @@
 package app.pwhs.blockads.data.datastore.prefs
 
+import app.pwhs.blockads.data.logging.DnsLogRetention
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -29,6 +30,7 @@ class VpnSecurityPreferencesTest {
             assertEquals(0L, lastSeenMilestoneDialog.first())
             assertEquals(-1L, activeProfileId.first())
             assertTrue(recordDnsLogs.first())
+            assertEquals(DnsLogRetention.DEFAULT_DAYS, logRetentionDays.first())
             assertFalse(firewallEnabled.first())
             assertFalse(httpsFilteringEnabled.first())
             assertFalse(getHttpsFilteringEnabledSnapshot())

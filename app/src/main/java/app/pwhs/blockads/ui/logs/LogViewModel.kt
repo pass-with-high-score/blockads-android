@@ -13,6 +13,7 @@ import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.data.entities.WhitelistDomain
 import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.blockads.data.logging.DnsLogRetention
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.event.toast
 import app.pwhs.blockads.ui.logs.data.BlockSource
@@ -92,10 +93,8 @@ class LogViewModel(
 
     init {
         viewModelScope.launch {
-            val days = appPrefs.logRetentionDays.firstOrNull() ?: 0
-            if (days > 0) {
-                pruneExpiredLogs(days)
-            }
+            val days = appPrefs.logRetentionDays.firstOrNull() ?: DnsLogRetention.DEFAULT_DAYS
+            pruneExpiredLogs(days)
         }
     }
 
@@ -461,15 +460,12 @@ class LogViewModel(
                 application.applicationContext,
                 days
             )
-            if (days > 0) {
-                pruneExpiredLogs(days)
-            }
+            pruneExpiredLogs(days)
         }
     }
 
     private suspend fun pruneExpiredLogs(days: Int) {
-        val cutoff = clock() - (days.toLong() * app.pwhs.blockads.worker.LogCleanupWorker.MILLIS_PER_DAY)
-        dnsLogDao.deleteLogsOlderThan(cutoff)
+        DnsLogRetention.prune(dnsLogDao, days, source = "LogViewModel")
     }
 }
 

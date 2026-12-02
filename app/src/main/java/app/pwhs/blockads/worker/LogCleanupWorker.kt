@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.pwhs.blockads.data.dao.DnsLogDao
 import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.data.logging.DnsLogRetention
 import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -27,14 +28,11 @@ class LogCleanupWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            val retentionDays = appPreferences.logRetentionDays.first()
-            if (retentionDays > 0) {
-                val cutoff = System.currentTimeMillis() - (retentionDays.toLong() * MILLIS_PER_DAY)
-                val pruned = dnsLogDao.deleteLogsOlderThan(cutoff)
-                if (pruned > 0) {
-                    Timber.d("LogCleanupWorker: pruned $pruned logs older than $retentionDays days")
-                }
-            }
+            DnsLogRetention.prune(
+                dnsLogDao = dnsLogDao,
+                days = appPreferences.logRetentionDays.first(),
+                source = "LogCleanupWorker"
+            )
             Result.success()
         } catch (e: Exception) {
             Timber.e(e, "LogCleanupWorker failed")
@@ -44,10 +42,9 @@ class LogCleanupWorker(
 
     companion object {
         const val WORK_NAME = "dns_log_cleanup_work"
-        const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
 
         fun syncSchedule(context: Context, retentionDays: Int) {
-            if (retentionDays > 0) {
+            if (DnsLogRetention.hasRetention(retentionDays)) {
                 schedule(context)
             } else {
                 cancel(context)
