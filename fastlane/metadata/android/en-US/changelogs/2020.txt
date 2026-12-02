@@ -1,0 +1,3 @@
+- Version alignment with the phone release 8.2.0
+- Filtering fails closed and IPv6 stays inside the tunnel, so nothing slips past it while it starts or restarts
+- QUIC/HTTP3 and direct DoH are blocked for every app by default
