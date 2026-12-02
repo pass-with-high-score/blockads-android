@@ -22,12 +22,15 @@ class IptablesManagerShellTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val uid get() = context.applicationInfo.uid
     private var chainListed = true
+    private var firewallChainListed = true
     private val failing = mutableSetOf<String>()
     private val shell = FakeRootShell(respond = { cmd ->
         when {
             cmd in failing -> FakeResult(isSuccess = false, err = listOf("denied"))
             cmd.startsWith("iptables -t nat -L OUTPUT") ->
                 FakeResult(out = if (chainListed) listOf("BLOCKADS_DNS  all  --  0.0.0.0/0") else emptyList())
+            cmd.startsWith("iptables -t filter -L OUTPUT") ->
+                FakeResult(out = if (firewallChainListed) listOf("BLOCKADS_FIREWALL  all  --  0.0.0.0/0") else emptyList())
             else -> FakeResult()
         }
     })
@@ -140,5 +143,65 @@ class IptablesManagerShellTest {
         assertTrue(IptablesManager.isActive())
         chainListed = false
         assertFalse(IptablesManager.isActive())
+    }
+
+    @Test
+    fun `setup with blockedUids installs BLOCKADS_FIREWALL v4 and v6 and verifies`() {
+        assertTrue(IptablesManager.setupRules(context, whitelistUids = listOf(10200), blockedUids = listOf(10308)))
+
+        val expected = listOf(IptablesManager.teardownCommands()) +
+            listOf(listOf("settings put global private_dns_mode off")) +
+            IptablesManager.buildIpv4Commands(uid, true, listOf(10200), listOf(10308)).map { listOf(it) } +
+            IptablesManager.buildIpv6Commands(uid, true, listOf(10200), listOf(10308)).map { listOf(it) } +
+            listOf(listOf("iptables -t nat -L OUTPUT -n 2>/dev/null | grep BLOCKADS_DNS")) +
+            listOf(listOf("iptables -t filter -L OUTPUT -n 2>/dev/null | grep BLOCKADS_FIREWALL"))
+        assertEquals(expected, shell.batches)
+    }
+
+    @Test
+    fun `setup fails when BLOCKADS_FIREWALL is missing after applying blockedUids`() {
+        firewallChainListed = false
+        assertFalse(IptablesManager.setupRules(context, blockedUids = listOf(10308)))
+    }
+
+    @Test
+    fun `syncFirewallRules updates only BLOCKADS_FIREWALL without touching DNS or Private DNS`() {
+        assertTrue(IptablesManager.syncFirewallRules(context, listOf(10308)))
+
+        val expected = listOf(IptablesManager.firewallTeardownCommands()) +
+            IptablesManager.buildFirewallIpv4Commands(uid, listOf(10308)).map { listOf(it) } +
+            IptablesManager.buildFirewallIpv6Commands(uid, listOf(10308)).map { listOf(it) } +
+            listOf(listOf("iptables -t filter -L OUTPUT -n 2>/dev/null | grep BLOCKADS_FIREWALL"))
+        assertEquals(expected, shell.batches)
+        assertTrue(shell.commands.none { "BLOCKADS_DNS" in it || "BLOCKADS_DOT" in it || "private_dns_mode" in it })
+    }
+
+    @Test
+    fun `syncFirewallRules with empty or protected-only uids tears down and succeeds`() {
+        firewallChainListed = false
+        assertTrue(IptablesManager.syncFirewallRules(context, listOf(0, 1000, 1073)))
+        assertEquals(listOf(IptablesManager.firewallTeardownCommands()), shell.batches)
+    }
+
+    @Test
+    fun `syncFirewallRules tolerates IPv6 failures and fails on IPv4 or verification failure`() {
+        failing += IptablesManager.buildFirewallIpv6Commands(uid, listOf(10308))
+        assertTrue(IptablesManager.syncFirewallRules(context, listOf(10308)))
+
+        failing.clear()
+        val v4 = IptablesManager.buildFirewallIpv4Commands(uid, listOf(10308))
+        failing += v4.last()
+        assertFalse(IptablesManager.syncFirewallRules(context, listOf(10308)))
+
+        failing.clear()
+        firewallChainListed = false
+        assertFalse(IptablesManager.syncFirewallRules(context, listOf(10308)))
+    }
+
+    @Test
+    fun `isFirewallActive looks for BLOCKADS_FIREWALL in filter OUTPUT`() {
+        assertTrue(IptablesManager.isFirewallActive())
+        firewallChainListed = false
+        assertFalse(IptablesManager.isFirewallActive())
     }
 }

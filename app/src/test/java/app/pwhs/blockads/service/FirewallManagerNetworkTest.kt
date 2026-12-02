@@ -9,7 +9,9 @@ import app.pwhs.blockads.data.entities.FirewallRule
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,5 +103,36 @@ class FirewallManagerNetworkTest {
         m.loadRules()
         assertFalse(m.shouldBlock("first"))
         assertTrue(m.shouldBlock("second"))
+        assertEquals(setOf("second"), m.getBlockedPackages())
+    }
+
+    @Test
+    fun `getBlockedPackages filters by network and schedule without triggering prompt mode`() = runTest {
+        val now = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+        val away = (now + 180) % 1440
+        val prompt: FirewallPromptManager = mockk(relaxed = true)
+        rules = listOf(
+            rule("wifiOnly", wifi = true, mobile = false),
+            rule("mobileOnly", wifi = false, mobile = true),
+            rule("allowed", wifi = true, mobile = true, enabled = false),
+            rule("outsideSchedule").copy(
+                scheduleEnabled = true,
+                scheduleStartHour = away / 60,
+                scheduleStartMinute = away % 60,
+                scheduleEndHour = away / 60,
+                scheduleEndMinute = away % 60,
+            )
+        )
+        val m = FirewallManager(context, dao, promptEnabled = true, promptManager = prompt).also {
+            it.loadRules()
+        }
+
+        net = Net.WIFI
+        assertEquals(setOf("wifiOnly"), m.getBlockedPackages())
+
+        net = Net.CELLULAR
+        assertEquals(setOf("mobileOnly"), m.getBlockedPackages())
+
+        verify(exactly = 0) { prompt.onUndecidedRequest(any()) }
     }
 }

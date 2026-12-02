@@ -7,6 +7,10 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import androidx.work.OneTimeWorkRequestBuilder
@@ -32,6 +36,8 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.koin.java.KoinJavaComponent.getKoin
 import timber.log.Timber
 
@@ -128,6 +134,30 @@ class RootProxyService : Service() {
 
     @Volatile
     private var isRecordDnsLogsEnabled = true
+
+    private val firewallSyncMutex = Mutex()
+    private val networkCallbackLock = Any()
+
+    @Volatile
+    private var lastSyncedBlockedUids: Set<Int>? = null
+
+    @Volatile
+    private var isNetworkCallbackRegistered = false
+    private var networkSyncJob: Job? = null
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            scheduleNetworkFirewallSync()
+        }
+
+        override fun onLost(network: Network) {
+            scheduleNetworkFirewallSync()
+        }
+
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            scheduleNetworkFirewallSync()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -240,11 +270,20 @@ class RootProxyService : Service() {
 
                 // 3. Retry loop for Standalone mode and IPTables setup
                 // This is crucial on boot where Magisk `su` might take a few seconds to become available
+                var initialBlockedUids = emptyList<Int>()
                 val proxyStarted = RootProxyStartup.establish(
                     retryManager = { retryManager },
                     ensureRootShell = IptablesManager::ensureRootShell,
                     startEngine = { goTunnelAdapter.startStandalone(port = 15353) },
-                    setupRules = { IptablesManager.setupRules(this@RootProxyService, whitelistUids = whitelistedUids) },
+                    setupRules = {
+                        val blockedUids = resolveBlockedUidsFromManager()
+                        initialBlockedUids = blockedUids
+                        IptablesManager.setupRules(
+                            this@RootProxyService,
+                            whitelistUids = whitelistedUids,
+                            blockedUids = blockedUids,
+                        )
+                    },
                     stopEngine = { goTunnelAdapter.stop() },
                 )
 
@@ -256,6 +295,7 @@ class RootProxyService : Service() {
                 }
 
                 retryManager.reset()
+                lastSyncedBlockedUids = initialBlockedUids.toSet()
 
                 // Start the background /proc/net/udp snapshotter. The
                 // engine's AppResolver reads from this snapshot instead
@@ -266,6 +306,7 @@ class RootProxyService : Service() {
                 appNameResolver.startSnapshotter(serviceScope)
 
                 _state.value = VpnState.RUNNING
+                registerNetworkCallback()
                 appPrefs.setVpnEnabled(true)
                 if (!preserveUptimeOnRestart || startTimestamp == 0L) {
                     startTimestamp = System.currentTimeMillis()
@@ -280,6 +321,8 @@ class RootProxyService : Service() {
                 startWatchdog()
             } catch (e: Exception) {
                 Timber.e(e, "Failed to start Root Proxy mode")
+                unregisterNetworkCallback()
+                lastSyncedBlockedUids = null
                 IptablesManager.teardownRules()
                 stopSelf()
             }
@@ -290,8 +333,11 @@ class RootProxyService : Service() {
         Timber.d("Stopping Root Proxy mode")
         _state.value = VpnState.STOPPING
         watchdogJob?.cancel()
+        networkSyncJob?.cancel()
+        unregisterNetworkCallback()
         stopNotificationUpdates()
         appNameResolver.stopSnapshotter()
+        lastSyncedBlockedUids = null
 
         // Teardown iptables rules (critical — prevents internet loss)
         IptablesManager.teardownRules()
@@ -343,8 +389,11 @@ class RootProxyService : Service() {
         Timber.d("Restarting Root Proxy to apply new settings")
 
         watchdogJob?.cancel()
+        networkSyncJob?.cancel()
+        unregisterNetworkCallback()
         stopNotificationUpdates()
         appNameResolver.stopSnapshotter()
+        lastSyncedBlockedUids = null
 
         serviceScope.launch(Dispatchers.IO) {
             // Stop Go engine
@@ -372,6 +421,7 @@ class RootProxyService : Service() {
         watchdogJob = serviceScope.launch {
             while (isActive && _state.value == VpnState.RUNNING) {
                 delay(10_000)
+                if (!isActive || _state.value != VpnState.RUNNING) break
                 // TODO: Check Go engine health
                 // if (!goEngine.isRunning()) {
                 //     Timber.w("Go engine died — tearing down iptables")
@@ -381,11 +431,137 @@ class RootProxyService : Service() {
                 //     break
                 // }
 
-                // For now, check if iptables rules are still active
+                // Check if iptables rules are still active and keep per-app firewall in sync
                 if (!IptablesManager.isActive()) {
                     Timber.w("iptables rules disappeared — re-applying")
-                    IptablesManager.setupRules(this@RootProxyService, whitelistUids = whitelistedUids)
+                    firewallSyncMutex.withLock {
+                        if (_state.value == VpnState.RUNNING) {
+                            val blockedUids = resolveBlockedUids(reloadRules = true)
+                            val ok = IptablesManager.setupRules(
+                                this@RootProxyService,
+                                whitelistUids = whitelistedUids,
+                                blockedUids = blockedUids,
+                            )
+                            if (_state.value != VpnState.RUNNING) {
+                                IptablesManager.teardownRules()
+                                lastSyncedBlockedUids = null
+                            } else {
+                                lastSyncedBlockedUids = if (ok) blockedUids.toSet() else null
+                            }
+                        }
+                    }
+                } else {
+                    syncFirewallIfNeeded(reloadRules = true)
                 }
+            }
+        }
+    }
+
+    private fun resolveBlockedUidsFromManager(): List<Int> {
+        val manager = firewallManager ?: return emptyList()
+        val blockedPackages = manager.getBlockedPackages()
+        if (blockedPackages.isEmpty()) return emptyList()
+
+        val ownUid = applicationInfo.uid
+        val whitelisted = whitelistedUids.toSet()
+        return blockedPackages.mapNotNull { pkg ->
+            try {
+                packageManager.getApplicationInfo(pkg, 0).uid
+            } catch (_: PackageManager.NameNotFoundException) {
+                Timber.w("Blocked app not found, skipping: $pkg")
+                null
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to resolve UID for blocked app: $pkg")
+                null
+            }
+        }
+            .filter { uid ->
+                uid > 0 &&
+                    uid != ownUid &&
+                    uid != 1000 &&
+                    uid != 1073 &&
+                    uid !in whitelisted
+            }
+            .distinct()
+            .sorted()
+    }
+
+    private suspend fun resolveBlockedUids(reloadRules: Boolean): List<Int> {
+        val firewallEnabled = runCatching { appPrefs.firewallEnabled.first() }.getOrDefault(false)
+        if (!firewallEnabled) {
+            firewallManager = null
+            return emptyList()
+        }
+
+        val existing = firewallManager
+        if (existing == null) {
+            firewallManager = FirewallManager.create(this@RootProxyService, firewallRuleDao, appPrefs)
+        } else if (reloadRules) {
+            existing.loadRules()
+        }
+        return resolveBlockedUidsFromManager()
+    }
+
+    private suspend fun syncFirewallIfNeeded(reloadRules: Boolean) {
+        firewallSyncMutex.withLock {
+            if (_state.value != VpnState.RUNNING) return
+
+            val targetUids = resolveBlockedUids(reloadRules = reloadRules)
+            val targetSet = targetUids.toSet()
+            val previousSet = lastSyncedBlockedUids
+
+            val needsSync = when {
+                previousSet == null -> true
+                targetSet != previousSet -> true
+                targetSet.isNotEmpty() && !IptablesManager.isFirewallActive() -> true
+                else -> false
+            }
+
+            if (!needsSync) return
+
+            val synced = IptablesManager.syncFirewallRules(this@RootProxyService, targetUids)
+            if (_state.value != VpnState.RUNNING) {
+                IptablesManager.teardownRules()
+                lastSyncedBlockedUids = null
+                return
+            }
+            lastSyncedBlockedUids = if (synced) targetSet else null
+        }
+    }
+
+    private fun scheduleNetworkFirewallSync() {
+        if (_state.value != VpnState.RUNNING) return
+        networkSyncJob?.cancel()
+        networkSyncJob = serviceScope.launch {
+            syncFirewallIfNeeded(reloadRules = false)
+        }
+    }
+
+    private fun registerNetworkCallback() {
+        synchronized(networkCallbackLock) {
+            if (isNetworkCallbackRegistered) return
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            try {
+                cm.registerDefaultNetworkCallback(networkCallback)
+                isNetworkCallbackRegistered = true
+                Timber.d("Registered default network callback for Root Proxy firewall")
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to register network callback in RootProxyService")
+            }
+        }
+    }
+
+    private fun unregisterNetworkCallback() {
+        synchronized(networkCallbackLock) {
+            if (!isNetworkCallbackRegistered) return
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            try {
+                cm?.unregisterNetworkCallback(networkCallback)
+                Timber.d("Unregistered default network callback")
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to unregister network callback in RootProxyService")
+            } finally {
+                isNetworkCallbackRegistered = false
             }
         }
     }
@@ -395,7 +571,10 @@ class RootProxyService : Service() {
         _state.value = VpnState.STOPPED
         startTimestamp = 0L
         watchdogJob?.cancel()
+        networkSyncJob?.cancel()
+        unregisterNetworkCallback()
         stopNotificationUpdates()
+        lastSyncedBlockedUids = null
         if (::appNameResolver.isInitialized) appNameResolver.stopSnapshotter()
         IptablesManager.teardownRules()
         serviceScope.cancel()
@@ -404,6 +583,9 @@ class RootProxyService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         Timber.d("RootProxyService onTaskRemoved — teardown iptables")
+        networkSyncJob?.cancel()
+        unregisterNetworkCallback()
+        lastSyncedBlockedUids = null
         IptablesManager.teardownRules()
         super.onTaskRemoved(rootIntent)
     }

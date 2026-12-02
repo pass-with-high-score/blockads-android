@@ -35,15 +35,33 @@ class FirewallManager(
 
     /** Load all firewall rules (blocked and explicitly allowed) into memory. */
     suspend fun loadRules() {
-        rulesCache.clear()
-        for (rule in firewallRuleDao.getAllSnapshot()) {
+        val snapshot = firewallRuleDao.getAllSnapshot()
+        val activeKeys = HashSet<String>(snapshot.size)
+        for (rule in snapshot) {
             rulesCache[rule.packageName] = rule
+            activeKeys.add(rule.packageName)
         }
+        rulesCache.keys.retainAll(activeKeys)
         Timber.d("Loaded ${rulesCache.size} firewall rules (prompt=$promptEnabled)")
     }
 
     /** True when the engine must consult [shouldBlock]: a blocking rule exists or prompt mode is on. */
     fun hasActiveRules(): Boolean = promptEnabled || rulesCache.values.any { it.isEnabled }
+
+    /**
+     * Returns package names currently blocked by enabled rules for the active network
+     * and schedule, without triggering interactive prompt-mode side effects.
+     */
+    fun getBlockedPackages(): Set<String> = buildSet {
+        for (rule in rulesCache.values) {
+            if (rule.isEnabled &&
+                isBlockedOnCurrentNetwork(rule) &&
+                (!rule.scheduleEnabled || isWithinSchedule(rule))
+            ) {
+                add(rule.packageName)
+            }
+        }
+    }
 
     fun decisionFor(packageName: String): FirewallDecision {
         val rule = rulesCache[packageName] ?: return FirewallDecision.UNDECIDED
