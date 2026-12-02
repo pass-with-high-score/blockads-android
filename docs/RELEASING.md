@@ -57,6 +57,11 @@ Optional: `SENTRY_AUTH_TOKEN` (written to `sentry.properties`) and
 `PLAY_STORE_KEY_BASE64` (Play upload; the step is skipped when unset, so a fork
 without Play access still publishes GitHub assets).
 
+Opt-in crash reports need a DSN this fork owns: `sentry.dsn` in
+`local.properties`, `-Psentry.dsn`, or `SENTRY_DSN`. There is no default — a
+build without one ships with crash reporting inert and never uses the upstream
+project's Sentry org. View-hierarchy and screenshot attachment are off.
+
 With `KEYSTORE_BASE64` empty, CI writes an empty `blockads-release.jks`; Gradle
 then enables the release signing config and fails on a corrupt keystore. A
 missing secret therefore fails the build rather than silently publishing
