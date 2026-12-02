@@ -270,6 +270,9 @@ func buildRestrictedResponse(req *http.Request, status int, contentType, body st
 			"Content-Type":   []string{contentType},
 			"Content-Length": []string{fmt.Sprintf("%d", len(body))},
 			"Cache-Control":  []string{"no-store"},
+			// Every local-asset response carries the marker, restricted ones included,
+			// so a caller can always tell it apart from an upstream response.
+			"X-BlockAds": []string{"local-asset-server"},
 		},
 		Body:          readCloserFromString(body),
 		ContentLength: int64(len(body)),
@@ -286,14 +289,14 @@ func buildTextResponse(req *http.Request, status int, contentType, body string) 
 		ProtoMajor: 1,
 		ProtoMinor: 1,
 		Header: http.Header{
-			"Content-Type":                        []string{contentType},
-			"Content-Length":                      []string{fmt.Sprintf("%d", len(body))},
-			"Cache-Control":                       []string{"public, max-age=300"}, // 5min cache
-			"Access-Control-Allow-Origin":         []string{"*"},
-			"Access-Control-Allow-Methods":        []string{"GET, HEAD, OPTIONS"},
-			"Access-Control-Allow-Headers":        []string{"*"},
+			"Content-Type":                         []string{contentType},
+			"Content-Length":                       []string{fmt.Sprintf("%d", len(body))},
+			"Cache-Control":                        []string{"public, max-age=300"}, // 5min cache
+			"Access-Control-Allow-Origin":          []string{"*"},
+			"Access-Control-Allow-Methods":         []string{"GET, HEAD, OPTIONS"},
+			"Access-Control-Allow-Headers":         []string{"*"},
 			"Access-Control-Allow-Private-Network": []string{"true"},
-			"X-BlockAds":                          []string{"local-asset-server"},
+			"X-BlockAds":                           []string{"local-asset-server"},
 		},
 		Body:          readCloserFromString(body),
 		ContentLength: int64(len(body)),
@@ -444,4 +447,3 @@ func (cm *CertManager) WarmLocalAssetCert() {
 		logf("Local asset server: cert for %s pre-generated in %v", LocalAssetHost, time.Since(start))
 	}
 }
-
