@@ -64,7 +64,8 @@
 * Encrypted DNS (DoH, DoH/3, DoT, DoQ, ODoH, and DNS Stamps) with 47 built-in providers (AdGuard, Cloudflare, Quad9, Mullvad, Control D, CleanBrowsing, NextDNS, DNS.SB, UncensoredDNS, Digitale Gesellschaft, Njalla, LibreDNS, FFMUC, Applied Privacy, Quad101, dnsforge.de, and more), live latency benchmarking, and one-tap **Fastest DNS** selection
 * Dedicated **Uncensored** DNS category for zero-filter, censorship-resistant resolvers
 * **Tor Network Connect** via SOCKS5 (`127.0.0.1:9050` / Orbot / InviZible Pro) with automatic Tor daemon VPN-bypass prevention
-* Low-memory footprint architecture (read-only memory-mapped GeoIP DB, bounded LRU icon/script/firewall caches, `onTrimMemory` eviction, and lifecycle-scoped workers/WebViews)
+* HTTP/3 (QUIC) and direct DoH/DoH3 blocked by default: UDP 443 and known DoH endpoints are closed for every app, with or without HTTPS filtering, so nothing resolves or fetches around the filter; apps that need HTTP/3 can be exempted one by one (Settings → HTTPS Filtering → Exception apps)
+* Fail-closed tunnel: no traffic leaves the device before the filter is up, IPv6 stays inside the tunnel whenever the network can carry it, and the Android Auto style app bypass is an explicit opt-in toggle instead of the default
 * Auto-update filter lists on schedule (6h / 12h / 24h / 48h)
 * Export / Import settings backup
 * Auto-reconnect on boot
@@ -101,20 +102,20 @@ The following roadmap reflects end-user feedback, security hardening priorities,
 
 ### Phase 4 — Optional Identity & Fingerprint Hardening (proposed)
 
-Blocking an ad removes one request, but the resolver still sees who asked what, and a page can still recognise the device. Everything below is **opt-in**, off by default, and none of it is implemented yet — the list exists so the direction is explicit and reviewable.
+Blocking an ad removes one request, but the resolver still sees who asked what, and a page can still recognise the device. Everything below is **opt-in** and off by default; the unchecked items are not implemented yet, so the list doubles as the reviewable direction of travel.
 
 * [ ] **Per-query identity masking**: randomize the DNS transaction ID and source port per upstream query, apply 0x20 case randomization to the query name, and pad with EDNS0 to a fixed block size, so a resolver cannot correlate repeated lookups by packet shape, ID sequence or timing.
 * [ ] **EDNS Client Subnet scrubbing**: strip ECS options from forwarded queries so an upstream resolver (and whoever it forwards to) cannot derive the device's subnet or coarse location.
 * [ ] **Rotating encrypted transports**: reuse one long-lived DoH/ODoH session but rotate the relay and resolver on a schedule, so no single upstream accumulates a browsing pattern; expose it as a "Resolve via relay" switch next to the existing ODoH option.
 * [ ] **CNAME uncloaking**: walk the answer chain and block first-party subdomains that CNAME to known tracker hosts — name matching alone cannot see these.
 * [ ] **Local DNS response cache**: serve repeated lookups from memory with a short TTL to cut latency, battery use and the number of queries leaving the device.
-* [ ] **Fail-closed switch**: opt-in mode that drops traffic instead of leaking it when the engine is not ready, and refuses per-app VPN bypass / `allowBypass()` so wireless Android Auto stops being an implicit filtering hole.
-* [ ] **Block QUIC and DoH3 by default**: ship the existing "Block QUIC (UDP 443)" port preset enabled so browsers cannot resolve and fetch around the filter, with a one-tap exception list for sites that need it.
+* [x] **Fail-closed by default**: the tunnel is built with `setBlocking(true)`, so nothing leaks while the engine starts or after it dies; IPv6 is routed whenever the device has IPv6 connectivity, and `allowBypass()` — the wireless Android Auto escape hatch — is reachable only through the "Allow Apps to Bypass VPN" toggle.
+* [x] **Block QUIC and DoH3 by default**: HTTP/3 filtering is on out of the box and now applies to every app, not just browsers under HTTPS filtering; DoH bypass blocking is on by default too, and both share a per-app exception list (`filter_exempt_apps`, edited at Settings → HTTPS Filtering → Exception apps) resolved to UIDs and handed to the engine.
 * [ ] **Browser header fingerprint masking**: randomize User-Agent, Client Hints and `Accept-Language` per site in the in-app browser, trim Referer, and strip `utm_*` / `fbclid` parameters before the request leaves the device.
 * [ ] **Hostname and local-discovery leaks**: randomize the device hostname announced over mDNS/LLMNR and the DHCP client identifier, so the model and the owner's chosen name are not broadcast on every Wi-Fi network joined.
 * [ ] **Canvas / WebGL / audio noise** for the in-app browser, applied per session and per site, so scripted fingerprinting cannot build a stable device ID across visits.
 * [ ] **Traffic shaping for HTTPS Filtering**: pad MITM'd TLS records and add jitter so record sizes and burst timing do not fingerprint the page being loaded.
-* [ ] **Retention-first defaults**: DNS log recording is on by default and the retention setting accepts "off", while the daily maintenance pass still prunes at a 14-day fallback; propose one consistent policy, a 3–7 day default window, and a short in-app explanation of exactly what the local database stores.
+* [x] **Retention-first defaults**: one policy (`DnsLogRetention`) decides when DNS logs are pruned, and the periodic cleanup worker, the daily maintenance pass and both log screens all use its cutoff — the previous 14-day fallback in the daily pass is gone; the default window is 7 days instead of "keep everything", and an explicit "never" choice is now honoured by every prune path.
 
 ---  
 
