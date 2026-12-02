@@ -76,6 +76,17 @@ the repository has workflows in state `active` and
 `enabled: true`, yet no run is created for any push — the trigger, not the
 runner, is what is missing. A manual dispatch still works in that state.
 
+Toggling the permission off and on rebinds the trigger without a browser, which
+is what unblocked this fork:
+
+```sh
+gh api -X PUT "repos/<owner>/<repo>/actions/permissions" -F enabled=false
+sleep 5
+gh api -X PUT "repos/<owner>/<repo>/actions/permissions" -F enabled=true
+```
+
+The next push then creates its run; nothing else needs to change.
+
 Diagnose with:
 
 ```sh
