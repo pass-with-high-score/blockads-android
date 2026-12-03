@@ -36,6 +36,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +49,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
+import app.pwhs.blockadstv.ui.components.tvGlassChrome
 
 enum class TvScreen(
     @StringRes val labelRes: Int,
@@ -77,13 +81,23 @@ fun TvNavigationDrawer(
         runCatching { selectedItemRequester.requestFocus() }
     }
 
+    // Rail width follows the window so windowed Google TV surfaces keep a usable content area.
+    val density = LocalDensity.current
+    val windowInfo = LocalWindowInfo.current
+    val windowWidth = with(density) { windowInfo.containerSize.width.toDp() }
+    val railWidth = when {
+        windowWidth < 720.dp -> 72.dp
+        windowWidth >= 1600.dp -> 112.dp
+        else -> 96.dp
+    }
+
     Row(modifier = modifier.fillMaxSize()) {
         // Left navigation rail
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(96.dp)
-                .background(MaterialTheme.colorScheme.surface)
+                .width(railWidth)
+                .tvGlassChrome(shape = RectangleShape, tintAlpha = 0.42f)
                 .padding(vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,

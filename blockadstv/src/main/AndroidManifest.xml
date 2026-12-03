@@ -28,12 +28,17 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Blockads">
+        <!-- Windowed and resized TV surfaces (Google TV picture-in-picture and vendor
+             multi-window) reflow without recreating the activity. -->
         <activity
             android:name=".MainActivity"
             android:banner="@drawable/banner"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
-            android:exported="true">
+            android:exported="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            tools:targetApi="n">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

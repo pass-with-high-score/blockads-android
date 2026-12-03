@@ -11,6 +11,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -468,6 +470,16 @@ private fun CapsuleTabItem(
                 this.selected = selected
                 onClick { onSelect(); true }
             }
+            .onKeyEvent { event ->
+                if (event.isDpadActivation()) {
+                    onSelect()
+                    true
+                } else {
+                    false
+                }
+            }
+            .dpadFocusRing(RoundedCornerShape(14.dp))
+            .focusable()
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.Center,
