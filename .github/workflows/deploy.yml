@@ -89,11 +89,6 @@ jobs:
       - name: Build APK
         run: bundle exec fastlane build_release
 
-      # A release once shipped with Room's generated database class stripped out
-      # and crashed on Settings, so gate the upload on the packaged DEX.
-      - name: Verify Room implementations survived shrinking
-        run: bash scripts/verify_release_apk.sh
-
       # Installs up to 7.7.0 pick update assets by the old `app-*` / `blockadstv-*`
       # names, so also publish the universal build under those names. Without
       # this, pre-rename installs see the new `BlockAds_*` assets, match nothing
@@ -120,6 +115,12 @@ jobs:
 
       - name: Build Store AAB
         run: ./gradlew :app:bundleStoreRelease :blockadstv:bundleStoreRelease
+
+      # A release once shipped with Room's generated database class missing from
+      # one flavour and crashed on Settings, so gate Play and the release assets
+      # on the packaged DEX of every variant.
+      - name: Verify Room implementations in every release artifact
+        run: bash scripts/verify_release_apk.sh
 
       - name: Deploy to Play Store
         if: env.PLAY_STORE_KEY_BASE64 != ''
