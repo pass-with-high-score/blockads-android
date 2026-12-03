@@ -2,11 +2,6 @@ package app.pwhs.blockads.data.geoip
 
 import android.content.Context
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
-import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,7 +10,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.io.FileOutputStream
 import java.util.zip.GZIPInputStream
 
 data class GeoIpDatabaseInfo(
@@ -30,6 +24,10 @@ data class GeoIpDatabaseInfo(
  *
  * Keeps the database off the initial APK footprint (benefiting F-Droid and Play Store size)
  * while ensuring offline, on-device lookup after download.
+ *
+ * Remote updates walk an ordered source chain (see [GeoIpSources]) instead of trusting one host:
+ * every candidate is checksum-verified where the provider publishes one, structurally validated,
+ * and only then swapped in, so a failed refresh leaves the working database untouched.
  */
 class GeoIpManager(
     private val context: Context,
@@ -41,13 +39,10 @@ class GeoIpManager(
         const val GEOIP_FILE_NAME = "geoip_ipv4.bin"
         private const val GEOIP_TMP_NAME = "geoip_ipv4.bin.tmp"
 
-        const val PRIMARY_GZ_URL =
-            "https://github.com/pass-with-high-score/blockads-android/releases/download/geoip-database/geoip_ipv4.bin.gz"
-        const val FALLBACK_BIN_URL =
-            "https://github.com/pass-with-high-score/blockads-android/releases/download/geoip-database/geoip_ipv4.bin"
-
         private const val UPDATE_THRESHOLD_MS = 7L * 24 * 60 * 60 * 1000 // 7 days
     }
+
+    private val fetcher = GeoIpFetcher(client)
 
     private val _updateEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val updateEvents: SharedFlow<Unit> = _updateEvents.asSharedFlow()
@@ -63,17 +58,24 @@ class GeoIpManager(
         val file = getDatabaseFile()
         val available = file.exists() && file.length() > 0
         val size = if (available) file.length() else 0L
-        val count = (size / 10).toInt()
-        val lastMod = if (available) file.lastModified() else 0L
         return GeoIpDatabaseInfo(
             isAvailable = available,
-            recordCount = count,
+            recordCount = (size / GeoIpDatabaseValidator.RECORD_SIZE).toInt(),
             fileSizeBytes = size,
-            lastModified = lastMod
+            lastModified = if (available) file.lastModified() else 0L
         )
     }
 
-    suspend fun checkAndUpdate(customUrl: String? = null, force: Boolean = false): Result<Boolean> = withContext(ioDispatcher) {
+    /**
+     * @param includeCsvSources also try the large provider CSV feeds, which are converted on device.
+     * Only user-facing updates and the first run enable this; the weekly worker sticks to the
+     * small prebuilt asset so it never pulls tens of megabytes on a metered connection.
+     */
+    suspend fun checkAndUpdate(
+        customUrl: String? = null,
+        force: Boolean = false,
+        includeCsvSources: Boolean = true
+    ): Result<Boolean> = withContext(ioDispatcher) {
         val targetFile = getDatabaseFile()
         val isAvailable = targetFile.exists() && targetFile.length() > 0
         val url = customUrl?.trim()?.takeIf { it.isNotEmpty() }
@@ -86,43 +88,47 @@ class GeoIpManager(
             }
         }
 
-        Timber.i("Starting GeoIP database download (force=$force, url=${url ?: "default"})...")
-        val tmpFile = File(context.filesDir, GEOIP_TMP_NAME)
-
-        val downloaded = if (url != null) {
-            tryDownloadCustom(url, tmpFile)
+        val sources = if (url != null) {
+            listOf(GeoIpSources.custom(url))
         } else {
-            tryDownloadGz(PRIMARY_GZ_URL, tmpFile) || tryDownloadRaw(FALLBACK_BIN_URL, tmpFile)
+            GeoIpSources.defaultChain(includeCsvSources)
         }
+        Timber.i("Starting GeoIP download over ${sources.size} source(s) (force=$force, csv=$includeCsvSources)")
 
-        if (!downloaded) {
+        val tmpFile = File(context.filesDir, GEOIP_TMP_NAME)
+        val failures = mutableListOf<String>()
+
+        for (source in sources) {
             tmpFile.delete()
-            val err = "Failed to download GeoIP database"
-            Timber.w(err)
-            return@withContext Result.failure(IllegalStateException(err))
+            var failure = fetcher.fetch(source, tmpFile)
+            if (failure == null) {
+                failure = GeoIpDatabaseValidator.validate(tmpFile, GeoIpDatabaseValidator.MIN_REMOTE_RECORDS)
+            }
+            if (failure == null) {
+                if (!installDatabase(tmpFile, targetFile)) {
+                    tmpFile.delete()
+                    return@withContext Result.failure(
+                        IllegalStateException("Failed to store the downloaded GeoIP database")
+                    )
+                }
+                Timber.i("GeoIP database updated from ${source.id}: ${targetFile.length()} bytes")
+                GeoIpLookup.reload(context)
+                _updateEvents.tryEmit(Unit)
+                return@withContext Result.success(true)
+            }
+            Timber.w("GeoIP source ${source.id} rejected: $failure")
+            failures += "${source.id}: $failure"
         }
 
-        if (tmpFile.length() < 1000 || tmpFile.length() % 10 != 0L) {
-            tmpFile.delete()
-            val err = "Downloaded GeoIP database is invalid or misaligned (${tmpFile.length()} bytes)"
-            Timber.w(err)
-            return@withContext Result.failure(IllegalStateException(err))
+        tmpFile.delete()
+        val reason = failures.joinToString("; ")
+        if (isAvailable) {
+            Timber.w("GeoIP refresh failed, keeping the existing database ($reason)")
+            Result.failure(IllegalStateException("GeoIP refresh failed; keeping the existing database ($reason)"))
+        } else {
+            Timber.w("GeoIP download failed ($reason)")
+            Result.failure(IllegalStateException("Failed to download GeoIP database ($reason)"))
         }
-
-        // Atomic replace
-        if (targetFile.exists()) {
-            targetFile.delete()
-        }
-        val renamed = tmpFile.renameTo(targetFile)
-        if (!renamed) {
-            tmpFile.copyTo(targetFile, overwrite = true)
-            tmpFile.delete()
-        }
-
-        Timber.i("GeoIP database successfully updated: ${targetFile.length()} bytes")
-        GeoIpLookup.reload(context)
-        _updateEvents.tryEmit(Unit)
-        Result.success(true)
     }
 
     /**
@@ -131,8 +137,10 @@ class GeoIpManager(
     suspend fun importFromStream(inputStream: java.io.InputStream): Result<Int> = withContext(ioDispatcher) {
         try {
             val bytes = inputStream.readBytes()
-            if (bytes.size < 10) {
-                return@withContext Result.failure(IllegalArgumentException("File is too small to be a GeoIP database"))
+            if (bytes.size < GeoIpDatabaseValidator.RECORD_SIZE) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("File is too small to be a GeoIP database")
+                )
             }
 
             // Detect gzip compression by magic bytes (0x1F, 0x8B)
@@ -142,19 +150,21 @@ class GeoIpManager(
                 bytes
             }
 
-            if (rawBytes.size < 1000 || rawBytes.size % 10 != 0) {
+            val invalid = GeoIpDatabaseValidator.validate(rawBytes, GeoIpDatabaseValidator.MIN_IMPORT_RECORDS)
+            if (invalid != null) {
+                return@withContext Result.failure(IllegalArgumentException(invalid))
+            }
+
+            val tmpFile = File(context.filesDir, GEOIP_TMP_NAME)
+            tmpFile.delete()
+            tmpFile.writeBytes(rawBytes)
+            if (!installDatabase(tmpFile, getDatabaseFile())) {
                 return@withContext Result.failure(
-                    IllegalArgumentException("Invalid record alignment: size must be multiple of 10 and >= 1000 bytes")
+                    IllegalStateException("Failed to store the imported GeoIP database")
                 )
             }
 
-            val targetFile = getDatabaseFile()
-            val tmpFile = File(context.filesDir, GEOIP_TMP_NAME)
-            tmpFile.writeBytes(rawBytes)
-            if (targetFile.exists()) targetFile.delete()
-            tmpFile.renameTo(targetFile)
-
-            val count = rawBytes.size / 10
+            val count = rawBytes.size / GeoIpDatabaseValidator.RECORD_SIZE
             GeoIpLookup.reload(context)
             _updateEvents.tryEmit(Unit)
             Timber.i("Successfully imported custom GeoIP database: $count records")
@@ -175,57 +185,13 @@ class GeoIpManager(
         } else false
     }
 
-    private suspend fun tryDownloadCustom(url: String, tmpFile: File): Boolean {
-        return if (url.endsWith(".gz", ignoreCase = true)) {
-            tryDownloadGz(url, tmpFile)
-        } else {
-            tryDownloadRaw(url, tmpFile)
-        }
-    }
-
-    private suspend fun tryDownloadGz(url: String, tmpFile: File): Boolean {
+    private fun installDatabase(tmpFile: File, targetFile: File): Boolean {
+        if (targetFile.exists() && !targetFile.delete()) return false
+        if (tmpFile.renameTo(targetFile)) return true
         return runCatching {
-            Timber.d("Attempting to download compressed GeoIP from $url")
-            val response = client.get(url)
-            if (!response.status.isSuccess()) {
-                Timber.w("Failed to fetch $url: HTTP ${response.status.value}")
-                return false
-            }
-
-            response.bodyAsChannel().toInputStream().use { networkStream ->
-                GZIPInputStream(networkStream).use { gzStream ->
-                    FileOutputStream(tmpFile).use { outStream ->
-                        gzStream.copyTo(outStream)
-                    }
-                }
-            }
-            Timber.d("Decompressed GeoIP successfully: ${tmpFile.length()} bytes")
+            tmpFile.copyTo(targetFile, overwrite = true)
+            tmpFile.delete()
             true
-        }.getOrElse { error ->
-            Timber.w(error, "Failed to download/decompress GeoIP from $url")
-            false
-        }
-    }
-
-    private suspend fun tryDownloadRaw(url: String, tmpFile: File): Boolean {
-        return runCatching {
-            Timber.d("Attempting to download raw GeoIP from $url")
-            val response = client.get(url)
-            if (!response.status.isSuccess()) {
-                Timber.w("Failed to fetch $url: HTTP ${response.status.value}")
-                return false
-            }
-
-            response.bodyAsChannel().toInputStream().use { networkStream ->
-                FileOutputStream(tmpFile).use { outStream ->
-                    networkStream.copyTo(outStream)
-                }
-            }
-            Timber.d("Downloaded raw GeoIP successfully: ${tmpFile.length()} bytes")
-            true
-        }.getOrElse { error ->
-            Timber.w(error, "Failed to download raw GeoIP from $url")
-            false
-        }
+        }.getOrDefault(false)
     }
 }
