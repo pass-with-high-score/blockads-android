@@ -36,8 +36,8 @@ android {
         applicationId = "app.pwhs.blockads"
         minSdk = 22
         targetSdk = 36
-        versionCode = 2021
-        versionName = "8.2.1"
+        versionCode = 2022
+        versionName = "8.3.0"
     }
 
     flavorDimensions += "distribution"
