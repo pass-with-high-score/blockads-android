@@ -103,12 +103,12 @@ object IptablesManager {
         Timber.d("Disabled Android Private DNS (forced plain DNS mode)")
 
         // ══════════════════════════════════════════════════════════════
-        // Step 1: nat table — REDIRECT port 53 → local engine (+ optional firewall)
+        // Step 1: nat table — REDIRECT port 53 → local engine
         //
         // NOTE: We run each iptables command individually so that a single
         // failure (e.g. chain already exists) doesn't abort the entire setup.
         // ══════════════════════════════════════════════════════════════
-        val ipv4Commands = buildIpv4Commands(uid, blockDoT, whitelistUids, targetBlockedUids)
+        val ipv4Commands = buildIpv4Commands(uid, blockDoT, whitelistUids)
 
         var ipv4Success = true
         for (cmd in ipv4Commands) {
@@ -129,13 +129,19 @@ object IptablesManager {
         // ══════════════════════════════════════════════════════════════
         // IPv6 — try independently, many Android kernels lack ip6tables nat
         // ══════════════════════════════════════════════════════════════
-        val ipv6Commands = buildIpv6Commands(uid, blockDoT, whitelistUids, targetBlockedUids)
+        val ipv6Commands = buildIpv6Commands(uid, blockDoT, whitelistUids)
 
         for (cmd in ipv6Commands) {
             val result = shell.exec(cmd)
             if (!result.isSuccess) {
                 Timber.w("IPv6 ip6tables cmd FAILED (ignoring): [$cmd] err=${result.err}")
             }
+        }
+
+        val firewallOk = if (targetBlockedUids.isEmpty()) {
+            true
+        } else {
+            applyFirewallRules(uid, targetBlockedUids)
         }
 
         // Verify rules are actually in place
@@ -146,7 +152,7 @@ object IptablesManager {
             Timber.e("iptables rules NOT active after setup — root may have been denied")
         }
 
-        return ipv4Success && verified
+        return ipv4Success && firewallOk && verified
     }
 
     /**
@@ -158,37 +164,72 @@ object IptablesManager {
         val targetUids = filterBlockedUids(uid, blockedUids)
         Timber.d("Syncing $CHAIN_FIREWALL rules for ownUid=$uid, targetUidsCount=${targetUids.size}")
 
-        val teardown = firewallTeardownCommands()
-        shell.exec(*teardown.toTypedArray())
-
         if (targetUids.isEmpty()) {
+            val teardown = firewallTeardownCommands()
+            shell.exec(*teardown.toTypedArray())
             return true
         }
 
-        val ipv4Commands = buildFirewallIpv4Commands(uid, targetUids)
-        var ipv4Success = true
-        for (cmd in ipv4Commands) {
-            val result = shell.exec(cmd)
-            if (!result.isSuccess) {
-                Timber.e("IPv4 firewall iptables cmd FAILED: [$cmd] err=${result.err} out=${result.out}")
-                ipv4Success = false
-            }
-        }
-
-        val ipv6Commands = buildFirewallIpv6Commands(uid, targetUids)
-        for (cmd in ipv6Commands) {
-            val result = shell.exec(cmd)
-            if (!result.isSuccess) {
-                Timber.w("IPv6 firewall ip6tables cmd FAILED (ignoring): [$cmd] err=${result.err}")
-            }
-        }
-
+        val applied = applyFirewallRules(uid, targetUids)
         val verified = isFirewallActive()
         if (!verified) {
             Timber.e("$CHAIN_FIREWALL rules NOT active after sync")
         }
-        return ipv4Success && verified
+        return applied && verified
     }
+
+    private fun applyFirewallRules(uid: Int, targetUids: List<Int>): Boolean {
+        val ipv4Ok = applyFirewallChain("iptables", "iptables-restore", uid, targetUids)
+        val ipv6AttemptedOk = applyFirewallChain("ip6tables", "ip6tables-restore", uid, targetUids)
+        val ipv6Ok = ipv6AttemptedOk || !isIpv6FilterSupported()
+        if (!ipv6Ok) {
+            Timber.e("IPv6 $CHAIN_FIREWALL update failed while ip6tables filter is supported")
+        }
+        return ipv4Ok && ipv6Ok
+    }
+
+    private fun applyFirewallChain(
+        bin: String,
+        restoreBin: String,
+        uid: Int,
+        targetUids: List<Int>
+    ): Boolean {
+        val restoreWaitCmd = buildFirewallRestoreShellCommand(bin, restoreBin, uid, targetUids, waitFlag = true)
+            ?: return true
+        val restoreWaitResult = shell.exec(restoreWaitCmd)
+        if (restoreWaitResult.isSuccess) return true
+        Timber.w(
+            "$restoreBin --noflush -w failed, retrying without -w: err=${restoreWaitResult.err} out=${restoreWaitResult.out}"
+        )
+
+        val restoreNoWaitCmd = buildFirewallRestoreShellCommand(bin, restoreBin, uid, targetUids, waitFlag = false)
+            ?: return true
+        val restoreNoWaitResult = shell.exec(restoreNoWaitCmd)
+        if (restoreNoWaitResult.isSuccess) return true
+        Timber.w(
+            "$restoreBin --noflush failed, falling back to individual $bin commands: " +
+                "err=${restoreNoWaitResult.err} out=${restoreNoWaitResult.out}"
+        )
+
+        shell.exec(*firewallTeardownCommandsFor(bin).toTypedArray())
+        val commands = buildFirewallCommands(bin, uid, targetUids)
+        var allSucceeded = true
+        for (cmd in commands) {
+            var result = shell.exec(cmd)
+            if (!result.isSuccess) {
+                Timber.w("$bin firewall cmd failed, retrying once: [$cmd] err=${result.err} out=${result.out}")
+                result = shell.exec(cmd)
+                if (!result.isSuccess) {
+                    Timber.e("$bin firewall cmd FAILED after retry: [$cmd] err=${result.err} out=${result.out}")
+                    allSucceeded = false
+                }
+            }
+        }
+        return allSucceeded
+    }
+
+    private fun isIpv6FilterSupported(): Boolean =
+        shell.exec("ip6tables -w -t filter -L OUTPUT -n >/dev/null 2>&1").isSuccess
 
     /**
      * Remove all BlockAds iptables rules and restore Private DNS.
@@ -215,29 +256,29 @@ object IptablesManager {
         blockedUids: Collection<Int> = emptyList()
     ): List<String> = buildList {
         // Create chain (may fail if leftover — that's OK)
-        add("iptables -t nat -N $CHAIN 2>/dev/null || true")
+        add("iptables -w -t nat -N $CHAIN 2>/dev/null || true")
         // Skip our own app's traffic (prevents infinite loop)
-        add("iptables -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
+        add("iptables -w -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
         // Skip whitelisted apps — their DNS goes straight upstream
         for (wUid in whitelistUids) {
-            add("iptables -t nat -A $CHAIN -m owner --uid-owner $wUid -j RETURN")
+            add("iptables -w -t nat -A $CHAIN -m owner --uid-owner $wUid -j RETURN")
         }
         // Redirect UDP DNS → local engine
-        add("iptables -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
+        add("iptables -w -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
         // Redirect TCP DNS → local engine
-        add("iptables -t nat -A $CHAIN -p tcp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
+        add("iptables -w -t nat -A $CHAIN -p tcp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
         // Hook into OUTPUT chain
-        add("iptables -t nat -A OUTPUT -j $CHAIN")
+        add("iptables -w -t nat -A OUTPUT -j $CHAIN")
 
         if (blockDoT) {
             // filter table — DROP port 853 (DoT)
-            add("iptables -t filter -N $CHAIN_FILTER 2>/dev/null || true")
-            add("iptables -t filter -A $CHAIN_FILTER -m owner --uid-owner $uid -j RETURN")
+            add("iptables -w -t filter -N $CHAIN_FILTER 2>/dev/null || true")
+            add("iptables -w -t filter -A $CHAIN_FILTER -m owner --uid-owner $uid -j RETURN")
             for (wUid in whitelistUids) {
-                add("iptables -t filter -A $CHAIN_FILTER -m owner --uid-owner $wUid -j RETURN")
+                add("iptables -w -t filter -A $CHAIN_FILTER -m owner --uid-owner $wUid -j RETURN")
             }
-            add("iptables -t filter -A $CHAIN_FILTER -p tcp --dport 853 -j REJECT")
-            add("iptables -t filter -A OUTPUT -j $CHAIN_FILTER")
+            add("iptables -w -t filter -A $CHAIN_FILTER -p tcp --dport 853 -j REJECT")
+            add("iptables -w -t filter -A OUTPUT -j $CHAIN_FILTER")
         }
 
         addAll(buildFirewallIpv4Commands(uid, blockedUids))
@@ -249,23 +290,23 @@ object IptablesManager {
         whitelistUids: Collection<Int>,
         blockedUids: Collection<Int> = emptyList()
     ): List<String> = buildList {
-        add("ip6tables -t nat -N $CHAIN 2>/dev/null || true")
-        add("ip6tables -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
+        add("ip6tables -w -t nat -N $CHAIN 2>/dev/null || true")
+        add("ip6tables -w -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
         for (wUid in whitelistUids) {
-            add("ip6tables -t nat -A $CHAIN -m owner --uid-owner $wUid -j RETURN")
+            add("ip6tables -w -t nat -A $CHAIN -m owner --uid-owner $wUid -j RETURN")
         }
-        add("ip6tables -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
-        add("ip6tables -t nat -A $CHAIN -p tcp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
-        add("ip6tables -t nat -A OUTPUT -j $CHAIN")
+        add("ip6tables -w -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
+        add("ip6tables -w -t nat -A $CHAIN -p tcp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
+        add("ip6tables -w -t nat -A OUTPUT -j $CHAIN")
 
         if (blockDoT) {
-            add("ip6tables -t filter -N $CHAIN_FILTER 2>/dev/null || true")
-            add("ip6tables -t filter -A $CHAIN_FILTER -m owner --uid-owner $uid -j RETURN")
+            add("ip6tables -w -t filter -N $CHAIN_FILTER 2>/dev/null || true")
+            add("ip6tables -w -t filter -A $CHAIN_FILTER -m owner --uid-owner $uid -j RETURN")
             for (wUid in whitelistUids) {
-                add("ip6tables -t filter -A $CHAIN_FILTER -m owner --uid-owner $wUid -j RETURN")
+                add("ip6tables -w -t filter -A $CHAIN_FILTER -m owner --uid-owner $wUid -j RETURN")
             }
-            add("ip6tables -t filter -A $CHAIN_FILTER -p tcp --dport 853 -j REJECT")
-            add("ip6tables -t filter -A OUTPUT -j $CHAIN_FILTER")
+            add("ip6tables -w -t filter -A $CHAIN_FILTER -p tcp --dport 853 -j REJECT")
+            add("ip6tables -w -t filter -A OUTPUT -j $CHAIN_FILTER")
         }
 
         addAll(buildFirewallIpv6Commands(uid, blockedUids))
@@ -281,47 +322,96 @@ object IptablesManager {
         val targetUids = filterBlockedUids(uid, blockedUids)
         if (targetUids.isEmpty()) return emptyList()
         return buildList {
-            add("$bin -t filter -N $CHAIN_FIREWALL 2>/dev/null || true")
-            add("$bin -t filter -A $CHAIN_FIREWALL -o lo -j RETURN")
-            add("$bin -t filter -A $CHAIN_FIREWALL -m owner --uid-owner $uid -j RETURN")
-            add("$bin -t filter -A $CHAIN_FIREWALL -m owner --uid-owner 0 -j RETURN")
-            add("$bin -t filter -A $CHAIN_FIREWALL -m owner --uid-owner 1000 -j RETURN")
-            add("$bin -t filter -A $CHAIN_FIREWALL -m owner --uid-owner 1073 -j RETURN")
+            add("$bin -w -t filter -N $CHAIN_FIREWALL 2>/dev/null || true")
+            add("$bin -w -t filter -A $CHAIN_FIREWALL -o lo -j RETURN")
+            add("$bin -w -t filter -A $CHAIN_FIREWALL -m owner --uid-owner $uid -j RETURN")
+            add("$bin -w -t filter -A $CHAIN_FIREWALL -m owner --uid-owner 0 -j RETURN")
+            add("$bin -w -t filter -A $CHAIN_FIREWALL -m owner --uid-owner 1000 -j RETURN")
+            add("$bin -w -t filter -A $CHAIN_FIREWALL -m owner --uid-owner 1073 -j RETURN")
             for (bUid in targetUids) {
-                add("$bin -t filter -A $CHAIN_FIREWALL -m owner --uid-owner $bUid -j REJECT")
+                add("$bin -w -t filter -A $CHAIN_FIREWALL -m owner --uid-owner $bUid -j REJECT")
             }
-            add("$bin -t filter -A OUTPUT -j $CHAIN_FIREWALL")
+            add("$bin -w -t filter -A OUTPUT -j $CHAIN_FIREWALL")
         }
     }
 
-    internal fun firewallTeardownCommands(): List<String> = listOf(
-        // IPv4 filter chain (per-app firewall)
-        "while iptables -t filter -D OUTPUT -j $CHAIN_FIREWALL 2>/dev/null; do :; done",
-        "iptables -t filter -F $CHAIN_FIREWALL 2>/dev/null",
-        "iptables -t filter -X $CHAIN_FIREWALL 2>/dev/null",
-        // IPv6 filter chain (per-app firewall)
-        "while ip6tables -t filter -D OUTPUT -j $CHAIN_FIREWALL 2>/dev/null; do :; done",
-        "ip6tables -t filter -F $CHAIN_FIREWALL 2>/dev/null",
-        "ip6tables -t filter -X $CHAIN_FIREWALL 2>/dev/null",
+    internal fun buildFirewallRestoreRules(
+        uid: Int,
+        blockedUids: Collection<Int>,
+        includeOutputJump: Boolean
+    ): List<String> {
+        val targetUids = filterBlockedUids(uid, blockedUids)
+        if (targetUids.isEmpty()) return emptyList()
+        return buildList {
+            add("*filter")
+            add(":$CHAIN_FIREWALL - [0:0]")
+            add("-A $CHAIN_FIREWALL -o lo -j RETURN")
+            add("-A $CHAIN_FIREWALL -m owner --uid-owner $uid -j RETURN")
+            add("-A $CHAIN_FIREWALL -m owner --uid-owner 0 -j RETURN")
+            add("-A $CHAIN_FIREWALL -m owner --uid-owner 1000 -j RETURN")
+            add("-A $CHAIN_FIREWALL -m owner --uid-owner 1073 -j RETURN")
+            for (bUid in targetUids) {
+                add("-A $CHAIN_FIREWALL -m owner --uid-owner $bUid -j REJECT")
+            }
+            if (includeOutputJump) {
+                add("-A OUTPUT -j $CHAIN_FIREWALL")
+            }
+            add("COMMIT")
+        }
+    }
+
+    internal fun buildFirewallRestoreShellCommand(
+        bin: String,
+        restoreBin: String,
+        uid: Int,
+        blockedUids: Collection<Int>,
+        waitFlag: Boolean = true
+    ): String? {
+        val rulesWithJump = buildFirewallRestoreRules(uid, blockedUids, includeOutputJump = true)
+        if (rulesWithJump.isEmpty()) return null
+        val rulesWithoutJump = buildFirewallRestoreRules(uid, blockedUids, includeOutputJump = false)
+        val restoreArgs = if (waitFlag) "--noflush -w" else "--noflush"
+        val payloadWithJump = rulesWithJump.joinToString("\n")
+        val payloadWithoutJump = rulesWithoutJump.joinToString("\n")
+        return buildString {
+            appendLine("if $bin -w -t filter -C OUTPUT -j $CHAIN_FIREWALL 2>/dev/null; then")
+            appendLine("$restoreBin $restoreArgs <<'BLOCKADS_EOF'")
+            appendLine(payloadWithoutJump)
+            appendLine("BLOCKADS_EOF")
+            appendLine("else")
+            appendLine("$restoreBin $restoreArgs <<'BLOCKADS_EOF'")
+            appendLine(payloadWithJump)
+            appendLine("BLOCKADS_EOF")
+            append("fi")
+        }
+    }
+
+    internal fun firewallTeardownCommandsFor(bin: String): List<String> = listOf(
+        "while $bin -w -t filter -D OUTPUT -j $CHAIN_FIREWALL 2>/dev/null; do :; done",
+        "$bin -w -t filter -F $CHAIN_FIREWALL 2>/dev/null",
+        "$bin -w -t filter -X $CHAIN_FIREWALL 2>/dev/null",
     )
+
+    internal fun firewallTeardownCommands(): List<String> =
+        firewallTeardownCommandsFor("iptables") + firewallTeardownCommandsFor("ip6tables")
 
     internal fun teardownCommands(): List<String> = listOf(
         // IPv4 nat chain
-        "iptables -t nat -D OUTPUT -j $CHAIN 2>/dev/null",
-        "iptables -t nat -F $CHAIN 2>/dev/null",
-        "iptables -t nat -X $CHAIN 2>/dev/null",
+        "iptables -w -t nat -D OUTPUT -j $CHAIN 2>/dev/null",
+        "iptables -w -t nat -F $CHAIN 2>/dev/null",
+        "iptables -w -t nat -X $CHAIN 2>/dev/null",
         // IPv4 filter chain (DoT blocking)
-        "iptables -t filter -D OUTPUT -j $CHAIN_FILTER 2>/dev/null",
-        "iptables -t filter -F $CHAIN_FILTER 2>/dev/null",
-        "iptables -t filter -X $CHAIN_FILTER 2>/dev/null",
+        "iptables -w -t filter -D OUTPUT -j $CHAIN_FILTER 2>/dev/null",
+        "iptables -w -t filter -F $CHAIN_FILTER 2>/dev/null",
+        "iptables -w -t filter -X $CHAIN_FILTER 2>/dev/null",
         // IPv6 nat chain
-        "ip6tables -t nat -D OUTPUT -j $CHAIN 2>/dev/null",
-        "ip6tables -t nat -F $CHAIN 2>/dev/null",
-        "ip6tables -t nat -X $CHAIN 2>/dev/null",
+        "ip6tables -w -t nat -D OUTPUT -j $CHAIN 2>/dev/null",
+        "ip6tables -w -t nat -F $CHAIN 2>/dev/null",
+        "ip6tables -w -t nat -X $CHAIN 2>/dev/null",
         // IPv6 filter chain (DoT blocking)
-        "ip6tables -t filter -D OUTPUT -j $CHAIN_FILTER 2>/dev/null",
-        "ip6tables -t filter -F $CHAIN_FILTER 2>/dev/null",
-        "ip6tables -t filter -X $CHAIN_FILTER 2>/dev/null",
+        "ip6tables -w -t filter -D OUTPUT -j $CHAIN_FILTER 2>/dev/null",
+        "ip6tables -w -t filter -F $CHAIN_FILTER 2>/dev/null",
+        "ip6tables -w -t filter -X $CHAIN_FILTER 2>/dev/null",
     ) + firewallTeardownCommands() + listOf(
         // Restore Android Private DNS to automatic mode
         "settings put global private_dns_mode opportunistic",
@@ -331,7 +421,7 @@ object IptablesManager {
      * Check if our iptables DNS redirect rules are currently active.
      */
     fun isActive(): Boolean {
-        val result = shell.exec("iptables -t nat -L OUTPUT -n 2>/dev/null | grep $CHAIN")
+        val result = shell.exec("iptables -w -t nat -L OUTPUT -n 2>/dev/null | grep $CHAIN")
         return result.out.any { it.contains(CHAIN) }
     }
 
@@ -339,7 +429,9 @@ object IptablesManager {
      * Check if our per-app firewall chain is currently hooked into `filter OUTPUT`.
      */
     fun isFirewallActive(): Boolean {
-        val result = shell.exec("iptables -t filter -L OUTPUT -n 2>/dev/null | grep $CHAIN_FIREWALL")
-        return result.out.any { it.contains(CHAIN_FIREWALL) }
+        val v4 = shell.exec("iptables -w -t filter -L OUTPUT -n 2>/dev/null | grep $CHAIN_FIREWALL")
+        if (v4.out.none { it.contains(CHAIN_FIREWALL) }) return false
+        val v6 = shell.exec("ip6tables -w -t filter -L OUTPUT -n 2>/dev/null")
+        return !v6.isSuccess || v6.out.any { it.contains(CHAIN_FIREWALL) }
     }
 }

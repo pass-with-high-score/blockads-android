@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FirewallRule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
 import timber.log.Timber
@@ -28,6 +29,8 @@ class FirewallManager(
 
     // isEnabled = true -> blocked, isEnabled = false -> explicitly allowed by the user
     private val rulesCache = ConcurrentHashMap<String, FirewallRule>()
+    @Volatile
+    private var hasLoggedInitialLoad = false
 
     init {
         if (promptEnabled) promptManager?.attach(this)
@@ -37,12 +40,20 @@ class FirewallManager(
     suspend fun loadRules() {
         val snapshot = firewallRuleDao.getAllSnapshot()
         val activeKeys = HashSet<String>(snapshot.size)
+        var changed = false
         for (rule in snapshot) {
-            rulesCache[rule.packageName] = rule
+            if (rulesCache.put(rule.packageName, rule) != rule) {
+                changed = true
+            }
             activeKeys.add(rule.packageName)
         }
-        rulesCache.keys.retainAll(activeKeys)
-        Timber.d("Loaded ${rulesCache.size} firewall rules (prompt=$promptEnabled)")
+        if (rulesCache.keys.retainAll(activeKeys)) {
+            changed = true
+        }
+        if (!hasLoggedInitialLoad || changed) {
+            hasLoggedInitialLoad = true
+            Timber.d("Loaded ${rulesCache.size} firewall rules (prompt=$promptEnabled)")
+        }
     }
 
     /** True when the engine must consult [shouldBlock]: a blocking rule exists or prompt mode is on. */
@@ -120,7 +131,13 @@ class FirewallManager(
             appPrefs: AppPreferences,
             promptManager: FirewallPromptManager? = defaultPromptManager()
         ): FirewallManager {
-            val promptEnabled = runCatching { appPrefs.firewallPromptEnabled.first() }.getOrDefault(false)
+            val promptEnabled = try {
+                appPrefs.firewallPromptEnabled.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
             return FirewallManager(context, firewallRuleDao, promptEnabled, promptManager).also { it.loadRules() }
         }
 

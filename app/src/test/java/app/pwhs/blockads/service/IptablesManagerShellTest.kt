@@ -23,14 +23,27 @@ class IptablesManagerShellTest {
     private val uid get() = context.applicationInfo.uid
     private var chainListed = true
     private var firewallChainListed = true
+    private var ipv6FilterSupported = true
+    private var ipv6FirewallChainListed = true
     private val failing = mutableSetOf<String>()
+    private val failingPredicates = mutableListOf<(String) -> Boolean>()
     private val shell = FakeRootShell(respond = { cmd ->
         when {
-            cmd in failing -> FakeResult(isSuccess = false, err = listOf("denied"))
-            cmd.startsWith("iptables -t nat -L OUTPUT") ->
+            cmd in failing || failingPredicates.any { it(cmd) } ->
+                FakeResult(isSuccess = false, err = listOf("denied"))
+            cmd.startsWith("iptables -w -t nat -L OUTPUT") ->
                 FakeResult(out = if (chainListed) listOf("BLOCKADS_DNS  all  --  0.0.0.0/0") else emptyList())
-            cmd.startsWith("iptables -t filter -L OUTPUT") ->
+            cmd.startsWith("iptables -w -t filter -L OUTPUT") ->
                 FakeResult(out = if (firewallChainListed) listOf("BLOCKADS_FIREWALL  all  --  0.0.0.0/0") else emptyList())
+            cmd.startsWith("ip6tables -w -t filter -L OUTPUT") ->
+                if (!ipv6FilterSupported) {
+                    FakeResult(isSuccess = false)
+                } else {
+                    FakeResult(
+                        isSuccess = true,
+                        out = if (ipv6FirewallChainListed) listOf("BLOCKADS_FIREWALL  all  --  ::/0") else emptyList()
+                    )
+                }
             else -> FakeResult()
         }
     })
@@ -100,7 +113,7 @@ class IptablesManagerShellTest {
             listOf(listOf("settings put global private_dns_mode off")) +
             IptablesManager.buildIpv4Commands(uid, true, listOf(10200)).map { listOf(it) } +
             IptablesManager.buildIpv6Commands(uid, true, listOf(10200)).map { listOf(it) } +
-            listOf(listOf("iptables -t nat -L OUTPUT -n 2>/dev/null | grep BLOCKADS_DNS"))
+            listOf(listOf("iptables -w -t nat -L OUTPUT -n 2>/dev/null | grep BLOCKADS_DNS"))
         assertEquals(expected, shell.batches)
     }
 
@@ -146,15 +159,18 @@ class IptablesManagerShellTest {
     }
 
     @Test
-    fun `setup with blockedUids installs BLOCKADS_FIREWALL v4 and v6 and verifies`() {
+    fun `setup with blockedUids installs BLOCKADS_FIREWALL v4 and v6 atomically and verifies`() {
         assertTrue(IptablesManager.setupRules(context, whitelistUids = listOf(10200), blockedUids = listOf(10308)))
 
         val expected = listOf(IptablesManager.teardownCommands()) +
             listOf(listOf("settings put global private_dns_mode off")) +
-            IptablesManager.buildIpv4Commands(uid, true, listOf(10200), listOf(10308)).map { listOf(it) } +
-            IptablesManager.buildIpv6Commands(uid, true, listOf(10200), listOf(10308)).map { listOf(it) } +
-            listOf(listOf("iptables -t nat -L OUTPUT -n 2>/dev/null | grep BLOCKADS_DNS")) +
-            listOf(listOf("iptables -t filter -L OUTPUT -n 2>/dev/null | grep BLOCKADS_FIREWALL"))
+            IptablesManager.buildIpv4Commands(uid, true, listOf(10200)).map { listOf(it) } +
+            IptablesManager.buildIpv6Commands(uid, true, listOf(10200)).map { listOf(it) } +
+            listOf(listOf(IptablesManager.buildFirewallRestoreShellCommand("iptables", "iptables-restore", uid, listOf(10308), waitFlag = true)!!)) +
+            listOf(listOf(IptablesManager.buildFirewallRestoreShellCommand("ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = true)!!)) +
+            listOf(listOf("iptables -w -t nat -L OUTPUT -n 2>/dev/null | grep BLOCKADS_DNS")) +
+            listOf(listOf("iptables -w -t filter -L OUTPUT -n 2>/dev/null | grep BLOCKADS_FIREWALL")) +
+            listOf(listOf("ip6tables -w -t filter -L OUTPUT -n 2>/dev/null"))
         assertEquals(expected, shell.batches)
     }
 
@@ -165,14 +181,26 @@ class IptablesManagerShellTest {
     }
 
     @Test
-    fun `syncFirewallRules updates only BLOCKADS_FIREWALL without touching DNS or Private DNS`() {
+    fun `setup fails when ip6tables filter is supported and IPv6 BLOCKADS_FIREWALL fails`() {
+        ipv6FilterSupported = true
+        failing += IptablesManager.buildFirewallRestoreShellCommand("ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = true)!!
+        failing += IptablesManager.buildFirewallRestoreShellCommand("ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = false)!!
+        failing += IptablesManager.buildFirewallIpv6Commands(uid, listOf(10308))
+        assertFalse(IptablesManager.setupRules(context, blockedUids = listOf(10308)))
+    }
+
+    @Test
+    fun `syncFirewallRules updates only BLOCKADS_FIREWALL atomically without upfront teardown`() {
         assertTrue(IptablesManager.syncFirewallRules(context, listOf(10308)))
 
-        val expected = listOf(IptablesManager.firewallTeardownCommands()) +
-            IptablesManager.buildFirewallIpv4Commands(uid, listOf(10308)).map { listOf(it) } +
-            IptablesManager.buildFirewallIpv6Commands(uid, listOf(10308)).map { listOf(it) } +
-            listOf(listOf("iptables -t filter -L OUTPUT -n 2>/dev/null | grep BLOCKADS_FIREWALL"))
+        val expected = listOf(
+            listOf(IptablesManager.buildFirewallRestoreShellCommand("iptables", "iptables-restore", uid, listOf(10308), waitFlag = true)!!),
+            listOf(IptablesManager.buildFirewallRestoreShellCommand("ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = true)!!),
+            listOf("iptables -w -t filter -L OUTPUT -n 2>/dev/null | grep BLOCKADS_FIREWALL"),
+            listOf("ip6tables -w -t filter -L OUTPUT -n 2>/dev/null"),
+        )
         assertEquals(expected, shell.batches)
+        assertTrue(shell.batches.none { it == IptablesManager.firewallTeardownCommands() })
         assertTrue(shell.commands.none { "BLOCKADS_DNS" in it || "BLOCKADS_DOT" in it || "private_dns_mode" in it })
     }
 
@@ -184,23 +212,84 @@ class IptablesManagerShellTest {
     }
 
     @Test
-    fun `syncFirewallRules tolerates IPv6 failures and fails on IPv4 or verification failure`() {
-        failing += IptablesManager.buildFirewallIpv6Commands(uid, listOf(10308))
+    fun `syncFirewallRules falls back to no-wait restore and individual -w commands with retry`() {
+        val v4WaitRestore = IptablesManager.buildFirewallRestoreShellCommand(
+            "iptables", "iptables-restore", uid, listOf(10308), waitFlag = true
+        )!!
+        failing += v4WaitRestore
         assertTrue(IptablesManager.syncFirewallRules(context, listOf(10308)))
+        assertTrue(
+            shell.commands.contains(
+                IptablesManager.buildFirewallRestoreShellCommand(
+                    "iptables", "iptables-restore", uid, listOf(10308), waitFlag = false
+                )!!
+            )
+        )
 
+        shell.batches.clear()
         failing.clear()
-        val v4 = IptablesManager.buildFirewallIpv4Commands(uid, listOf(10308))
-        failing += v4.last()
+        failing += v4WaitRestore
+        failing += IptablesManager.buildFirewallRestoreShellCommand(
+            "iptables", "iptables-restore", uid, listOf(10308), waitFlag = false
+        )!!
+        val rejectCmd = IptablesManager.buildFirewallIpv4Commands(uid, listOf(10308))
+            .first { "--uid-owner 10308 -j REJECT" in it }
+        var rejectAttempts = 0
+        failingPredicates += { cmd -> cmd == rejectCmd && rejectAttempts++ == 0 }
+
+        assertTrue(IptablesManager.syncFirewallRules(context, listOf(10308)))
+        assertEquals(2, rejectAttempts)
+        assertTrue(shell.batches.any { it == IptablesManager.firewallTeardownCommandsFor("iptables") })
+        assertTrue(shell.commands.containsAll(IptablesManager.buildFirewallIpv4Commands(uid, listOf(10308))))
+    }
+
+    @Test
+    fun `syncFirewallRules tolerates missing ip6tables filter support`() {
+        ipv6FilterSupported = false
+        failing += IptablesManager.buildFirewallRestoreShellCommand("ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = true)!!
+        failing += IptablesManager.buildFirewallRestoreShellCommand("ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = false)!!
+        failing += IptablesManager.buildFirewallIpv6Commands(uid, listOf(10308))
+
+        assertTrue(IptablesManager.syncFirewallRules(context, listOf(10308)))
+    }
+
+    @Test
+    fun `syncFirewallRules returns false when ip6tables filter is supported and IPv6 firewall fails`() {
+        ipv6FilterSupported = true
+        failing += IptablesManager.buildFirewallRestoreShellCommand("ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = true)!!
+        failing += IptablesManager.buildFirewallRestoreShellCommand("ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = false)!!
+        failing += IptablesManager.buildFirewallIpv6Commands(uid, listOf(10308))
+
+        assertFalse(IptablesManager.syncFirewallRules(context, listOf(10308)))
+    }
+
+    @Test
+    fun `syncFirewallRules fails on IPv4 failure or verification failure`() {
+        failing += IptablesManager.buildFirewallRestoreShellCommand("iptables", "iptables-restore", uid, listOf(10308), waitFlag = true)!!
+        failing += IptablesManager.buildFirewallRestoreShellCommand("iptables", "iptables-restore", uid, listOf(10308), waitFlag = false)!!
+        failing += IptablesManager.buildFirewallIpv4Commands(uid, listOf(10308)).last()
         assertFalse(IptablesManager.syncFirewallRules(context, listOf(10308)))
 
         failing.clear()
         firewallChainListed = false
         assertFalse(IptablesManager.syncFirewallRules(context, listOf(10308)))
+
+        firewallChainListed = true
+        ipv6FilterSupported = true
+        ipv6FirewallChainListed = false
+        assertFalse(IptablesManager.syncFirewallRules(context, listOf(10308)))
     }
 
     @Test
-    fun `isFirewallActive looks for BLOCKADS_FIREWALL in filter OUTPUT`() {
+    fun `isFirewallActive checks IPv6 when ip6tables filter is supported and skips IPv6 when unsupported`() {
         assertTrue(IptablesManager.isFirewallActive())
+
+        ipv6FirewallChainListed = false
+        assertFalse(IptablesManager.isFirewallActive())
+
+        ipv6FilterSupported = false
+        assertTrue(IptablesManager.isFirewallActive())
+
         firewallChainListed = false
         assertFalse(IptablesManager.isFirewallActive())
     }

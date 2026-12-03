@@ -5,11 +5,14 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FirewallRule
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,5 +137,21 @@ class FirewallManagerNetworkTest {
         assertEquals(setOf("mobileOnly"), m.getBlockedPackages())
 
         verify(exactly = 0) { prompt.onUndecidedRequest(any()) }
+    }
+
+    @Test
+    fun `create rethrows CancellationException from firewallPromptEnabled`() = runTest {
+        val appPrefs: AppPreferences = mockk {
+            every { firewallPromptEnabled } returns flow {
+                throw CancellationException("cancelled")
+            }
+        }
+        var caught: CancellationException? = null
+        try {
+            FirewallManager.create(context, dao, appPrefs, promptManager = null)
+        } catch (e: CancellationException) {
+            caught = e
+        }
+        assertTrue(caught != null)
     }
 }
