@@ -227,8 +227,8 @@ class ProtonVpnApiClient(
         val account = runCatching { fetchAccountInfo(session) }.getOrNull()
         return if (account != null) {
             session.copy(
-                planTitle = account.planTitle.ifBlank { "Proton VPN Free" },
-                maxTier = account.maxTier,
+                planTitle = account.resolvedPlanTitle,
+                maxTier = account.resolvedMaxTier,
             )
         } else {
             session

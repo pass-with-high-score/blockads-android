@@ -39,94 +39,22 @@ data class ProtonVpnUiState(
     val searchQuery: String = "",
     val showOnlyFree: Boolean = true,
     val selectedRegion: ProtonRegion = ProtonRegion.ALL,
+    val selectedFeature: ProtonFeatureFilter? = null,
     val expandedCountries: Set<String> = emptySet(),
     val importSheetState: ProtonImportSheetState? = null,
     val importedServerIds: Set<String> = emptySet(),
     val errorMessage: String? = null,
+    // Pre-computed off the main thread so large Plus server lists (10k+) render at 60fps.
+    val availableRegions: List<ProtonRegion> = listOf(ProtonRegion.ALL),
+    val groupedCountries: List<ProtonCountryGroup> = emptyList(),
+    val filteredServerCount: Int = 0,
+    val fastestServer: ProtonLogicalServer? = null,
 ) {
     val isSignedIn: Boolean
         get() = session != null
 
     val isAwaitingTwoFactor: Boolean
         get() = pendingTwoFactorSession != null
-
-    val eligibleServers: List<ProtonLogicalServer>
-        get() {
-            val maxTier = session?.maxTier ?: 0
-            return servers
-                .asSequence()
-                .filter { it.isOnline }
-                .filter { server ->
-                    if (showOnlyFree) server.tier == 0 else server.tier <= maxTier
-                }
-                .toList()
-        }
-
-    val availableRegions: List<ProtonRegion>
-        get() {
-            val present = eligibleServers.map { ProtonCountryUtils.regionOf(it.exitCountry) }.toSet()
-            return buildList {
-                add(ProtonRegion.ALL)
-                listOf(
-                    ProtonRegion.EUROPE,
-                    ProtonRegion.AMERICAS,
-                    ProtonRegion.ASIA_PACIFIC,
-                    ProtonRegion.OTHER,
-                ).forEach { if (it in present) add(it) }
-            }
-        }
-
-    val filteredServers: List<ProtonLogicalServer>
-        get() {
-            val q = searchQuery.trim().lowercase()
-            return eligibleServers
-                .asSequence()
-                .filter { server ->
-                    selectedRegion == ProtonRegion.ALL ||
-                        ProtonCountryUtils.regionOf(server.exitCountry) == selectedRegion
-                }
-                .filter { server ->
-                    if (q.isEmpty()) true
-                    else server.name.lowercase().contains(q) ||
-                        server.exitCountry.lowercase().contains(q) ||
-                        ProtonCountryUtils.countryDisplayName(server.exitCountry).lowercase().contains(q) ||
-                        server.city.orEmpty().lowercase().contains(q)
-                }
-                .sortedWith(compareBy<ProtonLogicalServer> { it.tier }.thenBy { it.load }.thenBy { it.score })
-                .toList()
-        }
-
-    val groupedCountries: List<ProtonCountryGroup>
-        get() = filteredServers
-            .groupBy { it.exitCountry.uppercase() }
-            .map { (code, list) ->
-                val sorted = list.sortedWith(
-                    compareBy<ProtonLogicalServer> { it.tier }
-                        .thenBy { (pingByServerId[it.id] as? ProtonPingResult.Success)?.latencyMs ?: Long.MAX_VALUE }
-                        .thenBy { it.load }
-                        .thenBy { it.name }
-                )
-                val bestPing = sorted
-                    .mapNotNull { (pingByServerId[it.id] as? ProtonPingResult.Success)?.latencyMs }
-                    .minOrNull()
-                ProtonCountryGroup(
-                    countryCode = code,
-                    servers = sorted,
-                    bestLoad = sorted.minOfOrNull { it.load } ?: 0,
-                    bestPingMs = bestPing,
-                )
-            }
-            .sortedWith(
-                compareBy<ProtonCountryGroup> { it.bestPingMs ?: Long.MAX_VALUE }
-                    .thenBy { ProtonCountryUtils.countryDisplayName(it.countryCode) }
-            )
-
-    val fastestServer: ProtonLogicalServer?
-        get() = filteredServers.minWithOrNull(
-            compareBy<ProtonLogicalServer> {
-                (pingByServerId[it.id] as? ProtonPingResult.Success)?.latencyMs ?: Long.MAX_VALUE
-            }.thenBy { it.load }.thenBy { it.score }
-        )
 }
 
 sealed interface ProtonVpnUiIntent {
@@ -146,6 +74,7 @@ sealed interface ProtonVpnUiIntent {
     data object Logout : ProtonVpnUiIntent
     data class SearchQueryChanged(val value: String) : ProtonVpnUiIntent
     data class SelectRegion(val region: ProtonRegion) : ProtonVpnUiIntent
+    data class SelectFeature(val feature: ProtonFeatureFilter?) : ProtonVpnUiIntent
     data class ToggleCountryExpanded(val countryCode: String) : ProtonVpnUiIntent
     data class ToggleFreeOnly(val onlyFree: Boolean) : ProtonVpnUiIntent
     data class OpenImportSheet(val server: ProtonLogicalServer) : ProtonVpnUiIntent

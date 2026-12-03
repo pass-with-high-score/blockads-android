@@ -43,6 +43,7 @@ class ProtonVpnViewModel(
     private var socketProtector: ((Socket) -> Unit)? = null
     private var wireGuardPingTester: (suspend (String) -> ProtonPingResult)? = null
     private var pingAllJob: Job? = null
+    private var recomputeJob: Job? = null
 
     fun configureHostCallbacks(
         socketProtector: ((Socket) -> Unit)?,
@@ -56,11 +57,16 @@ class ProtonVpnViewModel(
         viewModelScope.launch {
             val saved = sessionStore.getSessionSnapshot()
             if (saved != null) {
+                val cachedServers = sessionStore.loadCachedServers()
                 _uiState.update {
                     it.copy(
                         session = saved,
+                        servers = cachedServers,
                         showOnlyFree = saved.maxTier == 0,
                     )
+                }
+                if (cachedServers.isNotEmpty()) {
+                    recomputeDerivedState()
                 }
                 loadServers(saved, autoRenewKey = true)
             }
@@ -97,28 +103,48 @@ class ProtonVpnViewModel(
             ProtonVpnUiIntent.SyncImportedProfiles -> syncImportedProfiles()
             ProtonVpnUiIntent.RegenerateKey -> regenerateKey()
             ProtonVpnUiIntent.Logout -> logout()
-            is ProtonVpnUiIntent.SearchQueryChanged ->
+            is ProtonVpnUiIntent.SearchQueryChanged -> {
                 _uiState.update { it.copy(searchQuery = intent.value) }
-            is ProtonVpnUiIntent.SelectRegion ->
+                recomputeDerivedState()
+            }
+            is ProtonVpnUiIntent.SelectRegion -> {
                 _uiState.update { it.copy(selectedRegion = intent.region) }
-            is ProtonVpnUiIntent.ToggleCountryExpanded ->
+                recomputeDerivedState()
+            }
+            is ProtonVpnUiIntent.SelectFeature -> {
                 _uiState.update { state ->
-                    val code = intent.countryCode.uppercase()
-                    val next = if (code in state.expandedCountries) {
-                        state.expandedCountries - code
-                    } else {
+                    val next = if (state.selectedFeature == intent.feature) null else intent.feature
+                    state.copy(selectedFeature = next)
+                }
+                recomputeDerivedState()
+            }
+            is ProtonVpnUiIntent.ToggleCountryExpanded -> {
+                val code = intent.countryCode.uppercase()
+                val willExpand = code !in _uiState.value.expandedCountries
+                _uiState.update { state ->
+                    val next = if (willExpand) {
                         state.expandedCountries + code
+                    } else {
+                        state.expandedCountries - code
                     }
                     state.copy(expandedCountries = next)
                 }
-            is ProtonVpnUiIntent.ToggleFreeOnly ->
+                if (willExpand) {
+                    pingExpandedCountryServers(code)
+                }
+            }
+            is ProtonVpnUiIntent.ToggleFreeOnly -> {
                 _uiState.update {
                     it.copy(
                         showOnlyFree = intent.onlyFree,
                         selectedRegion = ProtonRegion.ALL,
+                        selectedFeature = null,
                         expandedCountries = emptySet(),
                     )
                 }
+                recomputeDerivedState()
+                pingAllEligibleServers()
+            }
             is ProtonVpnUiIntent.OpenImportSheet -> openImportSheet(intent.server)
             ProtonVpnUiIntent.OpenFastestImportSheet -> {
                 val fastest = _uiState.value.fastestServer
@@ -285,7 +311,29 @@ class ProtonVpnViewModel(
         try {
             var activeSession = session
             var keyRenewed = false
-            if (autoRenewKey && needsKeyRenewal(activeSession)) {
+            var tierChanged = false
+
+            // Always refresh account tier/plan from /vpn/v2 so upgrades (Free -> Plus) take effect immediately.
+            runCatching {
+                executeWithRefresh(activeSession) { apiClient.fetchAccountInfo(it) }
+            }.onSuccess { account ->
+                val newTitle = account.resolvedPlanTitle
+                val newTier = account.resolvedMaxTier
+                if (newTitle != activeSession.planTitle || newTier != activeSession.maxTier) {
+                    tierChanged = newTier != activeSession.maxTier
+                    activeSession = activeSession.copy(planTitle = newTitle, maxTier = newTier)
+                    sessionStore.saveSession(activeSession)
+                    _uiState.update {
+                        it.copy(
+                            session = activeSession,
+                            showOnlyFree = if (newTier > 0) false else true,
+                        )
+                    }
+                }
+            }
+
+            // Re-register WireGuard key when expiring OR when account tier changed (Free key cannot access Plus nodes).
+            if ((autoRenewKey && needsKeyRenewal(activeSession)) || tierChanged) {
                 runCatching {
                     executeWithRefresh(activeSession) { apiClient.registerPersistentWireGuardKey(it) }
                 }.onSuccess { renewed ->
@@ -298,7 +346,9 @@ class ProtonVpnViewModel(
             val servers = executeWithRefresh(activeSession) { active ->
                 apiClient.fetchLogicalServers(active)
             }
+            sessionStore.saveCachedServers(servers)
             _uiState.update { it.copy(servers = servers, isLoading = false) }
+            recomputeDerivedStateSync()
             pingAllEligibleServers()
             if (keyRenewed && activeSession.x25519PrivateKey.isNotBlank()) {
                 val snapshot = ProtonWireGuardConfigBuilder.buildSyncSnapshot(
@@ -415,28 +465,131 @@ class ProtonVpnViewModel(
         }
     }
 
+    private fun eligibleServersFrom(state: ProtonVpnUiState): List<ProtonLogicalServer> {
+        val maxTier = state.session?.maxTier ?: 0
+        return state.servers.filter { server ->
+            server.isOnline && if (state.showOnlyFree) server.tier == 0 else server.tier <= maxTier
+        }
+    }
+
+    private fun recomputeDerivedState() {
+        recomputeJob?.cancel()
+        recomputeJob = viewModelScope.launch(Dispatchers.Default) {
+            recomputeDerivedStateSync()
+        }
+    }
+
+    private fun recomputeDerivedStateSync() {
+        val state = _uiState.value
+        val eligible = eligibleServersFrom(state)
+        val presentRegions = eligible.mapTo(HashSet()) { ProtonCountryUtils.regionOf(it.exitCountry) }
+        val regions = buildList {
+            add(ProtonRegion.ALL)
+            listOf(
+                ProtonRegion.EUROPE,
+                ProtonRegion.AMERICAS,
+                ProtonRegion.ASIA_PACIFIC,
+                ProtonRegion.OTHER,
+            ).forEach { if (it in presentRegions) add(it) }
+        }
+
+        val q = state.searchQuery.trim().lowercase()
+        val featureMask = state.selectedFeature?.bitmask ?: 0
+        val filtered = eligible.filter { server ->
+            val regionMatch = state.selectedRegion == ProtonRegion.ALL ||
+                ProtonCountryUtils.regionOf(server.exitCountry) == state.selectedRegion
+            if (!regionMatch) return@filter false
+            if (featureMask != 0 && (server.features and featureMask) == 0) return@filter false
+            if (q.isEmpty()) true
+            else server.name.lowercase().contains(q) ||
+                server.exitCountry.lowercase().contains(q) ||
+                ProtonCountryUtils.countryDisplayName(server.exitCountry).lowercase().contains(q) ||
+                server.city.orEmpty().lowercase().contains(q)
+        }
+
+        val pings = state.pingByServerId
+        val groups = filtered
+            .groupBy { it.exitCountry.uppercase() }
+            .map { (code, list) ->
+                val sorted = list.sortedWith(
+                    compareBy<ProtonLogicalServer> { it.tier }
+                        .thenBy { (pings[it.id] as? ProtonPingResult.Success)?.latencyMs ?: Long.MAX_VALUE }
+                        .thenBy { it.load }
+                        .thenBy { it.name }
+                )
+                val bestPing = sorted
+                    .mapNotNull { (pings[it.id] as? ProtonPingResult.Success)?.latencyMs }
+                    .minOrNull()
+                ProtonCountryGroup(
+                    countryCode = code,
+                    servers = sorted,
+                    bestLoad = sorted.minOfOrNull { it.load } ?: 0,
+                    bestPingMs = bestPing,
+                )
+            }
+            .sortedWith(
+                compareBy<ProtonCountryGroup> { it.bestPingMs ?: Long.MAX_VALUE }
+                    .thenBy { ProtonCountryUtils.countryDisplayName(it.countryCode) }
+            )
+
+        val fastest = filtered.minWithOrNull(
+            compareBy<ProtonLogicalServer> {
+                (pings[it.id] as? ProtonPingResult.Success)?.latencyMs ?: Long.MAX_VALUE
+            }.thenBy { it.load }.thenBy { it.score }
+        )
+
+        _uiState.update {
+            it.copy(
+                availableRegions = regions,
+                groupedCountries = groups,
+                filteredServerCount = filtered.size,
+                fastestServer = fastest,
+            )
+        }
+    }
+
     private fun pingAllEligibleServers() {
-        val targets = _uiState.value.eligibleServers
+        val targets = eligibleServersFrom(_uiState.value)
         if (targets.isEmpty()) return
         pingAllJob?.cancel()
         pingAllJob = viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { state ->
-                state.copy(
-                    isPingingServers = true,
-                    pingByServerId = targets.associate { it.id to ProtonPingResult.Measuring },
-                )
-            }
+            _uiState.update { it.copy(isPingingServers = true) }
             try {
-                ProtonTcpPingTester.pingServers(
+                ProtonTcpPingTester.pingCountryRepresentatives(
                     servers = targets,
+                    maxPerCountry = 1,
                     socketProtector = socketProtector,
-                ) { serverId, result ->
+                ) { batch ->
                     _uiState.update { state ->
-                        state.copy(pingByServerId = state.pingByServerId + (serverId to result))
+                        state.copy(pingByServerId = state.pingByServerId + batch)
                     }
+                    recomputeDerivedStateSync()
                 }
             } finally {
                 _uiState.update { it.copy(isPingingServers = false) }
+            }
+        }
+    }
+
+    private fun pingExpandedCountryServers(countryCode: String) {
+        val group = _uiState.value.groupedCountries.firstOrNull {
+            it.countryCode.equals(countryCode, ignoreCase = true)
+        } ?: return
+        val existingPings = _uiState.value.pingByServerId
+        val unpingedTop = group.servers
+            .take(12)
+            .filter { it.id !in existingPings }
+        if (unpingedTop.isEmpty()) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            ProtonTcpPingTester.pingTargetsBatched(
+                targets = unpingedTop,
+                socketProtector = socketProtector,
+            ) { batch ->
+                _uiState.update { state ->
+                    state.copy(pingByServerId = state.pingByServerId + batch)
+                }
+                recomputeDerivedStateSync()
             }
         }
     }

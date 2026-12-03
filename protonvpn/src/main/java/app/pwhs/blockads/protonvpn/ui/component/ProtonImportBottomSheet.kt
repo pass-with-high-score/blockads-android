@@ -88,8 +88,8 @@ fun ProtonImportBottomSheet(
     ModalBottomSheet(
         onDismissRequest = { onIntent(ProtonVpnUiIntent.DismissImportSheet) },
         sheetState = modalState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 6.dp,
+        containerColor = MaterialTheme.colorScheme.background,
+        tonalElevation = 0.dp,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = modifier,
     ) {

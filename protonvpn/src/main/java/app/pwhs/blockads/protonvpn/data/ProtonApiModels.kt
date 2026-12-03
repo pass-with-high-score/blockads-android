@@ -110,11 +110,19 @@ data class ProtonVpnInfoResponse(
 
 @Serializable
 data class ProtonVpnAccount(
-    @SerialName("PlanName") val planName: String = "free",
-    @SerialName("PlanTitle") val planTitle: String = "Proton VPN Free",
-    @SerialName("MaxTier") val maxTier: Int = 0,
+    @SerialName("PlanName") val planName: String? = null,
+    @SerialName("PlanTitle") val planTitle: String? = null,
+    @SerialName("MaxTier") val maxTier: Int? = null,
     @SerialName("MaxConnect") val maxConnect: Int = 1,
-)
+) {
+    val resolvedMaxTier: Int
+        get() = maxTier ?: if (maxConnect > 1) 2 else 0
+
+    val resolvedPlanTitle: String
+        get() = planTitle?.takeIf { it.isNotBlank() }
+            ?: planName?.takeIf { it.isNotBlank() }
+            ?: if (resolvedMaxTier >= 2) "Proton VPN Plus" else "Proton VPN Free"
+}
 
 @Serializable
 data class ProtonLogicalsResponse(

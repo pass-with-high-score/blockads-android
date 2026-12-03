@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +66,7 @@ import app.pwhs.blockads.protonvpn.data.ProtonPingResult
 import app.pwhs.blockads.protonvpn.data.ProtonSession
 import app.pwhs.blockads.protonvpn.ui.ProtonCountryGroup
 import app.pwhs.blockads.protonvpn.ui.ProtonCountryUtils
+import app.pwhs.blockads.protonvpn.ui.ProtonFeatureFilter
 import app.pwhs.blockads.protonvpn.ui.ProtonRegion
 import app.pwhs.blockads.protonvpn.ui.ProtonVpnUiIntent
 import app.pwhs.blockads.protonvpn.ui.ProtonVpnUiState
@@ -108,17 +111,30 @@ fun ProtonServerListContent(
                 )
 
                 if (session.maxTier > 0) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = state.showOnlyFree,
-                            onClick = { onIntent(ProtonVpnUiIntent.ToggleFreeOnly(true)) },
-                            label = { Text(stringResource(R.string.proton_filter_free)) },
-                        )
-                        FilterChip(
-                            selected = !state.showOnlyFree,
-                            onClick = { onIntent(ProtonVpnUiIntent.ToggleFreeOnly(false)) },
-                            label = { Text(stringResource(R.string.proton_filter_all)) },
-                        )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item(key = "tier_all") {
+                            FilterChip(
+                                selected = !state.showOnlyFree,
+                                onClick = { onIntent(ProtonVpnUiIntent.ToggleFreeOnly(false)) },
+                                label = { Text(stringResource(R.string.proton_filter_all)) },
+                            )
+                        }
+                        item(key = "tier_free") {
+                            FilterChip(
+                                selected = state.showOnlyFree,
+                                onClick = { onIntent(ProtonVpnUiIntent.ToggleFreeOnly(true)) },
+                                label = { Text(stringResource(R.string.proton_filter_free)) },
+                            )
+                        }
+                        if (!state.showOnlyFree) {
+                            items(ProtonFeatureFilter.entries, key = { it.name }) { feature ->
+                                FilterChip(
+                                    selected = state.selectedFeature == feature,
+                                    onClick = { onIntent(ProtonVpnUiIntent.SelectFeature(feature)) },
+                                    label = { Text(featureFilterLabel(feature)) },
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -156,12 +172,15 @@ fun ProtonServerListContent(
             }
         } else if (groups.isEmpty()) {
             item(key = "empty") {
-                val hasActiveFilter = state.searchQuery.isNotBlank() || state.selectedRegion != ProtonRegion.ALL
+                val hasActiveFilter = state.searchQuery.isNotBlank() ||
+                    state.selectedRegion != ProtonRegion.ALL ||
+                    state.selectedFeature != null
                 ProtonEmptyServersState(
                     hasActiveFilter = hasActiveFilter,
                     onClearFilters = {
                         onIntent(ProtonVpnUiIntent.SearchQueryChanged(""))
                         onIntent(ProtonVpnUiIntent.SelectRegion(ProtonRegion.ALL))
+                        onIntent(ProtonVpnUiIntent.SelectFeature(null))
                     },
                     onRefresh = { onIntent(ProtonVpnUiIntent.RefreshServers) },
                 )
@@ -180,7 +199,7 @@ fun ProtonServerListContent(
                         text = stringResource(
                             R.string.proton_locations_count_format,
                             groups.size,
-                            state.filteredServers.size,
+                            state.filteredServerCount,
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -307,10 +326,10 @@ private fun ProtonCountryGroupCard(
                 )
             }
 
-            // Nested Server Rows
+            // Nested Server Rows (cap rendered rows to top 25 lowest-load/ping for 60fps on huge Plus countries)
             AnimatedVisibility(visible = isExpanded) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    group.servers.forEach { server ->
+                    group.servers.take(25).forEach { server ->
                         HorizontalDivider(
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
                             modifier = Modifier.padding(horizontal = 14.dp),
@@ -328,6 +347,14 @@ private fun ProtonCountryGroupCard(
     }
 }
 
+private fun featureFilterLabel(feature: ProtonFeatureFilter): String = when (feature) {
+    ProtonFeatureFilter.P2P -> "P2P"
+    ProtonFeatureFilter.STREAMING -> "Streaming"
+    ProtonFeatureFilter.TOR -> "Tor"
+    ProtonFeatureFilter.SECURE_CORE -> "Secure Core"
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NestedServerRow(
     server: ProtonLogicalServer,
@@ -342,13 +369,13 @@ private fun NestedServerRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(start = 24.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 20.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -368,19 +395,28 @@ private fun NestedServerRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
-                if (server.tier > 0) {
-                    SmallBadge(
-                        text = stringResource(R.string.proton_plus_badge),
-                        containerColor = Color(0xFF6D4AFF).copy(alpha = 0.16f),
-                    )
-                }
-                features.take(2).forEach { tag ->
-                    SmallBadge(
-                        text = tag,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    )
+            }
+
+            if (server.tier > 0 || features.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (server.tier > 0) {
+                        SmallBadge(
+                            text = stringResource(R.string.proton_plus_badge),
+                            containerColor = Color(0xFF6D4AFF).copy(alpha = 0.16f),
+                        )
+                    }
+                    features.take(3).forEach { tag ->
+                        SmallBadge(
+                            text = tag,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        )
+                    }
                 }
             }
 
@@ -402,6 +438,8 @@ private fun NestedServerRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = loadColor,
                     fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
@@ -686,7 +724,9 @@ private fun SmallBadge(
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
         )
     }
 }

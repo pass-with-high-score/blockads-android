@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
+import java.util.concurrent.ConcurrentHashMap
 
 sealed interface ProtonPingResult {
     data object Measuring : ProtonPingResult
@@ -20,12 +21,14 @@ sealed interface ProtonPingResult {
 
 /**
  * Fast parallel TCP handshake RTT measurer for Proton VPN servers (`EntryIP:443`).
+ * Uses representative-per-country sampling for large Plus server lists so 100+ countries
+ * finish in ~1-2 seconds without overwhelming sockets or the UI thread.
  */
 object ProtonTcpPingTester {
 
     private const val PROTON_TCP_PING_PORT = 443
-    private const val DEFAULT_TIMEOUT_MS = 2500
-    private const val MAX_CONCURRENCY = 8
+    private const val DEFAULT_TIMEOUT_MS = 1800
+    private const val MAX_CONCURRENCY = 16
 
     suspend fun pingHost(
         host: String,
@@ -50,27 +53,62 @@ object ProtonTcpPingTester {
         }
     }
 
-    suspend fun pingServers(
+    /**
+     * Picks up to [maxPerCountry] lowest-load servers per country, pings them in parallel,
+     * and emits batched updates via [onBatchResult].
+     */
+    suspend fun pingCountryRepresentatives(
         servers: List<ProtonLogicalServer>,
+        maxPerCountry: Int = 1,
         socketProtector: ((Socket) -> Unit)? = null,
-        onResult: (serverId: String, result: ProtonPingResult) -> Unit,
+        onBatchResult: (Map<String, ProtonPingResult>) -> Unit,
+    ) {
+        val targets = servers
+            .groupBy { it.exitCountry.uppercase() }
+            .values
+            .flatMap { list ->
+                list.sortedBy { it.load }.take(maxPerCountry)
+            }
+        pingTargetsBatched(targets, socketProtector, onBatchResult)
+    }
+
+    suspend fun pingTargetsBatched(
+        targets: List<ProtonLogicalServer>,
+        socketProtector: ((Socket) -> Unit)? = null,
+        onBatchResult: (Map<String, ProtonPingResult>) -> Unit,
     ) = coroutineScope {
         val semaphore = Semaphore(MAX_CONCURRENCY)
-        // Deduplicate by EntryIP so multiple logical servers sharing a physical IP are only pinged once.
-        val byIp = servers
+        val byIp = targets
             .mapNotNull { srv ->
                 val ip = srv.firstAvailablePhysical()?.wireGuardEntryIp ?: return@mapNotNull null
                 srv.id to ip
             }
             .groupBy({ it.second }, { it.first })
 
+        val pending = ConcurrentHashMap<String, ProtonPingResult>()
         byIp.map { (ip, ids) ->
             async(Dispatchers.IO) {
                 semaphore.withPermit {
                     val result = pingHost(ip, socketProtector = socketProtector)
-                    ids.forEach { id -> onResult(id, result) }
+                    ids.forEach { id -> pending[id] = result }
+                    if (pending.size >= 12) {
+                        val snapshot = HashMap<String, ProtonPingResult>()
+                        val iter = pending.entries.iterator()
+                        while (iter.hasNext()) {
+                            val entry = iter.next()
+                            snapshot[entry.key] = entry.value
+                            iter.remove()
+                        }
+                        if (snapshot.isNotEmpty()) {
+                            onBatchResult(snapshot)
+                        }
+                    }
                 }
             }
         }.awaitAll()
+
+        if (pending.isNotEmpty()) {
+            onBatchResult(HashMap(pending))
+        }
     }
 }

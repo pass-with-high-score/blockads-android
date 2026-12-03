@@ -1,6 +1,7 @@
 package app.pwhs.blockads.protonvpn.ui
 
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 enum class ProtonRegion {
     ALL,
@@ -8,6 +9,13 @@ enum class ProtonRegion {
     AMERICAS,
     ASIA_PACIFIC,
     OTHER,
+}
+
+enum class ProtonFeatureFilter(val bitmask: Int) {
+    P2P(4),
+    STREAMING(8),
+    TOR(2),
+    SECURE_CORE(1),
 }
 
 object ProtonCountryUtils {
@@ -55,11 +63,16 @@ object ProtonCountryUtils {
         return String(Character.toChars(first)) + String(Character.toChars(second))
     }
 
+    private val countryNameCache = ConcurrentHashMap<String, String>()
+
     @Suppress("DEPRECATION")
     fun countryDisplayName(countryCode: String, locale: Locale = Locale.getDefault()): String {
         val normalized = countryCode.trim().uppercase(Locale.US)
         if (normalized.length != 2) return normalized
-        return Locale("", normalized).getDisplayCountry(locale).ifBlank { normalized }
+        val cacheKey = "${locale.toLanguageTag()}:$normalized"
+        return countryNameCache.getOrPut(cacheKey) {
+            Locale("", normalized).getDisplayCountry(locale).ifBlank { normalized }
+        }
     }
 
     fun featureLabels(featuresBitmask: Int): List<String> = buildList {
