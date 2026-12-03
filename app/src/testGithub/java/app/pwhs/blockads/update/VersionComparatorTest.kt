@@ -95,4 +95,26 @@ class VersionComparatorTest {
         val pickedTv = VersionComparator.selectApkAsset(assets, "blockadstv-", arrayOf("arm64-v8a"))
         assertEquals("blockadstv-github-arm64-v8a-release.apk", pickedTv?.name)
     }
+
+    @Test
+    fun `selectApkAsset prefers github flavor over non-github APKs listed earlier`() {
+        val assets = listOf(
+            GitHubAsset("app-arm64-v8a-release.apk", 120L, "https://example.com/fdroid-arm64.apk"),
+            GitHubAsset("app-armeabi-v7a-release.apk", 100L, "https://example.com/fdroid-v7a.apk"),
+            GitHubAsset("app-github-arm64-v8a-release.apk", 125L, "https://example.com/github-arm64.apk"),
+            GitHubAsset("app-github-universal-release.apk", 205L, "https://example.com/github-uni.apk"),
+            GitHubAsset("app-universal-release.apk", 200L, "https://example.com/fdroid-uni.apk"),
+            GitHubAsset("blockadstv-arm64-v8a-release.apk", 110L, "https://example.com/tv-fdroid-arm64.apk"),
+            GitHubAsset("blockadstv-github-arm64-v8a-release.apk", 115L, "https://example.com/tv-github-arm64.apk"),
+        )
+
+        val pickedArm64 = VersionComparator.selectApkAsset(assets, "app-", arrayOf("arm64-v8a", "armeabi-v7a"))
+        assertEquals("app-github-arm64-v8a-release.apk", pickedArm64?.name)
+
+        val pickedUniversal = VersionComparator.selectApkAsset(assets, "app-", arrayOf("riscv64"))
+        assertEquals("app-github-universal-release.apk", pickedUniversal?.name)
+
+        val pickedTv = VersionComparator.selectApkAsset(assets, "blockadstv-", arrayOf("arm64-v8a"))
+        assertEquals("blockadstv-github-arm64-v8a-release.apk", pickedTv?.name)
+    }
 }

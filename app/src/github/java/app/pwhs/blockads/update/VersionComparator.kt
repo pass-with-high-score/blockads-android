@@ -79,12 +79,17 @@ internal object VersionComparator {
         }
         if (apkAssets.isEmpty()) return null
 
+        // Prefer the github flavor so in-app updates never downgrade to an F-Droid/no-updater APK.
+        val candidates = apkAssets
+            .filter { it.name.contains("-github-", ignoreCase = true) }
+            .ifEmpty { apkAssets }
+
         for (abi in supportedAbis) {
-            val match = apkAssets.firstOrNull { it.name.contains("-$abi-", ignoreCase = true) || it.name.contains("-$abi.", ignoreCase = true) }
+            val match = candidates.firstOrNull { it.name.contains("-$abi-", ignoreCase = true) || it.name.contains("-$abi.", ignoreCase = true) }
             if (match != null) return match
         }
-        return apkAssets.firstOrNull { it.name.contains("universal", ignoreCase = true) }
-            ?: apkAssets.firstOrNull()
+        return candidates.firstOrNull { it.name.contains("universal", ignoreCase = true) }
+            ?: candidates.firstOrNull()
     }
 
     fun parseIso8601Millis(iso: String): Long {
