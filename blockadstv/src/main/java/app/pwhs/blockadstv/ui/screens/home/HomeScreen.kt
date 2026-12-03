@@ -40,6 +40,7 @@ import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.service.VpnState
 import app.pwhs.blockadstv.ui.components.bringIntoViewOnFocus
+import app.pwhs.blockadstv.ui.components.tvGlassChrome
 import app.pwhs.blockadstv.ui.theme.AccentBlue
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen
@@ -229,14 +230,8 @@ private fun TopBlockedSection(
 ) {
     Box(
         modifier = modifier
-            .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(12.dp),
-            )
+            .tvGlassChrome(RoundedCornerShape(12.dp), tintAlpha = 0.34f)
             .padding(12.dp),
     ) {
         Column {
@@ -384,12 +379,7 @@ private fun StatCard(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(10.dp),
-            )
+            .tvGlassChrome(RoundedCornerShape(10.dp), tintAlpha = 0.30f)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Column {

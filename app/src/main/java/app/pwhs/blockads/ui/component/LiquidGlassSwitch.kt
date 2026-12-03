@@ -7,6 +7,7 @@ import android.graphics.RuntimeShader
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -338,6 +341,21 @@ fun LiquidGlassSwitch(
         }
     } else Modifier
 
+    // A remote has no pointer: make the switch a focus stop that toggles on select.
+    val dpadMod = if (onCheckedChange != null && enabled) {
+        Modifier
+            .onKeyEvent { event ->
+                if (event.isDpadActivation()) {
+                    onCheckedChange(!checked)
+                    true
+                } else {
+                    false
+                }
+            }
+            .dpadFocusRing(RoundedCornerShape(15.dp))
+            .focusable()
+    } else Modifier
+
     val semanticsMod = if (onCheckedChange != null) {
         Modifier.semantics {
             role = Role.Switch
@@ -351,6 +369,7 @@ fun LiquidGlassSwitch(
             .size(width = 52.dp, height = 30.dp)
             .then(semanticsMod)
             .then(touchMod)
+            .then(dpadMod)
             .drawBehind {
                 val trackCorner = CornerRadius(size.height * 0.5f, size.height * 0.5f)
                 val trackColor = lerp(uncheckedTrackColor, checkedTrackColor, motion.fraction).let {

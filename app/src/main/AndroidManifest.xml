@@ -40,10 +40,15 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Blockads">
 
+        <!-- Rotation and window resizes are handled in place so the Compose layout can
+             reflow between portrait, landscape and multi-window without losing state. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            tools:targetApi="n"
             android:theme="@style/Theme.Blockads">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

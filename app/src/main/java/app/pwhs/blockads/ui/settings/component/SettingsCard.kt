@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.pwhs.blockads.ui.component.dpadFocusRing
 
 @Composable
 fun SettingsCard(
@@ -29,7 +30,7 @@ fun SettingsCard(
             colors = cardColors,
             border = cardBorder,
             shape = cardShape,
-            modifier = modifier
+            modifier = modifier.dpadFocusRing(cardShape)
         ) {
             content()
         }

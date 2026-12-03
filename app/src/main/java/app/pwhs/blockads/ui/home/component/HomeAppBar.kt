@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import app.pwhs.blockads.R
+import app.pwhs.blockads.ui.component.dpadFocusRing
 import app.pwhs.blockads.ui.home.HomeViewModel
 import app.pwhs.blockads.ui.theme.DangerRed
 import app.pwhs.blockads.ui.theme.TextSecondary
@@ -81,12 +83,15 @@ fun HomeAppBar(
         navigationIcon = {
             if (!isEditing) {
                 Row {
-                    IconButton(onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            data = testBlockUri
-                        }
-                        context.startActivity(intent)
-                    }) {
+                    IconButton(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW).apply {
+                                data = testBlockUri
+                            }
+                            context.startActivity(intent)
+                        },
+                        modifier = Modifier.dpadFocusRing(CircleShape),
+                    ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_bug),
                             contentDescription = stringResource(R.string.test_block_ads),
@@ -95,7 +100,10 @@ fun HomeAppBar(
                         )
                     }
                     Box {
-                        IconButton(onClick = { showTelegramMenu = true }) {
+                        IconButton(
+                            onClick = { showTelegramMenu = true },
+                            modifier = Modifier.dpadFocusRing(CircleShape),
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_telegram),
                                 contentDescription = stringResource(R.string.settings_telegram),
@@ -232,6 +240,7 @@ fun HomeAppBar(
                             modifier = Modifier
                                 .padding(end = 8.dp)
                                 .size(42.dp)
+                                .dpadFocusRing(CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
@@ -240,7 +249,10 @@ fun HomeAppBar(
                             )
                         }
                     } else {
-                        IconButton(onClick = { onNavigateToBrowser("https://m.youtube.com") }) {
+                        IconButton(
+                            onClick = { onNavigateToBrowser("https://m.youtube.com") },
+                            modifier = Modifier.dpadFocusRing(CircleShape),
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_browser),
                                 contentDescription = stringResource(R.string.nav_browser),
@@ -248,7 +260,10 @@ fun HomeAppBar(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        IconButton(onClick = onNavigateToStatisticsScreen) {
+                        IconButton(
+                            onClick = onNavigateToStatisticsScreen,
+                            modifier = Modifier.dpadFocusRing(CircleShape),
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_chart_bar),
                                 contentDescription = stringResource(R.string.nav_statistics),
@@ -256,7 +271,10 @@ fun HomeAppBar(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        IconButton(onClick = onNavigateToLogScreen) {
+                        IconButton(
+                            onClick = onNavigateToLogScreen,
+                            modifier = Modifier.dpadFocusRing(CircleShape),
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_history),
                                 contentDescription = stringResource(R.string.nav_logs),
@@ -264,7 +282,10 @@ fun HomeAppBar(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        IconButton(onClick = onToggleEdit) {
+                        IconButton(
+                            onClick = onToggleEdit,
+                            modifier = Modifier.dpadFocusRing(CircleShape),
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.DashboardCustomize,
                                 contentDescription = stringResource(R.string.filter_action_edit),

@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.VerticalDivider
@@ -787,6 +791,10 @@ fun HomeApp(
                             .background(MaterialTheme.colorScheme.background)
                             .padding(bottom = innerPadding.calculateBottomPadding())
                             .consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding()))
+                            // Keeps content clear of landscape cutouts and side navigation bars.
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                            )
                     ) {
                         if (useNavRail && !isRightRail && showBottomBar) {
                             BlockAdsNavigationRail(
