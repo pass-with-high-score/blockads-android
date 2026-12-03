@@ -9,35 +9,30 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Room
--keep class * extends androidx.room.RoomDatabase
+# Room resolves the generated *_Impl database class by name (Class.forName), so
+# it must keep both its name and its members. The explicit rule for our database
+# is what makes that guarantee obvious when reading this file.
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class app.pwhs.blockads.data.AppDatabase_Impl { *; }
 -keep @androidx.room.Entity class *
 -keep @androidx.room.Dao interface *
 
-# Ktor
--keep class io.ktor.** { *; }
--dontwarn io.ktor.**
--keep class kotlin.reflect.jvm.internal.** { *; }
-
-# Koin
--keep class org.koin.** { *; }
--dontwarn org.koin.**
-
-# Keep data classes used by Room
--keep class app.pwhs.blockads.data.** { *; }
-
-# Keep VPN service
--keep class app.pwhs.blockads.service.** { *; }
-
-# Go tunnel (gomobile)
+# Go tunnel (gomobile): JNI looks these classes and members up by name.
 -keep class tunnel.** { *; }
 
-# Coroutines
+# Ktor, Koin, Sentry, WorkManager and kotlinx.serialization ship their own
+# consumer rules, so nothing else has to be kept wholesale here. Keeping whole
+# packages only stops R8 from shrinking them.
+
+-dontwarn io.ktor.**
 -dontwarn kotlinx.coroutines.**
+-dontwarn org.slf4j.**
+
+# Lets R8 widen access where needed so it can inline across classes.
+-allowaccessmodification
 
 -assumenosideeffects class org.slf4j.Logger {
     public *** debug(...);
     public *** info(...);
     public *** trace(...);
 }
-
