@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.pwhs.blockads.protonvpn.crypto.ProtonCryptoTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-02T15:41:08.836Z" hostname="MacBookPro.lan" time="4.845">
+  <properties/>
+  <testcase name="ed25519KeyGen_matchesRfc8032TestVector1" classname="app.pwhs.blockads.protonvpn.crypto.ProtonCryptoTest" time="3.949"/>
+  <testcase name="bcrypt_matchesStandardTestVector" classname="app.pwhs.blockads.protonvpn.crypto.ProtonCryptoTest" time="0.191"/>
+  <testcase name="srp_extractClearSignedBodyAndLittleEndianRoundTrip" classname="app.pwhs.blockads.protonvpn.crypto.ProtonCryptoTest" time="0.023"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -71,6 +71,9 @@ data object WireGuardImportKey : NavKey
 data object ProxyVpnKey : NavKey
 
 @Serializable
+data object ProtonVpnKey : NavKey
+
+@Serializable
 data class WireGuardEditKey(val profileId: String) : NavKey
 
 @Serializable
