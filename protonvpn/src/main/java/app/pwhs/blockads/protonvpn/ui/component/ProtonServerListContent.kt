@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -177,9 +178,13 @@ fun ProtonServerListContent(
                 ) {
                     SectionLabel(text = stringResource(R.string.proton_section_all_locations))
                     Text(
-                        text = stringResource(
-                            R.string.proton_locations_count_format,
+                        text = pluralStringResource(
+                            R.plurals.proton_countries_count,
                             groups.size,
+                            groups.size,
+                        ) + " • " + pluralStringResource(
+                            R.plurals.proton_servers_count,
+                            state.filteredServers.size,
                             state.filteredServers.size,
                         ),
                         style = MaterialTheme.typography.labelSmall,
@@ -285,9 +290,12 @@ private fun ProtonCountryGroupCard(
                                 .background(bestLoadColor),
                         )
                         Text(
-                            text = stringResource(
-                                R.string.proton_country_meta_format,
+                            text = pluralStringResource(
+                                R.plurals.proton_servers_count,
                                 group.servers.size,
+                                group.servers.size,
+                            ) + " • " + stringResource(
+                                R.string.proton_country_best_load_format,
                                 group.bestLoad,
                             ),
                             style = MaterialTheme.typography.bodySmall,

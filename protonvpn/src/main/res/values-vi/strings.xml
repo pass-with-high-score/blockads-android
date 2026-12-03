@@ -29,8 +29,13 @@
     <string name="proton_fastest_subtitle_format">%1$s • Tải %2$d%%</string>
     <string name="proton_section_recommended">ĐỀ XUẤT</string>
     <string name="proton_section_all_locations">TẤT CẢ VỊ TRÍ</string>
-    <string name="proton_locations_count_format">%1$d quốc gia • %2$d máy chủ</string>
-    <string name="proton_country_meta_format">%1$d máy chủ • Thấp nhất %2$d%%</string>
+    <plurals name="proton_countries_count">
+        <item quantity="other">%1$d quốc gia</item>
+    </plurals>
+    <plurals name="proton_servers_count">
+        <item quantity="other">%1$d máy chủ</item>
+    </plurals>
+    <string name="proton_country_best_load_format">Thấp nhất %1$d%%</string>
     <string name="proton_region_all">Tất cả</string>
     <string name="proton_region_europe">Châu Âu</string>
     <string name="proton_region_americas">Châu Mỹ</string>
@@ -61,7 +66,9 @@
     <string name="proton_sheet_copied">Đã sao chép cấu hình vào bộ nhớ tạm</string>
     <string name="proton_sheet_import_activate">Nhập &amp; Kích hoạt</string>
     <string name="proton_sheet_import_only">Thêm vào danh sách</string>
-    <string name="proton_synced_message_format">Đã cập nhật %1$d cấu hình Proton</string>
+    <plurals name="proton_synced_message">
+        <item quantity="other">Đã cập nhật %1$d cấu hình Proton</item>
+    </plurals>
     <string name="proton_synced_none">Tất cả cấu hình Proton đã nhập đều đang mới nhất</string>
     <string name="proton_added_message_format">Đã thêm %1$s</string>
     <string name="proton_key_renewed">Đã tạo lại và đồng bộ khóa WireGuard</string>
