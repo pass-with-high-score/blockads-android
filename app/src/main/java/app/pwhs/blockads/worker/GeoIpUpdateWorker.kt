@@ -63,7 +63,11 @@ class GeoIpUpdateWorker(
             val customUrl = appPreferences.geoIpCustomUrl.first()
                 .trim().takeIf { it.isNotEmpty() }
 
-            val result = geoIpManager.checkAndUpdate(customUrl = customUrl, force = false)
+            val result = geoIpManager.checkAndUpdate(
+                customUrl = customUrl,
+                force = false,
+                includeCsvSources = false
+            )
             if (result.isSuccess) {
                 Result.success()
             } else {

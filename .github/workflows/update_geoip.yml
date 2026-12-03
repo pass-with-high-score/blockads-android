@@ -25,6 +25,10 @@ jobs:
         run: |
           mkdir -p dist
           python3 scripts/generate_geoip.py --latest --gzip --output dist/geoip_ipv4.bin
+          # The app verifies these before installing a download.
+          cd dist
+          sha256sum geoip_ipv4.bin > geoip_ipv4.bin.sha256
+          sha256sum geoip_ipv4.bin.gz > geoip_ipv4.bin.gz.sha256
 
       - name: Publish GeoIP Release Asset
         env:
@@ -36,10 +40,12 @@ jobs:
 
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             echo "Updating existing release $TAG_NAME..."
-            gh release upload "$TAG_NAME" dist/geoip_ipv4.bin dist/geoip_ipv4.bin.gz --clobber
+            gh release upload "$TAG_NAME" dist/geoip_ipv4.bin dist/geoip_ipv4.bin.gz \
+              dist/geoip_ipv4.bin.sha256 dist/geoip_ipv4.bin.gz.sha256 --clobber
           else
             echo "Creating new release $TAG_NAME..."
             gh release create "$TAG_NAME" dist/geoip_ipv4.bin dist/geoip_ipv4.bin.gz \
+              dist/geoip_ipv4.bin.sha256 dist/geoip_ipv4.bin.gz.sha256 \
               --title "$TITLE" \
               --notes "$BODY"
           fi
