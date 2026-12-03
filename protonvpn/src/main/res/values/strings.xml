@@ -29,8 +29,15 @@
     <string name="proton_fastest_subtitle_format">%1$s • Load %2$d%%</string>
     <string name="proton_section_recommended">RECOMMENDED</string>
     <string name="proton_section_all_locations">ALL LOCATIONS</string>
-    <string name="proton_locations_count_format">%1$d countries • %2$d servers</string>
-    <string name="proton_country_meta_format">%1$d servers • Best %2$d%%</string>
+    <plurals name="proton_countries_count">
+        <item quantity="one">%1$d country</item>
+        <item quantity="other">%1$d countries</item>
+    </plurals>
+    <plurals name="proton_servers_count">
+        <item quantity="one">%1$d server</item>
+        <item quantity="other">%1$d servers</item>
+    </plurals>
+    <string name="proton_country_best_load_format">Best %1$d%%</string>
     <string name="proton_region_all">All</string>
     <string name="proton_region_europe">Europe</string>
     <string name="proton_region_americas">Americas</string>
@@ -61,7 +68,10 @@
     <string name="proton_sheet_copied">Configuration copied to clipboard</string>
     <string name="proton_sheet_import_activate">Import &amp; Activate</string>
     <string name="proton_sheet_import_only">Add to List</string>
-    <string name="proton_synced_message_format">Updated %1$d Proton profile(s)</string>
+    <plurals name="proton_synced_message">
+        <item quantity="one">Updated %1$d Proton profile</item>
+        <item quantity="other">Updated %1$d Proton profiles</item>
+    </plurals>
     <string name="proton_synced_none">All imported Proton profiles are up to date</string>
     <string name="proton_added_message_format">Added %1$s</string>
     <string name="proton_key_renewed">WireGuard key regenerated &amp; synced</string>

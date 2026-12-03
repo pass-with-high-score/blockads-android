@@ -71,8 +71,8 @@ fun ProtonImportBottomSheet(
     sheetState: ProtonImportSheetState,
     onIntent: (ProtonVpnUiIntent) -> Unit,
     flagContent: @Composable (countryCode: String, size: Dp) -> Unit,
-    canTestWireGuard: Boolean = false,
     modifier: Modifier = Modifier,
+    canTestWireGuard: Boolean = false,
 ) {
     val modalState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showPreview by remember { mutableStateOf(false) }
