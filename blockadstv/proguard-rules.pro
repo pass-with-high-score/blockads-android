@@ -16,6 +16,16 @@
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable
 
+# Room resolves the generated *_Impl database class by name (Class.forName), so
+# it must keep both its name and its members.
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class app.pwhs.blockadstv.data.TvDatabase_Impl { *; }
+-keep @androidx.room.Entity class *
+-keep @androidx.room.Dao interface *
+
+# Lets R8 widen access where needed so it can inline across classes.
+-allowaccessmodification
+
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile

@@ -89,6 +89,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -105,6 +106,24 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    androidResources {
+        // Only ship the locales this fork maintains; see :app.
+        localeFilters += listOf("en", "vi")
+    }
+
+    packaging {
+        resources {
+            // Packaging metadata that is only read by build tooling.
+            excludes += setOf(
+                "META-INF/*.md",
+                "META-INF/*.version",
+                "META-INF/androidx/**",
+                "META-INF/*.kotlin_module",
+                "DebugProbesKt.bin",
+            )
+        }
     }
 
     lint {

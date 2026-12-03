@@ -203,6 +203,10 @@ android {
 
     androidResources {
         noCompress += listOf("txt", "bin")
+        // Only ship the locales this fork maintains. Every extra language costs
+        // tens of kilobytes of resources.arsc in each APK; add a code back here
+        // to ship that translation again.
+        localeFilters += listOf("en", "vi")
     }
 
     dependenciesInfo {
@@ -231,6 +235,14 @@ android {
 
         resources {
             excludes += "**/sentry-debug-meta.properties"
+            // Packaging metadata that is only read by build tooling.
+            excludes += setOf(
+                "META-INF/*.md",
+                "META-INF/*.version",
+                "META-INF/androidx/**",
+                "META-INF/*.kotlin_module",
+                "DebugProbesKt.bin",
+            )
         }
     }
 }
@@ -344,7 +356,13 @@ dependencies {
 
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
-    implementation(libs.sentry.android)
+    // Crash reporting only. Session replay is never initialised and the native
+    // crash handler (libsentry.so) is not used, so neither ships.
+    implementation(libs.sentry.android) {
+        exclude(group = "io.sentry", module = "sentry-android-replay")
+        exclude(group = "io.sentry", module = "sentry-android-ndk")
+        exclude(group = "io.sentry", module = "sentry-native-ndk")
+    }
 
     // Google Play In-App Update (store flavor only)
     "storeImplementation"(libs.play.app.update)
