@@ -89,6 +89,11 @@ jobs:
       - name: Build APK
         run: bundle exec fastlane build_release
 
+      # A release once shipped with Room's generated database class stripped out
+      # and crashed on Settings, so gate the upload on the packaged DEX.
+      - name: Verify Room implementations survived shrinking
+        run: bash scripts/verify_release_apk.sh
+
       # Installs up to 7.7.0 pick update assets by the old `app-*` / `blockadstv-*`
       # names, so also publish the universal build under those names. Without
       # this, pre-rename installs see the new `BlockAds_*` assets, match nothing
