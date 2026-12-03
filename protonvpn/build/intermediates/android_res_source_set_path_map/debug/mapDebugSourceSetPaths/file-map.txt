@@ -1,9 +1,0 @@
-app.pwhs.blockads.protonvpn-pngs-0 /Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/generated/res/pngs/debug
-app.pwhs.blockads.protonvpn-updated_navigation_xml-1 /Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/generated/updated_navigation_xml/debug
-app.pwhs.blockads.protonvpn-mergeDebugResources-2 /Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
-app.pwhs.blockads.protonvpn-mergeDebugResources-3 /Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
-app.pwhs.blockads.protonvpn-debug-4 /Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/merged_res/debug/mergeDebugResources
-app.pwhs.blockads.protonvpn-debug-5 /Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/packaged_res/debug/packageDebugResources
-app.pwhs.blockads.protonvpn-debug-6 /Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/src/debug/res
-app.pwhs.blockads.protonvpn-main-7 /Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/src/main/res
-gradleHome-0 /Users/nqmgaming/.gradle
