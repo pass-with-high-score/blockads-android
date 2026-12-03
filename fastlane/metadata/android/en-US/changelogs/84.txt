@@ -1,0 +1,5 @@
+- Landscape works on phones and TV: wide screens get proper two-pane layouts instead of a stretched column
+- Rotating the phone keeps you on the current screen instead of restarting it
+- Glass-style panels and navigation bars with a subtle lit edge
+- Full TV remote support: visible focus rings, D-pad navigation and select to toggle
+- Proton VPN WireGuard support
