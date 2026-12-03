@@ -1,0 +1,125 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="app.pwhs.blockads.protonvpn.test" >
+4
+5    <uses-sdk
+5-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:5:5-74
+6        android:minSdkVersion="24"
+6-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:5:15-41
+7        android:targetSdkVersion="37" />
+7-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:5:42-71
+8
+9    <instrumentation
+9-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:9:5-11:82
+10        android:name="androidx.test.runner.AndroidJUnitRunner"
+10-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:9:22-76
+11        android:label="Tests for app.pwhs.blockads.protonvpn.test"
+11-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:11:22-80
+12        android:targetPackage="app.pwhs.blockads.protonvpn.test" />
+12-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:10:22-78
+13
+14    <permission
+14-->[androidx.core:core:1.19.1] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/fa06424069b1e314356143fa0ae8b651/transformed/core-1.19.1/AndroidManifest.xml:22:5-24:47
+15        android:name="app.pwhs.blockads.protonvpn.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+15-->[androidx.core:core:1.19.1] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/fa06424069b1e314356143fa0ae8b651/transformed/core-1.19.1/AndroidManifest.xml:23:9-81
+16        android:protectionLevel="signature" />
+16-->[androidx.core:core:1.19.1] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/fa06424069b1e314356143fa0ae8b651/transformed/core-1.19.1/AndroidManifest.xml:24:9-44
+17
+18    <uses-permission android:name="app.pwhs.blockads.protonvpn.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+18-->[androidx.core:core:1.19.1] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/fa06424069b1e314356143fa0ae8b651/transformed/core-1.19.1/AndroidManifest.xml:26:5-97
+18-->[androidx.core:core:1.19.1] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/fa06424069b1e314356143fa0ae8b651/transformed/core-1.19.1/AndroidManifest.xml:26:22-94
+19
+20    <application
+20-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:7:5-46
+21        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+21-->[androidx.core:core:1.19.1] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/fa06424069b1e314356143fa0ae8b651/transformed/core-1.19.1/AndroidManifest.xml:28:18-86
+22        android:debuggable="true" >
+22-->/Users/nqmgaming/AndroidStudioProjects/blockads-android/protonvpn/build/intermediates/tmp/manifest/test/debug/tempFile1ProcessTestManifest18201521674184014143.xml:7:18-43
+23        <activity
+23-->[androidx.compose.ui:ui-tooling-android:1.13.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/df4bf7bfab9f5a170bd637a9dbaf57ce/transformed/ui-tooling/AndroidManifest.xml:23:9-25:39
+24            android:name="androidx.compose.ui.tooling.PreviewActivity"
+24-->[androidx.compose.ui:ui-tooling-android:1.13.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/df4bf7bfab9f5a170bd637a9dbaf57ce/transformed/ui-tooling/AndroidManifest.xml:24:13-71
+25            android:exported="true" />
+25-->[androidx.compose.ui:ui-tooling-android:1.13.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/df4bf7bfab9f5a170bd637a9dbaf57ce/transformed/ui-tooling/AndroidManifest.xml:25:13-36
+26
+27        <provider
+27-->[androidx.emoji2:emoji2:1.7.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/c47e8adb76b95f747ec1918c835e01ee/transformed/emoji2-1.7.0/AndroidManifest.xml:24:9-32:20
+28            android:name="androidx.startup.InitializationProvider"
+28-->[androidx.emoji2:emoji2:1.7.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/c47e8adb76b95f747ec1918c835e01ee/transformed/emoji2-1.7.0/AndroidManifest.xml:25:13-67
+29            android:authorities="app.pwhs.blockads.protonvpn.test.androidx-startup"
+29-->[androidx.emoji2:emoji2:1.7.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/c47e8adb76b95f747ec1918c835e01ee/transformed/emoji2-1.7.0/AndroidManifest.xml:26:13-68
+30            android:exported="false" >
+30-->[androidx.emoji2:emoji2:1.7.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/c47e8adb76b95f747ec1918c835e01ee/transformed/emoji2-1.7.0/AndroidManifest.xml:27:13-37
+31            <meta-data
+31-->[androidx.emoji2:emoji2:1.7.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/c47e8adb76b95f747ec1918c835e01ee/transformed/emoji2-1.7.0/AndroidManifest.xml:29:13-31:52
+32                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+32-->[androidx.emoji2:emoji2:1.7.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/c47e8adb76b95f747ec1918c835e01ee/transformed/emoji2-1.7.0/AndroidManifest.xml:30:17-75
+33                android:value="androidx.startup" />
+33-->[androidx.emoji2:emoji2:1.7.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/c47e8adb76b95f747ec1918c835e01ee/transformed/emoji2-1.7.0/AndroidManifest.xml:31:17-49
+34            <meta-data
+34-->[androidx.lifecycle:lifecycle-process:2.10.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/2760bcae234feb11c46967c18a6e4d21/transformed/lifecycle-process-2.10.0/AndroidManifest.xml:29:13-31:52
+35                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+35-->[androidx.lifecycle:lifecycle-process:2.10.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/2760bcae234feb11c46967c18a6e4d21/transformed/lifecycle-process-2.10.0/AndroidManifest.xml:30:17-78
+36                android:value="androidx.startup" />
+36-->[androidx.lifecycle:lifecycle-process:2.10.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/2760bcae234feb11c46967c18a6e4d21/transformed/lifecycle-process-2.10.0/AndroidManifest.xml:31:17-49
+37            <meta-data
+37-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:29:13-31:52
+38                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+38-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:30:17-85
+39                android:value="androidx.startup" />
+39-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:31:17-49
+40        </provider>
+41
+42        <uses-library
+42-->[androidx.window:window:1.5.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/082d964a274ed5dbf76e78b2ffe33059/transformed/window-1.5.0/AndroidManifest.xml:23:9-25:40
+43            android:name="androidx.window.extensions"
+43-->[androidx.window:window:1.5.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/082d964a274ed5dbf76e78b2ffe33059/transformed/window-1.5.0/AndroidManifest.xml:24:13-54
+44            android:required="false" />
+44-->[androidx.window:window:1.5.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/082d964a274ed5dbf76e78b2ffe33059/transformed/window-1.5.0/AndroidManifest.xml:25:13-37
+45        <uses-library
+45-->[androidx.window:window:1.5.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/082d964a274ed5dbf76e78b2ffe33059/transformed/window-1.5.0/AndroidManifest.xml:26:9-28:40
+46            android:name="androidx.window.sidecar"
+46-->[androidx.window:window:1.5.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/082d964a274ed5dbf76e78b2ffe33059/transformed/window-1.5.0/AndroidManifest.xml:27:13-51
+47            android:required="false" />
+47-->[androidx.window:window:1.5.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/082d964a274ed5dbf76e78b2ffe33059/transformed/window-1.5.0/AndroidManifest.xml:28:13-37
+48
+49        <receiver
+49-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:34:9-52:20
+50            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+50-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:35:13-76
+51            android:directBootAware="false"
+51-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:36:13-44
+52            android:enabled="true"
+52-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:37:13-35
+53            android:exported="true"
+53-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:38:13-36
+54            android:permission="android.permission.DUMP" >
+54-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:39:13-57
+55            <intent-filter>
+55-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:40:13-42:29
+56                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+56-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:17-91
+56-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:25-88
+57            </intent-filter>
+58            <intent-filter>
+58-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:43:13-45:29
+59                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+59-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:17-85
+59-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:25-82
+60            </intent-filter>
+61            <intent-filter>
+61-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:46:13-48:29
+62                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+62-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:17-88
+62-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:25-85
+63            </intent-filter>
+64            <intent-filter>
+64-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:49:13-51:29
+65                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+65-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:17-95
+65-->[androidx.profileinstaller:profileinstaller:1.4.0] /Users/nqmgaming/.gradle/caches/9.4.1/transforms/8d16bb89aee7dc5447174a8b463a58d8/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:25-92
+66            </intent-filter>
+67        </receiver>
+68    </application>
+69
+70</manifest>

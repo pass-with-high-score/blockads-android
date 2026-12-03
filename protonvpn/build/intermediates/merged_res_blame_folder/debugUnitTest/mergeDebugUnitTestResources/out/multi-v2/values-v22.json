@@ -1,0 +1,20 @@
+{
+    "logs": [
+        {
+            "outputFile": "app.pwhs.blockads.protonvpn.test.protonvpn-mergeDebugUnitTestResources-39:/values-v22/values-v22.xml",
+            "map": [
+                {
+                    "source": "/Users/nqmgaming/.gradle/caches/9.4.1/transforms/a745cc809ef12697b2c72cd6d4a768f1/transformed/appcompat-1.7.1/res/values-v22/values-v22.xml",
+                    "from": {
+                        "startLines": "2,3,4,9",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,130,217,487",
+                        "endLines": "2,3,8,13",
+                        "endColumns": "74,86,12,12",
+                        "endOffsets": "125,212,482,764"
+                    }
+                }
+            ]
+        }
+    ]
+}

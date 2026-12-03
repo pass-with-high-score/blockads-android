@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +72,7 @@ import app.pwhs.blockads.ui.data.StatisticsKey
 import app.pwhs.blockads.ui.data.TrustedNetworksKey
 import app.pwhs.blockads.ui.data.WireGuardEditKey
 import app.pwhs.blockads.ui.data.ProxyVpnKey
+import app.pwhs.blockads.ui.data.ProtonVpnKey
 import app.pwhs.blockads.ui.data.ProxyEditKey
 import app.pwhs.blockads.ui.data.VpnSettingsKey
 import app.pwhs.blockads.ui.data.WireGuardImportKey
@@ -504,8 +506,104 @@ fun HomeApp(
                         onAddCustomProxy = {
                             currentBackStack.add(ProxyEditKey(null))
                         },
+                        onOpenProtonVpn = {
+                            currentBackStack.add(ProtonVpnKey)
+                        },
                         onNavigateToVpnSettings = {
                             currentBackStack.add(VpnSettingsKey)
+                        },
+                    )
+                }
+                entry<ProtonVpnKey> {
+                    app.pwhs.blockads.protonvpn.ui.ProtonVpnScreen(
+                        onNavigateBack = {
+                            safePop(currentBackStack)
+                        },
+                        onWireGuardConfigReady = { profileName, configText, activateImmediately, closeScreen ->
+                            updateScope.launch {
+                                runCatching {
+                                    val wgConfig = app.pwhs.blockads.utils.WireGuardConfigParser.parse(configText)
+                                    val profile = app.pwhs.blockads.data.entities.WireGuardProfile(
+                                        id = app.pwhs.blockads.data.entities.WireGuardProfile.newId(),
+                                        name = profileName,
+                                        config = wgConfig,
+                                    )
+                                    appPrefs.wireguard.addOrUpdateWgProfile(profile, makeActive = activateImmediately)
+                                    if (activateImmediately) {
+                                        appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_WIREGUARD)
+                                    }
+                                }
+                                if (closeScreen) {
+                                    safePop(currentBackStack)
+                                }
+                            }
+                        },
+                        onSyncProfiles = { snapshot ->
+                            val existing = appPrefs.wireguard.getWgProfilesSnapshot()
+                            var updatedCount = 0
+                            val serverTagRegex = Regex("""[A-Z]{2}(?:-[A-Z]+)?#\d+""", RegexOption.IGNORE_CASE)
+                            for (profile in existing) {
+                                val isProton = profile.name.contains("Proton", ignoreCase = true) ||
+                                    profile.config.interfaceConfig.address.any { it.startsWith("10.2.0.") }
+                                if (!isProton) continue
+
+                                val matchedTag = serverTagRegex.find(profile.name)?.value?.uppercase()
+                                val targetServer = matchedTag?.let { snapshot.serversByName[it] }
+                                    ?: snapshot.fastestFreeServer
+                                val oldPeer = profile.config.peers.firstOrNull()
+                                val updatedInterface = profile.config.interfaceConfig.copy(
+                                    privateKey = snapshot.privateKeyBase64.ifBlank { profile.config.interfaceConfig.privateKey }
+                                )
+                                val updatedPeers = if (oldPeer != null && targetServer != null) {
+                                    listOf(
+                                        oldPeer.copy(
+                                            publicKey = targetServer.peerPublicKey,
+                                            endpoint = targetServer.endpoint,
+                                        )
+                                    ) + profile.config.peers.drop(1)
+                                } else {
+                                    profile.config.peers
+                                }
+                                val updatedConfig = profile.config.copy(
+                                    interfaceConfig = updatedInterface,
+                                    peers = updatedPeers,
+                                )
+                                if (updatedConfig != profile.config) {
+                                    appPrefs.wireguard.addOrUpdateWgProfile(
+                                        profile.copy(config = updatedConfig),
+                                        makeActive = false,
+                                    )
+                                    updatedCount++
+                                }
+                            }
+                            updatedCount
+                        },
+                        flagContent = { countryCode, size ->
+                            app.pwhs.blockads.ui.proxyvpn.component.CountryFlag(
+                                countryCode = countryCode,
+                                modifier = Modifier.size(size),
+                            )
+                        },
+                        socketProtector = { socket ->
+                            app.pwhs.blockads.service.AdBlockVpnService.socketProtector?.invoke(socket)
+                        },
+                        onTestWireGuardPing = { configText ->
+                            val parsed = app.pwhs.blockads.utils.WireGuardConfigParser.parse(configText)
+                            val tempProfile = app.pwhs.blockads.data.entities.WireGuardProfile(
+                                id = "proton-ping-temp",
+                                name = "Proton Test",
+                                config = parsed,
+                            )
+                            when (val res = app.pwhs.blockads.utils.WireGuardPingTester.pingProfile(tempProfile)) {
+                                is app.pwhs.blockads.utils.NodePingResult.Success ->
+                                    app.pwhs.blockads.protonvpn.data.ProtonPingResult.Success(res.latencyMs)
+                                app.pwhs.blockads.utils.NodePingResult.Timeout ->
+                                    app.pwhs.blockads.protonvpn.data.ProtonPingResult.Timeout
+                                is app.pwhs.blockads.utils.NodePingResult.Error ->
+                                    app.pwhs.blockads.protonvpn.data.ProtonPingResult.Error(res.message)
+                                app.pwhs.blockads.utils.NodePingResult.Testing ->
+                                    app.pwhs.blockads.protonvpn.data.ProtonPingResult.Measuring
+                            }
                         },
                     )
                 }
@@ -522,6 +620,9 @@ fun HomeApp(
                         },
                         onAddCustomProxy = {
                             currentBackStack.add(ProxyEditKey(null))
+                        },
+                        onOpenProtonVpn = {
+                            currentBackStack.add(ProtonVpnKey)
                         },
                         onNavigateToVpnSettings = {
                             currentBackStack.add(VpnSettingsKey)
