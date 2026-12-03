@@ -44,6 +44,24 @@ class IptablesCommandsTest {
             assertTrue(cmds.contains("$bin -t nat -X BLOCKADS_DNS 2>/dev/null"))
             assertTrue(cmds.contains("$bin -t filter -X BLOCKADS_DOT 2>/dev/null"))
         }
+        assertTrue(cmds.contains("iptables -t nat -X BLOCKADS_HTTP 2>/dev/null"))
+        assertTrue(cmds.contains("iptables -t filter -X BLOCKADS_HTTP_FILTER 2>/dev/null"))
+        assertTrue(cmds.contains("ip6tables -t filter -X BLOCKADS_HTTP6 2>/dev/null"))
+    }
+
+    @Test
+    fun `https filtering redirects browser HTTP and isolates QUIC reject rules in dedicated chain`() {
+        val cmds = IptablesManager.buildIpv4Commands(
+            uid = 10123,
+            blockDoT = false,
+            whitelistUids = listOf(10200),
+            httpsFiltering = true,
+            browserUids = listOf(10300),
+        )
+        assertTrue(cmds.contains("iptables -t nat -A BLOCKADS_HTTP -m owner --uid-owner 10300 -p tcp --dport 443 -j REDIRECT --to-ports 15354"))
+        assertTrue(cmds.contains("iptables -t filter -A BLOCKADS_HTTP_FILTER -m owner --uid-owner 10300 -p udp --dport 443 -j REJECT"))
+        assertTrue(cmds.contains("iptables -t filter -A OUTPUT -j BLOCKADS_HTTP_FILTER"))
+        assertFalse(cmds.any { it.startsWith("iptables -t filter -A OUTPUT -m owner") })
     }
 
     @Ignore("which Private DNS mode to restore (saved value vs system default) needs a decision")

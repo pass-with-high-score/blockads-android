@@ -86,16 +86,22 @@ class DnsLeakRepositoryImpl(
                     coroutineScope {
                         // Launch DNS probe resolutions concurrently on IO dispatcher
                         launch(Dispatchers.IO) {
+                            val adapter = AdBlockVpnService.activeTunnelAdapter
+                                ?: RootProxyService.activeTunnelAdapter
                             initResponse.probeDomains.forEach { domain ->
                                 launch {
                                     runCatching {
-                                        resolveProbeDomain(
-                                            domain = domain,
-                                            isTunnelActive = isTunnelActive,
-                                            dnsProtocol = dnsProtocol,
-                                            dohUrl = dohUrl,
-                                            upstreamDns = upstreamDns
-                                        )
+                                        if (adapter != null) {
+                                            adapter.lookupIP(domain)
+                                        } else {
+                                            resolveProbeDomain(
+                                                domain = domain,
+                                                isTunnelActive = isTunnelActive,
+                                                dnsProtocol = dnsProtocol,
+                                                dohUrl = dohUrl,
+                                                upstreamDns = upstreamDns
+                                            )
+                                        }
                                     }.onFailure {
                                         Timber.v("Probe resolution failed for $domain: ${it.message}")
                                     }
