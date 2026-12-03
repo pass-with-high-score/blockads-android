@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FirewallRule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
 import timber.log.Timber
@@ -28,6 +29,8 @@ class FirewallManager(
 
     // isEnabled = true -> blocked, isEnabled = false -> explicitly allowed by the user
     private val rulesCache = ConcurrentHashMap<String, FirewallRule>()
+    @Volatile
+    private var hasLoggedInitialLoad = false
 
     init {
         if (promptEnabled) promptManager?.attach(this)
@@ -35,15 +38,41 @@ class FirewallManager(
 
     /** Load all firewall rules (blocked and explicitly allowed) into memory. */
     suspend fun loadRules() {
-        rulesCache.clear()
-        for (rule in firewallRuleDao.getAllSnapshot()) {
-            rulesCache[rule.packageName] = rule
+        val snapshot = firewallRuleDao.getAllSnapshot()
+        val activeKeys = HashSet<String>(snapshot.size)
+        var changed = false
+        for (rule in snapshot) {
+            if (rulesCache.put(rule.packageName, rule) != rule) {
+                changed = true
+            }
+            activeKeys.add(rule.packageName)
         }
-        Timber.d("Loaded ${rulesCache.size} firewall rules (prompt=$promptEnabled)")
+        if (rulesCache.keys.retainAll(activeKeys)) {
+            changed = true
+        }
+        if (!hasLoggedInitialLoad || changed) {
+            hasLoggedInitialLoad = true
+            Timber.d("Loaded ${rulesCache.size} firewall rules (prompt=$promptEnabled)")
+        }
     }
 
     /** True when the engine must consult [shouldBlock]: a blocking rule exists or prompt mode is on. */
     fun hasActiveRules(): Boolean = promptEnabled || rulesCache.values.any { it.isEnabled }
+
+    /**
+     * Returns package names currently blocked by enabled rules for the active network
+     * and schedule, without triggering interactive prompt-mode side effects.
+     */
+    fun getBlockedPackages(): Set<String> = buildSet {
+        for (rule in rulesCache.values) {
+            if (rule.isEnabled &&
+                isBlockedOnCurrentNetwork(rule) &&
+                (!rule.scheduleEnabled || isWithinSchedule(rule))
+            ) {
+                add(rule.packageName)
+            }
+        }
+    }
 
     fun decisionFor(packageName: String): FirewallDecision {
         val rule = rulesCache[packageName] ?: return FirewallDecision.UNDECIDED
@@ -102,7 +131,13 @@ class FirewallManager(
             appPrefs: AppPreferences,
             promptManager: FirewallPromptManager? = defaultPromptManager()
         ): FirewallManager {
-            val promptEnabled = runCatching { appPrefs.firewallPromptEnabled.first() }.getOrDefault(false)
+            val promptEnabled = try {
+                appPrefs.firewallPromptEnabled.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
             return FirewallManager(context, firewallRuleDao, promptEnabled, promptManager).also { it.loadRules() }
         }
 

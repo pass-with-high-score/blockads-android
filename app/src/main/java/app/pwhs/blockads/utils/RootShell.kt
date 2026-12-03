@@ -27,7 +27,8 @@ interface RootShell {
 }
 
 object LibsuRootShell : RootShell {
-    override fun exec(vararg commands: String): RootShell.Result = LibsuResult(Shell.cmd(*commands).exec())
+    override fun exec(vararg commands: String): RootShell.Result =
+        LibsuResult(Shell.cmd(*commands).to(ArrayList<String>(), ArrayList<String>()).exec())
 
     override fun cachedShell(): RootShell.Handle? = Shell.getCachedShell()?.let(::LibsuHandle)
 

@@ -1,6 +1,7 @@
 package app.pwhs.blockads.testutil
 
 import app.pwhs.blockads.utils.RootShell
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Scriptable [RootShell]. [respond] decides each command's result; [rootAfterBuilds] models a su daemon that only
@@ -26,12 +27,13 @@ class FakeRootShell(
         }
     }
 
-    val batches = mutableListOf<List<String>>()
-    val commands: List<String> get() = batches.flatten()
-    var cached: FakeHandle? = null
-    var builds = 0
-    var closeThrows = false
-    var grantedRoot: Boolean? = null
+    val batches: MutableList<List<String>> = CopyOnWriteArrayList()
+    fun batchesSnapshot(): List<List<String>> = batches.toList()
+    val commands: List<String> get() = batchesSnapshot().flatten()
+    @Volatile var cached: FakeHandle? = null
+    @Volatile var builds = 0
+    @Volatile var closeThrows = false
+    @Volatile var grantedRoot: Boolean? = null
 
     override fun exec(vararg commands: String): RootShell.Result {
         batches += commands.toList()

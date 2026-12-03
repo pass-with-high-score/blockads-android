@@ -2,6 +2,7 @@ package app.pwhs.blockads.service
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Ignore
 import org.junit.Test
@@ -13,17 +14,17 @@ class IptablesCommandsTest {
         val cmds = IptablesManager.buildIpv4Commands(uid = 10123, blockDoT = true, whitelistUids = listOf(10200))
         assertEquals(
             listOf(
-                "iptables -t nat -N BLOCKADS_DNS 2>/dev/null || true",
-                "iptables -t nat -A BLOCKADS_DNS -m owner --uid-owner 10123 -j RETURN",
-                "iptables -t nat -A BLOCKADS_DNS -m owner --uid-owner 10200 -j RETURN",
-                "iptables -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT --to-ports 15353",
-                "iptables -t nat -A BLOCKADS_DNS -p tcp --dport 53 -j REDIRECT --to-ports 15353",
-                "iptables -t nat -A OUTPUT -j BLOCKADS_DNS",
-                "iptables -t filter -N BLOCKADS_DOT 2>/dev/null || true",
-                "iptables -t filter -A BLOCKADS_DOT -m owner --uid-owner 10123 -j RETURN",
-                "iptables -t filter -A BLOCKADS_DOT -m owner --uid-owner 10200 -j RETURN",
-                "iptables -t filter -A BLOCKADS_DOT -p tcp --dport 853 -j REJECT",
-                "iptables -t filter -A OUTPUT -j BLOCKADS_DOT",
+                "iptables -w -t nat -N BLOCKADS_DNS 2>/dev/null || true",
+                "iptables -w -t nat -A BLOCKADS_DNS -m owner --uid-owner 10123 -j RETURN",
+                "iptables -w -t nat -A BLOCKADS_DNS -m owner --uid-owner 10200 -j RETURN",
+                "iptables -w -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT --to-ports 15353",
+                "iptables -w -t nat -A BLOCKADS_DNS -p tcp --dport 53 -j REDIRECT --to-ports 15353",
+                "iptables -w -t nat -A OUTPUT -j BLOCKADS_DNS",
+                "iptables -w -t filter -N BLOCKADS_DOT 2>/dev/null || true",
+                "iptables -w -t filter -A BLOCKADS_DOT -m owner --uid-owner 10123 -j RETURN",
+                "iptables -w -t filter -A BLOCKADS_DOT -m owner --uid-owner 10200 -j RETURN",
+                "iptables -w -t filter -A BLOCKADS_DOT -p tcp --dport 853 -j REJECT",
+                "iptables -w -t filter -A OUTPUT -j BLOCKADS_DOT",
             ),
             cmds
         )
@@ -41,12 +42,16 @@ class IptablesCommandsTest {
     fun `teardown removes every chain it created`() {
         val cmds = IptablesManager.teardownCommands()
         for (bin in listOf("iptables", "ip6tables")) {
-            assertTrue(cmds.contains("$bin -t nat -X BLOCKADS_DNS 2>/dev/null"))
-            assertTrue(cmds.contains("$bin -t filter -X BLOCKADS_DOT 2>/dev/null"))
+            assertTrue(cmds.contains("$bin -w -t nat -X BLOCKADS_DNS 2>/dev/null"))
+            assertTrue(cmds.contains("$bin -w -t filter -X BLOCKADS_DOT 2>/dev/null"))
+            assertTrue(cmds.contains("while $bin -w -t filter -D OUTPUT -j BLOCKADS_FIREWALL 2>/dev/null; do :; done"))
+            assertTrue(cmds.contains("$bin -w -t filter -F BLOCKADS_FIREWALL 2>/dev/null"))
+            assertTrue(cmds.contains("$bin -w -t filter -X BLOCKADS_FIREWALL 2>/dev/null"))
         }
-        assertTrue(cmds.contains("iptables -t nat -X BLOCKADS_HTTP 2>/dev/null"))
-        assertTrue(cmds.contains("iptables -t filter -X BLOCKADS_HTTP_FILTER 2>/dev/null"))
-        assertTrue(cmds.contains("ip6tables -t filter -X BLOCKADS_HTTP6 2>/dev/null"))
+        assertTrue(cmds.contains("iptables -w -t nat -X BLOCKADS_HTTP 2>/dev/null"))
+        assertTrue(cmds.contains("iptables -w -t filter -X BLOCKADS_HTTP_FILTER 2>/dev/null"))
+        assertTrue(cmds.contains("ip6tables -w -t filter -X BLOCKADS_HTTP6 2>/dev/null"))
+        assertEquals("settings put global private_dns_mode opportunistic", cmds.last())
     }
 
     @Test
@@ -58,10 +63,151 @@ class IptablesCommandsTest {
             httpsFiltering = true,
             browserUids = listOf(10300),
         )
-        assertTrue(cmds.contains("iptables -t nat -A BLOCKADS_HTTP -m owner --uid-owner 10300 -p tcp --dport 443 -j REDIRECT --to-ports 15354"))
-        assertTrue(cmds.contains("iptables -t filter -A BLOCKADS_HTTP_FILTER -m owner --uid-owner 10300 -p udp --dport 443 -j REJECT"))
-        assertTrue(cmds.contains("iptables -t filter -A OUTPUT -j BLOCKADS_HTTP_FILTER"))
-        assertFalse(cmds.any { it.startsWith("iptables -t filter -A OUTPUT -m owner") })
+        assertTrue(cmds.contains("iptables -w -t nat -A BLOCKADS_HTTP -m owner --uid-owner 10300 -p tcp --dport 443 -j REDIRECT --to-ports 15354"))
+        assertTrue(cmds.contains("iptables -w -t filter -A BLOCKADS_HTTP_FILTER -m owner --uid-owner 10300 -p udp --dport 443 -j REJECT"))
+        assertTrue(cmds.contains("iptables -w -t filter -A OUTPUT -j BLOCKADS_HTTP_FILTER"))
+        assertFalse(cmds.any { it.startsWith("iptables -w -t filter -A OUTPUT -m owner") })
+    }
+
+    @Test
+    fun `firewall rules place safeguards in order and reject filtered sorted uids`() {
+        val cmds = IptablesManager.buildFirewallIpv4Commands(
+            uid = 10123,
+            blockedUids = listOf(10308, 10200, 10308, 0, -5, 1000, 1073, 10123)
+        )
+        assertEquals(
+            listOf(
+                "iptables -w -t filter -N BLOCKADS_FIREWALL 2>/dev/null || true",
+                "iptables -w -t filter -A BLOCKADS_FIREWALL -o lo -j RETURN",
+                "iptables -w -t filter -A BLOCKADS_FIREWALL -m owner --uid-owner 10123 -j RETURN",
+                "iptables -w -t filter -A BLOCKADS_FIREWALL -m owner --uid-owner 0 -j RETURN",
+                "iptables -w -t filter -A BLOCKADS_FIREWALL -m owner --uid-owner 1000 -j RETURN",
+                "iptables -w -t filter -A BLOCKADS_FIREWALL -m owner --uid-owner 1073 -j RETURN",
+                "iptables -w -t filter -A BLOCKADS_FIREWALL -m owner --uid-owner 10200 -j REJECT",
+                "iptables -w -t filter -A BLOCKADS_FIREWALL -m owner --uid-owner 10308 -j REJECT",
+                "iptables -w -t filter -A OUTPUT -j BLOCKADS_FIREWALL",
+            ),
+            cmds
+        )
+    }
+
+    @Test
+    fun `ipv6 firewall rules mirror ipv4 and return empty when no eligible blocked uids remain`() {
+        val v4 = IptablesManager.buildFirewallIpv4Commands(10123, listOf(10308, 10200))
+        val v6 = IptablesManager.buildFirewallIpv6Commands(10123, listOf(10308, 10200))
+        assertEquals(v4.map { it.replaceFirst("iptables", "ip6tables") }, v6)
+
+        assertEquals(emptyList<String>(), IptablesManager.buildFirewallIpv4Commands(10123, emptyList()))
+        assertEquals(
+            emptyList<String>(),
+            IptablesManager.buildFirewallIpv6Commands(10123, listOf(0, -1, 1000, 1073, 10123))
+        )
+    }
+
+    @Test
+    fun `build commands append firewall chain only when eligible blocked uids are provided`() {
+        val baseV4 = IptablesManager.buildIpv4Commands(10123, blockDoT = true, whitelistUids = listOf(10200))
+        val protectedOnlyV4 = IptablesManager.buildIpv4Commands(
+            10123,
+            blockDoT = true,
+            whitelistUids = listOf(10200),
+            blockedUids = listOf(0, 1000, 1073, 10123)
+        )
+        assertEquals(baseV4, protectedOnlyV4)
+
+        val withFwV4 = IptablesManager.buildIpv4Commands(
+            10123,
+            blockDoT = true,
+            whitelistUids = listOf(10200),
+            blockedUids = listOf(10308)
+        )
+        assertEquals(baseV4 + IptablesManager.buildFirewallIpv4Commands(10123, listOf(10308)), withFwV4)
+
+        val baseV6 = IptablesManager.buildIpv6Commands(10123, blockDoT = true, whitelistUids = listOf(10200))
+        val withFwV6 = IptablesManager.buildIpv6Commands(
+            10123,
+            blockDoT = true,
+            whitelistUids = listOf(10200),
+            blockedUids = listOf(10308)
+        )
+        assertEquals(baseV6 + IptablesManager.buildFirewallIpv6Commands(10123, listOf(10308)), withFwV6)
+    }
+
+    @Test
+    fun `firewall restore rules place safeguards in order and toggle OUTPUT jump`() {
+        val withJump = IptablesManager.buildFirewallRestoreRules(
+            uid = 10123,
+            blockedUids = listOf(10308, 10200, 10308, 0, -5, 1000, 1073, 10123),
+            includeOutputJump = true
+        )
+        assertEquals(
+            listOf(
+                "*filter",
+                ":BLOCKADS_FIREWALL - [0:0]",
+                "-A BLOCKADS_FIREWALL -o lo -j RETURN",
+                "-A BLOCKADS_FIREWALL -m owner --uid-owner 10123 -j RETURN",
+                "-A BLOCKADS_FIREWALL -m owner --uid-owner 0 -j RETURN",
+                "-A BLOCKADS_FIREWALL -m owner --uid-owner 1000 -j RETURN",
+                "-A BLOCKADS_FIREWALL -m owner --uid-owner 1073 -j RETURN",
+                "-A BLOCKADS_FIREWALL -m owner --uid-owner 10200 -j REJECT",
+                "-A BLOCKADS_FIREWALL -m owner --uid-owner 10308 -j REJECT",
+                "-A OUTPUT -j BLOCKADS_FIREWALL",
+                "COMMIT",
+            ),
+            withJump
+        )
+
+        val withoutJump = IptablesManager.buildFirewallRestoreRules(
+            uid = 10123,
+            blockedUids = listOf(10308, 10200),
+            includeOutputJump = false
+        )
+        assertEquals(withJump.filterNot { it == "-A OUTPUT -j BLOCKADS_FIREWALL" }, withoutJump)
+    }
+
+    @Test
+    fun `firewall restore rules and shell command return empty or null when no eligible uids remain`() {
+        assertEquals(emptyList<String>(), IptablesManager.buildFirewallRestoreRules(10123, emptyList(), true))
+        assertEquals(
+            emptyList<String>(),
+            IptablesManager.buildFirewallRestoreRules(10123, listOf(0, -1, 1000, 1073, 10123), false)
+        )
+        assertNull(IptablesManager.buildFirewallRestoreShellCommand("iptables", "iptables-restore", 10123, emptyList()))
+        assertNull(
+            IptablesManager.buildFirewallRestoreShellCommand(
+                "ip6tables",
+                "ip6tables-restore",
+                10123,
+                listOf(0, 1000, 1073, 10123)
+            )
+        )
+    }
+
+    @Test
+    fun `firewall restore shell command checks OUTPUT jump and toggles -w flag`() {
+        val withWait = IptablesManager.buildFirewallRestoreShellCommand(
+            bin = "iptables",
+            restoreBin = "iptables-restore",
+            uid = 10123,
+            blockedUids = listOf(10308),
+            waitFlag = true
+        )!!
+        assertTrue(withWait.contains("if iptables -w -t filter -C OUTPUT -j BLOCKADS_FIREWALL 2>/dev/null; then"))
+        assertTrue(withWait.contains("iptables-restore --noflush -w <<'BLOCKADS_EOF'"))
+        assertTrue(withWait.contains("-A OUTPUT -j BLOCKADS_FIREWALL"))
+        assertTrue(withWait.contains("COMMIT"))
+        assertFalse(withWait.contains("-X BLOCKADS_FIREWALL"))
+
+        val withoutWait = IptablesManager.buildFirewallRestoreShellCommand(
+            bin = "ip6tables",
+            restoreBin = "ip6tables-restore",
+            uid = 10123,
+            blockedUids = listOf(10308),
+            waitFlag = false
+        )!!
+        assertTrue(withoutWait.contains("if ip6tables -w -t filter -C OUTPUT -j BLOCKADS_FIREWALL 2>/dev/null; then"))
+        assertTrue(withoutWait.contains("ip6tables-restore --noflush <<'BLOCKADS_EOF'"))
+        assertFalse(withoutWait.contains("ip6tables-restore --noflush -w"))
     }
 
     @Ignore("which Private DNS mode to restore (saved value vs system default) needs a decision")

@@ -1,14 +1,18 @@
 package app.pwhs.blockads.service
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import app.pwhs.blockads.data.dao.DnsLogDao
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.blockads.data.entities.FirewallRule
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.testutil.FakeRootShell
 import app.pwhs.blockads.testutil.FakeRootShell.FakeResult
@@ -18,13 +22,16 @@ import app.pwhs.blockads.testutil.awaitTrue
 import app.pwhs.blockads.utils.LibsuRootShell
 import com.topjohnwu.superuser.Shell
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,6 +48,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowNetworkCapabilities
 import tunnel.Engine
 import tunnel.Tunnel
 
@@ -52,9 +60,19 @@ class RootProxyServiceShellTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val engine: Engine = mockk(relaxed = true)
     private val shell = FakeRootShell(respond = { cmd ->
-        if (cmd.startsWith("iptables -t nat -L OUTPUT")) FakeResult(out = listOf("BLOCKADS_DNS")) else FakeResult()
+        when {
+            cmd.startsWith("iptables -w -t nat -L OUTPUT") -> FakeResult(out = listOf("BLOCKADS_DNS"))
+            cmd.startsWith("iptables -w -t filter -L OUTPUT") -> FakeResult(out = listOf("BLOCKADS_FIREWALL"))
+            cmd.startsWith("ip6tables -w -t filter -L OUTPUT") -> FakeResult(out = listOf("BLOCKADS_FIREWALL"))
+            else -> FakeResult()
+        }
     })
     private var whitelist = emptySet<String>()
+    private var firewallEnabled = false
+    private var firewallRules = emptyList<FirewallRule>()
+    private val firewallRuleDao: FirewallRuleDao = mockk(relaxed = true) {
+        coEvery { getAllSnapshot() } answers { firewallRules }
+    }
     private val prefs: AppPreferences = mockk(relaxed = true) {
         every { recordDnsLogs } returns emptyFlow()
         every { dnsProtocol } returns flowOf(DnsProtocol.PLAIN)
@@ -65,7 +83,7 @@ class RootProxyServiceShellTest {
         every { safeSearchEnabled } returns flowOf(false)
         every { youtubeRestrictedMode } returns flowOf(false)
         every { dnsResponseType } returns flowOf("NXDOMAIN")
-        every { firewallEnabled } returns flowOf(false)
+        every { firewallEnabled } answers { flowOf(this@RootProxyServiceShellTest.firewallEnabled) }
         every { httpsFilteringEnabled } returns flowOf(false)
         coEvery { getWhitelistedAppsSnapshot() } answers { whitelist }
     }
@@ -81,7 +99,7 @@ class RootProxyServiceShellTest {
                 single { prefs }
                 single { filterRepo }
                 single<DnsLogDao> { mockk(relaxed = true) }
-                single<FirewallRuleDao> { mockk(relaxed = true) }
+                single<FirewallRuleDao> { firewallRuleDao }
             })
         }
         mockkStatic(Tunnel::class)
@@ -112,6 +130,23 @@ class RootProxyServiceShellTest {
         command(RootProxyService.ACTION_START)
         // The service flips to RUNNING a moment before it records the start time, on another thread.
         awaitTrue(message = "RUNNING") { RootProxyService.isRunning && RootProxyService.startTimestamp > 0 }
+    }
+
+    private fun installApp(packageName: String, uid: Int) {
+        shadowOf(app.packageManager).installPackage(PackageInfo().apply {
+            this.packageName = packageName
+            applicationInfo = ApplicationInfo().apply {
+                this.packageName = packageName
+                this.uid = uid
+            }
+        })
+    }
+
+    private fun setActiveTransport(vararg transports: Int) {
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = ShadowNetworkCapabilities.newInstance()
+        transports.forEach { shadowOf(caps).addTransportType(it) }
+        shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
     }
 
     @Test
@@ -181,5 +216,197 @@ class RootProxyServiceShellTest {
         controller.get().onTaskRemoved(null)
         assertEquals(IptablesManager.teardownCommands(), shell.batches.last())
         assertTrue(RootProxyService.state.value != VpnState.RUNNING)
+    }
+
+    @Test
+    fun `firewall enabled installs BLOCKADS_FIREWALL rules for blocked apps on active transport`() {
+        installApp("com.blocked.wifi", 10308)
+        installApp("com.blocked.cell", 10309)
+        installApp("com.allowed", 10310)
+        setActiveTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        firewallEnabled = true
+        firewallRules = listOf(
+            FirewallRule(packageName = "com.blocked.wifi", blockWifi = true, blockMobileData = false, isEnabled = true),
+            FirewallRule(packageName = "com.blocked.cell", blockWifi = false, blockMobileData = true, isEnabled = true),
+            FirewallRule(packageName = "com.allowed", blockWifi = true, blockMobileData = true, isEnabled = false),
+        )
+
+        startRunning()
+
+        val expectedV4Restore = IptablesManager.buildFirewallRestoreShellCommand(
+            "iptables", "iptables-restore", uid, listOf(10308), waitFlag = true
+        )!!
+        val expectedV6Restore = IptablesManager.buildFirewallRestoreShellCommand(
+            "ip6tables", "ip6tables-restore", uid, listOf(10308), waitFlag = true
+        )!!
+        assertTrue(shell.commands.contains(expectedV4Restore))
+        assertTrue(shell.commands.contains(expectedV6Restore))
+        assertTrue(shell.commands.none { "--uid-owner 10309" in it || "--uid-owner 10310" in it })
+    }
+
+    @Test
+    fun `network switch callback updates BLOCKADS_FIREWALL without touching DNS redirect`() {
+        installApp("com.blocked.wifi", 10308)
+        installApp("com.blocked.cell", 10309)
+        setActiveTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        firewallEnabled = true
+        firewallRules = listOf(
+            FirewallRule(packageName = "com.blocked.wifi", blockWifi = true, blockMobileData = false, isEnabled = true),
+            FirewallRule(packageName = "com.blocked.cell", blockWifi = false, blockMobileData = true, isEnabled = true),
+        )
+
+        startRunning()
+        val batchesBeforeSwitch = shell.batchesSnapshot().size
+
+        setActiveTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val activeNetwork = cm.activeNetwork!!
+        val capabilities = cm.getNetworkCapabilities(activeNetwork)!!
+        val callbacks = shadowOf(cm).networkCallbacks
+        assertTrue(callbacks.isNotEmpty())
+        callbacks.forEach { it.onCapabilitiesChanged(activeNetwork, capabilities) }
+
+        val expectedV4Restore = IptablesManager.buildFirewallRestoreShellCommand(
+            "iptables", "iptables-restore", uid, listOf(10309), waitFlag = true
+        )!!
+        val expectedV6Restore = IptablesManager.buildFirewallRestoreShellCommand(
+            "ip6tables", "ip6tables-restore", uid, listOf(10309), waitFlag = true
+        )!!
+        awaitTrue(message = "cellular firewall sync") {
+            val cmds = shell.batchesSnapshot().drop(batchesBeforeSwitch).flatten()
+            val restoreIdx = cmds.indexOfLast { it == expectedV6Restore }
+            val verifyIdx = cmds.indexOfLast { it.startsWith("iptables -w -t filter -L OUTPUT") }
+            restoreIdx >= 0 && verifyIdx > restoreIdx
+        }
+
+        val switchBatches = shell.batchesSnapshot().drop(batchesBeforeSwitch)
+        val switchCommands = switchBatches.flatten()
+        assertTrue(switchBatches.none { it == IptablesManager.firewallTeardownCommands() })
+        assertTrue(switchCommands.contains(expectedV4Restore))
+        assertTrue(switchCommands.contains(expectedV6Restore))
+        assertTrue(switchCommands.none { "BLOCKADS_DNS" in it || "BLOCKADS_DOT" in it || "private_dns_mode" in it })
+    }
+
+    @Test
+    fun `rapid back-to-back network callbacks coalesce without cancelling in-flight sync or tearing down BLOCKADS_FIREWALL`() {
+        installApp("com.blocked.wifi", 10308)
+        installApp("com.blocked.cell", 10309)
+        setActiveTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        firewallEnabled = true
+        firewallRules = listOf(
+            FirewallRule(packageName = "com.blocked.wifi", blockWifi = true, blockMobileData = false, isEnabled = true),
+            FirewallRule(packageName = "com.blocked.cell", blockWifi = false, blockMobileData = true, isEnabled = true),
+        )
+
+        startRunning()
+
+        val firstSyncEntered = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        every { prefs.firewallEnabled } answers {
+            flow {
+                firstSyncEntered.complete(Unit)
+                gate.await()
+                emit(this@RootProxyServiceShellTest.firewallEnabled)
+            }
+        }
+
+        val batchesAfterStart = shell.batchesSnapshot().size
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val activeNetwork = cm.activeNetwork!!
+        val capabilities = cm.getNetworkCapabilities(activeNetwork)!!
+        val callbacks = shadowOf(cm).networkCallbacks
+        assertTrue(callbacks.isNotEmpty())
+
+        callbacks.forEach { it.onAvailable(activeNetwork) }
+        awaitTrue(message = "first network sync suspended") { firstSyncEntered.isCompleted }
+
+        setActiveTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        val cellCapabilities = cm.getNetworkCapabilities(activeNetwork)!!
+        callbacks.forEach {
+            it.onCapabilitiesChanged(activeNetwork, cellCapabilities)
+            it.onLost(activeNetwork)
+        }
+        gate.complete(Unit)
+
+        val expectedV4Cell = IptablesManager.buildFirewallRestoreShellCommand(
+            "iptables", "iptables-restore", uid, listOf(10309), waitFlag = true
+        )!!
+        val expectedV6Cell = IptablesManager.buildFirewallRestoreShellCommand(
+            "ip6tables", "ip6tables-restore", uid, listOf(10309), waitFlag = true
+        )!!
+        awaitTrue(message = "coalesced cellular firewall sync") {
+            val cmds = shell.batchesSnapshot().drop(batchesAfterStart).flatten()
+            cmds.contains(expectedV4Cell) && cmds.contains(expectedV6Cell)
+        }
+
+        val switchBatches = shell.batchesSnapshot().drop(batchesAfterStart)
+        assertTrue(switchBatches.none { it == IptablesManager.firewallTeardownCommands() })
+        coVerify(exactly = 1) { firewallRuleDao.getAllSnapshot() }
+    }
+
+    @Test
+    fun `stop while network sync is suspended in firewallEnabled does not apply post-stop firewall rules`() {
+        installApp("com.blocked.wifi", 10308)
+        setActiveTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        firewallEnabled = true
+        firewallRules = listOf(FirewallRule(packageName = "com.blocked.wifi", isEnabled = true))
+
+        startRunning()
+
+        val entered = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        every { prefs.firewallEnabled } answers {
+            flow {
+                try {
+                    entered.complete(Unit)
+                    gate.await()
+                    emit(this@RootProxyServiceShellTest.firewallEnabled)
+                } catch (e: CancellationException) {
+                    cancelled.complete(Unit)
+                    throw e
+                }
+            }
+        }
+
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val activeNetwork = cm.activeNetwork!!
+        val capabilities = cm.getNetworkCapabilities(activeNetwork)!!
+        shadowOf(cm).networkCallbacks.forEach { it.onCapabilitiesChanged(activeNetwork, capabilities) }
+        awaitTrue(message = "sync suspended in firewallEnabled") { entered.isCompleted }
+
+        val batchesBeforeStop = shell.batchesSnapshot().size
+        command(RootProxyService.ACTION_STOP)
+        gate.complete(Unit)
+
+        awaitTrue(message = "suspended sync cancelled") { cancelled.isCompleted }
+        assertEquals(VpnState.STOPPED, RootProxyService.state.value)
+        val postStopBatches = shell.batchesSnapshot().drop(batchesBeforeStop)
+        assertEquals(IptablesManager.teardownCommands(), shell.batchesSnapshot().last())
+        assertTrue(
+            postStopBatches.flatten().none {
+                "BLOCKADS_FIREWALL" in it && ("iptables-restore" in it || "ip6tables-restore" in it)
+            }
+        )
+    }
+
+    @Test
+    fun `stop unregisters network callback and tears down BLOCKADS_FIREWALL`() {
+        installApp("com.blocked.wifi", 10308)
+        setActiveTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        firewallEnabled = true
+        firewallRules = listOf(FirewallRule(packageName = "com.blocked.wifi", isEnabled = true))
+
+        startRunning()
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        assertTrue(shadowOf(cm).networkCallbacks.isNotEmpty())
+
+        command(RootProxyService.ACTION_STOP)
+
+        assertTrue(shadowOf(cm).networkCallbacks.isEmpty())
+        val lastBatch = shell.batchesSnapshot().last()
+        assertEquals(IptablesManager.teardownCommands(), lastBatch)
+        assertTrue(lastBatch.contains("iptables -w -t filter -X BLOCKADS_FIREWALL 2>/dev/null"))
+        assertTrue(lastBatch.contains("ip6tables -w -t filter -X BLOCKADS_FIREWALL 2>/dev/null"))
     }
 }
