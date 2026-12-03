@@ -1,7 +1,8 @@
 package app.pwhs.blockads.ui.proxyvpn.component
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,11 +27,15 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
+import app.pwhs.blockads.protonvpn.R as ProtonR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,6 +45,7 @@ fun AddProxyChoiceBottomSheet(
     onImportFile: () -> Unit,
     onAddCustom: () -> Unit,
     onOpenSubscriptions: () -> Unit,
+    onOpenProtonVpn: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -111,6 +117,21 @@ fun AddProxyChoiceBottomSheet(
                 }
             )
 
+            if (onOpenProtonVpn != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+
+                ChoiceOptionCard(
+                    painter = painterResource(ProtonR.drawable.ic_proton_vpn),
+                    iconContainerColor = Color(0xFF6D4AFF).copy(alpha = 0.14f),
+                    title = stringResource(ProtonR.string.proton_title),
+                    desc = stringResource(ProtonR.string.proton_choice_desc),
+                    onClick = {
+                        onDismiss()
+                        onOpenProtonVpn()
+                    }
+                )
+            }
+
             Spacer(modifier = Modifier.height(32.dp))
         }
     }
@@ -118,11 +139,13 @@ fun AddProxyChoiceBottomSheet(
 
 @Composable
 private fun ChoiceOptionCard(
-    icon: ImageVector,
     title: String,
     desc: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    painter: Painter? = null,
+    iconContainerColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
 ) {
     Surface(
         modifier = modifier
@@ -140,16 +163,24 @@ private fun ChoiceOptionCard(
             Surface(
                 modifier = Modifier.size(44.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                color = iconContainerColor
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .padding(10.dp)
-                        .size(24.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    if (painter != null) {
+                        Image(
+                            painter = painter,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else if (icon != null) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(14.dp))
