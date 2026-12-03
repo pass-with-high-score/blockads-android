@@ -102,7 +102,7 @@ fun ProxyScreenContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(48.dp),
     ) {
         // Header
         Row(verticalAlignment = Alignment.CenterVertically) {

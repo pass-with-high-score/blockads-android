@@ -1,0 +1,2 @@
+- Version alignment with the phone release 8.2.1
+- No user-facing changes; behaviour matches 8.2.0

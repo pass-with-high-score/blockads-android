@@ -49,7 +49,7 @@ class SettingsBackupManager(
         coerceInputValues = true
     }
 
-    suspend fun exportBackup(uri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun exportBackup(uri: Uri, passphrase: String? = null) = withContext(Dispatchers.IO) {
         val currentDnsId = appPrefs.dnsProviderId.first()
         val currentUpstream = appPrefs.upstreamDns.first()
         val currentFallback = appPrefs.fallbackDns.first()
@@ -115,19 +115,33 @@ class SettingsBackupManager(
             configProfiles = configProfiles
         )
 
+        val serialized = jsonPretty.encodeToString(SettingsBackup.serializer(), backup)
+        val payload = if (!passphrase.isNullOrBlank()) {
+            BackupCryptoHelper.encrypt(serialized, passphrase)
+        } else {
+            serialized
+        }
         ExportHelper.openOutputStream(context, uri)?.use { out ->
-            out.write(jsonPretty.encodeToString(SettingsBackup.serializer(), backup).toByteArray())
+            out.write(payload.toByteArray(Charsets.UTF_8))
         } ?: throw IllegalStateException("Cannot open output stream for URI: $uri")
     }
 
-    suspend fun importBackup(uri: Uri) = withContext(Dispatchers.IO) {
-        val rawJson = if (uri.scheme == "file") {
+    suspend fun importBackup(uri: Uri, passphrase: String? = null) = withContext(Dispatchers.IO) {
+        val rawPayload = if (uri.scheme == "file") {
             uri.path?.let { File(it).readText(Charsets.UTF_8) }
         } else {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 input.bufferedReader(Charsets.UTF_8).readText()
             }
         } ?: throw IllegalStateException("Cannot read file from URI: $uri")
+
+        val rawJson = if (BackupCryptoHelper.isEncrypted(rawPayload)) {
+            val key = passphrase?.takeIf { it.isNotBlank() }
+                ?: throw EncryptedBackupPassphraseRequiredException()
+            BackupCryptoHelper.decrypt(rawPayload, key)
+        } else {
+            rawPayload
+        }
 
         val backup = decodeBackupJson(rawJson)
 

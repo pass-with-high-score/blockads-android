@@ -490,7 +490,9 @@ fun BrowserScreen(
         onDispose {
             customView = null
             customViewCallback = null
-            webViewInstance?.destroy()
+            app.pwhs.blockads.ui.browser.component.disposeWebViewSafely(webViewInstance)
+            webViewInstance = null
+            BrowserAdBlocker.clearTransientCaches()
         }
     }
 }

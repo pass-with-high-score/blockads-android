@@ -8,6 +8,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
+import androidx.test.platform.app.InstrumentationRegistry
+import app.pwhs.blockads.R
 import app.pwhs.blockads.waitUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -75,7 +77,8 @@ class BrowserIncognitoTest {
         storePageData()
 
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Xóa cache").performScrollTo().performClick()
+        val clearCacheLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.browser_action_clear_cache)
+        compose.onNodeWithText(clearCacheLabel).performScrollTo().performClick()
 
         waitUntil("cookies to be cleared", 5_000) { cookie() == null }
         browser.load("/")

@@ -16,7 +16,7 @@ AutoName: BlockAds
 RepoType: git
 Repo: https://github.com/pass-with-high-score/blockads-android.git
 Binaries: 
-  https://github.com/pass-with-high-score/blockads-android/releases/download/v%v/app-universal-release.apk
+  https://github.com/pass-with-high-score/blockads-android/releases/download/v%v/BlockAds_%v_github-universal-all-release.apk
 
 Builds:
   - versionName: 6.1.6

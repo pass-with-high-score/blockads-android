@@ -106,10 +106,14 @@ object LogcatExporter {
         sb.appendLine()
 
         // 1. Application Info
-        val processUptime = runCatching {
-            val elapsedMs = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()
-            ProcessExitDiagnostics.formatDuration(elapsedMs)
-        }.getOrElse { "Unknown" }
+        val processUptime = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            runCatching {
+                val elapsedMs = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()
+                ProcessExitDiagnostics.formatDuration(elapsedMs)
+            }.getOrElse { "Unknown" }
+        } else {
+            "Unknown"
+        }
 
         sb.appendLine("--- [1] APPLICATION INFO ---")
         sb.appendLine("  App Name:         BlockAds")
@@ -163,18 +167,40 @@ object LogcatExporter {
         sb.appendLine("  VPN Permission:   ${if (vpnPrepared) "Prepared (Granted)" else "Not Prepared"}")
 
         val connMgr = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        val activeNet = connMgr?.activeNetwork
-        val caps = connMgr?.getNetworkCapabilities(activeNet)
-        val networkType = when {
-            caps == null -> "None / Disconnected"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Cellular"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN Active"
-            else -> "Other"
+        val caps = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            connMgr?.getNetworkCapabilities(connMgr.activeNetwork)
+        } else {
+            null
         }
-        val hasInternet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        val isValidated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        val (networkType, hasInternet, isValidated) = if (caps != null || Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val type = when {
+                caps == null -> "None / Disconnected"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Cellular"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN Active"
+                else -> "Other"
+            }
+            val net = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            val valNet = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+            Triple(type, net, valNet)
+        } else {
+            @Suppress("DEPRECATION")
+            val info = connMgr?.activeNetworkInfo
+            @Suppress("DEPRECATION")
+            val type = when {
+                info == null || !info.isConnected -> "None / Disconnected"
+                info.type == ConnectivityManager.TYPE_WIFI -> "Wi-Fi"
+                info.type == ConnectivityManager.TYPE_MOBILE -> "Cellular"
+                info.type == ConnectivityManager.TYPE_ETHERNET -> "Ethernet"
+                info.type == ConnectivityManager.TYPE_VPN -> "VPN Active"
+                else -> "Other"
+            }
+            @Suppress("DEPRECATION")
+            val connected = info?.isConnected == true
+            Triple(type, connected, connected)
+        }
         sb.appendLine("  Active Network:   $networkType (Internet: $hasInternet, Validated: $isValidated)")
 
         val vpnStartTs = AdBlockVpnService.startTimestamp

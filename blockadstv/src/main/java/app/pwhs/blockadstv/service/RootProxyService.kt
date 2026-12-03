@@ -17,8 +17,11 @@ import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.utils.AppNameResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,6 +88,7 @@ class RootProxyService : Service() {
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var watchdogJob: Job? = null
     private lateinit var tvPrefs: TvPreferences
     private lateinit var filterRepo: FilterListRepository
     private lateinit var dnsLogDao: DnsLogDao
@@ -207,10 +211,11 @@ class RootProxyService : Service() {
 
                 _state.value = VpnState.RUNNING
                 startTimestamp = System.currentTimeMillis()
+                startWatchdog()
 
                 withContext(Dispatchers.Main) {
-                    val nm = getSystemService(NotificationManager::class.java)
-                    nm.notify(
+                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                    nm?.notify(
                         NOTIFICATION_ID,
                         buildNotification("${getString(R.string.app_name)} Root Proxy Active", "$domainCount filter rules loaded")
                     )
@@ -270,7 +275,29 @@ class RootProxyService : Service() {
         }
     }
 
+    private fun startWatchdog() {
+        watchdogJob?.cancel()
+        watchdogJob = serviceScope.launch {
+            while (isActive && _state.value == VpnState.RUNNING) {
+                delay(10_000)
+                if (!isActive || _state.value != VpnState.RUNNING) break
+                if (!goTunnelAdapter.isEngineRunning()) {
+                    Timber.e("TV Go root engine died unexpectedly — tearing down iptables")
+                    IptablesManager.teardownRules()
+                    _state.value = VpnState.STOPPED
+                    withContext(Dispatchers.Main) { stopSelf() }
+                    break
+                }
+                if (!IptablesManager.isActive()) {
+                    Timber.w("TV iptables rules disappeared — re-applying")
+                    IptablesManager.setupRules(context = this@RootProxyService, whitelistUids = whitelistedUids)
+                }
+            }
+        }
+    }
+
     private fun stopProxy() {
+        watchdogJob?.cancel()
         _state.value = VpnState.STOPPING
         startTimestamp = 0L
 
@@ -280,7 +307,12 @@ class RootProxyService : Service() {
 
             withContext(Dispatchers.Main) {
                 _state.value = VpnState.STOPPED
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
                 stopSelf()
                 Timber.d("RootProxyService stopped on TV")
             }
@@ -288,6 +320,7 @@ class RootProxyService : Service() {
     }
 
     override fun onDestroy() {
+        watchdogJob?.cancel()
         _state.value = VpnState.STOPPED
         startTimestamp = 0L
         IptablesManager.teardownRules()
@@ -308,7 +341,7 @@ class RootProxyService : Service() {
                 description = "Root Proxy mode notification"
                 setShowBadge(false)
             }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            (getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.createNotificationChannel(channel)
         }
     }
 

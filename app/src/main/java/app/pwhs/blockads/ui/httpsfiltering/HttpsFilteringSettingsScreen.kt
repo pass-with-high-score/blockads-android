@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,8 +38,12 @@ import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +58,9 @@ import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.service.TunnelRuleLoader
 import app.pwhs.blockads.ui.browser.rules.BrowserRuleRepository
 import app.pwhs.blockads.ui.browser.rules.BrowserRuleUpdateStatus
+import app.pwhs.blockads.ui.domainrules.InstalledAppOption
+import app.pwhs.blockads.ui.domainrules.dialog.AppMultiPickerBottomSheet
+import app.pwhs.blockads.ui.domainrules.loadInstalledAppOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -71,6 +79,14 @@ fun HttpsFilteringSettingsScreen(
 
     val useBuiltIn by appPrefs.useBuiltInHttpsRules.collectAsStateWithLifecycle(initialValue = true)
     val filterHttp3 by appPrefs.filterHttp3.collectAsStateWithLifecycle(initialValue = true)
+    val exemptApps by appPrefs.filterExemptApps.collectAsStateWithLifecycle(initialValue = emptySet())
+    var showExceptions by remember { mutableStateOf(false) }
+    var installedApps by remember { mutableStateOf<List<InstalledAppOption>>(emptyList()) }
+    LaunchedEffect(showExceptions) {
+        if (showExceptions && installedApps.isEmpty()) {
+            installedApps = loadInstalledAppOptions(context)
+        }
+    }
     val currentRules by ruleRepo.currentRules.collectAsStateWithLifecycle()
     val updateStatus by ruleRepo.updateStatus.collectAsStateWithLifecycle()
 
@@ -267,49 +283,108 @@ fun HttpsFilteringSettingsScreen(
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Speed,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.https_filtering_http3_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Speed,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
                             )
-                            Text(
-                                text = stringResource(R.string.https_filtering_http3_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        LiquidGlassSwitch(
-                            checked = filterHttp3,
-                            onCheckedChange = { enabled ->
-                                scope.launch(Dispatchers.IO) {
-                                    appPrefs.setFilterHttp3(enabled)
-                                    if (appPrefs.getHttpsFilteringEnabledSnapshot()) {
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.https_filtering_http3_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = stringResource(R.string.https_filtering_http3_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            LiquidGlassSwitch(
+                                checked = filterHttp3,
+                                onCheckedChange = { enabled ->
+                                    scope.launch(Dispatchers.IO) {
+                                        appPrefs.setFilterHttp3(enabled)
                                         ServiceController.requestRestart(context)
                                     }
                                 }
+                            )
+                        }
+
+                        if (filterHttp3 || exemptApps.isNotEmpty()) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showExceptions = true }
+                                    .padding(16.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Shield,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.https_filtering_http3_exceptions_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = if (exemptApps.isEmpty()) {
+                                            stringResource(R.string.https_filtering_http3_exceptions_desc)
+                                        } else {
+                                            stringResource(R.string.https_filtering_http3_exceptions_count, exemptApps.size)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
         }
+
+            if (showExceptions) {
+                AppMultiPickerBottomSheet(
+                    title = stringResource(R.string.https_filtering_http3_exceptions_title),
+                    installedApps = installedApps,
+                    selected = exemptApps,
+                    onConfirm = { selected ->
+                        showExceptions = false
+                        scope.launch(Dispatchers.IO) {
+                            appPrefs.setFilterExemptApps(selected)
+                            ServiceController.requestRestart(context)
+                        }
+                    },
+                    onDismiss = { showExceptions = false }
+                )
+            }
         }
     }
 }

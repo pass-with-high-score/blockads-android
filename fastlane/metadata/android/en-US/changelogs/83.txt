@@ -1,0 +1,3 @@
+- Maintenance release: user-facing behaviour, filtering and the UI are unchanged from 8.2.0
+- The on-device test suite now runs reliably across devices, screen sizes and locales, so regressions are caught before a release
+- VPN start/stop checks tolerate slower hardware instead of failing on a timeout

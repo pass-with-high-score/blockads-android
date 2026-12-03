@@ -120,7 +120,7 @@ fun DnsSetupScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(48.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(

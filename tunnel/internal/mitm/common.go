@@ -125,6 +125,9 @@ type AdBlockChecker interface {
 	IsDomainBlocked(host string) bool
 	LookupIP(host string) (net.IP, error)
 	IsDoHBlockingEnabled() bool
+	// IsFilterExempt reports whether the app owning uid is exempt from the
+	// HTTP/3 and DoH blocks (the per-app exception list).
+	IsFilterExempt(uid int) bool
 	LogConnection(flow FlowID, protocol int)
 	DialProxy(targetIP net.IP, targetPort int) (net.Conn, bool, error)
 }

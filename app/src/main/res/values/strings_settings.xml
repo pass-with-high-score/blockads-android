@@ -96,6 +96,8 @@
     <string name="settings_add">Add</string>
     <string name="settings_cancel">Cancel</string>
     <string name="settings_add_domain_hint">Domain (e.g. example.com)</string>
+    <string name="settings_lite_mode">Lightweight Mode</string>
+    <string name="settings_lite_mode_desc">Skip filter lists and rely on secure DNS only — lowest RAM usage</string>
     <string name="settings_auto_reconnect">Auto-reconnect</string>
     <string name="settings_auto_reconnect_desc">Restart ad blocker on device boot</string>
     <string name="settings_safe_search">SafeSearch</string>
@@ -138,7 +140,29 @@
     <string name="dns_provider_title">DNS Server</string>
     <string name="dns_category_standard">Standard</string>
     <string name="dns_category_privacy">Privacy-focused</string>
+    <string name="dns_category_uncensored">Uncensored</string>
     <string name="dns_category_family">Family-safe</string>
+    <string name="dns_benchmark_all">Ping All DNS</string>
+    <string name="dns_benchmark_testing">Benchmarking…</string>
+    <string name="dns_fastest_btn">Fastest DNS</string>
+    <string name="dns_sort_fastest">Sort: Fastest</string>
+    <string name="dns_fastest_badge">Fastest</string>
+    <string name="dns_fastest_selected">Fastest DNS: %1$s (%2$d ms)</string>
+    <string name="dns_no_reachable_servers">No reachable DNS servers responded</string>
+    <string name="tor_card_title">Tor Network Connect</string>
+    <string name="tor_card_desc">Route device traffic over Tor via local SOCKS5 proxy (Orbot / Tor daemon) on %1$s:%2$d.</string>
+    <string name="tor_status_connected">Tor Active</string>
+    <string name="tor_status_daemon_ready">Tor Port Reachable</string>
+    <string name="tor_status_daemon_offline">Tor Port Offline</string>
+    <string name="tor_btn_connect">Connect Tor</string>
+    <string name="tor_btn_disconnect">Disconnect Tor</string>
+    <string name="tor_btn_open_orbot">Start / Open Orbot</string>
+    <string name="tor_btn_check_status">Test Tor</string>
+    <string name="tor_port_label">SOCKS5 Port</string>
+    <string name="tor_host_label">SOCKS5 Host</string>
+    <string name="tor_save_settings">Apply</string>
+    <string name="tor_routing_mode_title">Tor Network (SOCKS5)</string>
+    <string name="tor_routing_mode_desc">Route all DNS &amp; traffic through Orbot / Tor daemon (127.0.0.1:%1$d).</string>
     <string name="dns_custom_title">Custom DNS</string>
     <string name="dns_custom_description">Enter your own DNS server addresses</string>
     <string name="dns_custom_save">Save</string>
@@ -254,7 +278,7 @@
     <!-- DNS Leak Protection / DoH Bypass -->
     <string name="dns_category_advanced_security">Advanced DNS Security</string>
     <string name="dns_block_doh_bypass_title">Block DNS-over-HTTPS (DoH) Bypass</string>
-    <string name="dns_block_doh_bypass_desc">Prevent apps and browsers from bypassing local filtering using encrypted DoH/DoT</string>
+    <string name="dns_block_doh_bypass_desc">Prevent apps and browsers from bypassing local filtering using encrypted DoH/DoT. On by default; apps exempted under HTTPS Filtering keep it.</string>
     <string name="dns_block_doh_bypass_notice">Note: If your browser (e.g. Chrome) shows a connection error (DNS_PROBE_FINISHED_BAD_SECURE_CONFIG), set \"Use secure DNS\" in your browser settings to \"Automatic\".</string>
     <string name="dns_block_webrtc_leak_title">Block WebRTC IP Leak</string>
     <string name="dns_block_webrtc_leak_desc">Prevent websites and browsers from discovering your real IP and local network addresses via WebRTC STUN</string>
@@ -465,6 +489,8 @@
     <string name="settings_nav_position_bottom">Bottom</string>
     <string name="settings_nav_capsule_style">Capsule Navigation Style</string>
     <string name="settings_nav_capsule_style_desc">Use a floating pill-shaped navigation bar</string>
+    <string name="settings_reduce_motion">Reduce Motion</string>
+    <string name="settings_reduce_motion_desc">Turn off navigation and transition animations to save battery on low-end devices</string>
     <string name="settings_glass_preview_title">Liquid Glass Preview</string>
     <string name="settings_glass_preview_desc">Tap or hold and drag across the pill to test</string>
     <string name="settings_glass_preset_clear">Clear</string>

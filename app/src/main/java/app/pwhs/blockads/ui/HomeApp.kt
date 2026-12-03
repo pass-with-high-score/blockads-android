@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.VerticalDivider
@@ -57,6 +61,8 @@ import app.pwhs.blockads.ui.data.FilterDetailKey
 import app.pwhs.blockads.ui.data.FilterOverlapKey
 import app.pwhs.blockads.ui.data.FilterKey
 import app.pwhs.blockads.ui.data.FireWallKey
+import app.pwhs.blockads.ui.data.PortRulesKey
+import app.pwhs.blockads.ui.firewall.ports.PortRulesScreen
 import app.pwhs.blockads.ui.data.HomeKey
 import app.pwhs.blockads.ui.data.HttpsDebugLogsKey
 import app.pwhs.blockads.ui.data.HttpsFilteringKey
@@ -89,6 +95,7 @@ import app.pwhs.blockads.ui.component.BlockAdsNavigationBar
 import app.pwhs.blockads.ui.component.BlockAdsNavigationRail
 import app.pwhs.blockads.ui.component.LiquidGlassPreset
 import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
+import app.pwhs.blockads.ui.component.LocalReduceMotion
 import app.pwhs.blockads.ui.component.LocalLiquidGlassBackdrop
 import app.pwhs.blockads.ui.component.LocalLiquidGlassPreset
 import app.pwhs.blockads.ui.component.liquidGlassBackdropSource
@@ -156,6 +163,9 @@ fun HomeApp(
     )
     val liquidGlassPreset by appPrefs.liquidGlassPreset.collectAsStateWithLifecycle(
         initialValue = AppPreferences.GLASS_PRESET_BALANCED,
+    )
+    val reduceMotion by appPrefs.reduceMotion.collectAsStateWithLifecycle(
+        initialValue = false,
     )
     val homeStack = rememberNavBackStack(HomeKey)
     val filterStack = rememberNavBackStack(FilterKey)
@@ -334,7 +344,15 @@ fun HomeApp(
                     )
                 }
                 entry<FireWallKey> {
-                    FirewallScreen()
+                    FirewallScreen(
+                        onNavigateToPortRules = {
+                            showBottomBar = false
+                            firewallStack.add(PortRulesKey)
+                        }
+                    )
+                }
+                entry<PortRulesKey> {
+                    PortRulesScreen(onNavigateBack = { safePop(currentBackStack) })
                 }
                 entry<DomainRulesKey> {
                     DomainRulesScreen()
@@ -745,6 +763,7 @@ fun HomeApp(
             LocalFloatingBottomBarPadding provides floatingBottomPadding,
             LocalLiquidGlassBackdrop provides if (showFloatingBottomOverlay) liquidGlassBackdrop else null,
             LocalLiquidGlassPreset provides LiquidGlassPreset.fromKey(liquidGlassPreset),
+            LocalReduceMotion provides reduceMotion,
         ) {
             Scaffold(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -772,6 +791,10 @@ fun HomeApp(
                             .background(MaterialTheme.colorScheme.background)
                             .padding(bottom = innerPadding.calculateBottomPadding())
                             .consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding()))
+                            // Keeps content clear of landscape cutouts and side navigation bars.
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                            )
                     ) {
                         if (useNavRail && !isRightRail && showBottomBar) {
                             BlockAdsNavigationRail(

@@ -99,6 +99,8 @@ class AdBlockVpnServiceShellTest {
                 single<ConfigDao> { mockk(relaxed = true) }
                 single<app.pwhs.blockads.data.dao.CustomDnsRuleDao> { mockk(relaxed = true) }
                 single<app.pwhs.blockads.data.geoip.GeoIpManager> { mockk(relaxed = true) }
+                single<app.pwhs.blockads.data.dao.PortRuleDao> { mockk(relaxed = true) }
+                single<app.pwhs.blockads.service.portrules.PortFirewallManager> { mockk(relaxed = true) }
             })
         }
         mockkStatic(Tunnel::class)

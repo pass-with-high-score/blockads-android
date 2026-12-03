@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -52,6 +53,7 @@ import app.pwhs.blockadstv.data.entities.FilterList
 import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.ui.components.TvSwitch
 import app.pwhs.blockadstv.ui.components.TvTextInput
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
@@ -73,7 +75,7 @@ fun FiltersScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(48.dp),
     ) {
         // Header
         Row(
@@ -243,6 +245,8 @@ private fun CustomFilterDialog(
     onToggle: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val firstFocusRequester = rememberInitialFocusRequester()
+
     Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
@@ -293,7 +297,9 @@ private fun CustomFilterDialog(
                         iconRes = if (filter.isEnabled) R.drawable.ic_shield_off else R.drawable.ic_shield_on,
                         color = if (filter.isEnabled) TextSecondary else NeonGreen,
                         onClick = onToggle,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(firstFocusRequester),
                     )
                     FilterDialogButton(
                         label = "Delete",

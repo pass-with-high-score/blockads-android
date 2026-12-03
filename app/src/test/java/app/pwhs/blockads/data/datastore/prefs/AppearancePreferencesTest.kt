@@ -49,6 +49,17 @@ class AppearancePreferencesTest {
     }
 
     @Test
+    fun `reduce motion defaults off, round trips, and clears on reset`() = runTest {
+        assertFalse(prefs.reduceMotion.first())
+
+        prefs.setReduceMotion(true)
+        assertTrue(prefs.reduceMotion.first())
+
+        prefs.reset()
+        assertFalse(prefs.reduceMotion.first())
+    }
+
+    @Test
     fun `home widgets default to null, round trip serialized lists, and clear on reset`() = runTest {
         assertNull(prefs.homeWidgets.first())
         assertEquals(HomeWidgetId.DEFAULT_ORDER, HomeWidgetId.fromSerialized(prefs.homeWidgets.first()))

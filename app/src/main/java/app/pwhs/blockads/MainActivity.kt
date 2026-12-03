@@ -3,7 +3,6 @@ package app.pwhs.blockads
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
@@ -16,11 +15,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.content.ContextCompat
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.utils.LocaleHelper
@@ -90,15 +87,6 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            val isLargeScreen = LocalConfiguration.current.smallestScreenWidthDp >= 600
-            LaunchedEffect(isLargeScreen) {
-                requestedOrientation = if (isLargeScreen) {
-                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                } else {
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                }
-            }
-
             val appPrefs: AppPreferences = getKoin().get()
             val themeMode by appPrefs.themeMode.collectAsState(initial = AppPreferences.THEME_SYSTEM)
             val accentColor by appPrefs.accentColor.collectAsState(initial = AppPreferences.ACCENT_GREEN)
@@ -190,39 +178,41 @@ class MainActivity : ComponentActivity() {
         if (!widgetIntentHandled && intent?.getBooleanExtra(EXTRA_START_VPN, false) == true) {
             widgetIntentHandled = true
             val appPrefs: AppPreferences = getKoin().get()
-            val routingMode = runBlocking { appPrefs.routingMode.first() }
-
-            if (routingMode == AppPreferences.ROUTING_MODE_ROOT) {
-                if (!RootProxyService.isRunning) handleVpnToggle()
-            } else {
-                if (!AdBlockVpnService.isRunning) handleVpnToggle()
+            lifecycleScope.launch {
+                val routingMode = appPrefs.routingMode.first()
+                if (routingMode == AppPreferences.ROUTING_MODE_ROOT) {
+                    if (!RootProxyService.isRunning) handleVpnToggle()
+                } else {
+                    if (!AdBlockVpnService.isRunning) handleVpnToggle()
+                }
             }
         }
     }
 
     private fun handleShortcutIntent(intent: Intent?) {
         if (intent?.action == ACTION_TOGGLE_SHORTCUT) {
+            // Clear action synchronously before async dispatch so configuration changes don't replay it.
+            intent.action = null
             val appPrefs: AppPreferences = getKoin().get()
-            val routingMode = runBlocking { appPrefs.routingMode.first() }
-
-            if (routingMode == AppPreferences.ROUTING_MODE_ROOT) {
-                if (RootProxyService.isRunning) {
-                    RootProxyService.stop(this)
-                } else {
-                    handleVpnToggle()
-                }
-            } else {
-                if (AdBlockVpnService.isRunning) {
-                    val stopIntent = Intent(this, AdBlockVpnService::class.java).apply {
-                        action = AdBlockVpnService.ACTION_STOP
+            lifecycleScope.launch {
+                val routingMode = appPrefs.routingMode.first()
+                if (routingMode == AppPreferences.ROUTING_MODE_ROOT) {
+                    if (RootProxyService.isRunning) {
+                        RootProxyService.stop(this@MainActivity)
+                    } else {
+                        handleVpnToggle()
                     }
-                    startService(stopIntent)
                 } else {
-                    handleVpnToggle()
+                    if (AdBlockVpnService.isRunning) {
+                        val stopIntent = Intent(this@MainActivity, AdBlockVpnService::class.java).apply {
+                            action = AdBlockVpnService.ACTION_STOP
+                        }
+                        startService(stopIntent)
+                    } else {
+                        handleVpnToggle()
+                    }
                 }
             }
-            // Clear the action so it doesn't re-trigger
-            intent.action = null
         }
     }
 

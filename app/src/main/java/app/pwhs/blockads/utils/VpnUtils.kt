@@ -28,7 +28,11 @@ object VpnUtils {
         }
 
         val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val activeNetwork = connectivityManager.activeNetwork
+        val activeNetwork = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            connectivityManager.activeNetwork
+        } else {
+            null
+        }
         val allNetworks = connectivityManager.allNetworks.toMutableList()
         if (activeNetwork != null && !allNetworks.contains(activeNetwork)) {
             allNetworks.add(0, activeNetwork)
@@ -59,7 +63,11 @@ object VpnUtils {
      */
     fun isVpnTransportActive(context: Context): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-        val activeNetwork = cm.activeNetwork
+        val activeNetwork = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            cm.activeNetwork
+        } else {
+            null
+        }
         val allNetworks = cm.allNetworks.toMutableList()
         if (activeNetwork != null && !allNetworks.contains(activeNetwork)) {
             allNetworks.add(0, activeNetwork)
@@ -86,8 +94,9 @@ object VpnUtils {
      * Runs awaitVpnTransportTeardown on IO dispatcher and dispatches onFinalized on Main dispatcher.
      */
     fun scheduleStopFinalization(context: Context, onFinalized: () -> Unit) {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            awaitVpnTransportTeardown(context)
+        val appCtx = context.applicationContext
+        AppScope.io.launch {
+            awaitVpnTransportTeardown(appCtx)
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 onFinalized()
             }

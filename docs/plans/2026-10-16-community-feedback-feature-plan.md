@@ -98,18 +98,18 @@ Rất nhiều user (*FIROZ PATEL, K K, JAI, M, Layker84, Sandrito*) phàn nàn: 
 
 ## 3. Lộ trình triển khai đề xuất (Roadmap)
 
-### Giai đoạn 1: Sửa lỗi tồn đọng & Cải tiến nhanh (Quick Wins)
-- [ ] **Android TV Launcher Icon**: Bổ sung `banner` và leanback launcher intent cho Android TV.
-- [ ] **DNS Logs Filter**: Thêm chip lọc `Allowed` / `Blocked` trong màn hình Logs.
-- [ ] **Private DNS Warning**: Hiển thị cảnh báo hướng dẫn nếu máy đang bật Private DNS gây xung đột.
-- [ ] **Toggle Disable Animations**: Tùy chọn tắt hiệu ứng cho máy yếu.
+### Giai đoạn 1: Sửa lỗi tồn đọng & Cải tiến nhanh (Quick Wins) — hoàn thành v7.5.0
+- [x] **Android TV Launcher Icon**: Bổ sung `banner` và leanback launcher intent cho Android TV.
+- [x] **DNS Logs Filter**: Thêm chip lọc `Allowed` / `Blocked` trong màn hình Logs.
+- [x] **Private DNS Warning**: Hiển thị cảnh báo hướng dẫn nếu máy đang bật Private DNS gây xung đột.
+- [x] **Toggle Disable Animations**: Tùy chọn tắt hiệu ứng cho máy yếu (Giảm chuyển động).
 
-### Giai đoạn 2: Phát triển các công cụ trong "Tools Tab"
-- [ ] **DNS Speed & Leak Test**: Công cụ kiểm tra tốc độ phản hồi và rò rỉ DNS.
-- [ ] **In-app Updater (GitHub Releases)**: Kiểm tra và tải cập nhật tự động trong app.
-- [ ] **BlockAds-Lite Preset**: Chế độ siêu nhẹ chỉ dùng Secure DNS không nạp danh sách lọc.
+### Giai đoạn 2: Phát triển các công cụ trong "Tools Tab" — hoàn thành v7.6.0
+- [x] **DNS Speed & Leak Test**: Công cụ kiểm tra tốc độ phản hồi và rò rỉ DNS.
+- [x] **In-app Updater (GitHub Releases)**: Kiểm tra và tải cập nhật tự động trong app.
+- [x] **BlockAds-Lite Preset**: Chế độ siêu nhẹ chỉ dùng Secure DNS không nạp danh sách lọc (Lightweight Mode).
 
-### Giai đoạn 3: Tường lửa & Tính năng nâng cao
-- [ ] **App Firewall**: Giao diện chọn app và chặn truy cập mạng (Wi-Fi/Cellular).
-- [ ] **Hoàn thiện WireGuard Upstream & SOCKS5 Proxy Mode**: Cho phép kết hợp với VPN ngoài và các thiết bị Root.
-- [ ] **Rule Attribution**: Truy vết chính xác filter list đã chặn domain.
+### Giai đoạn 3: Tường lửa & Tính năng nâng cao — hoàn thành v7.7.0
+- [x] **App Firewall**: Giao diện chọn app và chặn truy cập mạng (Wi-Fi/Cellular), kèm lịch chặn và chặn tại tầng L4.
+- [x] **Hoàn thiện WireGuard Upstream & SOCKS5 Proxy Mode**: Cho phép kết hợp với VPN ngoài và các thiết bị Root.
+- [x] **Rule Attribution**: Truy vết chính xác filter list đã chặn domain, bao gồm cả filter list bảo mật.

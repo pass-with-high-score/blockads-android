@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +39,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.service.VpnState
+import app.pwhs.blockadstv.ui.components.bringIntoViewOnFocus
+import app.pwhs.blockadstv.ui.components.tvGlassChrome
 import app.pwhs.blockadstv.ui.theme.AccentBlue
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen
@@ -78,7 +74,7 @@ fun HomeScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 32.dp, vertical = 20.dp),
+            .padding(horizontal = 48.dp, vertical = 32.dp),
     ) {
         // Status header
         Row(
@@ -126,6 +122,12 @@ fun HomeScreen(
                     color = AccentBlue,
                 )
             }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "v${app.pwhs.blockadstv.BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelMedium,
+                color = TextSecondary,
+            )
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -228,14 +230,8 @@ private fun TopBlockedSection(
 ) {
     Box(
         modifier = modifier
-            .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(12.dp),
-            )
+            .tvGlassChrome(RoundedCornerShape(12.dp), tintAlpha = 0.34f)
             .padding(12.dp),
     ) {
         Column {
@@ -275,23 +271,16 @@ private fun TopBlockedItem(
     item: app.pwhs.blockadstv.data.entities.TopBlockedDomain,
     modifier: Modifier = Modifier,
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
+    // Informational only: no focus target, so the D-pad does not stop here.
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (isFocused) MaterialTheme.colorScheme.surfaceVariant
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .border(
-                width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
             )
-            .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable { /* focusable item */ }
             .padding(8.dp),
     ) {
         Column {
@@ -299,7 +288,7 @@ private fun TopBlockedItem(
                 text = item.domain,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
-                color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -357,17 +346,12 @@ private fun PowerButton(
                 color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
                 shape = CircleShape,
             )
+            .bringIntoViewOnFocus()
             .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable(onClick = onClick)
-            .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyUp && (event.key == Key.Enter || event.key == Key.DirectionCenter)) {
-                    onClick()
-                    true
-                } else {
-                    false
-                }
-            },
+            // clickable already makes the button focusable and activates it on the
+            // center key, so it must not be combined with focusable()/onKeyEvent
+            // (that fired the action twice per press).
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -390,25 +374,12 @@ private fun StatCard(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
+    // Informational only: no focus target, so the D-pad does not stop here.
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (isFocused) MaterialTheme.colorScheme.surfaceVariant
-                else MaterialTheme.colorScheme.surface,
-            )
-            .border(
-                width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) NeonGreen else MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(10.dp),
-            )
-            .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
-            .clickable(onClick = onClick)
+            .tvGlassChrome(RoundedCornerShape(10.dp), tintAlpha = 0.30f)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Column {
@@ -418,14 +389,14 @@ private fun StatCard(
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    tint = if (isFocused) NeonGreen else MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isFocused) MaterialTheme.colorScheme.onSurface else TextSecondary,
+                    color = TextSecondary,
                     maxLines = 1,
                 )
             }

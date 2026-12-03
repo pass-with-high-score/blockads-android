@@ -221,7 +221,7 @@ class FilterCompileWorker(
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setSilent(true)
             .build()
-        val nm = applicationContext.getSystemService(NotificationManager::class.java)
+        val nm = applicationContext.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(NOTIFICATION_ID, notification)
     }
 
@@ -237,7 +237,7 @@ class FilterCompileWorker(
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        val nm = applicationContext.getSystemService(NotificationManager::class.java)
+        val nm = applicationContext.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(NOTIFICATION_ID, notification)
     }
 
@@ -248,7 +248,7 @@ class FilterCompileWorker(
                 applicationContext.getString(R.string.filter_compile_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             )
-            val nm = applicationContext.getSystemService(NotificationManager::class.java)
+            val nm = applicationContext.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.createNotificationChannel(channel)
         }
     }

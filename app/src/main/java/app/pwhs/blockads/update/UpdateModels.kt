@@ -35,6 +35,7 @@ data class UpdateInfo(
     val isNightly: Boolean = false,
     val isImmediate: Boolean = false,
     val releasePageUrl: String = "",
+    val assetSha256: String? = null,
 )
 
 sealed interface UpdateState {

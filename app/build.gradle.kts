@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -16,6 +17,18 @@ plugins {
 //   prebuilt   an aar already sitting at build/tunnel/tunnel.aar, used as-is
 val tunnelSource = providers.gradleProperty("tunnel.source").orNull
 val tunnelFromFile = tunnelSource == "local" || tunnelSource == "prebuilt"
+
+// Crash reporting DSN owned by whoever builds this fork. It never falls back to the
+// upstream project's DSN, so an unconfigured build sends nothing. Lookup order:
+// -Psentry.dsn, then SENTRY_DSN, then sentry.dsn in local.properties.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val sentryDsn: String = providers.gradleProperty("sentry.dsn").orNull
+    ?: providers.environmentVariable("SENTRY_DSN").orNull
+    ?: localProperties.getProperty("sentry.dsn")
+    ?: ""
 
 val syncBrowserRules = tasks.register<Copy>("syncBrowserRules") {
     from(rootProject.file("rules")) {
@@ -64,12 +77,16 @@ android {
 
     defaultConfig {
         applicationId = "app.pwhs.blockads"
-        minSdk = 24
+        minSdk = 22
         targetSdk = 36
-        versionCode = 71
-        versionName = "7.2.2"
+        versionCode = 84
+        versionName = "8.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Blank unless this build was given a DSN; see sentryDsn above.
+        manifestPlaceholders["sentryDsn"] = sentryDsn
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
     }
 
     flavorDimensions += "distribution"
@@ -214,6 +231,34 @@ android {
 
         resources {
             excludes += "**/sentry-debug-meta.properties"
+        }
+    }
+}
+
+// APK names carry the version and the tokens the in-app GitHub updater already
+// matches:
+//   BlockAds_<version>_<flavor>-<abi>-<arm generation>-<build type>.apk
+// e.g. BlockAds_7.7.0_github-arm64-v8a-A8-release.apk. The plain ABI names
+// (arm64-v8a, armeabi-v7a, universal) are kept on purpose so the updater's
+// existing "-<abi>-" / universal matching keeps working untouched.
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi = output.filters.firstOrNull {
+                it.filterType == FilterConfiguration.FilterType.ABI
+            }?.identifier
+            val platform = abi ?: "universal"
+            val generation = when (abi) {
+                null -> "all"
+                "arm64-v8a" -> "A8"
+                "armeabi-v7a" -> "A7"
+                "x86" -> "X86"
+                "x86_64" -> "X64"
+                else -> abi
+            }
+            val version = output.versionName.orNull ?: "0"
+            (output as? com.android.build.api.variant.impl.VariantOutputImpl)?.outputFileName =
+                "BlockAds_${version}_${variant.flavorName}-${platform}-${generation}-${variant.buildType}.apk"
         }
     }
 }

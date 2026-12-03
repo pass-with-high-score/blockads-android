@@ -28,6 +28,7 @@ class FilterPreferences(private val dataStore: DataStore<Preferences>) {
         val KEY_FILTER_BUILD_MODE = stringPreferencesKey("filter_build_mode")
         val KEY_CUSTOM_FILTER_TAGS = stringSetPreferencesKey("custom_filter_tags")
         val KEY_STORE_USE_DEFAULT_FILTERS = booleanPreferencesKey("store_use_default_filters")
+        val KEY_LITE_MODE = booleanPreferencesKey("lite_mode")
 
         val DEFAULT_CUSTOM_TAGS = emptySet<String>()
 
@@ -66,6 +67,7 @@ class FilterPreferences(private val dataStore: DataStore<Preferences>) {
             prefs.remove(KEY_FILTER_BUILD_MODE)
             prefs.remove(KEY_CUSTOM_FILTER_TAGS)
             prefs.remove(KEY_STORE_USE_DEFAULT_FILTERS)
+            prefs.remove(KEY_LITE_MODE)
         }
     }
 
@@ -203,6 +205,19 @@ class FilterPreferences(private val dataStore: DataStore<Preferences>) {
 
     val storeUseDefaultFilters: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[KEY_STORE_USE_DEFAULT_FILTERS] ?: false
+    }
+
+    val liteMode: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_LITE_MODE] ?: false
+    }
+
+    suspend fun getLiteModeSnapshot(): Boolean =
+        dataStore.data.map { it[KEY_LITE_MODE] ?: false }.first()
+
+    suspend fun setLiteMode(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_LITE_MODE] = enabled
+        }
     }
 
     suspend fun setStoreUseDefaultFilters(enabled: Boolean) {

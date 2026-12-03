@@ -22,16 +22,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +49,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
+import app.pwhs.blockadstv.ui.components.tvGlassChrome
 
 enum class TvScreen(
     @StringRes val labelRes: Int,
@@ -65,13 +73,31 @@ fun TvNavigationDrawer(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // Keeps a usable focus target at app start and every time the selected screen
+    // changes (including when Back returns here), so the D-pad never goes dead.
+    val selectedItemRequester = remember { FocusRequester() }
+    LaunchedEffect(selectedScreen) {
+        withFrameNanos { }
+        runCatching { selectedItemRequester.requestFocus() }
+    }
+
+    // Rail width follows the window so windowed Google TV surfaces keep a usable content area.
+    val density = LocalDensity.current
+    val windowInfo = LocalWindowInfo.current
+    val windowWidth = with(density) { windowInfo.containerSize.width.toDp() }
+    val railWidth = when {
+        windowWidth < 720.dp -> 72.dp
+        windowWidth >= 1600.dp -> 112.dp
+        else -> 96.dp
+    }
+
     Row(modifier = modifier.fillMaxSize()) {
         // Left navigation rail
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(96.dp)
-                .background(MaterialTheme.colorScheme.surface)
+                .width(railWidth)
+                .tvGlassChrome(shape = RectangleShape, tintAlpha = 0.42f)
                 .padding(vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,
@@ -99,6 +125,11 @@ fun TvNavigationDrawer(
                     label = stringResource(screen.labelRes),
                     selected = selectedScreen == screen,
                     onClick = { onScreenSelected(screen) },
+                    modifier = if (screen == selectedScreen) {
+                        Modifier.focusRequester(selectedItemRequester)
+                    } else {
+                        Modifier
+                    },
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -122,6 +153,7 @@ private fun NavRailItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
@@ -141,7 +173,7 @@ private fun NavRailItem(
     }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 6.dp)
             .clip(RoundedCornerShape(12.dp))

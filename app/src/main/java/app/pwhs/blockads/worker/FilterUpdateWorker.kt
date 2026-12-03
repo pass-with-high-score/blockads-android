@@ -35,17 +35,32 @@ class FilterUpdateWorker(
 
     override suspend fun doWork(): Result {
         return try {
+            if (appPreferences.liteMode.first()) {
+                Timber.d("Filter update skipped: Lite mode uses DNS-only filtering")
+                return Result.success()
+            }
+
             val wifiOnly = appPreferences.autoUpdateWifiOnly.first()
             if (wifiOnly) {
                 val cm =
                     applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-                val network = cm.activeNetwork
-                val capabilities = cm.getNetworkCapabilities(network)
-                val isUnmeteredOrWifi = capabilities != null && (
+                val isUnmeteredOrWifi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val network = cm.activeNetwork
+                    val capabilities = cm.getNetworkCapabilities(network)
+                    capabilities != null && (
                         capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
-                                capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ||
-                                capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                            capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                            capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
                         )
+                } else {
+                    @Suppress("DEPRECATION")
+                    val info = cm.activeNetworkInfo
+                    @Suppress("DEPRECATION")
+                    info != null && info.isConnected && (
+                        info.type == android.net.ConnectivityManager.TYPE_WIFI ||
+                            info.type == android.net.ConnectivityManager.TYPE_ETHERNET
+                        )
+                }
 
                 if (!isUnmeteredOrWifi) {
                     Timber.d("Filter update skipped: not on unmetered/Wi-Fi (VPN metered constraint workaround). Retrying later.")

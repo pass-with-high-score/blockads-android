@@ -22,7 +22,11 @@ import java.net.URI
 internal class CustomFilterLocalCompiler(
     private val context: Context,
     private val client: HttpClient,
-    private val filterListDao: FilterListDao
+    private val filterListDao: FilterListDao,
+    private val compileFilterFn: (rawPath: String, triePath: String, bloomPath: String) -> Long =
+        { rawPath, triePath, bloomPath ->
+            tunnel.Tunnel.compileFilterList(rawPath, triePath, bloomPath)
+        }
 ) {
     companion object {
         private const val REMOTE_FILTERS_DIR = "remote_filters"
@@ -57,7 +61,7 @@ internal class CustomFilterLocalCompiler(
             downloadRawFilterUrls(cleanUrls, tempFile, onProgress, onBytesProgress)
             onProgress?.invoke(85)
 
-            val ruleCount = tunnel.Tunnel.compileFilterList(
+            val ruleCount = compileFilterFn(
                 tempFile.absolutePath, tempTrieFile.absolutePath, tempBloomFile.absolutePath
             ).toInt()
             onProgress?.invoke(95)
@@ -131,7 +135,10 @@ internal class CustomFilterLocalCompiler(
         val rawUrl = filter.originalUrl.ifEmpty { filter.url }
         val urls = rawUrl.lines().map { it.trim() }.filter { it.isNotBlank() }
         val remoteFilterDir = File(context.filesDir, REMOTE_FILTERS_DIR).apply { mkdirs() }
-        val tempFile = File(context.cacheDir, "filter_recompile_${System.currentTimeMillis()}.txt")
+        val ts = System.currentTimeMillis()
+        val tempFile = File(context.cacheDir, "filter_recompile_${ts}.txt")
+        val tempTrieFile = File(remoteFilterDir, "${filter.id}.trie.tmp.${ts}")
+        val tempBloomFile = File(remoteFilterDir, "${filter.id}.bloom.tmp.${ts}")
 
         try {
             downloadRawFilterUrls(urls, tempFile)
@@ -141,9 +148,13 @@ internal class CustomFilterLocalCompiler(
             val cssFile = File(remoteFilterDir, "${filter.id}.css")
             val scriptletsFile = File(remoteFilterDir, "${filter.id}.scriptlets")
 
-            val ruleCount = tunnel.Tunnel.compileFilterList(
-                tempFile.absolutePath, trieFile.absolutePath, bloomFile.absolutePath
+            val ruleCount = compileFilterFn(
+                tempFile.absolutePath, tempTrieFile.absolutePath, tempBloomFile.absolutePath
             ).toInt()
+
+            // Stage into .tmp first so a failed recompile never corrupts active filter binaries.
+            atomicMove(tempTrieFile, trieFile)
+            atomicMove(tempBloomFile, bloomFile)
 
             val updated = filter.copy(
                 ruleCount = ruleCount,
@@ -163,6 +174,17 @@ internal class CustomFilterLocalCompiler(
             Result.failure(CustomFilterException("Local compile failed: ${e.message}", e))
         } finally {
             tempFile.delete()
+            tempTrieFile.delete()
+            tempBloomFile.delete()
+        }
+    }
+
+    private fun atomicMove(temp: File, target: File) {
+        if (!temp.exists()) return
+        if (target.exists()) target.delete()
+        if (!temp.renameTo(target)) {
+            temp.copyTo(target, overwrite = true)
+            temp.delete()
         }
     }
 
@@ -339,6 +361,10 @@ internal class CustomFilterLocalCompiler(
             val resolved = baseUri.resolve(target).normalize()
             val scheme = resolved.scheme?.lowercase()
             if (scheme != "http" && scheme != "https") return null
+            if (baseUri.scheme?.lowercase() == "https" && scheme == "http") {
+                Timber.w("Blocked insecure HTTPS -> HTTP downgrade in !#include: $resolved")
+                return null
+            }
             val resolvedOrigin = extractOrigin(resolved.toString())
             if (rootOrigin == null || resolvedOrigin != rootOrigin) {
                 Timber.w("Blocked cross-origin !#include: $resolved (root origin: $rootOrigin)")

@@ -98,6 +98,19 @@ class RootProxyService : Service() {
                 context.startService(intent)
             }
         }
+
+        internal enum class WatchdogAction {
+            OK,
+            REAPPLY_IPTABLES,
+            TEARDOWN_ENGINE_DEAD
+        }
+
+        internal fun evaluateWatchdogState(engineRunning: Boolean, iptablesActive: Boolean): WatchdogAction =
+            when {
+                !engineRunning -> WatchdogAction.TEARDOWN_ENGINE_DEAD
+                !iptablesActive -> WatchdogAction.REAPPLY_IPTABLES
+                else -> WatchdogAction.OK
+            }
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -304,11 +317,21 @@ class RootProxyService : Service() {
             appPrefs.setVpnEnabled(false)
         }
         startTimestamp = 0L
-        if (showPausedNotification) {
-            stopForeground(STOP_FOREGROUND_DETACH)
-            showPausedNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            if (showPausedNotification) {
+                stopForeground(STOP_FOREGROUND_DETACH)
+                showPausedNotification()
+            } else {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
         } else {
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            @Suppress("DEPRECATION")
+            if (showPausedNotification) {
+                stopForeground(false)
+                showPausedNotification()
+            } else {
+                stopForeground(true)
+            }
         }
         stopSelf()
     }
@@ -364,27 +387,32 @@ class RootProxyService : Service() {
     }
 
     /**
-     * Watchdog monitors Go engine health every 10 seconds.
-     * If the engine is dead, teardown iptables to prevent internet loss.
+     * Watchdog monitors Go engine health and iptables chains every 10 seconds.
+     * If the engine exits unexpectedly, tears down iptables immediately to avoid a silent DNS blackout.
      */
     private fun startWatchdog() {
         watchdogJob?.cancel()
         watchdogJob = serviceScope.launch {
             while (isActive && _state.value == VpnState.RUNNING) {
                 delay(10_000)
-                // TODO: Check Go engine health
-                // if (!goEngine.isRunning()) {
-                //     Timber.w("Go engine died — tearing down iptables")
-                //     IptablesManager.teardownRules()
-                //     isRunning = false
-                //     stopSelf()
-                //     break
-                // }
-
-                // For now, check if iptables rules are still active
-                if (!IptablesManager.isActive()) {
-                    Timber.w("iptables rules disappeared — re-applying")
-                    IptablesManager.setupRules(this@RootProxyService, whitelistUids = whitelistedUids)
+                if (!isActive || _state.value != VpnState.RUNNING) break
+                when (evaluateWatchdogState(goTunnelAdapter.isEngineRunning(), IptablesManager.isActive())) {
+                    WatchdogAction.TEARDOWN_ENGINE_DEAD -> {
+                        Timber.e("Go root engine died unexpectedly — tearing down iptables")
+                        _state.value = VpnState.STOPPED
+                        stopNotificationUpdates()
+                        if (::appNameResolver.isInitialized) appNameResolver.stopSnapshotter()
+                        IptablesManager.teardownRules()
+                        appPrefs.setVpnEnabled(false)
+                        showStartFailedNotification()
+                        stopSelf()
+                        break
+                    }
+                    WatchdogAction.REAPPLY_IPTABLES -> {
+                        Timber.w("iptables rules disappeared — re-applying")
+                        IptablesManager.setupRules(this@RootProxyService, whitelistUids = whitelistedUids)
+                    }
+                    WatchdogAction.OK -> Unit
                 }
             }
         }
@@ -422,8 +450,8 @@ class RootProxyService : Service() {
                 description = "Shows when Root Proxy ad blocker is active"
                 setShowBadge(false)
             }
-            val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(channel)
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            nm?.createNotificationChannel(channel)
         }
     }
 
@@ -478,19 +506,15 @@ class RootProxyService : Service() {
         }
 
         return builder
-            .addAction(
-                Notification.Action.Builder(
-                    null, getString(R.string.vpn_notification_action_pause), pausePendingIntent
-                ).build()
-            )
-            .addAction(
-                Notification.Action.Builder(
-                    null, getString(R.string.vpn_notification_action_stop), stopPendingIntent
-                ).build()
-            )
+            .addAction(noIconAction(getString(R.string.vpn_notification_action_pause), pausePendingIntent))
+            .addAction(noIconAction(getString(R.string.vpn_notification_action_stop), stopPendingIntent))
             .setOngoing(true)
             .build()
     }
+
+    @Suppress("DEPRECATION")
+    private fun noIconAction(title: String, intent: PendingIntent): Notification.Action =
+        Notification.Action.Builder(0, title, intent).build()
     
     private fun showPausedNotification() {
         createNotificationChannel()
@@ -531,15 +555,11 @@ class RootProxyService : Service() {
             .setSmallIcon(R.drawable.ic_shield_off)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
-            .addAction(
-                Notification.Action.Builder(
-                    null, getString(R.string.vpn_stopped_action_enable), startPendingIntent
-                ).build()
-            )
+            .addAction(noIconAction(getString(R.string.vpn_stopped_action_enable), startPendingIntent))
             .build()
 
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager.notify(NOTIFICATION_ID, notification)
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notificationManager?.notify(NOTIFICATION_ID, notification)
     }
     
     private fun showStartFailedNotification() {
@@ -582,15 +602,11 @@ class RootProxyService : Service() {
             .setSmallIcon(R.drawable.ic_shield_off)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
-            .addAction(
-                Notification.Action.Builder(
-                    null, getString(R.string.vpn_stopped_action_enable), retryPendingIntent
-                ).build()
-            )
+            .addAction(noIconAction(getString(R.string.vpn_stopped_action_enable), retryPendingIntent))
             .build()
 
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager.notify(NOTIFICATION_ID, notification)
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notificationManager?.notify(NOTIFICATION_ID, notification)
     }
 
     private fun startNotificationUpdates() {
@@ -625,8 +641,8 @@ class RootProxyService : Service() {
 
     private fun updateNotification() {
         val notification = buildNotification()
-        val notificationManager = getSystemService(NotificationManager::class.java)
-        notificationManager.notify(NOTIFICATION_ID, notification)
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notificationManager?.notify(NOTIFICATION_ID, notification)
     }
 
     private fun formatUptime(millis: Long): String {

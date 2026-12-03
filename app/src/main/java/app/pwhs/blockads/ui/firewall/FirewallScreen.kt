@@ -49,6 +49,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun FirewallScreen(
     modifier: Modifier = Modifier,
+    onNavigateToPortRules: () -> Unit = {},
     viewModel: FirewallViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -83,7 +84,8 @@ fun FirewallScreen(
                 onToggleFirewall = { viewModel.processIntent(FirewallUiIntent.SetFirewallEnabled(it)) },
                 onRefresh = { viewModel.processIntent(FirewallUiIntent.RefreshApps) },
                 onToggleAllUserApps = { viewModel.processIntent(FirewallUiIntent.ToggleAllUserApps) },
-                onToggleAllSystemApps = { viewModel.processIntent(FirewallUiIntent.ToggleAllSystemApps) }
+                onToggleAllSystemApps = { viewModel.processIntent(FirewallUiIntent.ToggleAllSystemApps) },
+                onOpenPortRules = onNavigateToPortRules
             )
         }
     ) { innerPadding ->

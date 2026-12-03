@@ -93,6 +93,7 @@ class TvVpnService : VpnService() {
     private lateinit var tvPrefs: TvPreferences
     private lateinit var dnsLogDao: DnsLogDao
     private lateinit var firewallManager: TvFirewallManager
+    private lateinit var portFirewall: app.pwhs.blockadstv.service.portrules.PortFirewallManager
     private lateinit var goTunnelAdapter: GoTunnelAdapter
     private lateinit var appNameResolver: AppNameResolver
 
@@ -103,6 +104,7 @@ class TvVpnService : VpnService() {
         tvPrefs = koin.get()
         dnsLogDao = koin.get()
         firewallManager = koin.get()
+        portFirewall = koin.get()
 
         appNameResolver = AppNameResolver(this)
         goTunnelAdapter = GoTunnelAdapter(
@@ -165,6 +167,8 @@ class TvVpnService : VpnService() {
                 // Phase 2: Read preferences & firewall rules
                 Timber.d("Phase 2: Reading preferences...")
                 firewallManager.loadRules()
+                portFirewall.seedDefaultsIfNeeded()
+                portFirewall.refresh()
                 val upstreamDns = tvPrefs.upstreamDns.first()
                 val fallbackDns = tvPrefs.fallbackDns.first()
                 val dnsProtocol = tvPrefs.dnsProtocol.first()
@@ -200,10 +204,10 @@ class TvVpnService : VpnService() {
                 startTimestamp = System.currentTimeMillis()
 
                 withContext(Dispatchers.Main) {
-                    val nm = getSystemService(NotificationManager::class.java)
+                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                     val appName = getString(R.string.app_name)
                     val title = if (isProxyVpn) "$appName Proxy Active" else "$appName Active"
-                    nm.notify(
+                    nm?.notify(
                         NOTIFICATION_ID,
                         buildNotification(title, "$domainCount filter rules loaded")
                     )
@@ -266,6 +270,14 @@ class TvVpnService : VpnService() {
                     }
                 }
 
+                // Port rules apply live: an edited rule rebuilds the ruleset, no restart.
+                launch {
+                    portFirewall.observe().collectLatest { lines ->
+                        Timber.d("Port rules changed, reapplying to engine")
+                        goTunnelAdapter.setPortRules(lines)
+                    }
+                }
+
                 // Dynamically update SNI proxy rules
                 launch {
                     var wasFullTunnel = needsFullTunnel
@@ -286,6 +298,8 @@ class TvVpnService : VpnService() {
                         }
                     }
                 }
+
+                goTunnelAdapter.setPortRules(portFirewall.lines())
 
                 vpnInterface?.let {
                     goTunnelAdapter.start(
@@ -429,7 +443,12 @@ class TvVpnService : VpnService() {
             withContext(Dispatchers.Main) {
                 if (_state.value != VpnState.STOPPING) return@withContext
                 _state.value = VpnState.STOPPED
-                stopForeground(STOP_FOREGROUND_REMOVE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
                 stopSelf()
                 Timber.d("VPN stopped")
             }
@@ -461,7 +480,7 @@ class TvVpnService : VpnService() {
                 description = "VPN service notification"
                 setShowBadge(false)
             }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            (getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.createNotificationChannel(channel)
         }
     }
 

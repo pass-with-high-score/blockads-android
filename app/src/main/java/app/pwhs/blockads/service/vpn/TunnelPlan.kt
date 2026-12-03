@@ -1,5 +1,7 @@
 package app.pwhs.blockads.service.vpn
 
+import app.pwhs.blockads.data.datastore.AppPreferences
+
 /** An address or route prefix as passed to `VpnService.Builder`. */
 data class Cidr(val address: String, val prefix: Int)
 
@@ -33,4 +35,6 @@ data class TunnelPlanInput(
     val ownPackage: String,
     val whitelistedApps: Set<String>,
     val sdkInt: Int,
+    val preferredIpType: String = AppPreferences.PREFERRED_IP_AUTO,
+    val hasIpv6Provider: Boolean = true,
 )

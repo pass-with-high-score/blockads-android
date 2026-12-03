@@ -10,6 +10,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.pwhs.blockads.data.datastore.prefs.AppearancePreferences
 import app.pwhs.blockads.data.datastore.prefs.DnsPreferences
 import app.pwhs.blockads.data.datastore.prefs.FilterPreferences
+import app.pwhs.blockads.data.datastore.prefs.PortFirewallPreferences
 import app.pwhs.blockads.data.datastore.prefs.ShadowsocksPreferences
 import app.pwhs.blockads.data.datastore.prefs.TailscalePreferences
 import app.pwhs.blockads.data.datastore.prefs.VpnSecurityPreferences
@@ -40,6 +41,7 @@ class AppPreferences internal constructor(
     val vpnSecurity = VpnSecurityPreferences(dataStore)
     val shadowsocks = ShadowsocksPreferences(dataStore)
     val tailscale = TailscalePreferences(dataStore)
+    val portFirewall = PortFirewallPreferences(dataStore)
 
     companion object {
         const val ROUTING_MODE_DIRECT = WireGuardPreferences.ROUTING_MODE_DIRECT
@@ -162,6 +164,7 @@ class AppPreferences internal constructor(
     val pausedTrustedSsid: Flow<String> get() = vpnSecurity.pausedTrustedSsid
     val httpsFilteringEnabled: Flow<Boolean> get() = vpnSecurity.httpsFilteringEnabled
     val filterHttp3: Flow<Boolean> get() = vpnSecurity.filterHttp3
+    val filterExemptApps: Flow<Set<String>> get() = vpnSecurity.filterExemptApps
     val useBuiltInHttpsRules: Flow<Boolean> get() = vpnSecurity.useBuiltInHttpsRules
     val vpnRevokedByAnotherApp: Flow<Boolean> get() = vpnSecurity.vpnRevokedByAnotherApp
     val stabilityTipDismissed: Flow<Boolean> get() = vpnSecurity.stabilityTipDismissed
@@ -170,6 +173,12 @@ class AppPreferences internal constructor(
     val stabilityTipLastAlwaysOn: Flow<Boolean> get() = vpnSecurity.stabilityTipLastAlwaysOn
     val dismissedFeatureTips: Flow<Set<String>> get() = vpnSecurity.dismissedFeatureTips
     val preferredIPType: Flow<String> get() = vpnSecurity.preferredIPType
+    val automationEnabled: Flow<Boolean> get() = vpnSecurity.automationEnabled
+    val automationToken: Flow<String> get() = vpnSecurity.automationToken
+    suspend fun getAutomationEnabledSnapshot(): Boolean = vpnSecurity.getAutomationEnabledSnapshot()
+    suspend fun setAutomationEnabled(enabled: Boolean) = vpnSecurity.setAutomationEnabled(enabled)
+    suspend fun getOrCreateAutomationToken(): String = vpnSecurity.getOrCreateAutomationToken()
+    suspend fun regenerateAutomationToken(): String = vpnSecurity.regenerateAutomationToken()
 
     // ── DNS Flows ────────────────────────────────────────────────────────
     val upstreamDns: Flow<String> get() = dns.upstreamDns
@@ -198,6 +207,8 @@ class AppPreferences internal constructor(
     suspend fun setLiquidGlassPreset(preset: String) = appearance.setLiquidGlassPreset(preset)
     val homeWidgets: Flow<String?> get() = appearance.homeWidgets
     suspend fun setHomeWidgets(serialized: String) = appearance.setHomeWidgets(serialized)
+    val reduceMotion: Flow<Boolean> get() = appearance.reduceMotion
+    suspend fun setReduceMotion(enabled: Boolean) = appearance.setReduceMotion(enabled)
 
     // ── Filter Flows ─────────────────────────────────────────────────────
     val filterUrl: Flow<String> get() = filter.filterUrl
@@ -211,6 +222,7 @@ class AppPreferences internal constructor(
     val geoIpCustomUrl: Flow<String> get() = filter.geoIpCustomUrl
     val geoIpAutoUpdate: Flow<Boolean> get() = filter.geoIpAutoUpdate
     val filterBuildMode: Flow<String> get() = filter.filterBuildMode
+    val liteMode: Flow<Boolean> get() = filter.liteMode
     val customFilterTags: Flow<Set<String>> get() = filter.customFilterTags
     suspend fun addCustomFilterTag(tag: String) = filter.addCustomFilterTag(tag)
     suspend fun removeCustomFilterTag(tag: String) = filter.removeCustomFilterTag(tag)
@@ -250,6 +262,8 @@ class AppPreferences internal constructor(
     suspend fun getHttpsFilteringEnabledSnapshot(): Boolean = vpnSecurity.getHttpsFilteringEnabledSnapshot()
     suspend fun setFilterHttp3(enabled: Boolean) = vpnSecurity.setFilterHttp3(enabled)
     suspend fun getFilterHttp3Snapshot(): Boolean = vpnSecurity.getFilterHttp3Snapshot()
+    suspend fun setFilterExemptApps(packages: Set<String>) = vpnSecurity.setFilterExemptApps(packages)
+    suspend fun getFilterExemptAppsSnapshot(): Set<String> = vpnSecurity.getFilterExemptAppsSnapshot()
     suspend fun setUseBuiltInHttpsRules(enabled: Boolean) = vpnSecurity.setUseBuiltInHttpsRules(enabled)
     suspend fun getUseBuiltInHttpsRulesSnapshot(): Boolean = vpnSecurity.getUseBuiltInHttpsRulesSnapshot()
     suspend fun setSelectedBrowsers(packages: Set<String>) = vpnSecurity.setSelectedBrowsers(packages)
@@ -301,6 +315,8 @@ class AppPreferences internal constructor(
     suspend fun setAutoUpdateWifiOnly(wifiOnly: Boolean) = filter.setAutoUpdateWifiOnly(wifiOnly)
     suspend fun setAutoUpdateNotification(type: String) = filter.setAutoUpdateNotification(type)
     suspend fun setProtectionLevel(level: String) = filter.setProtectionLevel(level)
+    suspend fun setLiteMode(enabled: Boolean) = filter.setLiteMode(enabled)
+    suspend fun getLiteModeSnapshot(): Boolean = filter.getLiteModeSnapshot()
     suspend fun setSafeSearchEnabled(enabled: Boolean) = filter.setSafeSearchEnabled(enabled)
     suspend fun setYoutubeRestrictedMode(enabled: Boolean) = filter.setYoutubeRestrictedMode(enabled)
     suspend fun setGeoIpCustomUrl(url: String) = filter.setGeoIpCustomUrl(url)

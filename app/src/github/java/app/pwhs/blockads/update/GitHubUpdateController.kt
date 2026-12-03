@@ -32,7 +32,7 @@ class GitHubUpdateController(
     private val context: Context,
     private val httpClient: HttpClient,
     private val prefs: UpdatePreferencesStore,
-    private val modulePrefix: String = "app-",
+    private val modulePrefix: String = "blockads_",
 ) : AppUpdateController {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -131,6 +131,12 @@ class GitHubUpdateController(
             return
         }
 
+        val expectedSha256 = asset.digest
+            ?.removePrefix("sha256:")
+            ?.trim()
+            ?.takeIf { it.length == 64 && it.all { ch -> ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F' } }
+            ?.lowercase()
+
         lastReleasePageUrl = candidate.htmlUrl
         val info = UpdateInfo(
             versionName = candidate.name.ifBlank { candidate.tagName },
@@ -142,6 +148,7 @@ class GitHubUpdateController(
             publishedAtMillis = VersionComparator.parseIso8601Millis(candidate.publishedAt),
             isNightly = channel == UpdateChannel.NIGHTLY,
             releasePageUrl = candidate.htmlUrl,
+            assetSha256 = expectedSha256,
         )
 
         _bannerDismissed.value = false
@@ -164,7 +171,12 @@ class GitHubUpdateController(
 
         if (current is UpdateState.Downloaded) {
             val cached = File(current.filePath)
-            if (isValidApkFile(cached, current.info?.assetSizeBytes ?: 0L)) {
+            if (verifyApkIntegrityAndSignature(
+                    file = cached,
+                    expectedSizeBytes = current.info?.assetSizeBytes ?: 0L,
+                    expectedSha256 = current.info?.assetSha256
+                )
+            ) {
                 installApk(activity, cached)
                 return
             }
@@ -230,6 +242,10 @@ class GitHubUpdateController(
                             )
                         }
                     }
+                }
+                if (!verifyApkIntegrityAndSignature(tempFile, info.assetSizeBytes, info.assetSha256)) {
+                    tempFile.delete()
+                    error("Update APK failed integrity or signing-certificate verification")
                 }
                 if (targetFile.exists()) targetFile.delete()
                 if (!tempFile.renameTo(targetFile)) {
@@ -322,15 +338,78 @@ class GitHubUpdateController(
 
     private fun findValidCachedApk(info: UpdateInfo): File? {
         val file = cachedApkFile(updatesDir(), info)
-        return file.takeIf { isValidApkFile(it, info.assetSizeBytes) }
+        return file.takeIf { verifyApkIntegrityAndSignature(it, info.assetSizeBytes, info.assetSha256) }
     }
 
-    private fun isValidApkFile(file: File, expectedSizeBytes: Long): Boolean {
+    private fun verifyApkIntegrityAndSignature(
+        file: File,
+        expectedSizeBytes: Long,
+        expectedSha256: String?
+    ): Boolean {
         if (!file.isFile || !file.canRead()) return false
         val size = file.length()
         if (size <= 0L) return false
         if (expectedSizeBytes > 0L && size != expectedSizeBytes) return false
-        return true
+        if (!expectedSha256.isNullOrBlank()) {
+            val actualHash = computeSha256Hex(file) ?: return false
+            if (!actualHash.equals(expectedSha256, ignoreCase = true)) {
+                Timber.w("APK SHA-256 mismatch: expected=%s actual=%s", expectedSha256, actualHash)
+                return false
+            }
+        }
+        return verifySigningCertMatchesCurrentApp(file)
+    }
+
+    private fun computeSha256Hex(file: File): String? = runCatching {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(16 * 1024)
+            var n: Int
+            while (input.read(buf).also { n = it } >= 0) {
+                if (n > 0) md.update(buf, 0, n)
+            }
+        }
+        md.digest().joinToString("") { "%02x".format(it) }
+    }.getOrNull()
+
+    private fun verifySigningCertMatchesCurrentApp(apkFile: File): Boolean = runCatching {
+        val pm = context.packageManager
+        val installedHashes = getPackageCertSha256Set(pm, context.packageName, isArchive = false)
+        if (installedHashes.isEmpty()) return@runCatching true
+        val archiveHashes = getPackageCertSha256Set(pm, apkFile.absolutePath, isArchive = true)
+        archiveHashes.isNotEmpty() && archiveHashes.any { it in installedHashes }
+    }.getOrElse {
+        Timber.w(it, "Failed to verify update APK signing certificate")
+        false
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getPackageCertSha256Set(
+        pm: android.content.pm.PackageManager,
+        target: String,
+        isArchive: Boolean
+    ): Set<String> {
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            android.content.pm.PackageManager.GET_SIGNATURES
+        }
+        val pkgInfo = if (isArchive) {
+            pm.getPackageArchiveInfo(target, flags)
+        } else {
+            pm.getPackageInfo(target, flags)
+        } ?: return emptySet()
+
+        val sigs: Array<android.content.pm.Signature>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pkgInfo.signingInfo
+            if (info?.hasMultipleSigners() == true) info.apkContentsSigners else info?.signingCertificateHistory
+        } else {
+            pkgInfo.signatures
+        }
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        return sigs.orEmpty().map { sig ->
+            md.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
     }
 
     private fun cleanupOldApks(dir: File, keepFileName: String? = null) {

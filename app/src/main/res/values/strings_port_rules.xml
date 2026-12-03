@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port_rules_title">Port firewall</string>
+    <string name="port_rules_open">Port rules</string>
+    <string name="port_rules_platform">%1$s default rules</string>
+    <string name="port_rules_strict_title">Block every port unless allowed</string>
+    <string name="port_rules_strict_desc">Every app keeps only the ports you allow. Trusted system apps stay fully open.</string>
+    <string name="port_rules_all_apps">All apps</string>
+    <string name="port_rules_per_app">Per app</string>
+    <string name="port_rules_empty">No port rules yet. Add one, or restore the built-in defaults.</string>
+    <string name="port_rules_add">Add port rule</string>
+    <string name="port_rules_delete">Delete rule</string>
+    <string name="port_rules_restore_defaults">Restore default rules</string>
+    <string name="port_rules_defaults_restored">%1$d default rules restored</string>
+    <string name="port_rules_saved">Port rules updated</string>
+    <string name="port_rules_app">Applies to</string>
+    <string name="port_rules_direction">Direction</string>
+    <string name="port_rules_direction_out">Outbound</string>
+    <string name="port_rules_direction_in">Inbound</string>
+    <string name="port_rules_protocol">Protocol</string>
+    <string name="port_rules_action">Action</string>
+    <string name="port_rules_allow">Allow</string>
+    <string name="port_rules_block">Block</string>
+    <string name="port_rules_ports">Ports</string>
+    <string name="port_rules_range_hint">443 or 1000-2000</string>
+    <string name="port_rules_save">Add</string>
+    <string name="port_rules_cancel">Cancel</string>
+</resources>

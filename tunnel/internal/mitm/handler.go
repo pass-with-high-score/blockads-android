@@ -97,7 +97,8 @@ func NewMitmTcpHandler(
 		// Gate -1.5 — Hardcoded DoH Direct-IP (port 443). If DoH/DoT blocking is enabled
 		// and an app tries to connect directly to known public DoH server IPs,
 		// close immediately so it falls back to system DNS on port 53.
-		if blocker != nil && blocker.IsDoHBlockingEnabled() && flow.serverPort == 443 && IsKnownPublicDoHIP(flow.serverIP) {
+		if blocker != nil && blocker.IsDoHBlockingEnabled() && flow.serverPort == 443 && IsKnownPublicDoHIP(flow.serverIP) &&
+			!blocker.IsFilterExempt(uid) {
 			logMitmQuery(blocker, flow, flow.serverIP.String(), true, "doh", 65)
 			return
 		}
@@ -150,8 +151,12 @@ func NewMitmTcpHandler(
 		hostname = strings.ToLower(strings.TrimSpace(hostname))
 
 		// Gate 3 — local asset server (local.pwhs.app).
-		// Always intercepted and served locally from memory regardless of UID allowlist.
+		// Require allowed browser UID when UID allowlist is configured so untrusted apps cannot probe local assets.
 		if IsLocalAssetHost(hostname) {
+			if filter.HasAllowedUIDs() && (uid == UIDUnknown || !filter.IsUIDAllowed(uid)) {
+				relayDirectPeeked(conn, peekedReader, flow, hostname, blocker, protectFn)
+				return
+			}
 			if classification == classTLS {
 				serveLocalAssetTLS(conn, peekedReader, certMgr, hostname)
 			} else {
@@ -196,19 +201,17 @@ func NewMitmTcpHandler(
 	}
 }
 
-// NewMitmUdpHandler wraps the protected UDP relay with QUIC suppression
-// for browser UIDs.
-func NewMitmUdpHandler(filter *MitmFilter, uidr UIDResolver, quicDrop func() bool, baseRelay UdpFlowHandler) UdpFlowHandler {
+// NewMitmUdpHandler wraps the protected UDP relay with HTTP/3 (QUIC)
+// suppression. Every app loses UDP 443 unless it is on the exception list.
+func NewMitmUdpHandler(uidr UIDResolver, quicDrop func() bool, isExempt func(int) bool, baseRelay UdpFlowHandler) UdpFlowHandler {
 	return func(conn adapter.UDPConn) {
 		flow := udpFlowID(conn)
 		if flow.serverPort == 443 {
 			shouldDrop := quicDrop == nil || quicDrop()
-			if shouldDrop && filter != nil && filter.HasAllowedUIDs() {
-				uid := resolveFlowUID(uidr, ProtocolUDP, flow)
-				if uid != UIDUnknown && filter.IsUIDAllowed(uid) {
-					_ = conn.Close()
-					return
-				}
+			uid := resolveFlowUID(uidr, ProtocolUDP, flow)
+			if shouldDrop && !(isExempt != nil && isExempt(uid)) {
+				_ = conn.Close()
+				return
 			}
 		}
 		if baseRelay != nil {

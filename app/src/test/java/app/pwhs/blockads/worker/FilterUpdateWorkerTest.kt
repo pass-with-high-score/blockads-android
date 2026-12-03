@@ -30,8 +30,10 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 class FilterUpdateWorkerTest {
 
     private var wifiOnly = false
+    private var liteModeEnabled = false
     private var notificationMode = AppPreferences.NOTIFICATION_NORMAL
     private val prefs: AppPreferences = mockk {
+        every { liteMode } answers { flowOf(liteModeEnabled) }
         every { autoUpdateWifiOnly } answers { flowOf(wifiOnly) }
         every { autoUpdateNotification } answers { flowOf(notificationMode) }
     }
@@ -106,6 +108,14 @@ class FilterUpdateWorkerTest {
         coEvery { repo.forceUpdateAllEnabledFilters() } returns kotlin.Result.failure(IllegalStateException("x"))
         coEvery { dao.getAllNonBuiltIn() } returns emptyList()
         assertEquals(Result.retry(), h.run<FilterUpdateWorker>())
+        assertTrue(h.notifications.isEmpty())
+    }
+
+    @Test
+    fun `lite mode skips filter downloads entirely`() {
+        liteModeEnabled = true
+        assertEquals(Result.success(), h.run<FilterUpdateWorker>())
+        coVerify(exactly = 0) { repo.forceUpdateAllEnabledFilters() }
         assertTrue(h.notifications.isEmpty())
     }
 

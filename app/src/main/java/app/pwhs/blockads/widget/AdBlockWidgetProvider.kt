@@ -99,7 +99,7 @@ class AdBlockWidgetProvider : AppWidgetProvider() {
     private fun runStatsUpdates(statsUpdates: List<suspend () -> Unit>) {
         if (statsUpdates.isEmpty()) return
         val result = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        app.pwhs.blockads.utils.AppScope.io.launch {
             try {
                 statsUpdates.forEach { update ->
                     try {

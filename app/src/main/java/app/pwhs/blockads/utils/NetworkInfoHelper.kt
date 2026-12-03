@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.NetworkCapabilities
+import android.os.Build
 import app.pwhs.blockads.R
 import app.pwhs.blockads.service.TrustedNetworkManager
 import io.ktor.client.HttpClient
@@ -37,10 +38,22 @@ object NetworkInfoHelper {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
 
-        val network = cm.activeNetwork
-            ?: return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            @Suppress("DEPRECATION")
+            val activeInfo = cm.activeNetworkInfo
+            if (activeInfo == null || !activeInfo.isConnected) {
+                return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
+            }
+            @Suppress("DEPRECATION")
+            return when (activeInfo.type) {
+                ConnectivityManager.TYPE_WIFI -> context.getString(R.string.proxy_hero_network_wifi) to CurrentNetworkType.WIFI
+                ConnectivityManager.TYPE_MOBILE -> context.getString(R.string.proxy_hero_network_cellular) to CurrentNetworkType.CELLULAR
+                ConnectivityManager.TYPE_ETHERNET -> context.getString(R.string.proxy_hero_network_ethernet) to CurrentNetworkType.ETHERNET
+                else -> context.getString(R.string.proxy_hero_network_wifi) to CurrentNetworkType.WIFI
+            }
+        }
 
-        val caps = cm.getNetworkCapabilities(network)
+        val caps = resolvePhysicalCapabilities(cm)
             ?: return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED
 
         return when {
@@ -63,6 +76,36 @@ object NetworkInfoHelper {
                 context.getString(R.string.proxy_hero_network_wifi) to CurrentNetworkType.WIFI
             }
         }
+    }
+
+    /**
+     * Unwraps TRANSPORT_VPN active networks on API 23+ so callers inspect the real underlying
+     * physical transport (Wi-Fi, Cellular, Ethernet) rather than synthetic VPN capabilities.
+     */
+    @Suppress("DEPRECATION")
+    fun resolvePhysicalCapabilities(cm: ConnectivityManager): NetworkCapabilities? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
+        val activeNet = cm.activeNetwork ?: return null
+        val activeCaps = cm.getNetworkCapabilities(activeNet) ?: return null
+        if (activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        ) {
+            return activeCaps
+        }
+        if (activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+            val underlying = runCatching { cm.allNetworks }.getOrNull()
+                ?.mapNotNull { net -> cm.getNetworkCapabilities(net) }
+                ?.firstOrNull { caps ->
+                    !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                        (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+                }
+            if (underlying != null) return underlying
+        }
+        return activeCaps
     }
 
     fun getLocalIpAddress(): String? {
@@ -123,9 +166,16 @@ object NetworkInfoHelper {
     fun hasRoutableIpv6(context: Context): Boolean {
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-            val network = cm.activeNetwork ?: return false
-            val lp = cm.getLinkProperties(network) ?: return false
-            hasRoutableIpv6(lp)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                val network = cm.activeNetwork ?: return false
+                val lp = cm.getLinkProperties(network) ?: return false
+                return hasRoutableIpv6(lp)
+            }
+            @Suppress("DEPRECATION")
+            cm.allNetworks.any { network ->
+                val lp = cm.getLinkProperties(network)
+                hasRoutableIpv6(lp)
+            }
         } catch (e: Exception) {
             Timber.w(e, "hasRoutableIpv6 failed")
             false

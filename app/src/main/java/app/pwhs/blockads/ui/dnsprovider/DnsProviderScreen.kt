@@ -66,15 +66,41 @@ fun DnsProviderScreen(
                 is DnsProviderUiEffect.ShowToast -> {
                     Toast.makeText(context, effect.messageRes, Toast.LENGTH_SHORT).show()
                 }
+                is DnsProviderUiEffect.ShowToastMessage -> {
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
 
-    val filteredProviders = remember(state.selectedCategory) {
-        if (state.selectedCategory == null) {
+    val filteredProviders = remember(state.selectedCategory, state.sortByFastest, state.pingResults) {
+        val base = if (state.selectedCategory == null) {
             DnsProviders.ALL_PROVIDERS
         } else {
             DnsProviders.ALL_PROVIDERS.filter { it.category == state.selectedCategory }
+        }
+        if (!state.sortByFastest) {
+            base
+        } else {
+            base.sortedWith { a, b ->
+                val ra = state.pingResults[a.id]
+                val rb = state.pingResults[b.id]
+                val sa = when (ra) {
+                    is app.pwhs.blockads.utils.NodePingResult.Success -> ra.latencyMs
+                    is app.pwhs.blockads.utils.NodePingResult.Testing -> Long.MAX_VALUE - 3
+                    null -> Long.MAX_VALUE - 2
+                    is app.pwhs.blockads.utils.NodePingResult.Timeout -> Long.MAX_VALUE - 1
+                    is app.pwhs.blockads.utils.NodePingResult.Error -> Long.MAX_VALUE
+                }
+                val sb = when (rb) {
+                    is app.pwhs.blockads.utils.NodePingResult.Success -> rb.latencyMs
+                    is app.pwhs.blockads.utils.NodePingResult.Testing -> Long.MAX_VALUE - 3
+                    null -> Long.MAX_VALUE - 2
+                    is app.pwhs.blockads.utils.NodePingResult.Timeout -> Long.MAX_VALUE - 1
+                    is app.pwhs.blockads.utils.NodePingResult.Error -> Long.MAX_VALUE
+                }
+                sa.compareTo(sb)
+            }
         }
     }
 
@@ -134,7 +160,10 @@ fun DnsProviderScreen(
                     onTestDnsLeak = {
                         leakViewModel.onIntent(app.pwhs.blockads.ui.dnsprovider.leak.DnsLeakTestUiIntent.StartTest)
                         showLeakTestSheet = true
-                    }
+                    },
+                    isBenchmarking = state.isBenchmarking,
+                    onBenchmarkAll = { viewModel.onIntent(DnsProviderUiIntent.BenchmarkAllDns) },
+                    onSelectFastest = { viewModel.onIntent(DnsProviderUiIntent.SelectFastestDns) }
                 )
             }
 
@@ -152,7 +181,9 @@ fun DnsProviderScreen(
                 item {
                     DnsCategoryChips(
                         selectedCategory = state.selectedCategory,
-                        onSelectCategory = { viewModel.onIntent(DnsProviderUiIntent.SelectCategory(it)) }
+                        onSelectCategory = { viewModel.onIntent(DnsProviderUiIntent.SelectCategory(it)) },
+                        sortByFastest = state.sortByFastest,
+                        onToggleSortByFastest = { viewModel.onIntent(DnsProviderUiIntent.ToggleSortByFastest) }
                     )
                 }
 
@@ -160,7 +191,10 @@ fun DnsProviderScreen(
                     DnsProviderGroupCard(
                         providers = filteredProviders,
                         selectedProviderId = state.selectedProviderId,
-                        onSelectProvider = { viewModel.onIntent(DnsProviderUiIntent.SelectProvider(it)) }
+                        onSelectProvider = { viewModel.onIntent(DnsProviderUiIntent.SelectProvider(it)) },
+                        pingResults = state.pingResults,
+                        fastestProviderId = state.fastestProviderId,
+                        onPingProvider = { viewModel.onIntent(DnsProviderUiIntent.PingSingleDns(it)) }
                     )
                 }
             } else {

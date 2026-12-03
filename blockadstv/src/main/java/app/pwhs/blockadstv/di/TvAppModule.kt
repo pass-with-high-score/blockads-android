@@ -32,9 +32,11 @@ val tvAppModule = module {
     single { get<TvDatabase>().whitelistDomainDao() }
     single { get<TvDatabase>().customDnsRuleDao() }
     single { get<TvDatabase>().firewallRuleDao() }
+    single { get<TvDatabase>().portRuleDao() }
 
     // Firewall
     single { app.pwhs.blockadstv.service.TvFirewallManager(get()) }
+    single { app.pwhs.blockadstv.service.portrules.PortFirewallManager(androidContext(), get(), get()) }
 
     // Preferences
     single { TvPreferences(androidContext()) }
@@ -47,4 +49,5 @@ val tvAppModule = module {
     // ViewModels
     viewModel { TvHomeViewModel(get(), get(), get()) }
     viewModel { app.pwhs.blockadstv.ui.screens.proxy.ProxyViewModel(get(), get()) }
+    viewModel { app.pwhs.blockadstv.ui.screens.firewall.PortRulesViewModel(get(), get(), get()) }
 }

@@ -118,6 +118,11 @@ fun ProxyVpnScreen(
     var showAddChoiceSheet by remember { mutableStateOf(false) }
     var showAddProxyDialog by remember { mutableStateOf(false) }
     var showSubscriptionsSheet by remember { mutableStateOf(false) }
+    var showTorSheet by remember { mutableStateOf(false) }
+    val torHost by viewModel.torHost.collectAsStateWithLifecycle()
+    val torPort by viewModel.torPort.collectAsStateWithLifecycle()
+    val isTorReachable by viewModel.isTorReachable.collectAsStateWithLifecycle()
+    val isCheckingTor by viewModel.isCheckingTor.collectAsStateWithLifecycle()
     var isSearchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var supportError by remember { mutableStateOf<app.pwhs.blockads.ui.common.SupportErrorInfo?>(null) }
@@ -301,6 +306,20 @@ fun ProxyVpnScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = {
+                            viewModel.checkTorStatus()
+                            showTorSheet = true
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.Security,
+                                contentDescription = stringResource(R.string.tor_card_title),
+                                tint = if (isProxyActive && activeProxy?.id == app.pwhs.blockads.utils.TorConnectHelper.TOR_PROFILE_ID) {
+                                    Color(0xFF7C3AED)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
                         IconButton(onClick = { isSearchActive = true }) {
                             Icon(
                                 imageVector = Icons.Default.Search,
@@ -454,6 +473,21 @@ fun ProxyVpnScreen(
                 }
             },
             onRemoveDuplicates = { viewModel.removeDuplicates() }
+        )
+    }
+
+    if (showTorSheet) {
+        app.pwhs.blockads.ui.proxyvpn.component.TorConnectBottomSheet(
+            isTorConnected = isProxyActive && activeProxy?.id == app.pwhs.blockads.utils.TorConnectHelper.TOR_PROFILE_ID,
+            torHost = torHost,
+            torPort = torPort,
+            isTorReachable = isTorReachable,
+            isChecking = isCheckingTor,
+            onConnectTor = { h, p -> viewModel.connectTor(h, p); showTorSheet = false },
+            onDisconnectTor = { viewModel.disconnectTor(); showTorSheet = false },
+            onCheckTorStatus = { h, p -> viewModel.checkTorStatus(h, p.toIntOrNull() ?: torPort) },
+            onOpenOrbot = { viewModel.openOrInstallOrbot() },
+            onDismiss = { showTorSheet = false }
         )
     }
 

@@ -34,7 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,18 +74,18 @@ fun ProtonVpnScreen(
         activateImmediately: Boolean,
         closeScreen: Boolean,
     ) -> Unit,
+    modifier: Modifier = Modifier,
     onSyncProfiles: suspend (ProtonSyncSnapshot) -> Int = { 0 },
     flagContent: @Composable (countryCode: String, size: Dp) -> Unit = { code, size ->
         DefaultUnicodeFlag(code, size)
     },
     socketProtector: ((Socket) -> Unit)? = null,
     onTestWireGuardPing: (suspend (configText: String) -> ProtonPingResult)? = null,
-    modifier: Modifier = Modifier,
     viewModel: ProtonVpnViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(socketProtector, onTestWireGuardPing) {
         viewModel.configureHostCallbacks(
@@ -106,16 +106,16 @@ fun ProtonVpnScreen(
                     )
                     if (!effect.closeScreen) {
                         snackbarHostState.showSnackbar(
-                            context.getString(R.string.proton_added_message_format, effect.profileName)
+                            resources.getString(R.string.proton_added_message_format, effect.profileName)
                         )
                     }
                 }
                 is ProtonVpnUiEffect.SyncProfilesRequested -> {
                     val updatedCount = runCatching { onSyncProfiles(effect.snapshot) }.getOrDefault(0)
                     val msg = if (updatedCount > 0) {
-                        context.getString(R.string.proton_synced_message_format, updatedCount)
+                        resources.getQuantityString(R.plurals.proton_synced_message, updatedCount, updatedCount)
                     } else {
-                        context.getString(R.string.proton_synced_none)
+                        resources.getString(R.string.proton_synced_none)
                     }
                     snackbarHostState.showSnackbar(msg)
                 }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -41,6 +42,7 @@ import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.data.datastore.TvPreferences
 import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.ui.components.TvSwitch
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
 import app.pwhs.blockadstv.ui.update.TvUpdateChannelDialog
@@ -81,6 +83,7 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showModeDialog by remember { mutableStateOf(false) }
     var showUpdateChannelDialog by remember { mutableStateOf(false) }
+    var showPortRules by remember { mutableStateOf(false) }
     val updateController: TvUpdateController = koinInject()
     val updateState by updateController.state.collectAsStateWithLifecycle()
     val storedChannel by tvPrefs.updateChannel.collectAsStateWithLifecycle(initialValue = null)
@@ -90,6 +93,10 @@ fun SettingsScreen(
         } else {
             UpdateChannel.fromVersionName(app.pwhs.blockadstv.BuildConfig.VERSION_NAME)
         }
+    }
+
+    if (showPortRules) {
+        app.pwhs.blockadstv.ui.screens.firewall.PortRulesScreen(onDismiss = { showPortRules = false })
     }
 
     if (showUpdateChannelDialog) {
@@ -156,7 +163,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(48.dp),
     ) {
         // Header
         Row(
@@ -260,6 +267,18 @@ fun SettingsScreen(
                     isToggle = false,
                     isEnabled = false,
                     onClick = { showLanguageDialog = true },
+                )
+            }
+
+            // Port firewall
+            item {
+                SettingListItem(
+                    iconRes = R.drawable.ic_shield,
+                    title = stringResource(R.string.port_rules_title),
+                    subtitle = stringResource(R.string.port_rules_desc),
+                    isToggle = false,
+                    isEnabled = false,
+                    onClick = { showPortRules = true },
                 )
             }
 
@@ -389,6 +408,8 @@ private fun ResponseTypeDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val firstFocusRequester = rememberInitialFocusRequester()
+
     Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
@@ -425,13 +446,16 @@ private fun ResponseTypeDialog(
                     Triple("0.0.0.0 (Null IP)", "Standard block address, fastest response", "0.0.0.0"),
                     Triple("NXDOMAIN", "Domain does not exist, standard DNS response", "NXDOMAIN"),
                     Triple("REFUSED", "Query refused by resolver", "REFUSED"),
-                ).forEach { (label, desc, value) ->
+                ).forEachIndexed { index, (label, desc, value) ->
                     var isFocused by remember { mutableStateOf(false) }
                     val isSelected = currentType == value
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(
+                                if (index == 0) Modifier.focusRequester(firstFocusRequester) else Modifier
+                            )
                             .padding(vertical = 4.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(

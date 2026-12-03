@@ -75,7 +75,10 @@ internal object VersionComparator {
             lower.endsWith(".apk") &&
                 lower.startsWith(modulePrefix.lowercase()) &&
                 !lower.contains("-debug") &&
-                !lower.contains("-unsigned")
+                !lower.contains("-unsigned") &&
+                // The fdroid flavor is an identical build published next to the github
+                // one; the github flavor is the artifact that updates itself.
+                !lower.contains("-fdroid-")
         }
         if (apkAssets.isEmpty()) return null
 

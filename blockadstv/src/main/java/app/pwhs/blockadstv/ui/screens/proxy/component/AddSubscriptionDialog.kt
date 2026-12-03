@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
 import app.pwhs.blockadstv.ui.components.TvTextInput
+import app.pwhs.blockadstv.ui.components.rememberInitialFocusRequester
 import app.pwhs.blockadstv.ui.theme.AccentBlue
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.TextSecondary
@@ -42,6 +44,7 @@ fun AddSubscriptionDialog(
 ) {
     var urlText by remember { mutableStateOf("") }
     var nameText by remember { mutableStateOf("") }
+    val firstFocusRequester = rememberInitialFocusRequester()
 
     Dialog(onDismissRequest = onDismiss) {
         Box(
@@ -70,6 +73,7 @@ fun AddSubscriptionDialog(
                     value = nameText,
                     onValueChange = { nameText = it },
                     placeholder = "Subscription name (Optional)",
+                    modifier = Modifier.focusRequester(firstFocusRequester),
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))

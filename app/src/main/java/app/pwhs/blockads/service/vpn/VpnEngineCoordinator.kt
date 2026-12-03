@@ -50,12 +50,13 @@ class VpnEngineCoordinator(
     private val filterRepo: FilterListRepository,
     private val firewallRuleDao: FirewallRuleDao
 ) {
+    private var coordinatorScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val tailscalePeerNotifier by lazy { TailscalePeerNotifier(context) }
     private val taildropManager by lazy {
         TailscaleTaildropManager(
             context = context,
             tailscalePreferences = appPrefs.tailscale,
-            scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            scope = coordinatorScope
         )
     }
     private var tailscaleMonitorJob: Job? = null
@@ -64,7 +65,10 @@ class VpnEngineCoordinator(
 
     fun startTailscaleBackgroundMonitor(goTunnelAdapter: GoTunnelAdapter) {
         tailscaleMonitorJob?.cancel()
-        tailscaleMonitorJob = CoroutineScope(Dispatchers.IO).launch {
+        if (!coordinatorScope.isActive) {
+            coordinatorScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        }
+        tailscaleMonitorJob = coordinatorScope.launch {
             while (isActive) {
                 delay(10_000)
                 if (appPrefs.tailscale.isEnabledSnapshot()) {
@@ -78,6 +82,10 @@ class VpnEngineCoordinator(
     fun stopTailscaleMonitor() {
         tailscaleMonitorJob?.cancel()
         tailscaleMonitorJob = null
+        filterWatcherJob?.cancel()
+        filterWatcherJob = null
+        langWatcherJob?.cancel()
+        langWatcherJob = null
     }
 
     suspend fun prepareStartupConfig(): StartupConfig {
@@ -239,7 +247,10 @@ class VpnEngineCoordinator(
         }
 
         val selectedBrowsers = appPrefs.getSelectedBrowsersOrNullSnapshot()
-        val filterHttp3 = httpsFilteringEnabled && appPrefs.getFilterHttp3Snapshot()
+        // HTTP/3 blocking is a tunnel-level decision, not part of HTTPS filtering:
+        // leaving it inside the MITM branch relays every app's QUIC unfiltered.
+        val filterHttp3 = appPrefs.getFilterHttp3Snapshot()
+        val filterExemptApps = appPrefs.getFilterExemptAppsSnapshot()
         val blockDohBypass = appPrefs.getBlockDohBypassSnapshot()
         val blockWebRtc = appPrefs.getBlockWebRtcLeakSnapshot()
         val sniProxyRules = app.pwhs.blockads.data.model.SniProxyRuleCodec.fromJsonList(
@@ -287,6 +298,7 @@ class VpnEngineCoordinator(
             selectedBrowsers = selectedBrowsers,
             certDir = certDir,
             filterHttp3 = filterHttp3,
+            filterExemptApps = filterExemptApps,
             blockDohBypass = blockDohBypass,
             blockWebRtc = blockWebRtc,
             socketProtector = socketProtector
@@ -385,15 +397,19 @@ class VpnEngineCoordinator(
             Timber.w(e, "Failed to query physical networks for DNS")
         }
 
-        // 2. Fallback to activeNetwork (if not the synthetic VPN DNS)
-        val activeNetwork = connectivityManager.activeNetwork
-        if (activeNetwork != null) {
-            val lp = connectivityManager.getLinkProperties(activeNetwork)
-            val servers = lp?.dnsServers?.mapNotNull { it.hostAddress }
-                ?.filter { it.isNotEmpty() && !isInternalVpnDns(it) }
-                ?: emptyList()
-            if (servers.isNotEmpty()) {
-                return servers
+        // 2. Fallback to activeNetwork (if not the synthetic VPN DNS).
+        // SDK_INT == 0 only occurs in non-Robolectric JVM unit tests.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M || android.os.Build.VERSION.SDK_INT == 0) {
+            @android.annotation.SuppressLint("NewApi")
+            val activeNetwork = connectivityManager.activeNetwork
+            if (activeNetwork != null) {
+                val lp = connectivityManager.getLinkProperties(activeNetwork)
+                val servers = lp?.dnsServers?.mapNotNull { it.hostAddress }
+                    ?.filter { it.isNotEmpty() && !isInternalVpnDns(it) }
+                    ?: emptyList()
+                if (servers.isNotEmpty()) {
+                    return servers
+                }
             }
         }
 

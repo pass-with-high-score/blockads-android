@@ -12,6 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import timber.log.Timber
 import java.io.ByteArrayOutputStream
 
@@ -52,7 +55,8 @@ class FilterListSeeder(
             return@withContext
         }
         val existingBuiltIns = filterListDao.getAllSync().count { it.isBuiltIn }
-        if (existingBuiltIns < 90) {
+        val bundledCount = loadBundledNames().size.coerceAtLeast(90)
+        if (existingBuiltIns < bundledCount) {
             seedFromBundledAsset(allowInStore)
             fetchAndSyncRemoteFilterLists(allowInStore)
         }
@@ -194,51 +198,19 @@ class FilterListSeeder(
     }
 
     private fun parseWithFallback(json: String): List<app.pwhs.blockads.data.remote.models.FilterList> {
+        val trimmed = json.trim()
+        if (!trimmed.startsWith("[")) return emptyList()
+        val array = runCatching { jsonParser.parseToJsonElement(trimmed) as? JsonArray }.getOrNull()
+            ?: return emptyList()
         val results = mutableListOf<app.pwhs.blockads.data.remote.models.FilterList>()
-        val objects = json.split("},").map {
-            it.trim().removePrefix("[").removeSuffix("]").trim() + "}"
-        }
-
-        for (obj in objects) {
-            val cleaned = obj.trim().removePrefix("{").removeSuffix("}").removeSuffix("},")
-            if (cleaned.isBlank()) continue
-
-            fun extractString(key: String): String? {
-                val pattern = "\"$key\"\\s*:\\s*\"(.*?)\"".toRegex()
-                return pattern.find(cleaned)?.groupValues?.get(1)?.replace("\\u0026", "&")
+        for (element in array) {
+            if (element !is JsonObject) continue
+            val parsed = runCatching {
+                jsonParser.decodeFromJsonElement<app.pwhs.blockads.data.remote.models.FilterList>(element)
+            }.getOrNull() ?: continue
+            if (parsed.name.isNotBlank()) {
+                results.add(parsed)
             }
-
-            fun extractInt(key: String): Int {
-                val pattern = "\"$key\"\\s*:\\s*(\\d+)".toRegex()
-                return pattern.find(cleaned)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-            }
-
-            fun extractBoolean(key: String): Boolean {
-                val pattern = "\"$key\"\\s*:\\s*(true|false)".toRegex()
-                return pattern.find(cleaned)?.groupValues?.get(1) == "true"
-            }
-
-            val name = extractString("name") ?: continue
-            val bloomUrl = extractString("bloomUrl") ?: ""
-            val trieUrl = extractString("trieUrl") ?: ""
-
-            results.add(
-                app.pwhs.blockads.data.remote.models.FilterList(
-                    name = name,
-                    id = extractString("id") ?: name.lowercase().replace(" ", "_"),
-                    description = extractString("description"),
-                    isEnabled = extractBoolean("isEnabled"),
-                    isBuiltIn = extractBoolean("isBuiltIn"),
-                    category = extractString("category"),
-                    ruleCount = extractInt("ruleCount"),
-                    bloomUrl = bloomUrl,
-                    trieUrl = trieUrl,
-                    cssUrl = extractString("cssUrl"),
-                    scriptletsUrl = extractString("scriptletsUrl"),
-                    originalUrl = extractString("originalUrl"),
-                    downloadUrl = extractString("downloadUrl")
-                )
-            )
         }
         return results
     }

@@ -1,0 +1,4 @@
+- Filtering now fails closed: nothing slips past the tunnel while it starts or restarts, and IPv6 stays protected
+- QUIC/HTTP3 and direct DoH are blocked for every app by default, with a per-app exception list in HTTPS Filtering
+- DNS logs are deleted after 7 days by default, and "never" is honoured everywhere
+- Crash reports go only to the build's own destination and attach less device detail

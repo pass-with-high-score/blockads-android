@@ -7,8 +7,11 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -238,7 +242,11 @@ private fun FloatingCapsuleTrack(
     val containerSpanPx = with(density) { containerSpan.toPx() }
     val maxDockShiftPx = with(density) { 3.5.dp.toPx() }
 
-    motion.reduceMotion = if (inspectionMode) false else !ValueAnimator.areAnimatorsEnabled()
+    val userReduceMotion = LocalReduceMotion.current
+    motion.reduceMotion = !inspectionMode && (
+        userReduceMotion ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled())
+        )
 
     LaunchedEffect(selectedIndex) {
         motion.syncSelectedIndex(selectedIndex)
@@ -351,7 +359,7 @@ private fun FloatingCapsuleTrack(
                     screens.forEachIndexed { index, screen ->
                         CapsuleTabItem(
                             screen, index == motion.highlightedIndex, motion.isPressed && index == motion.highlightedIndex,
-                            firewallEnabled, showLabels, { onSelectTab(screen) }, itemModifier,
+                            firewallEnabled, showLabels, motion.reduceMotion, { onSelectTab(screen) }, itemModifier,
                         )
                     }
                 }
@@ -432,6 +440,7 @@ private fun CapsuleTabItem(
     pressed: Boolean,
     firewallEnabled: Boolean,
     showLabels: Boolean,
+    reduceMotion: Boolean,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -441,11 +450,16 @@ private fun CapsuleTabItem(
             selected -> 1.04f
             else -> 1f
         },
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = if (reduceMotion) {
+            snap()
+        } else {
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+        },
         label = "capsuleTabScale",
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = if (reduceMotion) snap() else tween(),
         label = "capsuleTabColor",
     )
 
@@ -456,6 +470,16 @@ private fun CapsuleTabItem(
                 this.selected = selected
                 onClick { onSelect(); true }
             }
+            .onKeyEvent { event ->
+                if (event.isDpadActivation()) {
+                    onSelect()
+                    true
+                } else {
+                    false
+                }
+            }
+            .dpadFocusRing(RoundedCornerShape(14.dp))
+            .focusable()
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.Center,

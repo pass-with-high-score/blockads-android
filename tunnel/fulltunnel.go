@@ -232,7 +232,7 @@ func (e *Engine) StartFull(fd int, protector SocketProtector) {
 // resolve pipeline used in standalone/root mode); everything else falls
 // through to the MITM-aware UDP handler (browser QUIC suppression +
 // protected passthrough).
-func newFullTunnelUdpHandler(engine *Engine, filter *MitmFilter, uidr UIDResolver, protectFn func(fd int) bool) UdpFlowHandler {
+func newFullTunnelUdpHandler(engine *Engine, _ *MitmFilter, uidr UIDResolver, protectFn func(fd int) bool) UdpFlowHandler {
 	relay := newProtectedUdpHandler(uidr, protectFn)
 	return func(conn adapter.UDPConn) {
 		flow := udpFlowID(conn)
@@ -292,16 +292,13 @@ func newFullTunnelUdpHandler(engine *Engine, filter *MitmFilter, uidr UIDResolve
 			return
 		}
 
-		// Browser QUIC (UDP 443): drop to force TCP TLS for MITM — ONLY
-		// when MITM is active and HTTP/3 filtering is enabled from the UI.
-		// Default off → relay QUIC so pages load fully. DNS-level blocking
-		// still applies either way.
-		if engine.quicDrop.Load() && filter != nil && filter.HasAllowedUIDs() && flow.serverPort == 443 {
-			uid := resolveFlowUID(uidr, ProtocolUDP, flow)
-			if uid != UIDUnknown && filter.IsUIDAllowed(uid) {
-				_ = conn.Close()
-				return
-			}
+		// HTTP/3 (QUIC, UDP 443) is dropped by default so traffic cannot skip the
+		// filter by staying on QUIC; apps the user exempted keep it.
+		if engine.quicDrop.Load() && flow.serverPort == 443 &&
+			!engine.isFilterExempt(resolveFlowUID(uidr, ProtocolUDP, flow)) {
+			engine.reportBlockedFlow(flow, ProtocolUDP, "http3")
+			_ = conn.Close()
+			return
 		}
 		if flow.serverPort == 443 && engine.shouldDropQuicForSniProxy(uidr, flow) {
 			_ = conn.Close()
@@ -334,7 +331,8 @@ func newFullPassthroughTcpHandler(engine *Engine, uidr UIDResolver, protectFn fu
 			return
 		}
 		// Gate -1.5: Hardcoded DoH Direct-IP (port 443) - close to force fallback if DoH/DoT blocking is enabled
-		if engine.IsDoHBlockingEnabled() && flow.serverPort == 443 && isKnownPublicDoHIP(flow.serverIP) {
+		if engine.IsDoHBlockingEnabled() && flow.serverPort == 443 && isKnownPublicDoHIP(flow.serverIP) &&
+			!engine.isFilterExempt(resolveFlowUID(uidr, ProtocolTCP, flow)) {
 			engine.reportBlockedFlow(flow, ProtocolTCP, "doh")
 			return
 		}

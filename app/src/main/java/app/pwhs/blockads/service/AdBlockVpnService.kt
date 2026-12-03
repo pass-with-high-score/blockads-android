@@ -110,6 +110,7 @@ class AdBlockVpnService : VpnService() {
     private lateinit var firewallRuleDao: FirewallRuleDao
     private lateinit var configDao: ConfigDao
     private lateinit var customDnsRuleDao: app.pwhs.blockads.data.dao.CustomDnsRuleDao
+    private lateinit var portFirewall: app.pwhs.blockads.service.portrules.PortFirewallManager
     private lateinit var appNameResolver: AppNameResolver
     private lateinit var session: VpnSessionController
     private lateinit var privateDnsMonitor: PrivateDnsMonitor
@@ -142,6 +143,7 @@ class AdBlockVpnService : VpnService() {
         firewallRuleDao = koin.get()
         configDao = koin.get()
         customDnsRuleDao = koin.get()
+        portFirewall = koin.get()
         geoIpManager = koin.get()
 
         appNameResolver = AppNameResolver(this)
@@ -272,6 +274,8 @@ class AdBlockVpnService : VpnService() {
             ) { activeConfig, customRules -> activeConfig to customRules }
                 .collect { (activeConfig, customRules) ->
                     if (::goTunnelAdapter.isInitialized) {
+                        portFirewall.seedDefaultsIfNeeded()
+                        portFirewall.refresh()
                         val userRuleLines = customRules
                             .filter {
                                 it.isEnabled &&
@@ -291,7 +295,7 @@ class AdBlockVpnService : VpnService() {
                                 append(base)
                             }
                         }
-                        val count = goTunnelAdapter.setRulesetConfig(merged)
+                        val count = goTunnelAdapter.setRulesetConfig(merged, portFirewall.lines())
                         Timber.d(
                             "Active ruleset config updated in Go engine: %s + %d user rules (%d total)",
                             activeConfig?.name,
@@ -300,6 +304,12 @@ class AdBlockVpnService : VpnService() {
                         )
                     }
                 }
+        }
+        // Port rules apply live: an edited rule rebuilds the ruleset, no restart.
+        serviceScope.launch {
+            portFirewall.observe().collect { lines ->
+                if (::goTunnelAdapter.isInitialized) goTunnelAdapter.reapplyPortRules(lines)
+            }
         }
         serviceScope.launch {
             geoIpManager.updateEvents.collect {
@@ -397,15 +407,21 @@ class AdBlockVpnService : VpnService() {
         override fun cancelWireGuardConfigIssue() = VpnNotificationManager.cancelWireGuardConfigIssue(this@AdBlockVpnService)
         override fun showStoppedNotification() = vpnNotificationManager.showStoppedNotification()
 
-        override fun stopForeground(removeNotification: Boolean) =
-            this@AdBlockVpnService.stopForeground(if (removeNotification) STOP_FOREGROUND_REMOVE else STOP_FOREGROUND_DETACH)
+        override fun stopForeground(removeNotification: Boolean) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                this@AdBlockVpnService.stopForeground(if (removeNotification) STOP_FOREGROUND_REMOVE else STOP_FOREGROUND_DETACH)
+            } else {
+                @Suppress("DEPRECATION")
+                this@AdBlockVpnService.stopForeground(removeNotification)
+            }
+        }
 
         override fun stopSelf() = this@AdBlockVpnService.stopSelf()
 
         override fun refreshPrivateDnsState() {
             if (::privateDnsMonitor.isInitialized) {
                 privateDnsMonitor.refresh()
-            } else {
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 runCatching {
                     val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                     updatePrivateDnsState(cm.activeNetwork?.let { cm.getLinkProperties(it) })

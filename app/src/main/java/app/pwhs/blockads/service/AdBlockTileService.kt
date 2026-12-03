@@ -14,6 +14,7 @@ import org.koin.android.ext.android.inject
 import app.pwhs.blockads.data.datastore.AppPreferences
 import kotlinx.coroutines.runBlocking
 
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.N)
 class AdBlockTileService : TileService() {
 
     private val appPrefs: AppPreferences by inject()

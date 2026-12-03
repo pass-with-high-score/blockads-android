@@ -22,6 +22,7 @@ import tunnel.AppUidResolver
 import tunnel.DomainChecker
 import tunnel.FirewallChecker
 import tunnel.SocketProtector
+import app.pwhs.blockadstv.service.portrules.PortRulesetContent
 import tunnel.UIDResolver
 
 class GoTunnelAdapter(
@@ -36,6 +37,9 @@ class GoTunnelAdapter(
 
     @Volatile
     private var isRunning = false
+
+    @Volatile
+    private var portRules: List<String> = emptyList()
 
     fun configureDns(
         protocol: String,
@@ -238,6 +242,7 @@ class GoTunnelAdapter(
         setupFirewallChecker()
         setupLogCallback()
         updateTries()
+        if (portRules.isNotEmpty()) setPortRules(portRules)
 
         val fd = vpnInterface.fd
         val fullTunnel = useFullTunnel || proxyConfigJson.isNotEmpty()
@@ -267,6 +272,7 @@ class GoTunnelAdapter(
         setupFirewallChecker()
         setupLogCallback()
         updateTries()
+        if (portRules.isNotEmpty()) setPortRules(portRules)
 
         Timber.d("Starting TV Go tunnel engine in STANDALONE mode on port $port")
         val deferred = kotlinx.coroutines.CompletableDeferred<Boolean>()
@@ -301,6 +307,8 @@ class GoTunnelAdapter(
         }
     }
 
+    fun isEngineRunning(): Boolean = engine.isRunning
+
     fun stop() {
         isRunning = false
         engine.stop()
@@ -314,6 +322,17 @@ class GoTunnelAdapter(
             filterRepo.getAdBloomPath(),
             filterRepo.getSecurityBloomPath(),
         )
+    }
+
+    /**
+     * Port firewall rules compiled for the engine. They are applied as the
+     * active ruleset, so a rule edit takes effect without a VPN restart.
+     */
+    fun setPortRules(portRules: List<String>) {
+        this.portRules = portRules
+        runCatching {
+            engine.setRulesetConfig(PortRulesetContent.compose("", portRules))
+        }.onFailure { Timber.e(it, "Failed to apply port rules") }
     }
 
     fun setSniProxyRules(rulesJson: String) {

@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -33,10 +34,10 @@ android {
 
     defaultConfig {
         applicationId = "app.pwhs.blockads"
-        minSdk = 24
+        minSdk = 22
         targetSdk = 36
-        versionCode = 2012
-        versionName = "7.2.2"
+        versionCode = 2022
+        versionName = "8.3.0"
     }
 
     flavorDimensions += "distribution"
@@ -106,6 +107,13 @@ android {
         buildConfig = true
     }
 
+    lint {
+        checkReleaseBuilds = true
+        // Existing findings live in the baseline; anything new fails the build.
+        // Regenerate with ./gradlew :blockadstv:updateLintBaseline after fixing baselined issues.
+        baseline = file("lint-baseline.xml")
+    }
+
     sourceSets {
         getByName("fdroid").assets.directories += "${rootProject.projectDir}/app/src/fdroid/assets"
         getByName("github").assets.directories += "${rootProject.projectDir}/app/src/fdroid/assets"
@@ -119,6 +127,34 @@ android {
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
             isUniversalApk = true
+        }
+    }
+}
+
+// APK names carry the version and the tokens the in-app GitHub updater already
+// matches:
+//   BlockAdsTV_<version>_<flavor>-<abi>-<arm generation>-<build type>.apk
+// e.g. BlockAdsTV_7.7.0_github-arm64-v8a-A8-release.apk. The TV marker keeps TV
+// assets apart from the phone ones in the shared GitHub release, and the flavor
+// token keeps fdroid and github builds of one version from colliding.
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi = output.filters.firstOrNull {
+                it.filterType == FilterConfiguration.FilterType.ABI
+            }?.identifier
+            val platform = abi ?: "universal"
+            val generation = when (abi) {
+                null -> "all"
+                "arm64-v8a" -> "A8"
+                "armeabi-v7a" -> "A7"
+                "x86" -> "X86"
+                "x86_64" -> "X64"
+                else -> abi
+            }
+            val version = output.versionName.orNull ?: "0"
+            (output as? com.android.build.api.variant.impl.VariantOutputImpl)?.outputFileName =
+                "BlockAdsTV_${version}_${variant.flavorName}-${platform}-${generation}-${variant.buildType}.apk"
         }
     }
 }

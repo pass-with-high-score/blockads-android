@@ -406,7 +406,7 @@ fun Modifier.liquidGlassSurface(
             }
 
             if (needsRecord || recordCache.styleKey != styleKey) {
-                surfaceLayer.renderEffect = if (opticalShader != null) {
+                surfaceLayer.renderEffect = if (opticalShader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     effectCache.getOrBuildOptical(opticalShader, size.width, size.height, radiusPx, density, style)
                 } else {
                     effectCache.getOrBuildBlur((style.blurDp.coerceAtLeast(4f) * density).coerceAtLeast(1f))

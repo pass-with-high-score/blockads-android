@@ -13,6 +13,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import app.pwhs.blockads.service.portrules.PortRulesetContent
 import timber.log.Timber
 import tunnel.AppDomainChecker
 import tunnel.DomainChecker
@@ -32,6 +33,10 @@ class GoTunnelAdapter(
     private val recordLogProvider: () -> Boolean,
 ) {
     internal val engine = tunnel.Tunnel.newEngine()
+
+    private companion object {
+        const val PORT_RULESET_TAG = "port-firewall"
+    }
 
     init {
         TunnelRuleLoader.loadGeoIPDatabase(context, engine)
@@ -221,19 +226,25 @@ class GoTunnelAdapter(
         }
     }
 
+    private fun resolveUids(packages: Set<String>): String =
+        packages.mapNotNull { pkg ->
+            runCatching { context.packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
+        }.joinToString(",")
+
     fun start(
         vpnInterface: android.os.ParcelFileDescriptor, 
         wgConfigJson: String = "",
         httpsFilteringEnabled: Boolean = false,
         selectedBrowsers: Set<String>? = null,
         certDir: String = "",
-        filterHttp3: Boolean = false,
-        blockDohBypass: Boolean = false,
+        filterHttp3: Boolean = true,
+        blockDohBypass: Boolean = true,
         blockWebRtc: Boolean = false,
         socketProtector: ((Int) -> Boolean)? = null,
         ssConfigJson: String = "",
         proxyProtocol: String = "",
-        proxyConfigJson: String = ""
+        proxyConfigJson: String = "",
+        filterExemptApps: Set<String> = emptySet()
     ) {
         if (isRunning) return
         isRunning = true
@@ -260,12 +271,18 @@ class GoTunnelAdapter(
                 val pm = context.packageManager
                 val browsers = selectedBrowsers ?: TunnelRuleLoader.loadPresetBrowsers(context)
                 val uids = browsers.mapNotNull { pkg ->
-                    runCatching { pm.getPackageUid(pkg, 0) }.getOrNull()
+                    runCatching {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                            pm.getPackageUid(pkg, 0)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            pm.getApplicationInfo(pkg, 0).uid
+                        }
+                    }.getOrNull()
                 }.joinToString(",")
 
                 engine.startStackMitm(certDir)
                 engine.setMitmAllowedUIDs(uids)
-                engine.setFilterHttp3(filterHttp3)
 
                 TunnelRuleLoader.loadExtraPassthrough(context, engine)
                 Timber.d("HTTPS filtering via userspace TCP/IP stack (browsers=${browsers.size}, uids=$uids)")
@@ -275,6 +292,10 @@ class GoTunnelAdapter(
         } else {
             engine.stopStackMitm()
         }
+
+        // Both blocks are tunnel-wide, so they are configured outside the MITM branch.
+        engine.setFilterHttp3(filterHttp3)
+        engine.setFilterExemptUIDs(resolveUids(filterExemptApps))
 
         setupAppResolver()
         setupDomainChecker()
@@ -393,12 +414,28 @@ class GoTunnelAdapter(
 
     fun getStats(): String = engine.stats
 
-    fun setRulesetConfig(content: String): Long = runCatching {
-        val count = engine.setRulesetConfig(content)
+    fun setRulesetConfig(content: String, portRules: List<String> = emptyList()): Long = runCatching {
+        rulesetBase = content
+        val count = engine.setRulesetConfig(PortRulesetContent.compose(content, portRules))
         TunnelRuleLoader.loadCachedRemoteRulesets(context, engine)
         TunnelRuleLoader.applyProfileDnsIfPresent(engine) { p, f -> configureDns("PLAIN", p, f, "") }
         count
     }.onFailure { Timber.e(it, "Failed to set ruleset config") }.getOrDefault(0L)
+
+    /**
+     * Replaces the active ruleset with the stored base config plus the given port
+     * rules, so an edited or deleted rule stops applying immediately.
+     */
+    fun reapplyPortRules(portRules: List<String>) {
+        runCatching {
+            when {
+                portRules.isEmpty() && rulesetBase.isBlank() -> engine.clearRulesetConfig()
+                else -> setRulesetConfig(rulesetBase, portRules)
+            }
+        }.onFailure { Timber.e(it, "Failed to reapply port rules") }
+    }
+
+    private var rulesetBase: String = ""
 
     fun clearRulesetConfig() = engine.clearRulesetConfig()
 

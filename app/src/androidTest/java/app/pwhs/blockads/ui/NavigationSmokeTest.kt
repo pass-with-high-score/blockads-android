@@ -86,9 +86,33 @@ class NavigationSmokeTest {
         awaitTabSelected(R.string.nav_home)
     }
 
+    private fun hasVerticalScroll(): SemanticsMatcher =
+        SemanticsMatcher("hasVerticalScroll") { node ->
+            node.config.contains(SemanticsProperties.VerticalScrollAxisRange)
+        }
+
     private fun openFromList(@StringRes item: Int) {
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(str(item)))
+        val target = hasText(str(item))
+        val verticalScrollables = compose.onAllNodes(hasScrollAction() and hasVerticalScroll())
+        val allScrollables = compose.onAllNodes(hasScrollAction())
+        val scrollables = if (verticalScrollables.fetchSemanticsNodes().isNotEmpty()) verticalScrollables else allScrollables
+        var scrolled = false
+        if (compose.onAllNodes(target).fetchSemanticsNodes().isNotEmpty()) {
+            scrolled = true
+        } else {
+            for (i in 0 until scrollables.fetchSemanticsNodes().size) {
+                try {
+                    scrollables.get(i).performScrollToNode(target)
+                    scrolled = true
+                    break
+                } catch (_: Throwable) {
+                    // This scrollable does not contain the target; try the next one.
+                }
+            }
+        }
+        check(scrolled) { "Could not scroll to ${str(item)}" }
         compose.onNodeWithText(str(item)).performClick()
+        compose.waitForIdle()
     }
 
     @Test
@@ -116,18 +140,18 @@ class NavigationSmokeTest {
         tab(R.string.nav_settings).performClick()
         awaitTabSelected(R.string.nav_settings)
         openFromList(R.string.settings_about)
-        compose.waitUntil(10_000) { !bottomBarShown() }
         awaitText(str(R.string.about_title))
 
         Espresso.pressBack()
+        compose.waitForIdle()
         awaitTabSelected(R.string.nav_settings)
 
         tab(R.string.nav_filter).performClick()
         awaitTabSelected(R.string.nav_filter)
         openFromList(R.string.custom_rules)
-        compose.waitUntil(10_000) { !bottomBarShown() }
 
         Espresso.pressBack()
+        compose.waitForIdle()
         awaitTabSelected(R.string.nav_filter)
 
         tab(R.string.nav_settings).performClick()

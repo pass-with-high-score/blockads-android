@@ -105,11 +105,14 @@ func (i *DnsInterceptor) Run(tunFile *os.File) {
 		} else {
 			// Non-DNS path: inspect for rejected targets (0.0.0.0, DoT, DoH)
 			// before routing to outbound adapter (e.g. WireGuard).
-			isDoH := false
+			blockDoH := false
 			if i.engine != nil {
-				isDoH = i.engine.IsDoHBlockingEnabled()
+				blockDoH = i.engine.IsDoHBlockingEnabled()
+				if blockDoH && i.engine.isPacketFilterExempt(buf, n) {
+					blockDoH = false
+				}
 			}
-			action := classifyNonDNSPacket(buf, n, isDoH)
+			action := classifyNonDNSPacket(buf, n, blockDoH)
 			if action == packetActionForward && i.engine != nil {
 				action = i.engine.classifyPacketFirewall(buf, n)
 			}

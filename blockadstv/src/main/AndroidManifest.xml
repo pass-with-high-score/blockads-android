@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-sdk tools:overrideLibrary="androidx.activity,androidx.activity.compose,androidx.activity.ktx,androidx.appcompat,androidx.appcompat.resources,androidx.compose.animation,androidx.compose.animation.core,androidx.compose.foundation,androidx.compose.foundation.layout,androidx.compose.material.ripple,androidx.compose.material3,androidx.compose.material3.ripple,androidx.compose.runtime,androidx.compose.runtime.annotation,androidx.compose.runtime.retain,androidx.compose.runtime.saveable,androidx.compose.ui,androidx.compose.ui.geometry,androidx.compose.ui.graphics,androidx.compose.ui.test.manifest,androidx.compose.ui.text,androidx.compose.ui.tooling,androidx.compose.ui.tooling.data,androidx.compose.ui.tooling.preview,androidx.compose.ui.unit,androidx.compose.ui.util,androidx.core,androidx.core.ktx,androidx.datastore.core,androidx.datastore.datastore,androidx.datastore.preferences,androidx.datastore.preferences.core,androidx.emoji2,androidx.emoji2.viewsintegration,androidx.graphics.path,androidx.lifecycle.ktx,androidx.lifecycle.lifecycle.viewmodel.anchor,androidx.lifecycle.livedata,androidx.lifecycle.livedata.core,androidx.lifecycle.livedata.core.ktx,androidx.lifecycle.process,androidx.lifecycle.runtime,androidx.lifecycle.runtime.compose,androidx.lifecycle.service,androidx.lifecycle.viewmodel,androidx.lifecycle.viewmodel.compose,androidx.lifecycle.viewmodel.ktx,androidx.lifecycle.viewmodel.savedstate,androidx.navigation3.runtime,androidx.navigation3.ui,androidx.navigationevent,androidx.navigationevent.compose,androidx.room,androidx.room.ktx,androidx.savedstate,androidx.savedstate.compose,androidx.savedstate.ktx,androidx.sqlite.db,androidx.sqlite.db.framework,androidx.tracing,androidx.tracing.ktx,androidx.tv.foundation,androidx.tv.material,androidx.window,androidx.window.core,androidx.work,androidx.work.ktx,go.tunnel.gojni,org.koin.android,org.koin.androidx.compose,org.koin.compose,org.koin.compose.viewmodel,org.koin.viewmodel" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -26,12 +28,17 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Blockads">
+        <!-- Windowed and resized TV surfaces (Google TV picture-in-picture and vendor
+             multi-window) reflow without recreating the activity. -->
         <activity
             android:name=".MainActivity"
             android:banner="@drawable/banner"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
-            android:exported="true">
+            android:exported="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            tools:targetApi="n">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

@@ -49,6 +49,7 @@ fun FirewallTopBar(
     onRefresh: () -> Unit,
     onToggleAllUserApps: () -> Unit,
     onToggleAllSystemApps: () -> Unit,
+    onOpenPortRules: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showMenuDropdown by remember { mutableStateOf(false) }
@@ -108,6 +109,16 @@ fun FirewallTopBar(
                 expanded = showMenuDropdown,
                 onDismissRequest = { showMenuDropdown = false }
             ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.port_rules_open)) },
+                    onClick = {
+                        showMenuDropdown = false
+                        onOpenPortRules()
+                    },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Filled.Refresh, contentDescription = null)
+                    }
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.app_management_refresh)) },
                     onClick = {

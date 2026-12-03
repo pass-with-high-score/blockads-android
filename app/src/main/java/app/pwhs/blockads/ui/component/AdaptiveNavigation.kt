@@ -3,14 +3,17 @@ package app.pwhs.blockads.ui.component
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -23,12 +26,16 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -39,15 +46,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pwhs.blockads.ui.data.BottomBarScreen
 
+private const val TABLET_SMALLEST_WIDTH_DP = 600
+private const val LANDSCAPE_TWO_PANE_WIDTH_DP = 840
+
+/**
+ * Window size in dp, read from the window rather than the device configuration so
+ * multi-window and freeform resizes are honoured on both orientations.
+ */
+@Composable
+fun rememberWindowSizeDp(): WindowSizeDp {
+    val windowInfo = LocalWindowInfo.current
+    val density = LocalDensity.current
+    return remember(windowInfo.containerSize, density) {
+        with(density) {
+            WindowSizeDp(
+                width = windowInfo.containerSize.width.toDp(),
+                height = windowInfo.containerSize.height.toDp(),
+            )
+        }
+    }
+}
+
+@Immutable
+data class WindowSizeDp(val width: Dp, val height: Dp)
+
+/**
+ * Expanded layouts cover tablets and phone landscape windows wide enough for two panes,
+ * so rotating the device or unfolding it reuses the same rail and list-detail layout.
+ */
 @Composable
 fun rememberIsExpandedLayout(): Boolean {
-    return LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val window = rememberWindowSizeDp()
+    return window.width >= TABLET_SMALLEST_WIDTH_DP.dp ||
+        (window.width > window.height && window.width >= LANDSCAPE_TWO_PANE_WIDTH_DP.dp)
 }
 
 @Composable
 fun rememberIsExpandedLayout(maxWidth: Dp): Boolean {
-    val configuration = LocalConfiguration.current
-    return maxWidth >= 600.dp && configuration.smallestScreenWidthDp >= 600
+    val expanded = rememberIsExpandedLayout()
+    return expanded && maxWidth >= TABLET_SMALLEST_WIDTH_DP.dp
 }
 
 @Composable
@@ -55,7 +92,7 @@ fun rememberIsTabletOrFold(): Boolean {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
     return remember(configuration.smallestScreenWidthDp, context) {
-        val isTablet = configuration.smallestScreenWidthDp >= 600
+        val isTablet = configuration.smallestScreenWidthDp >= TABLET_SMALLEST_WIDTH_DP
         val hasHingeSensor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
         isTablet || hasHingeSensor
@@ -86,26 +123,43 @@ fun BlockAdsNavigationBar(
                 onSelectTab = onSelectTab
             )
         } else {
-            NavigationBar(
-                windowInsets = WindowInsets.navigationBars,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
+            val selectedRequester = rememberInitialFocusRequester()
+            val barShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassChrome(shape = barShape)
             ) {
-                screens.forEach { screen ->
-                    NavigationBarItem(
-                        selected = currentTab == screen,
-                        onClick = { onSelectTab(screen) },
-                        icon = { NavTabIcon(screen = screen, firewallEnabled = firewallEnabled) },
-                        label = if (showLabels) {
-                            { NavTabLabel(screen = screen) }
-                        } else null,
-                        alwaysShowLabel = showLabels,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                NavigationBar(
+                    windowInsets = WindowInsets.navigationBars,
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    screens.forEach { screen ->
+                        NavigationBarItem(
+                            selected = currentTab == screen,
+                            onClick = { onSelectTab(screen) },
+                            icon = { NavTabIcon(screen = screen, firewallEnabled = firewallEnabled) },
+                            label = if (showLabels) {
+                                { NavTabLabel(screen = screen) }
+                            } else null,
+                            alwaysShowLabel = showLabels,
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            ),
+                            modifier = Modifier
+                                .then(
+                                    if (currentTab == screen) {
+                                        Modifier.focusRequester(selectedRequester)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .dpadFocusRing(RoundedCornerShape(16.dp))
                         )
-                    )
+                    }
                 }
             }
         }
@@ -138,17 +192,26 @@ fun BlockAdsNavigationRail(
                 modifier = modifier
             )
         } else {
+            // Phone landscape windows are short, so the rail drops labels instead of clipping.
+            val compactRail = rememberWindowSizeDp().height < 480.dp
+            val itemLabels = showLabels && !compactRail
+            val selectedRequester = rememberInitialFocusRequester()
             NavigationRail(
-                modifier = modifier.fillMaxHeight(),
+                modifier = modifier
+                    .fillMaxHeight()
+                    .glassChrome(shape = RoundedCornerShape(0.dp)),
                 windowInsets = WindowInsets.statusBars.union(WindowInsets.navigationBars),
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .padding(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                        .padding(vertical = if (compactRail) 8.dp else 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(
+                        space = if (compactRail) 4.dp else 8.dp,
+                        alignment = Alignment.CenterVertically
+                    ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     screens.forEach { screen ->
@@ -156,15 +219,24 @@ fun BlockAdsNavigationRail(
                             selected = currentTab == screen,
                             onClick = { onSelectTab(screen) },
                             icon = { NavTabIcon(screen = screen, firewallEnabled = firewallEnabled) },
-                            label = if (showLabels) {
+                            label = if (itemLabels) {
                                 { NavTabLabel(screen = screen) }
                             } else null,
-                            alwaysShowLabel = showLabels,
+                            alwaysShowLabel = itemLabels,
                             colors = NavigationRailItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedTextColor = MaterialTheme.colorScheme.primary,
                                 indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                            )
+                            ),
+                            modifier = Modifier
+                                .then(
+                                    if (currentTab == screen) {
+                                        Modifier.focusRequester(selectedRequester)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .dpadFocusRing(RoundedCornerShape(16.dp))
                         )
                     }
                 }
