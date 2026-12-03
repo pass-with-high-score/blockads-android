@@ -1,0 +1,3 @@
+- Fixed the crash when opening Settings: release builds could ship without the database layer
+- Roughly 25% smaller download per device by dropping unused libraries, build metadata and duplicate resources
+- Languages are now English and Vietnamese; other languages fall back to English and can be added back on request
