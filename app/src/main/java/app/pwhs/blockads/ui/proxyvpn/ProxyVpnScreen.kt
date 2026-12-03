@@ -84,6 +84,7 @@ fun ProxyVpnScreen(
     onEditProfile: (String) -> Unit,
     onEditProxyProfile: (String) -> Unit = {},
     onAddCustomProxy: () -> Unit = {},
+    onOpenProtonVpn: (() -> Unit)? = null,
     onNavigateToVpnSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProxyVpnViewModel = koinViewModel()
@@ -444,7 +445,8 @@ fun ProxyVpnScreen(
             onImportLink = { showAddProxyDialog = true },
             onImportFile = { filePickerLauncher.launch(arrayOf("*/*")) },
             onAddCustom = onAddCustomProxy,
-            onOpenSubscriptions = { showSubscriptionsSheet = true }
+            onOpenSubscriptions = { showSubscriptionsSheet = true },
+            onOpenProtonVpn = onOpenProtonVpn
         )
     }
 
