@@ -282,6 +282,7 @@
     <string name="geoip_custom_url_dialog_title">Chỉnh sửa URL nguồn</string>
     <string name="geoip_custom_url_hint">https://example.com/geoip_ipv4.bin.gz</string>
     <string name="geoip_source_credit">Nguồn: sapics/ip-location-db (CC0 1.0 Universal)</string>
+    <string name="geoip_attribution_dbip">IP Geolocation by DB-IP</string>
     <string name="geoip_import_success">Đã nhập thành công %s dải IP</string>
     <string name="geoip_import_invalid">Tệp cơ sở dữ liệu GeoIP không đúng định dạng</string>
     <string name="geoip_update_success">Đã cập nhật cơ sở dữ liệu GeoIP thành công</string>

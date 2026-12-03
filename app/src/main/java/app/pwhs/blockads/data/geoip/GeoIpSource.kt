@@ -73,6 +73,9 @@ internal object GeoIpSources {
         }
     }
 
+    /** DB-IP data is CC BY 4.0: the credit must be visible whenever it is the active database. */
+    fun requiresDbipCredit(sourceId: String?): Boolean = sourceId == sapicsDbipCountry.id
+
     fun custom(url: String) = GeoIpSource(
         id = "custom-url",
         url = url,

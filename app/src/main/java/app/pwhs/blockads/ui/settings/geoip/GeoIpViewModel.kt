@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.geoip.GeoIpManager
+import app.pwhs.blockads.data.geoip.GeoIpSources
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -70,7 +71,8 @@ class GeoIpViewModel(
                 isAvailable = info.isAvailable,
                 recordCount = info.recordCount,
                 fileSizeBytes = info.fileSizeBytes,
-                lastModified = info.lastModified
+                lastModified = info.lastModified,
+                showDbipCredit = GeoIpSources.requiresDbipCredit(geoIpManager.getActiveSourceId())
             )
         }
     }

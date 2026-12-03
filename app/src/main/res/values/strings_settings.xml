@@ -355,6 +355,7 @@
     <string name="geoip_custom_url_dialog_title">Edit Source URL</string>
     <string name="geoip_custom_url_hint">https://example.com/geoip_ipv4.bin.gz</string>
     <string name="geoip_source_credit">Source: sapics/ip-location-db (CC0 1.0 Universal)</string>
+    <string name="geoip_attribution_dbip">IP Geolocation by DB-IP</string>
     <string name="geoip_import_success">Imported %s IP ranges successfully</string>
     <string name="geoip_import_invalid">Invalid GeoIP database file</string>
     <string name="geoip_update_success">GeoIP database updated successfully</string>
