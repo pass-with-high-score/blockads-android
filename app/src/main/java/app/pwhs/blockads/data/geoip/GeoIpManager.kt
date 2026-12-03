@@ -38,6 +38,7 @@ class GeoIpManager(
     companion object {
         const val GEOIP_FILE_NAME = "geoip_ipv4.bin"
         private const val GEOIP_TMP_NAME = "geoip_ipv4.bin.tmp"
+        private const val GEOIP_SOURCE_MARKER = "geoip_ipv4.source"
 
         private const val UPDATE_THRESHOLD_MS = 7L * 24 * 60 * 60 * 1000 // 7 days
     }
@@ -48,6 +49,13 @@ class GeoIpManager(
     val updateEvents: SharedFlow<Unit> = _updateEvents.asSharedFlow()
 
     fun getDatabaseFile(): File = File(context.filesDir, GEOIP_FILE_NAME)
+
+    /** Id of the source that produced the installed database, for licence attribution. */
+    fun getActiveSourceId(): String? {
+        val marker = File(context.filesDir, GEOIP_SOURCE_MARKER)
+        if (!marker.exists()) return null
+        return runCatching { marker.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+    }
 
     fun isDatabaseAvailable(): Boolean {
         val file = getDatabaseFile()
@@ -111,6 +119,7 @@ class GeoIpManager(
                         IllegalStateException("Failed to store the downloaded GeoIP database")
                     )
                 }
+                rememberSource(source.id)
                 Timber.i("GeoIP database updated from ${source.id}: ${targetFile.length()} bytes")
                 GeoIpLookup.reload(context)
                 _updateEvents.tryEmit(Unit)
@@ -165,6 +174,7 @@ class GeoIpManager(
             }
 
             val count = rawBytes.size / GeoIpDatabaseValidator.RECORD_SIZE
+            rememberSource("custom-url")
             GeoIpLookup.reload(context)
             _updateEvents.tryEmit(Unit)
             Timber.i("Successfully imported custom GeoIP database: $count records")
@@ -179,10 +189,16 @@ class GeoIpManager(
         val file = getDatabaseFile()
         return if (file.exists()) {
             val deleted = file.delete()
+            File(context.filesDir, GEOIP_SOURCE_MARKER).delete()
             GeoIpLookup.reload(context)
             _updateEvents.tryEmit(Unit)
             deleted
         } else false
+    }
+
+    private fun rememberSource(sourceId: String) {
+        runCatching { File(context.filesDir, GEOIP_SOURCE_MARKER).writeText(sourceId) }
+            .onFailure { Timber.w(it, "Failed to record GeoIP source") }
     }
 
     private fun installDatabase(tmpFile: File, targetFile: File): Boolean {

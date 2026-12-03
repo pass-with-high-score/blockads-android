@@ -12,7 +12,8 @@ data class GeoIpUiState(
     val lastModified: Long = 0L,
     val customUrl: String = "",
     val autoUpdateEnabled: Boolean = true,
-    val showCustomUrlDialog: Boolean = false
+    val showCustomUrlDialog: Boolean = false,
+    val showDbipCredit: Boolean = false
 )
 
 sealed interface GeoIpUiIntent {
