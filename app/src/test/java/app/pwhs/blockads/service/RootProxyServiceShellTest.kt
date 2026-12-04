@@ -172,11 +172,14 @@ class RootProxyServiceShellTest {
     fun `stop tears the rules down and stops the engine`() {
         startRunning()
         command(RootProxyService.ACTION_STOP)
-        assertEquals(VpnState.STOPPED, RootProxyService.state.value)
+        awaitTrue(message = "root proxy stopped") { RootProxyService.state.value == VpnState.STOPPED }
+        awaitTrue(message = "root proxy stopSelf") {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            shadowOf(controller.get()).isStoppedBySelf
+        }
         assertEquals(IptablesManager.teardownCommands(), shell.batches.last())
         verify { engine.stop() }
         assertEquals(0L, RootProxyService.startTimestamp)
-        assertTrue(shadowOf(controller.get()).isStoppedBySelf)
     }
 
     @Test
@@ -380,7 +383,7 @@ class RootProxyServiceShellTest {
         gate.complete(Unit)
 
         awaitTrue(message = "suspended sync cancelled") { cancelled.isCompleted }
-        assertEquals(VpnState.STOPPED, RootProxyService.state.value)
+        awaitTrue(message = "root proxy stopped") { RootProxyService.state.value == VpnState.STOPPED }
         val postStopBatches = shell.batchesSnapshot().drop(batchesBeforeStop)
         assertEquals(IptablesManager.teardownCommands(), shell.batchesSnapshot().last())
         assertTrue(
@@ -404,6 +407,7 @@ class RootProxyServiceShellTest {
         command(RootProxyService.ACTION_STOP)
 
         assertTrue(shadowOf(cm).networkCallbacks.isEmpty())
+        awaitTrue(message = "root proxy stopped") { RootProxyService.state.value == VpnState.STOPPED }
         val lastBatch = shell.batchesSnapshot().last()
         assertEquals(IptablesManager.teardownCommands(), lastBatch)
         assertTrue(lastBatch.contains("iptables -w -t filter -X BLOCKADS_FIREWALL 2>/dev/null"))

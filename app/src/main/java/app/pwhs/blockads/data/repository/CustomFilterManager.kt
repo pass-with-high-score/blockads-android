@@ -236,8 +236,10 @@ class CustomFilterManager(
 
     suspend fun updateCustomFilter(filter: FilterList): Result<FilterList> =
         withContext(Dispatchers.IO) {
+            val hasServerInfo = File(context.filesDir, "$REMOTE_FILTERS_DIR/${filter.id}.info.json").exists()
             val isLocallyBuilt = filter.trieUrl.startsWith("local://") &&
-                filter.bloomUrl.startsWith("local://")
+                filter.bloomUrl.startsWith("local://") &&
+                !hasServerInfo
 
             if (isLocallyBuilt) {
                 return@withContext localCompiler.recompileOrUpdateLocally(filter)

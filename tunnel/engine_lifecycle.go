@@ -104,39 +104,51 @@ func (e *Engine) startWireGuard(tunFile *os.File, wgConfigJSON string) error {
 	if err != nil {
 		return fmt.Errorf("IPC config build: %w", err)
 	}
-	wgAdapter, err := NewWgOutbound(newChannelTUN(tunFile), ipcConfig, e.protectFn)
+	chTun := newChannelTUN(tunFile)
+	wgAdapter, err := NewWgOutbound(chTun, ipcConfig, e.protectFn)
 	if err != nil {
 		return fmt.Errorf("adapter create: %w", err)
 	}
+
+	var wgDNS *wgTunnelDNSClient
+	if len(wgCfg.Interface.DNS) > 0 {
+		wgDNS = newWgTunnelDNSClient(chTun.Inject, wgCfg.Interface.Address, wgCfg.Interface.DNS)
+		if wgDNS != nil {
+			chTun.SetInboundInterceptor(wgDNS.HandleInbound)
+			if prev := e.wgDnsClient.Swap(wgDNS); prev != nil {
+				prev.Close()
+			}
+			logf("WireGuard in-tunnel DNS client configured: servers=%v", wgCfg.Interface.DNS)
+		}
+		if e.splitZones != "" {
+			if splitSrv := firstIPv4DNS(wgCfg.Interface.DNS); splitSrv != "" {
+				e.applySplitDNS(splitSrv)
+			}
+		}
+	}
+
 	if err := wgAdapter.Start(); err != nil {
+		if prev := e.wgDnsClient.Swap(nil); prev != nil {
+			prev.Close()
+		}
 		wgAdapter.Stop()
 		return fmt.Errorf("adapter start: %w", err)
 	}
 	e.router.SetAdapter(wgAdapter)
+	e.wgSuppressAAAA.Store(false)
+	e.startWireGuardIPv6Probe(wgDNS)
 	logf("WireGuard adapter fully initialized and active")
-
-	if len(wgCfg.Interface.DNS) > 0 {
-		if e.splitZones != "" {
-			e.applySplitDNS(wgCfg.Interface.DNS[0])
-		}
-		e.mu.Lock()
-		if e.resolver != nil {
-			primary := wgCfg.Interface.DNS[0]
-			fallback := ""
-			if len(wgCfg.Interface.DNS) > 1 {
-				fallback = wgCfg.Interface.DNS[1]
-			}
-			e.resolver.Configure(ParseProtocol(e.protocol), primary, fallback, e.dohURL)
-			logf("WireGuard upstream DNS configured: primary=%s, fallback=%s", primary, fallback)
-		}
-		e.mu.Unlock()
-	}
 	return nil
 }
 
 // endSession marks the engine stopped and closes tunFile, unless Stop() has
 // already torn this session down (and a new Start may own the engine).
 func (e *Engine) endSession(tunFile *os.File) {
+	if dc := e.wgDnsClient.Swap(nil); dc != nil {
+		dc.Close()
+	}
+	e.wgSuppressAAAA.Store(false)
+
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if tunFile == nil || e.tunFile != tunFile {
@@ -149,6 +161,11 @@ func (e *Engine) endSession(tunFile *os.File) {
 
 // Stop stops the engine and cleans up all running resources.
 func (e *Engine) Stop() {
+	if dc := e.wgDnsClient.Swap(nil); dc != nil {
+		dc.Close()
+	}
+	e.wgSuppressAAAA.Store(false)
+
 	e.mu.Lock()
 
 	e.running = false

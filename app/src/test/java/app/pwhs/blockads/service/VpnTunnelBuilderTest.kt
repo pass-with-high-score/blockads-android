@@ -200,7 +200,54 @@ class VpnTunnelBuilderTest {
         establish()
         // 4 routes: 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, fe80::/10.
         // 10.0.0.0/8 is kept tunneled because wg interface has 10.8.0.2; fc00::/7 is kept for fd00::1 synthetic DNS.
+        assertTrue("0.0.0.0/0" in routes)
         assertEquals(4, routes.count { it.startsWith("-") })
+    }
+
+    @Test
+    fun `wireguard mode omits IPv6 addresses and fd00 DNS when preferredIPType is IPv4`() {
+        routingMode = AppPreferences.ROUTING_MODE_WIREGUARD
+        wgJson = wgConfig.toJson()
+        every { prefs.preferredIPType } returns flowOf(AppPreferences.PREFERRED_IP_IPV4)
+        establish()
+
+        assertTrue("10.8.0.2/24" in addresses)
+        assertTrue("100.64.100.2/32" in addresses)
+        assertTrue("fd00:8::2/128" !in addresses)
+        assertTrue("fd00::2/128" !in addresses)
+        assertTrue("fd00::1/128" !in routes)
+        assertTrue("::/0" in routes)
+    }
+
+    @Test
+    fun `wireguard IPv4-only config omits fd00 IPv6 DNS even in auto preferredIPType`() {
+        routingMode = AppPreferences.ROUTING_MODE_WIREGUARD
+        val v4Only = wgConfig.copy(interfaceConfig = wgConfig.interfaceConfig.copy(address = listOf("10.8.0.2/24")))
+        wgJson = v4Only.toJson()
+        establish()
+
+        assertTrue("10.8.0.2/24" in addresses)
+        assertTrue("fd00::2/128" !in addresses)
+        assertTrue("fd00::1/128" !in routes)
+        assertTrue("::/0" in routes)
+    }
+
+    @Test
+    fun `wireguard endpoint formatting wraps IPv6 addresses in brackets`() {
+        val builder = VpnTunnelBuilder(service, prefs) { true }
+        val v6Addr = java.net.InetAddress.getByName("2001:db8::1")
+        val v4Addr = java.net.InetAddress.getByName("203.0.113.5")
+        assertEquals("[2001:db8:0:0:0:0:0:1]:51820", builder.formatEndpoint(v6Addr, "51820"))
+        assertEquals("203.0.113.5:51820", builder.formatEndpoint(v4Addr, "51820"))
+
+        io.mockk.mockkObject(app.pwhs.blockads.utils.DnsResolverUtils)
+        coEvery { app.pwhs.blockads.utils.DnsResolverUtils.resolveHost("vpn.example.com") } returns "2001:db8::1"
+        val resolved = kotlinx.coroutines.runBlocking {
+            wgConfig.copy(
+                peers = listOf(WireGuardPeer(publicKey = "p", endpoint = "vpn.example.com:51820", allowedIPs = listOf("0.0.0.0/0")))
+            ).resolveEndpoints()
+        }
+        assertEquals("[2001:db8::1]:51820", resolved.peers.single().endpoint)
     }
 
     @Test

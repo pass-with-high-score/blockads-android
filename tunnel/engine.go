@@ -197,6 +197,11 @@ type Engine struct {
 	// "ipv6": IPv6 preferred/only; suppress A queries.
 	preferredIPType atomic.Pointer[string]
 
+	// WireGuard in-tunnel DNS client & AAAA suppression state (when dual-stack
+	// server drops IPv6 while IPv4 is healthy).
+	wgDnsClient    atomic.Pointer[wgTunnelDNSClient]
+	wgSuppressAAAA atomic.Bool
+
 	// UID resolver — supplied by Kotlin. When nil, flow-level UID lookup
 	// falls back to UIDUnknown. Stored on the engine so both the stack
 	// (once created) and any future consumer can pull from one place.

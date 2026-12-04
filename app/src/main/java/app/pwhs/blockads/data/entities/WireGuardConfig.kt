@@ -32,7 +32,8 @@ data class WireGuardConfig(
 
             val resolved = app.pwhs.blockads.utils.DnsResolverUtils.resolveHost(host)
             if (resolved != null) {
-                peer.copy(endpoint = "$resolved:$port")
+                val formattedHost = if (resolved.contains(":")) "[$resolved]" else resolved
+                peer.copy(endpoint = "$formattedHost:$port")
             } else {
                 peer
             }

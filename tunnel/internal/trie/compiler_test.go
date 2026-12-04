@@ -261,3 +261,77 @@ func TestCompileFilterListSidecarsAndCosmeticOnly(t *testing.T) {
 		t.Errorf("unexpected sidecar modules.json: %q (err=%v)", string(modBytes), err)
 	}
 }
+
+func TestCompileFilterList_FullTestSuiteParity(t *testing.T) {
+	dir := t.TempDir()
+	in := filepath.Join(dir, "suite.txt")
+	content := strings.Join([]string{
+		"||doubleclick.net^",
+		"https://analytics.tiktok.com/i18n/pixel/events.js",
+		"||complier.pwhs.app/api/test-suite/ad-probe*",
+		"/api/test-suite/ads/banner.js$script",
+		"##.ba-test-exception-safe",
+		"complier.pwhs.app#@#.ba-test-exception-safe",
+		"complier.pwhs.app##.ba-test-style-ubo:style(opacity: 0.25 !important)",
+		"complier.pwhs.app#$#.ba-test-style-ag { opacity: 0.25 !important; }",
+		"*##+js(set-constant, __baTestUnbreakSafe, false)",
+		"complier.pwhs.app#@#+js(set-constant, __baTestUnbreakSafe, false)",
+		"$removeparam=ba_utm_test",
+		"$removeparam=ba_domain_param,domain=complier.pwhs.app|localhost",
+	}, "\n") + "\n"
+	if err := os.WriteFile(in, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	triePath := filepath.Join(dir, "suite.trie")
+	bloomPath := filepath.Join(dir, "suite.bloom")
+	if _, err := CompileFilterList(in, triePath, bloomPath); err != nil {
+		t.Fatalf("CompileFilterList failed: %v", err)
+	}
+
+	loadedTrie, err := LoadMmapTrie(triePath)
+	if err != nil {
+		t.Fatalf("LoadMmapTrie failed: %v", err)
+	}
+	defer loadedTrie.Close()
+	if !loadedTrie.ContainsOrParent("analytics.tiktok.com") {
+		t.Errorf("expected URL feed domain analytics.tiktok.com in trie")
+	}
+
+	cssStr := string(mustReadFile(t, filepath.Join(dir, "suite.css")))
+	for _, want := range []string{
+		"complier.pwhs.app#@#.ba-test-exception-safe",
+		"complier.pwhs.app#$#.ba-test-style-ag { opacity: 0.25 !important; }",
+		"complier.pwhs.app##.ba-test-style-ubo:style(opacity: 0.25 !important)",
+	} {
+		if !strings.Contains(cssStr, want) {
+			t.Errorf("missing %q in suite.css:\n%s", want, cssStr)
+		}
+	}
+
+	slStr := string(mustReadFile(t, filepath.Join(dir, "suite.scriptlets")))
+	if !strings.Contains(slStr, "complier.pwhs.app#@#+js(set-constant, __baTestUnbreakSafe, false)") {
+		t.Errorf("missing scriptlet exception in suite.scriptlets:\n%s", slStr)
+	}
+
+	modStr := string(mustReadFile(t, filepath.Join(dir, "suite.modules.json")))
+	for _, want := range []string{
+		`"css_exceptions":[".ba-test-exception-safe"]`,
+		`"inject_css":[".ba-test-style-ag { opacity: 0.25 !important; }"]`,
+		`"global_remove_params":["ba_utm_test"]`,
+		`"remove_params":["ba_domain_param"]`,
+	} {
+		if !strings.Contains(modStr, want) {
+			t.Errorf("missing %q in suite.modules.json:\n%s", want, modStr)
+		}
+	}
+}
+
+func mustReadFile(t *testing.T, path string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	return b
+}

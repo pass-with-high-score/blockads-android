@@ -14,6 +14,7 @@ import app.pwhs.blockads.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.ConfigProfile
 import app.pwhs.blockads.data.entities.ConfigProfileBackup
+import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.entities.SettingsBackup
 import app.pwhs.blockads.data.repository.FilterListRepository
 import io.mockk.coEvery
@@ -259,6 +260,45 @@ class SettingsBackupManagerTest {
         val fallbackStream = ExportHelper.openOutputStream(mockContext, contentUri)
         assertEquals(outFallback, fallbackStream)
         verify(exactly = 1) { resolver.openOutputStream(contentUri) }
+    }
+
+    @Test
+    fun testImportMatchesBuiltInFilterByOriginalUrlAndReplacesEnabledSet() = runTest {
+        val adguardBase = FilterList(
+            id = 7L,
+            name = "AdGuard Base Filter",
+            url = "https://filter.pwhs.app/adguard_base.zip?v=1795350731",
+            originalUrl = "https://filters.adtidy.org/extension/ublock/filters/2.txt",
+            isEnabled = false,
+            isBuiltIn = true,
+        )
+        val stevenBlack = FilterList(
+            id = 1L,
+            name = "StevenBlack Unified",
+            url = "https://filter.pwhs.app/stevenblack.zip?v=1795350731",
+            originalUrl = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+            isEnabled = true,
+            isBuiltIn = true,
+        )
+
+        // Export with only AdGuard Base Filter enabled
+        coEvery { filterListDao.getEnabled() } returns listOf(adguardBase.copy(isEnabled = true))
+        coEvery { configDao.getAll() } returns emptyList()
+        val tempFile = File(app.cacheDir, "filter_roundtrip_340.json")
+        val uri = Uri.fromFile(tempFile)
+        manager.exportBackup(uri)
+
+        // Import onto a device where StevenBlack is enabled and AdGuard Base Filter is disabled
+        coEvery { filterListDao.getAllSync() } returns listOf(adguardBase, stevenBlack)
+        coEvery { configDao.getAll() } returns emptyList()
+        coEvery { configDao.insert(any()) } returns 1L
+
+        manager.importBackup(uri)
+
+        // Must enable existing AdGuard Base Filter (id=7) and disable StevenBlack (id=1), never inserting a duplicate "AdGuard_Base_Filter"
+        coVerify(exactly = 1) { filterListDao.setEnabled(7L, true) }
+        coVerify(exactly = 1) { filterListDao.setEnabled(1L, false) }
+        coVerify(exactly = 0) { filterListDao.insert(any()) }
     }
 
     @After

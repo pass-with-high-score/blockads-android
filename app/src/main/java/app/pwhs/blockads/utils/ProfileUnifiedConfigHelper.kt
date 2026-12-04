@@ -366,19 +366,52 @@ object ProfileUnifiedConfigHelper {
             }
         }
 
-        // 6. Remote filters
+        // 6. Remote filters — match existing built-in/custom filters by url or originalUrl and replace enabled state
         val remoteFilters = ConfigRuleHelper.parseRemoteFilters(content)
         if (filterListDao != null && remoteFilters.isNotEmpty()) {
+            val allExisting = filterListDao.getAllSync()
+            val enabledIds = mutableSetOf<Long>()
+
             for (rf in remoteFilters) {
-                val existing = filterListDao.getByUrl(rf.url)
+                val existing = findMatchingFilter(allExisting, rf.url)
+                    ?: filterListDao.getByUrl(rf.url)
+                    ?: filterListDao.getByOriginalUrl(rf.url)
                 if (existing != null) {
-                    filterListDao.setEnabled(existing.id, true)
+                    enabledIds.add(existing.id)
+                    if (!existing.isEnabled) {
+                        filterListDao.setEnabled(existing.id, true)
+                    }
                 } else {
-                    filterListDao.insert(FilterList(name = rf.tag, url = rf.url, isEnabled = true))
+                    val insertedId = filterListDao.insert(FilterList(name = rf.tag, url = rf.url, isEnabled = true))
+                    enabledIds.add(insertedId)
+                }
+            }
+
+            for (existing in allExisting) {
+                if (existing.isEnabled && existing.id !in enabledIds) {
+                    filterListDao.setEnabled(existing.id, false)
                 }
             }
         }
     }
+
+    private fun findMatchingFilter(existing: List<FilterList>, targetUrl: String): FilterList? {
+        val trimmed = targetUrl.trim()
+        if (trimmed.isEmpty()) return null
+        existing.firstOrNull {
+            it.url.equals(trimmed, ignoreCase = true) ||
+                it.originalUrl.equals(trimmed, ignoreCase = true)
+        }?.let { return it }
+
+        val normalized = normalizeFilterUrl(trimmed)
+        return existing.firstOrNull {
+            normalizeFilterUrl(it.url) == normalized ||
+                (it.originalUrl.isNotBlank() && normalizeFilterUrl(it.originalUrl) == normalized)
+        }
+    }
+
+    private fun normalizeFilterUrl(url: String): String =
+        url.trim().substringBefore("?").trimEnd('/').lowercase()
 
     private fun resolveDnsServers(providerId: String?, customIps: List<String>): List<String> {
         if (customIps.isNotEmpty()) {

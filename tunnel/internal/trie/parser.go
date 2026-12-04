@@ -6,16 +6,117 @@ import (
 )
 
 type domainModuleRules struct {
-	CSS        []string `json:"css,omitempty"`
-	BlockPaths []string `json:"block_paths,omitempty"`
+	CSS           []string `json:"css,omitempty"`
+	CSSExceptions []string `json:"css_exceptions,omitempty"`
+	InjectCSS     []string `json:"inject_css,omitempty"`
+	BlockPaths    []string `json:"block_paths,omitempty"`
+	RemoveParams  []string `json:"remove_params,omitempty"`
 }
 
 type moduleRulesPackage struct {
-	Name             string                        `json:"name"`
-	RuleCount        int                           `json:"rule_count"`
-	Domains          map[string]*domainModuleRules `json:"domains,omitempty"`
-	GlobalCSS        []string                      `json:"global_css,omitempty"`
-	GlobalBlockPaths []string                      `json:"global_block_paths,omitempty"`
+	Name                string                        `json:"name"`
+	RuleCount           int                           `json:"rule_count"`
+	Domains             map[string]*domainModuleRules `json:"domains,omitempty"`
+	GlobalCSS           []string                      `json:"global_css,omitempty"`
+	GlobalCSSExceptions []string                      `json:"global_css_exceptions,omitempty"`
+	GlobalInjectCSS     []string                      `json:"global_inject_css,omitempty"`
+	GlobalBlockPaths    []string                      `json:"global_block_paths,omitempty"`
+	GlobalRemoveParams  []string                      `json:"global_remove_params,omitempty"`
+}
+
+func parseCosmeticExceptionRule(line string) ([]string, string, bool) {
+	if !strings.Contains(line, "#@#") {
+		return nil, "", false
+	}
+	if strings.Contains(line, "#@#+js") || strings.Contains(line, "#@#%#") || strings.Contains(line, "#@%#") {
+		return nil, "", false
+	}
+	idx := strings.Index(line, "#@#")
+	domainsPart := strings.TrimSpace(line[:idx])
+	selector := strings.TrimSpace(line[idx+3:])
+	if selector == "" {
+		return nil, "", false
+	}
+	return splitCosmeticDomains(domainsPart), selector, true
+}
+
+func parseInjectCSSRule(line string) ([]string, string, bool) {
+	if !strings.Contains(line, "#$#") {
+		return nil, "", false
+	}
+	idx := strings.Index(line, "#$#")
+	domainsPart := strings.TrimSpace(line[:idx])
+	cssBody := strings.TrimSpace(line[idx+3:])
+	if cssBody == "" || !strings.Contains(cssBody, "{") {
+		return nil, "", false
+	}
+	return splitCosmeticDomains(domainsPart), cssBody, true
+}
+
+func splitCosmeticDomains(domainsPart string) []string {
+	if domainsPart == "" {
+		return nil
+	}
+	var domains []string
+	for _, d := range strings.Split(domainsPart, ",") {
+		d = strings.TrimSpace(strings.ToLower(d))
+		if d != "" {
+			domains = append(domains, d)
+		}
+	}
+	return domains
+}
+
+func parseRemoveParamRule(line string) ([]string, string, bool) {
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" || strings.HasPrefix(trimmed, "@@") || strings.HasPrefix(trimmed, "!") || strings.HasPrefix(trimmed, "#") {
+		return nil, "", false
+	}
+	dollarIdx := strings.IndexByte(trimmed, '$')
+	if dollarIdx == -1 {
+		return nil, "", false
+	}
+	prefix := strings.TrimSpace(trimmed[:dollarIdx])
+	options := trimmed[dollarIdx+1:]
+	if !strings.Contains(strings.ToLower(options), "removeparam=") {
+		return nil, "", false
+	}
+
+	var param string
+	var domains []string
+	if strings.HasPrefix(prefix, "||") {
+		dom := strings.TrimSuffix(strings.TrimPrefix(prefix, "||"), "^")
+		dom = strings.TrimSpace(strings.ToLower(dom))
+		if dom != "" && !strings.ContainsAny(dom, "/*?") {
+			domains = append(domains, dom)
+		}
+	}
+
+	for _, opt := range strings.Split(options, ",") {
+		opt = strings.TrimSpace(opt)
+		lower := strings.ToLower(opt)
+		switch {
+		case strings.HasPrefix(lower, "removeparam="):
+			val := strings.TrimSpace(opt[len("removeparam="):])
+			// Skip regex removeparam patterns (e.g. /utm_.*/) — runtime strips exact param names.
+			if val == "" || strings.HasPrefix(val, "/") || strings.HasPrefix(val, "~") {
+				return nil, "", false
+			}
+			param = val
+		case strings.HasPrefix(lower, "domain="):
+			domList := opt[len("domain="):]
+			for _, d := range strings.Split(domList, "|") {
+				d = strings.TrimSpace(strings.ToLower(d))
+				if d != "" && !strings.HasPrefix(d, "~") {
+					domains = append(domains, d)
+				}
+			}
+		}
+	}
+	if param == "" {
+		return nil, "", false
+	}
+	return domains, param, true
 }
 
 func parseCosmeticRule(line string) ([]string, string, bool) {
@@ -136,6 +237,15 @@ func parseDomainLine(line string) string {
 	// Support Wildcard domain format: *.example.com (HaGeZi wildcard, OISD domainswild)
 	if strings.HasPrefix(line, "*.") {
 		line = strings.TrimPrefix(line, "*.")
+	}
+
+	// Plain URL feed format: https://analytics.tiktok.com/i18n/pixel/events.js
+	if (strings.HasPrefix(line, "http://") || strings.HasPrefix(line, "https://")) && !strings.ContainsAny(line, " \t") {
+		rest := strings.TrimPrefix(strings.TrimPrefix(line, "https://"), "http://")
+		if idx := strings.IndexAny(rest, "/:?#"); idx != -1 {
+			rest = rest[:idx]
+		}
+		line = rest
 	}
 
 	// dnsmasq format: server=/domain.com/ or address=/domain.com/0.0.0.0

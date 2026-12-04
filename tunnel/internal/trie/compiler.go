@@ -33,19 +33,43 @@ func CompileFilterList(inputPath, triePath, bloomPath string) (int, error) {
 	domainModules := make(map[string]*domainModuleRules)
 	seenGlobalCSS := make(map[string]struct{})
 	var globalCSS []string
+	seenGlobalCSSExceptions := make(map[string]struct{})
+	var globalCSSExceptions []string
+	seenGlobalInjectCSS := make(map[string]struct{})
+	var globalInjectCSS []string
 	seenGlobalPaths := make(map[string]struct{})
 	var globalBlockPaths []string
+	seenGlobalRemoveParams := make(map[string]struct{})
+	var globalRemoveParams []string
+
+	getDomainMod := func(d string) *domainModuleRules {
+		mod, exists := domainModules[d]
+		if !exists {
+			mod = &domainModuleRules{}
+			domainModules[d] = mod
+		}
+		return mod
+	}
 
 	scanner := bufio.NewScanner(f)
 	scanner.Buffer(make([]byte, 256*1024), 1024*1024)
 	for scanner.Scan() {
 		rawLine := strings.TrimSpace(scanner.Text())
-		if rawLine == "" || strings.HasPrefix(rawLine, "!") || (strings.HasPrefix(rawLine, "#") && !strings.HasPrefix(rawLine, "##")) {
+		if rawLine == "" || strings.HasPrefix(rawLine, "!") ||
+			(strings.HasPrefix(rawLine, "#") &&
+				!strings.HasPrefix(rawLine, "##") &&
+				!strings.HasPrefix(rawLine, "#@#") &&
+				!strings.HasPrefix(rawLine, "#$#") &&
+				!strings.HasPrefix(rawLine, "#?#")) {
 			continue
 		}
 
-		// 1. Extract Scriptlet Rules
-		if strings.Contains(rawLine, "##+js(") || strings.Contains(rawLine, "#%#//scriptlet(") {
+		// 1. Extract Scriptlet Rules & Scriptlet Exceptions (#@#+js / #@%#//scriptlet)
+		if strings.Contains(rawLine, "##+js(") ||
+			strings.Contains(rawLine, "#@#+js(") ||
+			strings.Contains(rawLine, "#%#//scriptlet(") ||
+			strings.Contains(rawLine, "#@#%#//scriptlet(") ||
+			strings.Contains(rawLine, "#@%#//scriptlet(") {
 			if _, exists := seenScriptlets[rawLine]; !exists {
 				seenScriptlets[rawLine] = struct{}{}
 				scriptlets = append(scriptlets, rawLine)
@@ -53,7 +77,65 @@ func CompileFilterList(inputPath, triePath, bloomPath string) (int, error) {
 			continue
 		}
 
-		// 2. Extract Cosmetic CSS Rules (generic ## and domain-specific domain##)
+		// 2a. Extract Cosmetic Exception Rules (#@#)
+		if doms, selector, ok := parseCosmeticExceptionRule(rawLine); ok {
+			if len(doms) == 0 {
+				rule := "#@#" + selector
+				if _, exists := seenCSS[rule]; !exists {
+					seenCSS[rule] = struct{}{}
+					cssRules = append(cssRules, rule)
+				}
+				if _, exists := seenGlobalCSSExceptions[selector]; !exists {
+					seenGlobalCSSExceptions[selector] = struct{}{}
+					globalCSSExceptions = append(globalCSSExceptions, selector)
+				}
+			} else {
+				fullRule := strings.Join(doms, ",") + "#@#" + selector
+				if _, exists := seenCSS[fullRule]; !exists {
+					seenCSS[fullRule] = struct{}{}
+					cssRules = append(cssRules, fullRule)
+				}
+				for _, d := range doms {
+					if strings.HasPrefix(d, "~") {
+						continue
+					}
+					mod := getDomainMod(d)
+					mod.CSSExceptions = append(mod.CSSExceptions, selector)
+				}
+			}
+			continue
+		}
+
+		// 2b. Extract AdGuard CSS Injection Rules (#$#)
+		if doms, cssBody, ok := parseInjectCSSRule(rawLine); ok {
+			if len(doms) == 0 {
+				rule := "#$#" + cssBody
+				if _, exists := seenCSS[rule]; !exists {
+					seenCSS[rule] = struct{}{}
+					cssRules = append(cssRules, rule)
+				}
+				if _, exists := seenGlobalInjectCSS[cssBody]; !exists {
+					seenGlobalInjectCSS[cssBody] = struct{}{}
+					globalInjectCSS = append(globalInjectCSS, cssBody)
+				}
+			} else {
+				fullRule := strings.Join(doms, ",") + "#$#" + cssBody
+				if _, exists := seenCSS[fullRule]; !exists {
+					seenCSS[fullRule] = struct{}{}
+					cssRules = append(cssRules, fullRule)
+				}
+				for _, d := range doms {
+					if strings.HasPrefix(d, "~") {
+						continue
+					}
+					mod := getDomainMod(d)
+					mod.InjectCSS = append(mod.InjectCSS, cssBody)
+				}
+			}
+			continue
+		}
+
+		// 2c. Extract Cosmetic CSS Rules (generic ## and domain-specific domain##)
 		if doms, selector, ok := parseCosmeticRule(rawLine); ok {
 			if len(doms) == 0 {
 				rule := "##" + selector
@@ -75,12 +157,24 @@ func CompileFilterList(inputPath, triePath, bloomPath string) (int, error) {
 					if strings.HasPrefix(d, "~") {
 						continue
 					}
-					mod, exists := domainModules[d]
-					if !exists {
-						mod = &domainModuleRules{}
-						domainModules[d] = mod
-					}
+					mod := getDomainMod(d)
 					mod.CSS = append(mod.CSS, selector)
+				}
+			}
+			continue
+		}
+
+		// 2d. Extract Query Stripping Rules ($removeparam=)
+		if doms, param, ok := parseRemoveParamRule(rawLine); ok {
+			if len(doms) == 0 {
+				if _, exists := seenGlobalRemoveParams[param]; !exists {
+					seenGlobalRemoveParams[param] = struct{}{}
+					globalRemoveParams = append(globalRemoveParams, param)
+				}
+			} else {
+				for _, d := range doms {
+					mod := getDomainMod(d)
+					mod.RemoveParams = append(mod.RemoveParams, param)
 				}
 			}
 			continue
@@ -94,11 +188,7 @@ func CompileFilterList(inputPath, triePath, bloomPath string) (int, error) {
 					globalBlockPaths = append(globalBlockPaths, pathPattern)
 				}
 			} else {
-				mod, exists := domainModules[targetDomain]
-				if !exists {
-					mod = &domainModuleRules{}
-					domainModules[targetDomain] = mod
-				}
+				mod := getDomainMod(targetDomain)
 				mod.BlockPaths = append(mod.BlockPaths, pathPattern)
 			}
 		}
@@ -120,7 +210,8 @@ func CompileFilterList(inputPath, triePath, bloomPath string) (int, error) {
 		return 0, fmt.Errorf("scan input: %w", err)
 	}
 
-	hasModules := len(domainModules) > 0 || len(globalCSS) > 0 || len(globalBlockPaths) > 0
+	hasModules := len(domainModules) > 0 || len(globalCSS) > 0 || len(globalCSSExceptions) > 0 ||
+		len(globalInjectCSS) > 0 || len(globalBlockPaths) > 0 || len(globalRemoveParams) > 0
 	if len(domains) == 0 && len(ips) == 0 && len(cssRules) == 0 && len(scriptlets) == 0 && !hasModules {
 		return 0, fmt.Errorf("no valid rules found in filter list")
 	}
@@ -162,11 +253,14 @@ func CompileFilterList(inputPath, triePath, bloomPath string) (int, error) {
 	}
 	if hasModules {
 		pkg := &moduleRulesPackage{
-			Name:             filepath.Base(basePath),
-			RuleCount:        len(domains) + len(ips) + len(cssRules) + len(scriptlets),
-			Domains:          domainModules,
-			GlobalCSS:        globalCSS,
-			GlobalBlockPaths: globalBlockPaths,
+			Name:                filepath.Base(basePath),
+			RuleCount:           len(domains) + len(ips) + len(cssRules) + len(scriptlets) + len(globalRemoveParams),
+			Domains:             domainModules,
+			GlobalCSS:           globalCSS,
+			GlobalCSSExceptions: globalCSSExceptions,
+			GlobalInjectCSS:     globalInjectCSS,
+			GlobalBlockPaths:    globalBlockPaths,
+			GlobalRemoveParams:  globalRemoveParams,
 		}
 		if modBytes, err := json.Marshal(pkg); err == nil {
 			_ = os.WriteFile(basePath+".modules.json", modBytes, 0644)

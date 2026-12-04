@@ -238,7 +238,7 @@ class SettingsBackupManager(
         appPrefs.setFirewallEnabled(backup.firewallEnabled)
 
         backup.filterLists.forEach { f ->
-            val existing = filterListDao.getByUrl(f.url)
+            val existing = filterListDao.getByUrl(f.url) ?: filterListDao.getByOriginalUrl(f.url)
             if (existing != null) {
                 if (existing.isEnabled != f.isEnabled) {
                     filterListDao.setEnabled(existing.id, f.isEnabled)

@@ -43,6 +43,7 @@ type WgConfig = wireguard.WgConfig
 type WgInterface = wireguard.WgInterface
 type WgPeer = wireguard.WgPeer
 type WgOutbound = wireguard.WgOutbound
+type wgTunnelDNSClient = wireguard.TunnelDNSClient
 type channelTUN = wireguard.ChannelTUN
 
 type DNSProtocol = internaldns.DNSProtocol
@@ -102,10 +103,11 @@ var (
 	SetScriptletsRuntime = mitm.SetScriptletsRuntime
 	ServeLocalAsset      = mitm.ServeLocalAsset
 
-	ParseWgConfigJSON = wireguard.ParseWgConfigJSON
-	BuildIpcConfig    = wireguard.BuildIpcConfig
-	newChannelTUN     = wireguard.NewChannelTUN
-	NewWgOutbound     = wireguard.NewWgOutbound
+	ParseWgConfigJSON   = wireguard.ParseWgConfigJSON
+	BuildIpcConfig      = wireguard.BuildIpcConfig
+	newChannelTUN       = wireguard.NewChannelTUN
+	NewWgOutbound       = wireguard.NewWgOutbound
+	newWgTunnelDNSClient = wireguard.NewTunnelDNSClient
 
 	ParseProtocol = internaldns.ParseProtocol
 	NewResolver   = internaldns.NewResolver

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.InetAddress
 
 sealed interface TunnelResult {
@@ -95,6 +96,9 @@ class VpnTunnelBuilder(
             val builder = if (wgConfig != null) {
                 Timber.d("Establishing VPN in WireGuard mode")
                 val appName = vpnService.getString(R.string.app_name)
+                val preferredIp = runBlocking { appPrefs.preferredIPType.first() }
+                val wgHasIpv6Addr = wgConfig.interfaceConfig.address.any { it.substringBefore("/").contains(":") }
+                val allowWgIpv6 = preferredIp != AppPreferences.PREFERRED_IP_IPV4 && wgHasIpv6Addr
                 val b = vpnService.Builder()
                     .setSession("$appName WireGuard")
                     .setBlocking(false)
@@ -105,7 +109,9 @@ class VpnTunnelBuilder(
                     val ip = parts[0]
                     val prefix = parts.getOrNull(1)?.toIntOrNull()
                     if (ip.contains(":")) {
-                        b.addAddress(ip, prefix ?: 128)
+                        if (allowWgIpv6) {
+                            b.addAddress(ip, prefix ?: 128)
+                        }
                     } else {
                         b.addAddress(ip, prefix ?: 32)
                     }
@@ -121,16 +127,20 @@ class VpnTunnelBuilder(
                 resolvedWgConfigJson = wgConfig.copy(peers = routing.peers).toJson()
                 val excludeLan = runBlocking { appPrefs.excludeLan.first() }
                 for (route in routing.tunRoutes) {
-                    // The decomposed routes stand in for 0.0.0.0/0 and also work below API 33.
+                    // On API 33+, keep 0.0.0.0/0 so excludeRoute can leave overlapping WG ranges (e.g. 10.0.0.0/8) tunneled.
                     if (excludeLan && !route.isIpv6 && route.prefixLength == 0) {
-                        addIpv4Routes(b, excludeLan = true)
+                        if (routing.isFullTunnel && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            b.addRoute("0.0.0.0", 0)
+                        } else {
+                            addIpv4Routes(b, excludeLan = true)
+                        }
                     } else if (excludeLan && route.isIpv6 && route.prefixLength == 0) {
                         addIpv6Routes(b, excludeLan = true)
                     } else {
                         b.addRoute(route.address, route.prefixLength)
                     }
                 }
-                Timber.d("WireGuard routes=${routing.tunRoutes.size} fullTunnel=${routing.isFullTunnel}")
+                Timber.d("WireGuard routes=${routing.tunRoutes.size} fullTunnel=${routing.isFullTunnel} preferredIp=$preferredIp allowIpv6=$allowWgIpv6")
 
                 // Full tunnel only: excludeRoute overrides a matching addRoute, so in split mode it would untunnel a listed LAN range.
                 if (routing.isFullTunnel && excludeLan && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -157,9 +167,11 @@ class VpnTunnelBuilder(
                 b.addAddress("100.64.100.2", 32)
                 b.addDnsServer("100.64.100.1")
                 b.addRoute("100.64.100.1", 32)
-                b.addAddress("fd00::2", 128)
-                b.addDnsServer("fd00::1")
-                b.addRoute("fd00::1", 128)
+                if (allowWgIpv6) {
+                    b.addAddress("fd00::2", 128)
+                    b.addDnsServer("fd00::1")
+                    b.addRoute("fd00::1", 128)
+                }
                 b
             } else {
                 val tailscaleEnabled = runBlocking {
@@ -308,7 +320,7 @@ class VpnTunnelBuilder(
                     ?: addresses.firstOrNull()
 
                 if (resolved != null) {
-                    val resolvedEndpoint = "${resolved.hostAddress}:$port"
+                    val resolvedEndpoint = formatEndpoint(resolved, port)
                     Timber.d("WireGuard: resolved endpoint $endpoint -> $resolvedEndpoint")
                     peer.copy(endpoint = resolvedEndpoint)
                 } else {
@@ -322,6 +334,15 @@ class VpnTunnelBuilder(
         }
 
         return config.copy(peers = resolvedPeers)
+    }
+
+    internal fun formatEndpoint(resolved: InetAddress, port: String): String {
+        val hostAddr = resolved.hostAddress
+        return if (resolved is Inet6Address || hostAddr?.contains(":") == true) {
+            "[$hostAddr]:$port"
+        } else {
+            "$hostAddr:$port"
+        }
     }
 
     private fun addIpv4Routes(builder: VpnService.Builder, excludeLan: Boolean) {

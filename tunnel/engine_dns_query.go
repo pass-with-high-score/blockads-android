@@ -39,7 +39,7 @@ func (e *Engine) handleDNSQuery(queryInfo *DNSQueryInfo) {
 	}
 
 	pref := e.getPreferredIPType()
-	if pref == "ipv4" && queryInfo.QueryType == dns.TypeAAAA {
+	if (pref == "ipv4" || (pref != "ipv6" && e.wgSuppressAAAA.Load())) && queryInfo.QueryType == dns.TypeAAAA {
 		emptyResp := BuildRedirectResponse(queryInfo, nil)
 		e.writeToTUN(emptyResp)
 		e.totalQueries.Add(1)
@@ -326,7 +326,16 @@ func (e *Engine) handleForward(queryInfo *DNSQueryInfo, appName string, startTim
 		return
 	}
 
-	resp, err := resolver.Resolve(queryInfo.RawDNSPayload)
+	var resp []byte
+	var err error
+	if wgResp, wgErr := e.resolveViaWireGuardDNS(queryInfo.RawDNSPayload); wgResp != nil {
+		resp = wgResp
+	} else {
+		if wgErr != nil {
+			logf("WireGuard DNS failed for %s (%v), falling back to configured resolver", queryInfo.Domain, wgErr)
+		}
+		resp, err = resolver.Resolve(queryInfo.RawDNSPayload)
+	}
 	if err != nil {
 		logf("DNS resolve failed for %s: %v", queryInfo.Domain, err)
 		servfail := BuildServfailResponse(queryInfo)
@@ -406,6 +415,18 @@ func (e *Engine) handleSplitDNSForward(queryInfo *DNSQueryInfo, appName string, 
 		logf("Split-DNS: invalid DNS server IP: %s", splitDNS)
 		e.handleForward(queryInfo, appName, startTime)
 		return
+	}
+
+	if wgDNS := e.wgDnsClient.Load(); wgDNS != nil {
+		if resp, err := wgDNS.ExchangeServer(queryInfo.RawDNSPayload, dnsServerIP, 2*time.Second); err == nil {
+			response := BuildForwardedResponse(queryInfo, resp)
+			e.writeToTUN(response)
+			e.totalQueries.Add(1)
+			elapsed := time.Since(startTime).Milliseconds()
+			logf("Split-DNS: resolved %s via %s inside WireGuard", queryInfo.Domain, splitDNS)
+			e.notifyLog(queryInfo.Domain, false, queryInfo.QueryType, elapsed, appName, "", "")
+			return
+		}
 	}
 
 	// Construct IP/UDP packet with the original DNS payload

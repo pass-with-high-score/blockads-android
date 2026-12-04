@@ -3,6 +3,7 @@ package wireguard
 import (
 	"os"
 	"sync"
+	"sync/atomic"
 
 	"github.com/amnezia-vpn/amneziawg-go/v3/tun"
 )
@@ -15,8 +16,20 @@ type ChannelTUN struct {
 	realTUN   *os.File
 	inbound   chan []byte
 	events    chan tun.Event
+	intercept atomic.Pointer[func([]byte) bool]
 	closeOnce sync.Once
 	closed    chan struct{}
+}
+
+// SetInboundInterceptor registers an optional callback invoked for each decrypted
+// packet coming out of WireGuard before forwarding to realTUN. If it returns true,
+// the packet is consumed and not written to realTUN.
+func (t *ChannelTUN) SetInboundInterceptor(fn func([]byte) bool) {
+	if fn == nil {
+		t.intercept.Store(nil)
+		return
+	}
+	t.intercept.Store(&fn)
 }
 
 // NewChannelTUN creates a virtual TUN device backed by channels.
@@ -54,12 +67,16 @@ func (t *ChannelTUN) Read(bufs [][]byte, sizes []int, offset int) (int, error) {
 
 // Write is called by wireguard-go to inject decrypted packets back into the real TUN.
 func (t *ChannelTUN) Write(bufs [][]byte, offset int) (int, error) {
-	if t.realTUN == nil {
-		return len(bufs), nil
-	}
+	intercept := t.intercept.Load()
 	for i, buf := range bufs {
 		packet := buf[offset:]
 		if len(packet) == 0 {
+			continue
+		}
+		if intercept != nil && (*intercept)(packet) {
+			continue
+		}
+		if t.realTUN == nil {
 			continue
 		}
 		if _, err := t.realTUN.Write(packet); err != nil {

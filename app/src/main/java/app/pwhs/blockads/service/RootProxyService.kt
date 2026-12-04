@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koin.java.KoinJavaComponent.getKoin
@@ -135,6 +136,9 @@ class RootProxyService : Service() {
     @Volatile
     private var preserveUptimeOnRestart = false
 
+    @Volatile
+    private var iptablesTornDown = true
+
     // UIDs of whitelisted apps, excluded from the iptables DNS redirect.
     // Kept as a field so the watchdog re-applies the same rules (#150).
     @Volatile
@@ -228,6 +232,7 @@ class RootProxyService : Service() {
         }
         
         _state.value = VpnState.STARTING
+        iptablesTornDown = false
 
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
@@ -362,6 +367,7 @@ class RootProxyService : Service() {
     }
 
     private fun stopProxy(showPausedNotification: Boolean = false) {
+        if (_state.value == VpnState.STOPPING) return
         Timber.d("Stopping Root Proxy mode")
         _state.value = VpnState.STOPPING
         watchdogJob?.cancel()
@@ -371,26 +377,29 @@ class RootProxyService : Service() {
         appNameResolver.stopSnapshotter()
         lastSyncedBlockedUids = null
         missingBlockedPackages.clear()
-
-        // Teardown iptables rules (critical — prevents internet loss)
-        IptablesManager.teardownRules()
-
-        // Stop Go engine
-        goTunnelAdapter.stop()
         activeTunnelAdapter = null
 
-        _state.value = VpnState.STOPPED
-        serviceScope.launch {
+        serviceScope.launch(Dispatchers.IO) {
+            // Teardown iptables rules off the main thread to avoid UI jank
+            if (!iptablesTornDown) {
+                IptablesManager.teardownRules()
+                iptablesTornDown = true
+            }
+            goTunnelAdapter.stop()
             appPrefs.setVpnEnabled(false)
+            startTimestamp = 0L
+            _state.value = VpnState.STOPPED
+
+            withContext(Dispatchers.Main) {
+                if (showPausedNotification) {
+                    stopForeground(STOP_FOREGROUND_DETACH)
+                    showPausedNotification()
+                } else {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                }
+                stopSelf()
+            }
         }
-        startTimestamp = 0L
-        if (showPausedNotification) {
-            stopForeground(STOP_FOREGROUND_DETACH)
-            showPausedNotification()
-        } else {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        }
-        stopSelf()
     }
 
     private fun pauseProxy() {
@@ -661,7 +670,7 @@ class RootProxyService : Service() {
     }
 
     override fun onDestroy() {
-        Timber.d("RootProxyService onDestroy — teardown iptables")
+        Timber.d("RootProxyService onDestroy — teardown iptables if needed")
         _state.value = VpnState.STOPPED
         startTimestamp = 0L
         watchdogJob?.cancel()
@@ -671,7 +680,12 @@ class RootProxyService : Service() {
         lastSyncedBlockedUids = null
         missingBlockedPackages.clear()
         if (::appNameResolver.isInitialized) appNameResolver.stopSnapshotter()
-        IptablesManager.teardownRules()
+        if (!iptablesTornDown) {
+            iptablesTornDown = true
+            CoroutineScope(Dispatchers.IO).launch {
+                IptablesManager.teardownRules()
+            }
+        }
         activeTunnelAdapter = null
         serviceScope.cancel()
         super.onDestroy()
@@ -682,7 +696,12 @@ class RootProxyService : Service() {
         cancelNetworkFirewallSync()
         unregisterNetworkCallback()
         lastSyncedBlockedUids = null
-        IptablesManager.teardownRules()
+        if (!iptablesTornDown) {
+            iptablesTornDown = true
+            CoroutineScope(Dispatchers.IO).launch {
+                IptablesManager.teardownRules()
+            }
+        }
         super.onTaskRemoved(rootIntent)
     }
 
