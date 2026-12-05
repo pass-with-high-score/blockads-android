@@ -144,6 +144,9 @@ object ProfileUnifiedConfigHelper {
                     val startStr = "%02d:%02d".format(fw.scheduleStartHour, fw.scheduleStartMinute)
                     val endStr = "%02d:%02d".format(fw.scheduleEndHour, fw.scheduleEndMinute)
                     sbRule.append(", schedule=$startStr-$endStr, schedule_days=${fw.scheduleDays}")
+                    if (fw.scheduleDayOverrides.isNotBlank()) {
+                        sbRule.append(", schedule_times=${FirewallScheduleTimes.normalize(fw.scheduleDayOverrides)}")
+                    }
                 }
                 sbRule.append(", enabled=${fw.isEnabled}")
                 sb.appendLine(sbRule.toString())
@@ -220,6 +223,7 @@ object ProfileUnifiedConfigHelper {
             var endH = 6
             var endM = 0
             var scheduleDays = FirewallRule.ALL_DAYS
+            var scheduleDayOverrides = ""
             var enabled = !isCommented
 
             for (i in 1 until tokens.size) {
@@ -248,6 +252,9 @@ object ProfileUnifiedConfigHelper {
                         "schedule_days", "schedule-days" -> {
                             scheduleDays = (value.toIntOrNull() ?: FirewallRule.ALL_DAYS) and FirewallRule.ALL_DAYS
                         }
+                        "schedule_times", "schedule-times" -> {
+                            scheduleDayOverrides = FirewallScheduleTimes.normalize(value)
+                        }
                     }
                 }
             }
@@ -263,6 +270,7 @@ object ProfileUnifiedConfigHelper {
                     scheduleEndHour = endH,
                     scheduleEndMinute = endM,
                     scheduleDays = scheduleDays,
+                    scheduleDayOverrides = scheduleDayOverrides,
                     isEnabled = enabled
                 )
             )

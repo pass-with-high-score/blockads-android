@@ -50,7 +50,7 @@ fun FirewallAppItem(
     onConfigure: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isBlocked = rule?.isEnabled == true
+    val isBlocked = rule?.let { it.isEnabled && (it.blockWifi || it.blockMobileData) } == true
     val targetBgColor = if (isBlocked) {
         MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
     } else {

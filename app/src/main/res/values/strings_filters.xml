@@ -88,6 +88,9 @@
     <string name="firewall_schedule">Schedule</string>
     <string name="firewall_schedule_desc">Block on selected days and times</string>
     <string name="firewall_schedule_days">Repeat on</string>
+    <string name="firewall_schedule_start_for">Start time for %1$s: %2$s</string>
+    <string name="firewall_schedule_end_for">End time for %1$s: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
     <string name="firewall_schedule_from">From</string>
     <string name="firewall_schedule_to">To</string>
     <string name="firewall_app_blocked">Internet blocked</string>

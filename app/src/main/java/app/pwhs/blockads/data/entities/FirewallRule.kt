@@ -20,7 +20,9 @@ data class FirewallRule(
     val scheduleEndMinute: Int = 0,
     /** Monday-first bitmask; all days preserves the legacy every-day schedule. */
     val scheduleDays: Int = ALL_DAYS,
-    val isEnabled: Boolean = true
+    val isEnabled: Boolean = true,
+    /** Optional per-day windows encoded as 0=08:00-12:00|1=22:00-06:00 (Monday-first). */
+    val scheduleDayOverrides: String = ""
 ) {
     companion object {
         const val DAY_MONDAY = 1 shl 0

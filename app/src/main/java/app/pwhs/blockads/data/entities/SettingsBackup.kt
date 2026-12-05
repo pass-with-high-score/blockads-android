@@ -57,5 +57,6 @@ data class FirewallRuleBackup(
     val scheduleEndHour: Int = 6,
     val scheduleEndMinute: Int = 0,
     val scheduleDays: Int = FirewallRule.ALL_DAYS,
-    val isEnabled: Boolean = true
+    val isEnabled: Boolean = true,
+    val scheduleDayOverrides: String = ""
 )

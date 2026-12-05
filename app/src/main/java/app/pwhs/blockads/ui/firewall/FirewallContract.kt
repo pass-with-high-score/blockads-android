@@ -46,9 +46,15 @@ data class FirewallUiState(
             matchesSearch && matchesFilter
         }
 
-    /** A stored rule with isEnabled = false is a remembered "allow", not a block. */
-    fun isBlocked(packageName: String): Boolean = rulesMap[packageName]?.isEnabled == true
+    /** A rule blocks traffic only when enabled and at least one network type is selected. */
+    fun isBlocked(packageName: String): Boolean = rulesMap[packageName]?.let { rule ->
+        rule.isEnabled && (rule.blockWifi || rule.blockMobileData)
+    } == true
 }
+
+/** Config toggles reflect effective blocking, not dormant flags on an off rule. */
+internal fun initialFirewallNetworkFlags(rule: FirewallRule?): Pair<Boolean, Boolean> =
+    if (rule?.isEnabled == true) rule.blockWifi to rule.blockMobileData else false to false
 
 sealed interface FirewallUiIntent {
     data class SetFirewallEnabled(val enabled: Boolean) : FirewallUiIntent

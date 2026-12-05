@@ -6,8 +6,6 @@ import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,14 +15,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Wifi
@@ -33,9 +29,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -58,21 +54,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.blockads.ui.firewall.initialFirewallNetworkFlags
+import app.pwhs.blockads.utils.FirewallScheduleTimes
+import app.pwhs.blockads.utils.ScheduleTimeRange
 import app.pwhs.blockads.ui.theme.TextSecondary
 import app.pwhs.blockads.ui.common.AppInfoData
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import java.util.Locale
 import java.util.Calendar
 import java.text.DateFormatSymbols
+
+private val scheduleDayOptions = listOf(
+    Calendar.MONDAY to FirewallRule.DAY_MONDAY,
+    Calendar.TUESDAY to FirewallRule.DAY_TUESDAY,
+    Calendar.WEDNESDAY to FirewallRule.DAY_WEDNESDAY,
+    Calendar.THURSDAY to FirewallRule.DAY_THURSDAY,
+    Calendar.FRIDAY to FirewallRule.DAY_FRIDAY,
+    Calendar.SATURDAY to FirewallRule.DAY_SATURDAY,
+    Calendar.SUNDAY to FirewallRule.DAY_SUNDAY
+)
+
+private data class ScheduleTimeEdit(val calendarDay: Int, val isStart: Boolean)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,41 +125,27 @@ fun FirewallConfigContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val initialScheduleDays = existingRule?.scheduleDays ?: FirewallRule.ALL_DAYS
 
     var blockWifi by remember(app.packageName, existingRule) {
-        mutableStateOf(existingRule?.blockWifi ?: true)
+        mutableStateOf(initialFirewallNetworkFlags(existingRule).first)
     }
     var blockMobileData by remember(app.packageName, existingRule) {
-        mutableStateOf(existingRule?.blockMobileData ?: true)
+        mutableStateOf(initialFirewallNetworkFlags(existingRule).second)
     }
     var scheduleEnabled by remember(app.packageName, existingRule) {
         mutableStateOf(existingRule?.scheduleEnabled ?: false)
     }
-    var startHour by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleStartHour ?: 22)
-    }
-    var startMinute by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleStartMinute ?: 0)
-    }
-    var endHour by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleEndHour ?: 6)
-    }
-    var endMinute by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleEndMinute ?: 0)
-    }
     var scheduleDays by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleDays ?: FirewallRule.ALL_DAYS)
+        mutableIntStateOf(initialScheduleDays)
     }
 
     fun persistRule(
         wifi: Boolean = blockWifi,
         mobile: Boolean = blockMobileData,
         schedule: Boolean = scheduleEnabled,
-        sHour: Int = startHour,
-        sMinute: Int = startMinute,
-        eHour: Int = endHour,
-        eMinute: Int = endMinute,
-        days: Int = scheduleDays
+        days: Int = scheduleDays,
+        dayOverrides: String = existingRule?.scheduleDayOverrides.orEmpty()
     ) {
         onSave(
             FirewallRule(
@@ -155,11 +154,12 @@ fun FirewallConfigContent(
                 blockWifi = wifi,
                 blockMobileData = mobile,
                 scheduleEnabled = schedule,
-                scheduleStartHour = sHour,
-                scheduleStartMinute = sMinute,
-                scheduleEndHour = eHour,
-                scheduleEndMinute = eMinute,
+                scheduleStartHour = existingRule?.scheduleStartHour ?: 22,
+                scheduleStartMinute = existingRule?.scheduleStartMinute ?: 0,
+                scheduleEndHour = existingRule?.scheduleEndHour ?: 6,
+                scheduleEndMinute = existingRule?.scheduleEndMinute ?: 0,
                 scheduleDays = days,
+                scheduleDayOverrides = dayOverrides,
                 isEnabled = true
             )
         )
@@ -300,109 +300,122 @@ fun FirewallConfigContent(
                     }
 
                     AnimatedVisibility(visible = scheduleEnabled) {
-                        var editingStartTime by remember { mutableStateOf<Boolean?>(null) }
+                        var editingTime by remember(app.packageName) {
+                            mutableStateOf<ScheduleTimeEdit?>(null)
+                        }
 
                         Column {
                             Spacer(modifier = Modifier.height(14.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                ScheduleTimeCard(
-                                    label = stringResource(R.string.firewall_schedule_from),
-                                    hour = startHour,
-                                    minute = startMinute,
-                                    onClick = { editingStartTime = true },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ScheduleTimeCard(
-                                    label = stringResource(R.string.firewall_schedule_to),
-                                    hour = endHour,
-                                    minute = endMinute,
-                                    onClick = { editingStartTime = false },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = stringResource(R.string.firewall_schedule_days),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = TextSecondary
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            val dayOptions = listOf(
-                                Calendar.MONDAY to FirewallRule.DAY_MONDAY,
-                                Calendar.TUESDAY to FirewallRule.DAY_TUESDAY,
-                                Calendar.WEDNESDAY to FirewallRule.DAY_WEDNESDAY,
-                                Calendar.THURSDAY to FirewallRule.DAY_THURSDAY,
-                                Calendar.FRIDAY to FirewallRule.DAY_FRIDAY,
-                                Calendar.SATURDAY to FirewallRule.DAY_SATURDAY,
-                                Calendar.SUNDAY to FirewallRule.DAY_SUNDAY
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                val shortDayNames = DateFormatSymbols.getInstance(Locale.getDefault()).shortWeekdays
-                                dayOptions.forEach { (calendarDay, dayMask) ->
-                                    val label = shortDayNames.getOrNull(calendarDay).orEmpty()
-                                    FilterChip(
-                                        selected = (scheduleDays and dayMask) != 0,
-                                        onClick = {
-                                            val updatedDays = if ((scheduleDays and dayMask) != 0) {
-                                                scheduleDays and dayMask.inv()
-                                            } else {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            val fullDayNames = DateFormatSymbols.getInstance(Locale.getDefault()).weekdays
+                            scheduleDayOptions.forEach { (calendarDay, dayMask) ->
+                                val dayName = fullDayNames.getOrNull(calendarDay).orEmpty()
+                                val window = existingRule?.let {
+                                    FirewallScheduleTimes.getForDay(it, calendarDay)
+                                } ?: ScheduleTimeRange(22, 0, 6, 0)
+                                val startTime = String.format(Locale.US, "%02d:%02d", window.startHour, window.startMinute)
+                                val endTime = String.format(Locale.US, "%02d:%02d", window.endHour, window.endMinute)
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = (scheduleDays and dayMask) != 0,
+                                        onCheckedChange = { checked ->
+                                            val updatedDays = if (checked) {
                                                 scheduleDays or dayMask
-                                            }
-                                            if (updatedDays != 0) {
-                                                scheduleDays = updatedDays
-                                                persistRule(days = updatedDays)
-                                            }
-                                        },
-                                        label = { Text(label) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        ),
-                                        border = FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = (scheduleDays and dayMask) != 0,
-                                            borderColor = if ((scheduleDays and dayMask) != 0) {
-                                                MaterialTheme.colorScheme.primary
                                             } else {
-                                                MaterialTheme.colorScheme.outlineVariant
+                                                scheduleDays and dayMask.inv()
                                             }
-                                        )
+                                            scheduleDays = updatedDays
+                                            persistRule(days = updatedDays)
+                                        },
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = MaterialTheme.colorScheme.primary
+                                        ),
+                                        modifier = Modifier
+                                            .scale(1.2f)
+                                            .semantics {
+                                                contentDescription = dayName
+                                            }
+                                    )
+                                    Text(
+                                        text = dayName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    ScheduleTimeValue(
+                                        time = startTime,
+                                        description = stringResource(
+                                            R.string.firewall_schedule_start_for,
+                                            dayName,
+                                            startTime
+                                        ),
+                                        onClick = {
+                                            editingTime = ScheduleTimeEdit(calendarDay, isStart = true)
+                                        }
+                                    )
+                                    Text(
+                                        text = "–",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    )
+                                    ScheduleTimeValue(
+                                        time = endTime,
+                                        description = stringResource(
+                                            R.string.firewall_schedule_end_for,
+                                            dayName,
+                                            endTime
+                                        ),
+                                        onClick = {
+                                            editingTime = ScheduleTimeEdit(calendarDay, isStart = false)
+                                        }
                                     )
                                 }
                             }
                         }
 
-                        editingStartTime?.let { isStart ->
+                        editingTime?.let { edit ->
+                            val dayName = DateFormatSymbols.getInstance(Locale.getDefault())
+                                .weekdays.getOrNull(edit.calendarDay).orEmpty()
+                            val window = existingRule?.let {
+                                FirewallScheduleTimes.getForDay(it, edit.calendarDay)
+                            } ?: ScheduleTimeRange(22, 0, 6, 0)
                             ScheduleTimePickerDialog(
-                                initialHour = if (isStart) startHour else endHour,
-                                initialMinute = if (isStart) startMinute else endMinute,
+                                initialHour = if (edit.isStart) window.startHour else window.endHour,
+                                initialMinute = if (edit.isStart) window.startMinute else window.endMinute,
                                 title = stringResource(
-                                    if (isStart) R.string.firewall_schedule_from
-                                    else R.string.firewall_schedule_to
+                                    R.string.firewall_schedule_edit_time_title,
+                                    stringResource(
+                                        if (edit.isStart) R.string.firewall_schedule_from
+                                        else R.string.firewall_schedule_to
+                                    ),
+                                    dayName
                                 ),
-                                onConfirm = { h, m ->
-                                    if (isStart) {
-                                        startHour = h
-                                        startMinute = m
-                                        persistRule(sHour = h, sMinute = m)
+                                onConfirm = { hour, minute ->
+                                    val updatedWindow = if (edit.isStart) {
+                                        window.copy(startHour = hour, startMinute = minute)
                                     } else {
-                                        endHour = h
-                                        endMinute = m
-                                        persistRule(eHour = h, eMinute = m)
+                                        window.copy(endHour = hour, endMinute = minute)
                                     }
-                                    editingStartTime = null
+                                    val overrides = FirewallScheduleTimes.setForDay(
+                                        existingRule?.scheduleDayOverrides.orEmpty(),
+                                        edit.calendarDay,
+                                        updatedWindow
+                                    )
+                                    persistRule(dayOverrides = overrides)
+                                    editingTime = null
                                 },
-                                onDismiss = { editingStartTime = null }
+                                onDismiss = { editingTime = null }
                             )
                         }
                     }
@@ -477,48 +490,27 @@ private fun ConfigToggleRow(
 }
 
 @Composable
-private fun ScheduleTimeCard(
-    label: String,
-    hour: Int,
-    minute: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+private fun ScheduleTimeValue(
+    time: String,
+    description: String,
+    onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = description
+        },
+        shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = String.format(Locale.US, "%02d:%02d", hour, minute),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.AccessTime,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        Text(
+            text = time,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+        )
     }
 }
 

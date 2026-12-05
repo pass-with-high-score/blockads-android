@@ -84,6 +84,53 @@ class FirewallViewModelTest {
     }
 
     @Test
+    fun `firewall list shows a rule off when it blocks neither network`() {
+        val state = FirewallUiState(
+            rulesMap = mapOf(
+                "com.user" to FirewallRule(
+                    packageName = "com.user",
+                    blockWifi = false,
+                    blockMobileData = false,
+                    isEnabled = true
+                )
+            )
+        )
+
+        assertEquals(false, state.isBlocked("com.user"))
+    }
+
+    @Test
+    fun `config defaults are off when app has no active firewall rule`() {
+        assertEquals(false to false, initialFirewallNetworkFlags(null))
+        assertEquals(
+            false to false,
+            initialFirewallNetworkFlags(
+                FirewallRule(
+                    packageName = "com.user",
+                    blockWifi = true,
+                    blockMobileData = true,
+                    isEnabled = false
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `config defaults preserve selected networks for an active firewall rule`() {
+        assertEquals(
+            true to false,
+            initialFirewallNetworkFlags(
+                FirewallRule(
+                    packageName = "com.user",
+                    blockWifi = true,
+                    blockMobileData = false,
+                    isEnabled = true
+                )
+            )
+        )
+    }
+
+    @Test
     fun `master switch persists and restarts`() {
         loadedVm().setFirewallEnabled(true)
         coVerify { appPrefs.setFirewallEnabled(true) }
@@ -102,6 +149,24 @@ class FirewallViewModelTest {
         coVerify { dao.deleteByPackageName("com.user") }
         coVerify { dao.insert(FirewallRule(packageName = "com.other")) }
         verify(exactly = 2) { ServiceController.requestRestart(any()) }
+    }
+
+    @Test
+    fun `turning on an app with no selected network restores default network blocks`() {
+        val existing = FirewallRule(
+            id = 7,
+            packageName = "com.user",
+            blockWifi = false,
+            blockMobileData = false,
+            isEnabled = true
+        )
+        coEvery { dao.getByPackageName("com.user") } returns existing
+
+        loadedVm().toggleAppFirewall("com.user")
+
+        coVerify {
+            dao.insert(existing.copy(blockWifi = true, blockMobileData = true, isEnabled = true))
+        }
     }
 
     @Test

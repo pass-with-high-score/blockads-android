@@ -15,10 +15,10 @@ interface FirewallRuleDao {
     @Query("SELECT * FROM firewall_rules ORDER BY packageName ASC")
     fun getAll(): Flow<List<FirewallRule>>
 
-    @Query("SELECT * FROM firewall_rules WHERE isEnabled = 1")
+    @Query("SELECT * FROM firewall_rules WHERE isEnabled = 1 AND (blockWifi = 1 OR blockMobileData = 1)")
     suspend fun getEnabledRules(): List<FirewallRule>
 
-    /** All rules: isEnabled = 1 means blocked, isEnabled = 0 means explicitly allowed. */
+    /** All rules: isEnabled=false means explicitly allowed; network flags select blocked transports. */
     @Query("SELECT * FROM firewall_rules")
     suspend fun getAllSnapshot(): List<FirewallRule>
 
@@ -43,6 +43,6 @@ interface FirewallRuleDao {
     @Query("DELETE FROM firewall_rules WHERE packageName = :packageName")
     suspend fun deleteByPackageName(packageName: String)
 
-    @Query("SELECT COUNT(*) FROM firewall_rules WHERE isEnabled = 1")
+    @Query("SELECT COUNT(*) FROM firewall_rules WHERE isEnabled = 1 AND (blockWifi = 1 OR blockMobileData = 1)")
     fun getEnabledCount(): Flow<Int>
 }
