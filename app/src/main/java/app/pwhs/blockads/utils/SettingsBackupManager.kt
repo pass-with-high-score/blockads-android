@@ -299,6 +299,7 @@ class SettingsBackupManager(
                         scheduleStartMinute = r.scheduleStartMinute,
                         scheduleEndHour = r.scheduleEndHour,
                         scheduleEndMinute = r.scheduleEndMinute,
+                        scheduleDays = r.scheduleDays,
                         isEnabled = r.isEnabled
                     )
                 )

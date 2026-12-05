@@ -86,7 +86,8 @@
     <string name="firewall_block_wifi">Block Wi-Fi</string>
     <string name="firewall_block_mobile">Block Mobile Data</string>
     <string name="firewall_schedule">Schedule</string>
-    <string name="firewall_schedule_desc">Block only during specific hours</string>
+    <string name="firewall_schedule_desc">Block on selected days and times</string>
+    <string name="firewall_schedule_days">Repeat on</string>
     <string name="firewall_schedule_from">From</string>
     <string name="firewall_schedule_to">To</string>
     <string name="firewall_app_blocked">Internet blocked</string>

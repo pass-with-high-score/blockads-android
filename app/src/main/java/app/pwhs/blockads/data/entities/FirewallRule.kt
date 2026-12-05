@@ -18,5 +18,18 @@ data class FirewallRule(
     val scheduleStartMinute: Int = 0,
     val scheduleEndHour: Int = 6,
     val scheduleEndMinute: Int = 0,
+    /** Monday-first bitmask; all days preserves the legacy every-day schedule. */
+    val scheduleDays: Int = ALL_DAYS,
     val isEnabled: Boolean = true
-)
+) {
+    companion object {
+        const val DAY_MONDAY = 1 shl 0
+        const val DAY_TUESDAY = 1 shl 1
+        const val DAY_WEDNESDAY = 1 shl 2
+        const val DAY_THURSDAY = 1 shl 3
+        const val DAY_FRIDAY = 1 shl 4
+        const val DAY_SATURDAY = 1 shl 5
+        const val DAY_SUNDAY = 1 shl 6
+        const val ALL_DAYS = DAY_MONDAY or DAY_TUESDAY or DAY_WEDNESDAY or DAY_THURSDAY or DAY_FRIDAY or DAY_SATURDAY or DAY_SUNDAY
+    }
+}

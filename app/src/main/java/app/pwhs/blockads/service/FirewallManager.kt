@@ -120,7 +120,11 @@ class FirewallManager(
 
     private fun isWithinSchedule(rule: FirewallRule): Boolean {
         val now = Calendar.getInstance()
-        return isWithinSchedule(rule, now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE))
+        return isWithinSchedule(
+            rule,
+            now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE),
+            now.get(Calendar.DAY_OF_WEEK)
+        )
     }
 
     companion object {
@@ -145,16 +149,30 @@ class FirewallManager(
         private fun defaultPromptManager(): FirewallPromptManager? =
             runCatching { GlobalContext.getOrNull()?.getOrNull<FirewallPromptManager>() }.getOrNull()
 
-        internal fun isWithinSchedule(rule: FirewallRule, currentTime: Int): Boolean {
+        internal fun isWithinSchedule(
+            rule: FirewallRule,
+            currentTime: Int,
+            calendarDay: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+        ): Boolean {
             val startTime = rule.scheduleStartHour * 60 + rule.scheduleStartMinute
             val endTime = rule.scheduleEndHour * 60 + rule.scheduleEndMinute
+            // java.util.Calendar: Sunday=1 ... Saturday=7. Convert to Monday-first bitmask.
+            val todayIndex = (calendarDay + 5) % 7
+            val todaySelected = (rule.scheduleDays and (1 shl todayIndex)) != 0
 
             return if (startTime <= endTime) {
                 // Same day schedule (e.g., 08:00 - 17:00)
-                currentTime in startTime..endTime
+                todaySelected && currentTime in startTime..endTime
             } else {
-                // Overnight schedule (e.g., 22:00 - 06:00)
-                currentTime !in (endTime + 1)..<startTime
+                // An overnight window belongs to the day it started on.
+                if (currentTime >= startTime) {
+                    todaySelected
+                } else if (currentTime <= endTime) {
+                    val previousDayIndex = (todayIndex + 6) % 7
+                    (rule.scheduleDays and (1 shl previousDayIndex)) != 0
+                } else {
+                    false
+                }
             }
         }
     }

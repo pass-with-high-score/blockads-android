@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -68,6 +70,8 @@ import app.pwhs.blockads.ui.theme.TextSecondary
 import app.pwhs.blockads.ui.common.AppInfoData
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import java.util.Locale
+import java.util.Calendar
+import java.text.DateFormatSymbols
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,6 +133,9 @@ fun FirewallConfigContent(
     var endMinute by remember(app.packageName, existingRule) {
         mutableIntStateOf(existingRule?.scheduleEndMinute ?: 0)
     }
+    var scheduleDays by remember(app.packageName, existingRule) {
+        mutableIntStateOf(existingRule?.scheduleDays ?: FirewallRule.ALL_DAYS)
+    }
 
     fun persistRule(
         wifi: Boolean = blockWifi,
@@ -137,7 +144,8 @@ fun FirewallConfigContent(
         sHour: Int = startHour,
         sMinute: Int = startMinute,
         eHour: Int = endHour,
-        eMinute: Int = endMinute
+        eMinute: Int = endMinute,
+        days: Int = scheduleDays
     ) {
         onSave(
             FirewallRule(
@@ -150,6 +158,7 @@ fun FirewallConfigContent(
                 scheduleStartMinute = sMinute,
                 scheduleEndHour = eHour,
                 scheduleEndMinute = eMinute,
+                scheduleDays = days,
                 isEnabled = true
             )
         )
@@ -312,6 +321,48 @@ fun FirewallConfigContent(
                                     onClick = { editingStartTime = false },
                                     modifier = Modifier.weight(1f)
                                 )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(R.string.firewall_schedule_days),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            val dayOptions = listOf(
+                                Calendar.MONDAY to FirewallRule.DAY_MONDAY,
+                                Calendar.TUESDAY to FirewallRule.DAY_TUESDAY,
+                                Calendar.WEDNESDAY to FirewallRule.DAY_WEDNESDAY,
+                                Calendar.THURSDAY to FirewallRule.DAY_THURSDAY,
+                                Calendar.FRIDAY to FirewallRule.DAY_FRIDAY,
+                                Calendar.SATURDAY to FirewallRule.DAY_SATURDAY,
+                                Calendar.SUNDAY to FirewallRule.DAY_SUNDAY
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val shortDayNames = DateFormatSymbols.getInstance(Locale.getDefault()).shortWeekdays
+                                dayOptions.forEach { (calendarDay, dayMask) ->
+                                    val label = shortDayNames.getOrNull(calendarDay).orEmpty()
+                                    FilterChip(
+                                        selected = (scheduleDays and dayMask) != 0,
+                                        onClick = {
+                                            val updatedDays = if ((scheduleDays and dayMask) != 0) {
+                                                scheduleDays and dayMask.inv()
+                                            } else {
+                                                scheduleDays or dayMask
+                                            }
+                                            if (updatedDays != 0) {
+                                                scheduleDays = updatedDays
+                                                persistRule(days = updatedDays)
+                                            }
+                                        },
+                                        label = { Text(label) }
+                                    )
+                                }
                             }
                         }
 

@@ -85,6 +85,36 @@ class FirewallManagerNetworkTest {
     }
 
     @Test
+    fun `schedule is limited to selected weekdays`() {
+        val rule = rule().copy(
+            scheduleEnabled = true,
+            scheduleStartHour = 9,
+            scheduleStartMinute = 0,
+            scheduleEndHour = 17,
+            scheduleEndMinute = 0,
+            scheduleDays = FirewallRule.DAY_MONDAY or FirewallRule.DAY_WEDNESDAY
+        )
+
+        assertTrue(FirewallManager.isWithinSchedule(rule, 10 * 60, Calendar.MONDAY))
+        assertFalse(FirewallManager.isWithinSchedule(rule, 10 * 60, Calendar.TUESDAY))
+        assertTrue(FirewallManager.isWithinSchedule(rule, 10 * 60, Calendar.WEDNESDAY))
+    }
+
+    @Test
+    fun `overnight schedule carries into the next day only when previous day is selected`() {
+        val rule = rule().copy(
+            scheduleEnabled = true,
+            scheduleStartHour = 22,
+            scheduleEndHour = 6,
+            scheduleDays = FirewallRule.DAY_MONDAY
+        )
+
+        assertTrue(FirewallManager.isWithinSchedule(rule, 23 * 60, Calendar.MONDAY))
+        assertTrue(FirewallManager.isWithinSchedule(rule, 5 * 60, Calendar.TUESDAY))
+        assertFalse(FirewallManager.isWithinSchedule(rule, 5 * 60, Calendar.WEDNESDAY))
+    }
+
+    @Test
     fun `schedule gates an otherwise matching rule`() = runTest {
         val now = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
         val away = (now + 180) % 1440
