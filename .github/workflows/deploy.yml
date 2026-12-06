@@ -69,7 +69,7 @@ jobs:
           echo "auth.token=${{ secrets.SENTRY_AUTH_TOKEN }}" > sentry.properties    
 
       - name: Decode Play Store key
-        if: env.PLAY_STORE_KEY_BASE64 != ''
+        if: env.PLAY_STORE_KEY_BASE64 != '' && startsWith(github.ref_name, 'v')
         run: echo "$PLAY_STORE_KEY_BASE64" | base64 --decode > fastlane/play-store-key.json    
 
       # Build & Deploy
@@ -92,20 +92,12 @@ jobs:
         run: ./gradlew :app:bundleStoreRelease :blockadstv:bundleStoreRelease
 
       - name: Deploy to Play Store
-        if: env.PLAY_STORE_KEY_BASE64 != ''
+        if: env.PLAY_STORE_KEY_BASE64 != '' && startsWith(github.ref_name, 'v')
         id: play_store_deploy
         continue-on-error: true
         run: |
-          if [[ "${{ github.ref_name }}" == v* ]]; then
-            echo "Deploying to production track..."
-            bundle exec fastlane production
-          elif [[ "${{ github.ref_name }}" == beta-* || "${{ github.ref_name }}" == pre-* ]]; then
-            echo "Deploying to beta track..."
-            bundle exec fastlane beta
-          else
-            echo "Deploying to internal track..."
-            bundle exec fastlane internal
-          fi
+          echo "Deploying to production track..."
+          bundle exec fastlane production
 
       # Artifacts
       - name: Upload release artifacts

@@ -1,0 +1,6 @@
+• Added Proton VPN WireGuard integration with server filters
+• Added Liquid Glass floating navigation bar, presets, and switches
+• Added transparent HTTPS/HTTP filtering and per-app firewall in Root mode
+• Fixed IPv6 blackhole on IPv4-only networks, aligned TUN MTU, and improved WireGuard DNS routing
+• Added local debug logging toggle and upgraded diagnostic log export
+• Reduced Home tips frequency (7-day cooldown, auto-hide after 30 days) and fixed Direct Boot crash
