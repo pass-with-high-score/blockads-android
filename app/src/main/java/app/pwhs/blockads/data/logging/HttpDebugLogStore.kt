@@ -68,7 +68,16 @@ object HttpDebugLogStore {
 
     fun init(context: Context) {
         val appCtx = context.applicationContext
-        val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val userManager = appCtx.getSystemService(Context.USER_SERVICE) as? android.os.UserManager
+        if (userManager != null && !userManager.isUserUnlocked) {
+            // Direct Boot: credential-encrypted SharedPreferences and filesDir are unavailable until unlock.
+            return
+        }
+        val sp = try {
+            appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        } catch (_: IllegalStateException) {
+            return
+        }
         prefs = sp
         _isRecording.value = sp.getBoolean(KEY_RECORDING, true)
         val file = File(appCtx.filesDir, FILE_NAME)

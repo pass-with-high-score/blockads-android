@@ -34,6 +34,10 @@ class VpnTunnelBuilder(
     private val appPrefs: AppPreferences,
     private val hasIpv6Provider: () -> Boolean = { NetworkInfoHelper.hasRoutableIpv6(vpnService) }
 ) {
+    /** Tracks whether the last established direct-mode TUN included IPv6 (::/0). Null in WireGuard mode. */
+    @Volatile
+    var lastDirectAllowIpv6: Boolean? = null
+        private set
 
     fun establish(whitelistedApps: Set<String>): TunnelResult {
         if (VpnService.prepare(vpnService) != null) {
@@ -95,6 +99,7 @@ class VpnTunnelBuilder(
 
             val builder = if (wgConfig != null) {
                 Timber.d("Establishing VPN in WireGuard mode")
+                lastDirectAllowIpv6 = null
                 val appName = vpnService.getString(R.string.app_name)
                 val preferredIp = runBlocking { appPrefs.preferredIPType.first() }
                 val wgHasIpv6Addr = wgConfig.interfaceConfig.address.any { it.substringBefore("/").contains(":") }
@@ -189,6 +194,7 @@ class VpnTunnelBuilder(
                     else -> hasIpv6Provider()
                 }
                 val allowIpv4 = preferredIp != AppPreferences.PREFERRED_IP_IPV6
+                lastDirectAllowIpv6 = allowIpv6
                 Timber.d("Establishing VPN in direct mode (fullTunnel=true, excludeLan=$excludeLan, excludeLanPref=$excludeLanPref, tailscale=$tailscaleEnabled, preferredIp=$preferredIp, allowIpv6=$allowIpv6)")
                 val appName = vpnService.getString(R.string.app_name)
                 val b = vpnService.Builder()

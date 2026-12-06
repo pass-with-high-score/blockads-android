@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -97,6 +98,7 @@ class AdBlockVpnService : VpnService() {
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var ipv6ReconcileJob: kotlinx.coroutines.Job? = null
     private lateinit var filterRepo: FilterListRepository
     private lateinit var appPrefs: AppPreferences
     private lateinit var dnsLogDao: DnsLogDao
@@ -192,6 +194,7 @@ class AdBlockVpnService : VpnService() {
                 serviceScope.launch {
                     engineCoordinator.handleLinkPropertiesChanged(goTunnelAdapter, linkProperties)
                 }
+                scheduleIpv6RouteReconcile()
             },
             onPhysicalNetworkLostChanged = { lost -> session.onPhysicalNetworkLostChanged(lost) },
             onNetworkActiveChanged = { _ ->
@@ -452,6 +455,23 @@ class AdBlockVpnService : VpnService() {
         )
 
         override fun stop() = goTunnelAdapter.stop()
+    }
+
+    private fun scheduleIpv6RouteReconcile() {
+        if (!isRunning || !::tunnelBuilder.isInitialized) return
+        val currentTunIpv6 = tunnelBuilder.lastDirectAllowIpv6 ?: return
+        ipv6ReconcileJob?.cancel()
+        ipv6ReconcileJob = serviceScope.launch {
+            // Wait for DHCP/SLAAC to settle on the new network before rebuilding TUN.
+            kotlinx.coroutines.delay(1500L)
+            if (!isRunning) return@launch
+            if (appPrefs.preferredIPType.first() != AppPreferences.PREFERRED_IP_AUTO) return@launch
+            val nowHasIpv6 = app.pwhs.blockads.utils.NetworkInfoHelper.hasRoutableIpv6(this@AdBlockVpnService)
+            if (tunnelBuilder.lastDirectAllowIpv6 == currentTunIpv6 && currentTunIpv6 != nowHasIpv6) {
+                Timber.d("Physical network IPv6 changed ($currentTunIpv6 -> $nowHasIpv6); restarting VPN to reconcile TUN routes")
+                session.restart()
+            }
+        }
     }
 
     fun protectSocket(fd: Int): Boolean {

@@ -47,6 +47,8 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
         val KEY_VPN_REVOKED_BY_ANOTHER_APP = booleanPreferencesKey("vpn_revoked_by_another_app")
         val KEY_STABILITY_TIP_DISMISSED = booleanPreferencesKey("stability_tip_dismissed")
         val KEY_STABILITY_TIP_DISMISSED_AT = longPreferencesKey("stability_tip_dismissed_at")
+        val KEY_HOME_TIP_FIRST_SEEN_AT = longPreferencesKey("home_tip_first_seen_at")
+        val KEY_HOME_TIP_LAST_DISMISSED_AT = longPreferencesKey("home_tip_last_dismissed_at")
         val KEY_STABILITY_TIP_LAST_BATTERY_IGNORED =
             booleanPreferencesKey("stability_tip_last_battery_ignored")
         val KEY_STABILITY_TIP_LAST_ALWAYS_ON =
@@ -101,6 +103,14 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
 
     val dismissedFeatureTips: Flow<Set<String>> = dataStore.data.map { prefs ->
         prefs[KEY_DISMISSED_FEATURE_TIPS] ?: emptySet()
+    }
+
+    val homeTipFirstSeenAt: Flow<Long> = dataStore.data.map { prefs ->
+        prefs[KEY_HOME_TIP_FIRST_SEEN_AT] ?: 0L
+    }
+
+    val homeTipLastDismissedAt: Flow<Long> = dataStore.data.map { prefs ->
+        prefs[KEY_HOME_TIP_LAST_DISMISSED_AT] ?: 0L
     }
 
     val vpnRevokedByAnotherApp: Flow<Boolean> = dataStore.data.map { prefs ->
@@ -393,8 +403,13 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun recordStabilityTipDismissed(batteryIgnored: Boolean, alwaysOn: Boolean) {
+        val now = System.currentTimeMillis()
         dataStore.edit { prefs ->
-            prefs[KEY_STABILITY_TIP_DISMISSED_AT] = System.currentTimeMillis()
+            prefs[KEY_STABILITY_TIP_DISMISSED_AT] = now
+            prefs[KEY_HOME_TIP_LAST_DISMISSED_AT] = now
+            if ((prefs[KEY_HOME_TIP_FIRST_SEEN_AT] ?: 0L) <= 0L) {
+                prefs[KEY_HOME_TIP_FIRST_SEEN_AT] = now
+            }
             prefs[KEY_STABILITY_TIP_LAST_BATTERY_IGNORED] = batteryIgnored
             prefs[KEY_STABILITY_TIP_LAST_ALWAYS_ON] = alwaysOn
             prefs[KEY_STABILITY_TIP_DISMISSED] = true
@@ -417,9 +432,22 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun dismissFeatureTip(tipId: String) {
+        val now = System.currentTimeMillis()
         dataStore.edit { prefs ->
             val current = prefs[KEY_DISMISSED_FEATURE_TIPS] ?: emptySet()
             prefs[KEY_DISMISSED_FEATURE_TIPS] = current + tipId
+            prefs[KEY_HOME_TIP_LAST_DISMISSED_AT] = now
+            if ((prefs[KEY_HOME_TIP_FIRST_SEEN_AT] ?: 0L) <= 0L) {
+                prefs[KEY_HOME_TIP_FIRST_SEEN_AT] = now
+            }
+        }
+    }
+
+    suspend fun recordHomeTipFirstSeenIfUnset(nowMs: Long = System.currentTimeMillis()) {
+        dataStore.edit { prefs ->
+            if ((prefs[KEY_HOME_TIP_FIRST_SEEN_AT] ?: 0L) <= 0L) {
+                prefs[KEY_HOME_TIP_FIRST_SEEN_AT] = nowMs
+            }
         }
     }
 

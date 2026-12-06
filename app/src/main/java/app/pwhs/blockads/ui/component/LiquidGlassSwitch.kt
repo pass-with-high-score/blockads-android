@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -37,12 +38,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -229,23 +231,41 @@ private class LiquidSwitchMotion(initialChecked: Boolean) {
     }
 }
 
+private object SwitchShaderHolder {
+    @Volatile
+    private var cached: RuntimeShader? = null
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    fun get(): RuntimeShader? {
+        cached?.let { return it }
+        return runCatching { RuntimeShader(SWITCH_OPTICS_AGSL) }.getOrNull()?.also { cached = it }
+    }
+}
+
 private class SwitchEffectCache {
     var lastW = Float.NaN
     var lastH = Float.NaN
     var lastStep = -1
     var cachedEffect: androidx.compose.ui.graphics.RenderEffect? = null
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun getOrBuild(shader: RuntimeShader, w: Float, h: Float, density: Float, press: Float): androidx.compose.ui.graphics.RenderEffect {
-        val step = (press.coerceIn(0f, 1f) * 20f).roundToInt()
+        val step = (press.coerceIn(0f, 1f) * 10f).roundToInt()
         val current = cachedEffect
         if (current != null && lastW == w && lastH == h && lastStep == step) return current
         shader.setFloatUniform("resolution", w, h)
         shader.setFloatUniform("density", density)
-        shader.setFloatUniform("progress", step / 20f)
+        shader.setFloatUniform("progress", step / 10f)
         val built = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
         lastW = w; lastH = h; lastStep = step; cachedEffect = built
         return built
     }
+}
+
+private class LazySwitchOptics {
+    var thumbLayer: GraphicsLayer? = null
+    val thumbClip = Path()
+    val effectCache = SwitchEffectCache()
 }
 
 @Composable
@@ -260,22 +280,26 @@ fun LiquidGlassSwitch(
     val inspectionMode = LocalInspectionMode.current
     val view = LocalView.current
     val localDensity = LocalDensity.current
+    val graphicsContext = LocalGraphicsContext.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val motion = remember { LiquidSwitchMotion(checked) }
-    val trackLayer = rememberGraphicsLayer()
-    val thumbLayer = rememberGraphicsLayer()
-    val thumbClip = remember { Path() }
-    val effectCache = remember { SwitchEffectCache() }
-    val shader = remember(inspectionMode) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !inspectionMode) {
-            runCatching { RuntimeShader(SWITCH_OPTICS_AGSL) }.getOrNull()
-        } else null
+    val optics = remember { LazySwitchOptics() }
+
+    DisposableEffect(graphicsContext) {
+        onDispose {
+            optics.thumbLayer?.let { graphicsContext.releaseGraphicsLayer(it) }
+            optics.thumbLayer = null
+        }
     }
 
-    motion.reduceMotion = if (inspectionMode) false else !ValueAnimator.areAnimatorsEnabled()
+    motion.reduceMotion = remember(inspectionMode) {
+        if (inspectionMode) false else !ValueAnimator.areAnimatorsEnabled()
+    }
     LaunchedEffect(checked) { motion.syncChecked(checked) }
-    LaunchedEffect(motion, motion.activeSignal) { motion.runLoop() }
+    if (motion.activeSignal > 0) {
+        LaunchedEffect(motion, motion.activeSignal) { motion.runLoop() }
+    }
 
     val travelPx = with(localDensity) { 20.dp.toPx() }
     val touchMod = if (onCheckedChange != null && enabled) {
@@ -361,21 +385,23 @@ fun LiquidGlassSwitch(
                 val top = cy - h * 0.5f
                 val thumbRadius = CornerRadius(h * 0.5f, h * 0.5f)
 
-                if (motion.press > 0.01f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null && !inspectionMode) {
-                    trackLayer.record(size = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1))) {
-                        drawRoundRect(color = trackColor, cornerRadius = trackCorner)
+                drawRoundRect(color = trackColor, cornerRadius = trackCorner)
+                if (motion.press > 0.01f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !inspectionMode) {
+                    val shader = SwitchShaderHolder.get()
+                    if (shader != null) {
+                        val thumbLayer = optics.thumbLayer ?: graphicsContext.createGraphicsLayer().also { optics.thumbLayer = it }
+                        val trackSize = size
+                        thumbLayer.record(size = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1))) {
+                            drawRect(if (isDark) Color(0xFF10151E) else Color(0xFFF3F4F6))
+                            translate(left = -left, top = -top) {
+                                drawRoundRect(color = trackColor, size = trackSize, cornerRadius = trackCorner)
+                            }
+                        }
+                        thumbLayer.renderEffect = optics.effectCache.getOrBuild(shader, w, h, density, motion.press)
+                        optics.thumbClip.reset()
+                        optics.thumbClip.addRoundRect(RoundRect(left, top, left + w, top + h, thumbRadius))
+                        clipPath(optics.thumbClip) { drawLayer(thumbLayer) }
                     }
-                    drawLayer(trackLayer)
-                    thumbLayer.record(size = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1))) {
-                        drawRect(if (isDark) Color(0xFF10151E) else Color(0xFFF3F4F6))
-                        translate(left = -left, top = -top) { drawLayer(trackLayer) }
-                    }
-                    thumbLayer.renderEffect = effectCache.getOrBuild(shader, w, h, density, motion.press)
-                    thumbClip.reset()
-                    thumbClip.addRoundRect(RoundRect(left, top, left + w, top + h, thumbRadius))
-                    clipPath(thumbClip) { drawLayer(thumbLayer) }
-                } else {
-                    drawRoundRect(color = trackColor, cornerRadius = trackCorner)
                 }
 
                 if (motion.press <= 0.01f) {

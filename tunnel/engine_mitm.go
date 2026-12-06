@@ -12,7 +12,9 @@ import (
 	"github.com/nqmgaming/blockads-tunnel/internal/mitm"
 )
 
-const defaultTunMTU = 1500
+// Must match VpnTunnelBuilder's Android TUN MTU (1350) so gVisor negotiates
+// the right TCP MSS and never writes oversized packets into the TUN fd.
+const defaultTunMTU = 1350
 
 var (
 	localAssetSynthIP   = net.IPv4(64, 29, 17, 100)

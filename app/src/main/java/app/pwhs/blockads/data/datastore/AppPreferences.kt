@@ -169,6 +169,8 @@ class AppPreferences internal constructor(
     val stabilityTipLastBatteryIgnored: Flow<Boolean> get() = vpnSecurity.stabilityTipLastBatteryIgnored
     val stabilityTipLastAlwaysOn: Flow<Boolean> get() = vpnSecurity.stabilityTipLastAlwaysOn
     val dismissedFeatureTips: Flow<Set<String>> get() = vpnSecurity.dismissedFeatureTips
+    val homeTipFirstSeenAt: Flow<Long> get() = vpnSecurity.homeTipFirstSeenAt
+    val homeTipLastDismissedAt: Flow<Long> get() = vpnSecurity.homeTipLastDismissedAt
     val preferredIPType: Flow<String> get() = vpnSecurity.preferredIPType
 
     // ── DNS Flows ────────────────────────────────────────────────────────
@@ -274,6 +276,7 @@ class AppPreferences internal constructor(
     suspend fun updateStabilityTipHardwareState(batteryIgnored: Boolean, alwaysOn: Boolean) =
         vpnSecurity.updateStabilityTipHardwareState(batteryIgnored, alwaysOn)
     suspend fun dismissFeatureTip(tipId: String) = vpnSecurity.dismissFeatureTip(tipId)
+    suspend fun recordHomeTipFirstSeenIfUnset() = vpnSecurity.recordHomeTipFirstSeenIfUnset()
     suspend fun getPreferredIPTypeSnapshot(): String = vpnSecurity.getPreferredIPTypeSnapshot()
     suspend fun setPreferredIPType(type: String) = vpnSecurity.setPreferredIPType(type)
 

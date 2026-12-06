@@ -117,14 +117,27 @@ object NetworkInfoHelper {
     }
 
     /**
-     * Determines whether the physical active network has a routable IPv6 address
-     * (non-link-local, non-loopback) and an IPv6 route.
+     * Determines whether the physical active network has a global unicast IPv6 address
+     * (excluding link-local, loopback, ULA fc00::/7) and a default IPv6 route (::/0).
      */
     fun hasRoutableIpv6(context: Context): Boolean {
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-            val network = cm.activeNetwork ?: return false
-            val lp = cm.getLinkProperties(network) ?: return false
+            val active = cm.activeNetwork
+            val activeCaps = active?.let { cm.getNetworkCapabilities(it) }
+            val physicalNetwork = if (active != null && activeCaps != null &&
+                activeCaps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            ) {
+                active
+            } else {
+                cm.allNetworks.firstOrNull { net ->
+                    val caps = cm.getNetworkCapabilities(net)
+                    caps != null &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                } ?: active
+            } ?: return false
+            val lp = cm.getLinkProperties(physicalNetwork) ?: return false
             hasRoutableIpv6(lp)
         } catch (e: Exception) {
             Timber.w(e, "hasRoutableIpv6 failed")
@@ -132,16 +145,28 @@ object NetworkInfoHelper {
         }
     }
 
+    internal fun isGlobalUnicastIpv6(addr: Inet6Address): Boolean {
+        if (addr.isLinkLocalAddress || addr.isLoopbackAddress || addr.isSiteLocalAddress ||
+            addr.isMulticastAddress || addr.isAnyLocalAddress
+        ) {
+            return false
+        }
+        val bytes = addr.address
+        // Exclude Unique Local Addresses (fc00::/7, e.g. fd00::/8) — LAN-only, not internet-routable.
+        if ((bytes[0].toInt() and 0xFE) == 0xFC) return false
+        return true
+    }
+
     fun hasRoutableIpv6(lp: LinkProperties?): Boolean {
         if (lp == null) return false
         val hasGlobalV6 = lp.linkAddresses.any { linkAddr ->
             val addr = linkAddr.address
-            addr is Inet6Address && !addr.isLinkLocalAddress && !addr.isLoopbackAddress
+            addr is Inet6Address && isGlobalUnicastIpv6(addr)
         }
-        val hasV6Route = lp.routes.any { route ->
+        val hasDefaultV6Route = lp.routes.any { route ->
             val dest = route.destination.address
-            dest is Inet6Address && (route.isDefaultRoute || !dest.isLinkLocalAddress)
+            dest is Inet6Address && route.isDefaultRoute
         }
-        return hasGlobalV6 && hasV6Route
+        return hasGlobalV6 && hasDefaultV6Route
     }
 }

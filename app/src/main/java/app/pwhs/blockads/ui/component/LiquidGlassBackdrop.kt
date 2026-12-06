@@ -59,7 +59,10 @@ fun Modifier.liquidGlassBackdropSource(
     }
     return this
         .onGloballyPositioned { coords ->
-            state.sourceOffsetInWindow = coords.positionInWindow()
+            val pos = coords.positionInWindow()
+            if (state.sourceOffsetInWindow != pos) {
+                state.sourceOffsetInWindow = pos
+            }
         }
         .drawWithContent {
             // Read refreshSignal only inside draw phase so refreshes never trigger recomposition.
@@ -70,8 +73,8 @@ fun Modifier.liquidGlassBackdropSource(
                 val now = SystemClock.uptimeMillis()
                 val sameSize = state.layer.size.width == targetW && state.layer.size.height == targetH
                 val hasRecorded = state.version > 0L && sameSize
-                // Bypass re-recording while scrubbing or within 32ms cooldown to prevent 120fps FBO thrashing.
-                val shouldRecord = !hasRecorded || (!state.freezeCapture && (now - state.lastRecordUptimeMs) >= 32L)
+                // 48ms cooldown (~20Hz) prevents full-screen FBO stalls during 120Hz scrolling.
+                val shouldRecord = !hasRecorded || (!state.freezeCapture && (now - state.lastRecordUptimeMs) >= 48L)
                 if (shouldRecord) {
                     state.layer.record {
                         this@drawWithContent.drawContent()

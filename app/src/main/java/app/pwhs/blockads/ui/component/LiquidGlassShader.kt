@@ -7,9 +7,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -25,10 +22,10 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -36,139 +33,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.intellij.lang.annotations.Language
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
-
-enum class LiquidGlassPreset(val key: String) {
-    CLEAR("clear"),
-    BALANCED("balanced"),
-    FROSTED("frosted");
-
-    companion object {
-        fun fromKey(key: String): LiquidGlassPreset =
-            entries.firstOrNull { it.key == key } ?: BALANCED
-    }
-}
-
-val LocalLiquidGlassPreset = compositionLocalOf { LiquidGlassPreset.BALANCED }
-
-@Immutable
-data class LiquidGlassStyle(
-    val refractionHeightDp: Float,
-    val refractionAmountDp: Float,
-    val innerZoom: Float,
-    val dispersion: Float,
-    val vibrancy: Float,
-    val blurDp: Float,
-    val tintColor: Color,
-    val rimColor: Color,
-    val isDark: Boolean,
-)
-
-@Stable
-class DockBackdropStrip(val layer: GraphicsLayer) {
-    var capturedVersion: Long = -1L
-        internal set
-    var capturedOrigin: Offset = Offset.Zero
-        internal set
-    var capturedSize: IntSize = IntSize.Zero
-        internal set
-    var stripVersion: Long = 0L
-        internal set
-}
-
-@Composable
-fun rememberDockBackdropStrip(): DockBackdropStrip {
-    val layer = rememberGraphicsLayer()
-    return remember(layer) { DockBackdropStrip(layer) }
-}
-
-fun DrawScope.captureDockBackdropStripIfNeeded(
-    strip: DockBackdropStrip,
-    backdrop: LiquidGlassBackdropState,
-    originInWindow: Offset,
-    sizePx: IntSize,
-    fallbackColor: Color,
-    freezeWhileDragging: Boolean,
-) {
-    if (sizePx.width < 1 || sizePx.height < 1) return
-    if (freezeWhileDragging && strip.capturedVersion >= 0L && strip.capturedSize == sizePx) return
-    if (strip.capturedVersion == backdrop.version && strip.capturedOrigin == originInWindow && strip.capturedSize == sizePx) return
-    val dx = originInWindow.x - backdrop.sourceOffsetInWindow.x
-    val dy = originInWindow.y - backdrop.sourceOffsetInWindow.y
-    strip.layer.record(size = sizePx) {
-        drawRect(fallbackColor)
-        translate(left = -dx, top = -dy) { drawLayer(backdrop.layer) }
-    }
-    strip.capturedVersion = backdrop.version
-    strip.capturedOrigin = originInWindow
-    strip.capturedSize = sizePx
-    strip.stripVersion++
-}
-
-@Composable
-fun rememberDockGlassStyle(preset: LiquidGlassPreset = LocalLiquidGlassPreset.current): LiquidGlassStyle {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
-    return remember(isDark, preset) {
-        val tintAlpha = when (preset) {
-            LiquidGlassPreset.CLEAR -> if (isDark) 0.16f else 0.10f
-            LiquidGlassPreset.BALANCED -> if (isDark) 0.32f else 0.28f
-            LiquidGlassPreset.FROSTED -> if (isDark) 0.38f else 0.34f
-        }
-        val baseTint = if (isDark) Color(0xFF10151E) else Color.White
-        LiquidGlassStyle(
-            refractionHeightDp = 15f,
-            refractionAmountDp = when (preset) {
-                LiquidGlassPreset.CLEAR -> 26f
-                LiquidGlassPreset.BALANCED -> 22f
-                LiquidGlassPreset.FROSTED -> 16f
-            },
-            innerZoom = 0.035f,
-            dispersion = when (preset) {
-                LiquidGlassPreset.CLEAR -> 0.16f
-                LiquidGlassPreset.BALANCED -> 0.12f
-                LiquidGlassPreset.FROSTED -> 0.08f
-            },
-            vibrancy = 0.20f,
-            blurDp = if (preset == LiquidGlassPreset.FROSTED) 8f else 0f,
-            tintColor = baseTint.copy(alpha = tintAlpha),
-            rimColor = Color.White.copy(alpha = if (isDark) 0.42f else 0.78f),
-            isDark = isDark,
-        )
-    }
-}
-
-@Composable
-fun rememberDropletGlassStyleProvider(preset: LiquidGlassPreset = LocalLiquidGlassPreset.current): (Float) -> LiquidGlassStyle {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
-    val primary = MaterialTheme.colorScheme.primary
-    val baseRimColor = remember(isDark) { Color.White.copy(alpha = if (isDark) 0.55f else 0.88f) }
-    val maxRefract = when (preset) {
-        LiquidGlassPreset.CLEAR -> 28f
-        LiquidGlassPreset.BALANCED -> 24f
-        LiquidGlassPreset.FROSTED -> 20f
-    }
-    val maxDispersion = when (preset) {
-        LiquidGlassPreset.CLEAR -> 0.32f
-        LiquidGlassPreset.BALANCED -> 0.28f
-        LiquidGlassPreset.FROSTED -> 0.20f
-    }
-    return remember(isDark, primary, baseRimColor, maxRefract, maxDispersion) {
-        { pressProgress ->
-            val p = (pressProgress.coerceIn(0f, 1f) * 20f).roundToInt() / 20f
-            LiquidGlassStyle(
-                refractionHeightDp = 9f + 4f * p,
-                refractionAmountDp = maxRefract * p,
-                innerZoom = 0.12f * p,
-                dispersion = maxDispersion * p,
-                vibrancy = 0.26f * p,
-                blurDp = 0f,
-                tintColor = primary.copy(alpha = if (isDark) (0.14f - 0.04f * p) else (0.12f - 0.04f * p)),
-                rimColor = baseRimColor.copy(alpha = baseRimColor.alpha * p),
-                isDark = isDark,
-            )
-        }
-    }
-}
+import kotlin.math.sin
 
 @Language("AGSL")
 private const val LIQUID_GLASS_OPTICAL_AGSL = """
@@ -233,6 +101,17 @@ half4 main(float2 fragCoord) {
     return half4(clamp(rgb, float3(0.0), float3(1.0)) * insideMask, insideMask);
 }
 """
+
+private object OpticalShaderHolder {
+    @Volatile
+    private var cached: RuntimeShader? = null
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    fun get(): RuntimeShader? {
+        cached?.let { return it }
+        return runCatching { RuntimeShader(LIQUID_GLASS_OPTICAL_AGSL) }.getOrNull()?.also { cached = it }
+    }
+}
 
 private class CachedOpticalEffect {
     var effect: androidx.compose.ui.graphics.RenderEffect? = null
@@ -335,6 +214,9 @@ fun Modifier.liquidGlassSurface(
     backdropStrip: DockBackdropStrip? = null,
     localOffsetInStripProvider: (() -> Offset)? = null,
     recordOnlyOnStripChange: Boolean = false,
+    renderScale: Float = 1f,
+    isActiveProvider: () -> Boolean = { true },
+    rimAngleProvider: () -> Float = { (PI * 0.25).toFloat() },
     fallbackBackdropColor: Color = MaterialTheme.colorScheme.background,
     fallbackSurfaceColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
 ): Modifier {
@@ -342,15 +224,11 @@ fun Modifier.liquidGlassSurface(
     val surfaceLayer = rememberGraphicsLayer()
     val effectCache = remember { CachedOpticalEffect() }
     val recordCache = remember { SurfaceRecordCache() }
-    val shader = remember(inspectionMode) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !inspectionMode) {
-            runCatching { RuntimeShader(LIQUID_GLASS_OPTICAL_AGSL) }.getOrNull()
-        } else null
-    }
+    val shader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !inspectionMode) OpticalShaderHolder.get() else null
     val clipPath = remember { Path() }
 
     return this.drawBehind {
-        if (size.width < 1f || size.height < 1f) return@drawBehind
+        if (!isActiveProvider() || size.width < 1f || size.height < 1f) return@drawBehind
         // Subscribe draw phase to refreshSignal so post-glide backdrop refresh updates once without recomposition.
         backdrop?.refreshSignal
         val style = styleProvider()
@@ -367,8 +245,11 @@ fun Modifier.liquidGlassSurface(
         val canSample = !inspectionMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (strip != null || activeBackdrop != null)
 
         if (canSample) {
-            val targetW = size.width.roundToInt().coerceAtLeast(1)
-            val targetH = size.height.roundToInt().coerceAtLeast(1)
+            val scaleFactor = if (refractFg) 1f else renderScale.coerceIn(0.35f, 1f)
+            val targetW = (size.width * scaleFactor).roundToInt().coerceAtLeast(1)
+            val targetH = (size.height * scaleFactor).roundToInt().coerceAtLeast(1)
+            val actualScaleX = targetW.toFloat() / size.width
+            val actualScaleY = targetH.toFloat() / size.height
             val styleKey = style.tintColor.toArgb() * 31 + style.blurDp.toBits() * 17 + style.refractionAmountDp.toBits()
             val activeStripVer = strip?.stripVersion ?: activeBackdrop?.version ?: 0L
             val contentOffset = when {
@@ -388,9 +269,19 @@ fun Modifier.liquidGlassSurface(
                 surfaceLayer.record(size = IntSize(targetW, targetH)) {
                     drawRect(fallbackBackdropColor)
                     if (strip != null) {
-                        translate(left = -contentOffset.x, top = -contentOffset.y) { drawLayer(strip.layer) }
+                        val invStripScaleX = strip.capturedSize.width.toFloat() / strip.layer.size.width.toFloat()
+                        val invStripScaleY = strip.capturedSize.height.toFloat() / strip.layer.size.height.toFloat()
+                        scale(scaleX = actualScaleX, scaleY = actualScaleY, pivot = Offset.Zero) {
+                            translate(left = -contentOffset.x, top = -contentOffset.y) {
+                                scale(scaleX = invStripScaleX, scaleY = invStripScaleY, pivot = Offset.Zero) {
+                                    drawLayer(strip.layer)
+                                }
+                            }
+                        }
                     } else if (activeBackdrop != null) {
-                        translate(left = -contentOffset.x, top = -contentOffset.y) { drawLayer(activeBackdrop.layer) }
+                        scale(scaleX = actualScaleX, scaleY = actualScaleY, pivot = Offset.Zero) {
+                            translate(left = -contentOffset.x, top = -contentOffset.y) { drawLayer(activeBackdrop.layer) }
+                        }
                     }
                     if (lensBackdropTintColor.alpha > 0.001f) drawRect(lensBackdropTintColor)
                     if (refractLayer != null) {
@@ -406,22 +297,24 @@ fun Modifier.liquidGlassSurface(
             }
 
             if (needsRecord || recordCache.styleKey != styleKey) {
+                val effDensity = density * ((actualScaleX + actualScaleY) * 0.5f)
                 surfaceLayer.renderEffect = if (opticalShader != null) {
-                    effectCache.getOrBuildOptical(opticalShader, size.width, size.height, radiusPx, density, style)
+                    effectCache.getOrBuildOptical(opticalShader, targetW.toFloat(), targetH.toFloat(), radiusPx * actualScaleY, effDensity, style)
                 } else {
-                    effectCache.getOrBuildBlur((style.blurDp.coerceAtLeast(4f) * density).coerceAtLeast(1f))
+                    effectCache.getOrBuildBlur((style.blurDp.coerceAtLeast(4f) * effDensity).coerceAtLeast(1f))
                 }
                 recordCache.styleKey = styleKey
             }
 
+            val upScaleX = size.width / targetW.toFloat()
+            val upScaleY = size.height / targetH.toFloat()
             if (opticalShader != null && (fgLayer == null || refractFg)) {
-                // AGSL outputs insideMask premultiplied alpha so clipPath stencil buffer is unnecessary.
-                drawLayer(surfaceLayer)
+                scale(scaleX = upScaleX, scaleY = upScaleY, pivot = Offset.Zero) { drawLayer(surfaceLayer) }
             } else {
                 clipPath.reset()
                 clipPath.addRoundRect(RoundRect(0f, 0f, size.width, size.height, radius))
                 clipPath(clipPath) {
-                    drawLayer(surfaceLayer)
+                    scale(scaleX = upScaleX, scaleY = upScaleY, pivot = Offset.Zero) { drawLayer(surfaceLayer) }
                     if (opticalShader == null) {
                         drawRoundRect(color = style.tintColor, cornerRadius = radius)
                     }
@@ -457,17 +350,23 @@ fun Modifier.liquidGlassSurface(
             )
         }
         overlayColorProvider?.invoke()?.takeIf { it.alpha > 0.001f }?.let { drawRoundRect(color = it, cornerRadius = radius) }
-        drawGlassRimStrokes(radiusPx, style.isDark)
+        drawGlassRimStrokes(radiusPx, style.isDark, rimAngleProvider())
     }
 }
 
-private fun DrawScope.drawGlassRimStrokes(radiusPx: Float, isDark: Boolean) {
+private fun DrawScope.drawGlassRimStrokes(radiusPx: Float, isDark: Boolean, angleRad: Float) {
     val outerStrokePx = 0.65.dp.toPx()
     val innerStrokePx = 0.55.dp.toPx()
     val outerColors = if (isDark) DarkOuterRimColors else LightOuterRimColors
     val innerColors = if (isDark) DarkInnerRimColors else LightInnerRimColors
+    val cx = size.width * 0.5f
+    val cy = size.height * 0.5f
+    val dx = cos(angleRad) * cx
+    val dy = sin(angleRad) * cy
+    val start = Offset(cx - dx, cy - dy)
+    val end = Offset(cx + dx, cy + dy)
     drawRoundRect(
-        brush = Brush.linearGradient(colors = outerColors, start = Offset.Zero, end = Offset(size.width, size.height)),
+        brush = Brush.linearGradient(colors = outerColors, start = start, end = end),
         topLeft = Offset(outerStrokePx * 0.5f, outerStrokePx * 0.5f),
         size = size.copy(width = (size.width - outerStrokePx).coerceAtLeast(1f), height = (size.height - outerStrokePx).coerceAtLeast(1f)),
         cornerRadius = CornerRadius((radiusPx - outerStrokePx * 0.5f).coerceAtLeast(1f)),
@@ -475,7 +374,7 @@ private fun DrawScope.drawGlassRimStrokes(radiusPx: Float, isDark: Boolean) {
     )
     val inset = outerStrokePx + innerStrokePx * 0.5f
     drawRoundRect(
-        brush = Brush.linearGradient(colors = innerColors, start = Offset.Zero, end = Offset(size.width, size.height)),
+        brush = Brush.linearGradient(colors = innerColors, start = start, end = end),
         topLeft = Offset(inset, inset),
         size = size.copy(width = (size.width - inset * 2f).coerceAtLeast(1f), height = (size.height - inset * 2f).coerceAtLeast(1f)),
         cornerRadius = CornerRadius((radiusPx - inset).coerceAtLeast(1f)),

@@ -9,8 +9,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,7 +52,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -73,85 +70,9 @@ import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.ui.data.BottomBarScreen
 import app.pwhs.blockads.ui.theme.BlockadsTheme
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 val LocalFloatingBottomBarPadding = compositionLocalOf { 0.dp }
-
-private fun Modifier.capsuleScrubGesture(
-    motion: LiquidCapsuleMotionState,
-    tabCount: Int,
-    innerPaddingPx: Float,
-    stepPx: Float,
-    containerSpanPx: Float,
-    maxDockShiftPx: Float,
-    horizontal: Boolean,
-    onPointerActiveChanged: (Boolean) -> Unit,
-    onHapticTick: () -> Unit,
-    onSelectIndex: (Int) -> Unit,
-): Modifier = pointerInput(motion, tabCount, innerPaddingPx, stepPx, containerSpanPx, horizontal) {
-    val cancelThreshold = viewConfiguration.touchSlop
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        val downAxis = if (horizontal) down.position.x else down.position.y
-        val initialContinuous = resolveContinuousTabIndex(downAxis, innerPaddingPx, stepPx, tabCount)
-        onPointerActiveChanged(true)
-        motion.onPointerDown(down.position, initialContinuous, tabCount)
-
-        var dragging = false
-        var cancelled = false
-        var lastHapticTab = initialContinuous.roundToInt().coerceIn(0, (tabCount - 1).coerceAtLeast(0))
-
-        while (true) {
-            val event = awaitPointerEvent()
-            val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
-            if (change == null || !change.pressed) {
-                onPointerActiveChanged(false)
-                if (!cancelled && tabCount > 0) {
-                    val axis = change?.let { if (horizontal) it.position.x else it.position.y } ?: downAxis
-                    val target = resolveContinuousTabIndex(axis, innerPaddingPx, stepPx, tabCount)
-                        .roundToInt().coerceIn(0, tabCount - 1)
-                    motion.onPointerRelease(target)
-                    onSelectIndex(target)
-                } else {
-                    motion.onPointerCancel()
-                }
-                break
-            }
-
-            val dx = change.position.x - down.position.x
-            val dy = change.position.y - down.position.y
-            val primaryDelta = if (horizontal) dx else dy
-            val crossDelta = if (horizontal) dy else dx
-
-            if (!dragging) {
-                if (abs(crossDelta) > cancelThreshold && abs(crossDelta) > abs(primaryDelta)) {
-                    cancelled = true
-                    onPointerActiveChanged(false)
-                    motion.onPointerCancel()
-                    break
-                }
-                // Engage scrubbing immediately on axis motion with no touchSlop lag.
-                if (abs(primaryDelta) >= 2f && abs(primaryDelta) >= abs(crossDelta)) {
-                    dragging = true
-                }
-            }
-
-            if (dragging) {
-                change.consume()
-                val axisPos = if (horizontal) change.position.x else change.position.y
-                val continuous = resolveContinuousTabIndex(axisPos, innerPaddingPx, stepPx, tabCount)
-                val rubberBand = computeRubberBandDockOffset(primaryDelta * 0.28f, containerSpanPx, maxDockShiftPx)
-                motion.onPointerDrag(change.position, continuous, rubberBand, tabCount)
-                val hovered = continuous.roundToInt().coerceIn(0, (tabCount - 1).coerceAtLeast(0))
-                if (hovered != lastHapticTab) {
-                    lastHapticTab = hovered
-                    onHapticTick()
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun FloatingCapsuleBottomBar(
@@ -249,12 +170,14 @@ private fun FloatingCapsuleTrack(
 
     val dockStyle = rememberDockGlassStyle(preset)
     val dropletStyleProvider = rememberDropletGlassStyleProvider(preset)
+    val gravityRimAngle = rememberGravityRimAngle(enabled = !motion.reduceMotion)
     val shadowAlpha = if (dockStyle.isDark) 0.45f else 0.16f
     val fallbackBgColor = MaterialTheme.colorScheme.background
     val useOpticalIconLens = !inspectionMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val backdropStrip = rememberDockBackdropStrip()
     val activeStrip = if (useOpticalIconLens && backdrop != null) backdropStrip else null
     val iconsLayer = rememberGraphicsLayer()
+    val iconsRecordKey = remember { intArrayOf(Int.MIN_VALUE, -1, -1) }
     val isMagnifying = useOpticalIconLens && motion.isMagnifying
     val freezeBackdrop = motion.isGliding || motion.isMagnifying
 
@@ -311,6 +234,8 @@ private fun FloatingCapsuleTrack(
                         touchGlowProvider = { motion.touchGlow },
                         backdropStrip = activeStrip,
                         recordOnlyOnStripChange = activeStrip != null,
+                        renderScale = 0.5f,
+                        rimAngleProvider = { gravityRimAngle.value },
                     ),
             )
 
@@ -355,14 +280,27 @@ private fun FloatingCapsuleTrack(
                         )
                     }
                 }
+                val iconsStateHash = motion.highlightedIndex * 31 +
+                    (if (motion.isPressed) 17 else 0) +
+                    (if (firewallEnabled) 7 else 0) +
+                    (if (showLabels) 3 else 0) +
+                    screens.size * 131
                 val iconsRecordModifier = Modifier
                     .fillMaxSize()
                     .zIndex(0.5f)
                     .drawWithContent {
                         if (isMagnifying) {
-                            iconsLayer.record { this@drawWithContent.drawContent() }
+                            val w = size.width.roundToInt()
+                            val h = size.height.roundToInt()
+                            if (iconsRecordKey[0] != iconsStateHash || iconsRecordKey[1] != w || iconsRecordKey[2] != h) {
+                                iconsLayer.record { this@drawWithContent.drawContent() }
+                                iconsRecordKey[0] = iconsStateHash
+                                iconsRecordKey[1] = w
+                                iconsRecordKey[2] = h
+                            }
                             drawLayer(iconsLayer)
                         } else {
+                            iconsRecordKey[0] = Int.MIN_VALUE
                             drawContent()
                         }
                     }
@@ -372,16 +310,21 @@ private fun FloatingCapsuleTrack(
                     Column(modifier = iconsRecordModifier) { renderTabs(Modifier.fillMaxWidth().height(itemStep)) }
                 }
 
-                if (isMagnifying) {
+                // Keep droplet mounted to avoid GraphicsLayer churn on every tap; skip draw when resting.
+                if (useOpticalIconLens) {
                     Box(
                         modifier = dropletModifier
                             .zIndex(1f)
                             .graphicsLayer {
-                                val axisPx = motion.visualIndex * stepPx
-                                if (horizontal) translationX = axisPx else translationY = axisPx
-                                scaleX = motion.scaleX
-                                scaleY = motion.scaleY
-                                alpha = (motion.press / 0.35f).coerceIn(0f, 1f)
+                                val p = motion.press
+                                val a = (p / 0.35f).coerceIn(0f, 1f)
+                                alpha = a
+                                if (a > 0.001f) {
+                                    val axisPx = motion.visualIndex * stepPx
+                                    if (horizontal) translationX = axisPx else translationY = axisPx
+                                    scaleX = motion.scaleX
+                                    scaleY = motion.scaleY
+                                }
                             }
                             .liquidGlassSurface(
                                 backdrop = backdrop,
@@ -416,6 +359,8 @@ private fun FloatingCapsuleTrack(
                                     }
                                 } else null,
                                 recordOnlyOnStripChange = activeStrip != null,
+                                isActiveProvider = { motion.press > 0.01f },
+                                rimAngleProvider = { gravityRimAngle.value },
                                 fallbackSurfaceColor = primaryColor.copy(alpha = 0.16f),
                             ),
                     )

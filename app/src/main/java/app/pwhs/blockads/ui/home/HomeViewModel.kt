@@ -149,7 +149,13 @@ class HomeViewModel(
     }
 
     val dismissedFeatureTips: StateFlow<Set<String>> = appPrefs.dismissedFeatureTips.homeState(emptySet())
+    val homeTipFirstSeenAt: StateFlow<Long> = appPrefs.homeTipFirstSeenAt.homeState(0L)
+    val homeTipLastDismissedAt: StateFlow<Long> = appPrefs.homeTipLastDismissedAt.homeState(0L)
     val homeTipsEnabled: StateFlow<Boolean> = appPrefs.homeTipsEnabled.homeState(true)
+
+    fun recordHomeTipFirstSeenIfUnset() {
+        viewModelScope.launch { appPrefs.recordHomeTipFirstSeenIfUnset() }
+    }
 
     private val _hasInteractedWithTipThisSession = MutableStateFlow(false)
     val hasInteractedWithTipThisSession: StateFlow<Boolean> = _hasInteractedWithTipThisSession.asStateFlow()

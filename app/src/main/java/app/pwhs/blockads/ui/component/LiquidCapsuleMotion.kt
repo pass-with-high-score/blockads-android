@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.component
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -7,12 +9,88 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sqrt
+
+internal fun Modifier.capsuleScrubGesture(
+    motion: LiquidCapsuleMotionState,
+    tabCount: Int,
+    innerPaddingPx: Float,
+    stepPx: Float,
+    containerSpanPx: Float,
+    maxDockShiftPx: Float,
+    horizontal: Boolean,
+    onPointerActiveChanged: (Boolean) -> Unit,
+    onHapticTick: () -> Unit,
+    onSelectIndex: (Int) -> Unit,
+): Modifier = pointerInput(motion, tabCount, innerPaddingPx, stepPx, containerSpanPx, horizontal) {
+    val cancelThreshold = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val downAxis = if (horizontal) down.position.x else down.position.y
+        val initialContinuous = resolveContinuousTabIndex(downAxis, innerPaddingPx, stepPx, tabCount)
+        onPointerActiveChanged(true)
+        motion.onPointerDown(down.position, initialContinuous, tabCount)
+
+        var dragging = false
+        var cancelled = false
+        var lastHapticTab = initialContinuous.roundToInt().coerceIn(0, (tabCount - 1).coerceAtLeast(0))
+
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
+            if (change == null || !change.pressed) {
+                onPointerActiveChanged(false)
+                if (!cancelled && tabCount > 0) {
+                    val axis = change?.let { if (horizontal) it.position.x else it.position.y } ?: downAxis
+                    val target = resolveContinuousTabIndex(axis, innerPaddingPx, stepPx, tabCount)
+                        .roundToInt().coerceIn(0, tabCount - 1)
+                    motion.onPointerRelease(target)
+                    onSelectIndex(target)
+                } else {
+                    motion.onPointerCancel()
+                }
+                break
+            }
+
+            val dx = change.position.x - down.position.x
+            val dy = change.position.y - down.position.y
+            val primaryDelta = if (horizontal) dx else dy
+            val crossDelta = if (horizontal) dy else dx
+
+            if (!dragging) {
+                if (abs(crossDelta) > cancelThreshold && abs(crossDelta) > abs(primaryDelta)) {
+                    cancelled = true
+                    onPointerActiveChanged(false)
+                    motion.onPointerCancel()
+                    break
+                }
+                if (abs(primaryDelta) >= 2f && abs(primaryDelta) >= abs(crossDelta)) {
+                    dragging = true
+                }
+            }
+
+            if (dragging) {
+                change.consume()
+                val axisPos = if (horizontal) change.position.x else change.position.y
+                val continuous = resolveContinuousTabIndex(axisPos, innerPaddingPx, stepPx, tabCount)
+                val rubberBand = computeRubberBandDockOffset(primaryDelta * 0.28f, containerSpanPx, maxDockShiftPx)
+                motion.onPointerDrag(change.position, continuous, rubberBand, tabCount)
+                val hovered = continuous.roundToInt().coerceIn(0, (tabCount - 1).coerceAtLeast(0))
+                if (hovered != lastHapticTab) {
+                    lastHapticTab = hovered
+                    onHapticTick()
+                }
+            }
+        }
+    }
+}
 
 internal data class LiquidDeformation(val scaleX: Float, val scaleY: Float)
 

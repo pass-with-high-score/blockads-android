@@ -2,6 +2,7 @@ package app.pwhs.blockads.ui.home.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +16,29 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.ui.home.HomeViewModel
 
+internal const val HOME_TIP_COOLDOWN_DAYS = 7L
+internal const val HOME_TIP_COOLDOWN_MILLIS = HOME_TIP_COOLDOWN_DAYS * 24 * 60 * 60 * 1000L
+internal const val HOME_TIP_MAX_LIFETIME_DAYS = 30L
+internal const val HOME_TIP_MAX_LIFETIME_MILLIS = HOME_TIP_MAX_LIFETIME_DAYS * 24 * 60 * 60 * 1000L
+
+/**
+ * Enforces a global 7-day cooldown between any two Home tips and permanently hides
+ * all Home tips 30 days after the user first encountered them.
+ */
+internal fun isHomeTipEligible(
+    nowMs: Long,
+    firstSeenAt: Long,
+    lastDismissedAt: Long,
+): Boolean {
+    if (firstSeenAt > 0L && (nowMs - firstSeenAt) >= HOME_TIP_MAX_LIFETIME_MILLIS) {
+        return false
+    }
+    if (lastDismissedAt > 0L && (nowMs - lastDismissedAt) < HOME_TIP_COOLDOWN_MILLIS) {
+        return false
+    }
+    return true
+}
+
 @Composable
 fun rememberHomeTipState(
     viewModel: HomeViewModel,
@@ -26,6 +50,8 @@ fun rememberHomeTipState(
 
     val stabilityDismissedAt by viewModel.stabilityTipDismissedAt.collectAsStateWithLifecycle()
     val dismissedFeatures by viewModel.dismissedFeatureTips.collectAsStateWithLifecycle()
+    val firstSeenAt by viewModel.homeTipFirstSeenAt.collectAsStateWithLifecycle()
+    val lastDismissedAt by viewModel.homeTipLastDismissedAt.collectAsStateWithLifecycle()
     val homeTipsEnabled by viewModel.homeTipsEnabled.collectAsStateWithLifecycle()
 
     var isBatteryIgnored by remember { mutableStateOf(checkBatteryIgnored(context)) }
@@ -64,8 +90,31 @@ fun rememberHomeTipState(
 
     val hasInteractedThisSession by viewModel.hasInteractedWithTipThisSession.collectAsStateWithLifecycle()
 
-    if (!homeTipsEnabled || hasInteractedThisSession) {
+    val effectiveFirstSeen = if (firstSeenAt > 0L) firstSeenAt else stabilityDismissedAt
+    val effectiveLastDismissed = maxOf(lastDismissedAt, stabilityDismissedAt)
+    val withinSchedule = remember(effectiveFirstSeen, effectiveLastDismissed) {
+        isHomeTipEligible(
+            nowMs = System.currentTimeMillis(),
+            firstSeenAt = effectiveFirstSeen,
+            lastDismissedAt = effectiveLastDismissed,
+        )
+    }
+
+    if (!homeTipsEnabled || hasInteractedThisSession || isRootMode || !withinSchedule) {
         return HomeTipState.None
+    }
+
+    val nextFeature = remember(dismissedFeatures) {
+        HomeFeatureTipType.PRIORITY_LIST.firstOrNull { type ->
+            !dismissedFeatures.contains(type.id)
+        }
+    }
+
+    val hasAnyTip = showStabilityPair || nextFeature != null
+    LaunchedEffect(hasAnyTip, firstSeenAt) {
+        if (hasAnyTip && firstSeenAt <= 0L) {
+            viewModel.recordHomeTipFirstSeenIfUnset()
+        }
     }
 
     if (showStabilityPair) {
@@ -81,14 +130,7 @@ fun rememberHomeTipState(
         }
     }
 
-    // Priority 2 to 5: Find the first feature tip not yet dismissed
-    val nextFeature = remember(dismissedFeatures) {
-        HomeFeatureTipType.PRIORITY_LIST.firstOrNull { type ->
-            !dismissedFeatures.contains(type.id)
-        }
-    }
-
-    if (nextFeature != null && !isRootMode) {
+    if (nextFeature != null) {
         return remember(nextFeature) {
             HomeTipState.SingleFeature(
                 type = nextFeature,
