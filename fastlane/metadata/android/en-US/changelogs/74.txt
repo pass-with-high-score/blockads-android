@@ -1,0 +1,4 @@
+- Fixed UI freeze/ANR on the Proxy & VPN screen caused by hardware shadow/clip stalls on curved cookie shapes
+- Improved diagnostic log exports to capture both main-thread and RenderThread stack traces on ANRs
+- Removed WireGuard private key output from ping diagnostic logs for better privacy
+- Reduced redundant IP refresh calls when toggling Proxy & VPN modes
