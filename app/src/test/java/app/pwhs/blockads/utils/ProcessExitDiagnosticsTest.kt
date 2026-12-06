@@ -76,4 +76,40 @@ class ProcessExitDiagnosticsTest {
         assertTrue(withTrace.contains("trace: signal 11 (SIGSEGV)"))
         assertTrue(withTrace.contains("trace: #00 pc 001234 libgojni.so"))
     }
+
+    @Test
+    fun `readTraceSnippet extracts main thread stack past CriticalEventLog for ANR`() {
+        val sampleAnr = """
+            Subject: Input dispatching timed out (MainActivity is not responding)
+            RssHwmKb: 609532
+            RssKb: 512548
+            --- CriticalEventLog ---
+            capacity: 20
+            events <
+              timestamp_ms: 1796565965500
+              anr <
+                pid: 7029
+              >
+            >
+            ----- pid 7029 at 2026-12-06 21:40:14 -----
+            Cmd line: app.pwhs.blockads
+            DALVIK THREADS (42):
+            "main" prio=5 tid=1 Blocked
+              | group="main" sCount=1 ucsCount=0 flags=1 obj=0x73c9c900 self=0xb400007a
+              at app.pwhs.blockads.MainActivity.onCreate(MainActivity.kt:42)
+              - waiting to lock <0x0a1b2c3d> held by thread 12
+              at android.app.ActivityThread.main(ActivityThread.java:8100)
+
+            "Binder:7029_1" prio=5 tid=2 Native
+              at android.os.BinderProxy.transactNative(Native method)
+        """.trimIndent()
+
+        val snippet = ProcessExitDiagnostics.readTraceSnippet(sampleAnr.byteInputStream(), isAnr = true)
+        assertTrue(snippet != null)
+        assertTrue(snippet!!.contains("Subject: Input dispatching timed out"))
+        assertTrue(snippet.contains("RssHwmKb: 609532"))
+        assertTrue(snippet.contains("\"main\" prio=5 tid=1 Blocked"))
+        assertTrue(snippet.contains("MainActivity.onCreate(MainActivity.kt:42)"))
+        assertFalse(snippet.contains("Binder:7029_1"))
+    }
 }

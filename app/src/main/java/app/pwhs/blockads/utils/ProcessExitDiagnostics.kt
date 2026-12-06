@@ -26,6 +26,9 @@ object ProcessExitDiagnostics {
 
     private const val MAX_TRACE_LINES = 12
     private const val MAX_TRACE_CHARS = 1500
+    private const val MAX_ANR_MAIN_LINES = 60
+    private const val MAX_ANR_TRACE_CHARS = 6000
+    private const val MAX_ANR_SCAN_LINES = 4000
     private const val REASON_FREEZER_CODE = 14
     private const val REASON_PACKAGE_STATE_CHANGE_CODE = 15
     private const val REASON_PACKAGE_UPDATED_CODE = 16
@@ -117,12 +120,16 @@ object ProcessExitDiagnostics {
         if (!hasRelevantReason) return null
 
         return runCatching {
-            readTraceSnippet(info.traceInputStream)
+            readTraceSnippet(
+                stream = info.traceInputStream,
+                isAnr = info.reason == ApplicationExitInfo.REASON_ANR,
+            )
         }.getOrNull()
     }
 
-    private fun readTraceSnippet(stream: InputStream?): String? {
+    internal fun readTraceSnippet(stream: InputStream?, isAnr: Boolean = false): String? {
         if (stream == null) return null
+        if (isAnr) return readAnrTraceSnippet(stream)
         val sb = StringBuilder()
         var lineCount = 0
         stream.bufferedReader().use { reader ->
@@ -135,6 +142,54 @@ object ProcessExitDiagnostics {
                 }
                 line = reader.readLine()
             }
+        }
+        return sb.toString().takeIf { it.isNotBlank() }
+    }
+
+    private fun readAnrTraceSnippet(stream: InputStream): String? {
+        val header = mutableListOf<String>()
+        val fallback = mutableListOf<String>()
+        val mainBlock = mutableListOf<String>()
+        var inMainThread = false
+        var scanned = 0
+
+        stream.bufferedReader().use { reader ->
+            var line = reader.readLine()
+            while (line != null && scanned < MAX_ANR_SCAN_LINES) {
+                scanned++
+                if (!inMainThread) {
+                    if (line.isNotBlank() && fallback.size < MAX_TRACE_LINES) {
+                        fallback.add(line)
+                    }
+                    if (line.startsWith("Subject:") ||
+                        line.startsWith("RssHwmKb:") ||
+                        line.startsWith("RssKb:") ||
+                        line.startsWith("RssAnonKb:") ||
+                        line.startsWith("----- pid ")
+                    ) {
+                        header.add(line)
+                    } else if (line.startsWith("\"main\"")) {
+                        inMainThread = true
+                        mainBlock.add(line)
+                    }
+                } else {
+                    if (line.isBlank() || line.startsWith("\"")) {
+                        break
+                    }
+                    mainBlock.add(line)
+                    if (mainBlock.size >= MAX_ANR_MAIN_LINES) break
+                }
+                line = reader.readLine()
+            }
+        }
+
+        val combined = if (mainBlock.isNotEmpty()) header + mainBlock else fallback
+        if (combined.isEmpty()) return null
+        val sb = StringBuilder()
+        for (entry in combined) {
+            if (sb.length >= MAX_ANR_TRACE_CHARS) break
+            if (sb.isNotEmpty()) sb.append('\n')
+            sb.append(entry.take(MAX_ANR_TRACE_CHARS - sb.length))
         }
         return sb.toString().takeIf { it.isNotBlank() }
     }

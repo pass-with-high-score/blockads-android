@@ -9,6 +9,7 @@ import android.os.Build
 import app.pwhs.blockads.utils.CurrentNetworkType
 import app.pwhs.blockads.utils.NetworkInfoHelper
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -97,6 +98,8 @@ class ProxyNetworkInfoDelegate(
                 } else if (_currentIp.value.isNullOrBlank()) {
                     _currentIp.value = NetworkInfoHelper.getLocalIpAddress()
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "refreshPublicIp failed")
             } finally {
@@ -125,6 +128,8 @@ class ProxyNetworkInfoDelegate(
                 if (!secondAttempt.isNullOrBlank()) {
                     _currentIp.value = secondAttempt
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "refreshAfterVpnToggle failed")
             } finally {

@@ -43,7 +43,6 @@ object WireGuardPingTester {
             val isAwg = profile.config.isAmnezia
             timber.log.Timber.d("pingProfile: testing [${profile.name}] id=${profile.id} isAmnezia=$isAwg originalEndpoint=${peer.endpoint} -> resolvedEndpoint=$targetEndpoint (protector=${protector != null})")
             val configJson = resolvedConfig.toJson()
-            timber.log.Timber.d("pingProfile: [${profile.name}] sending configJson: $configJson")
             val delayMs = tunnel.Tunnel.testWireGuardDelayProtected(
                 configJson,
                 timeoutMs.toLong(),

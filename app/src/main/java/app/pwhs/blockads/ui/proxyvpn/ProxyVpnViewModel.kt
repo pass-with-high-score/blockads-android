@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import app.pwhs.blockads.utils.NodePingResult
@@ -193,6 +194,7 @@ class ProxyVpnViewModel(
             }.launchIn(viewModelScope)
 
         combine(appPrefs.routingMode, appPrefs.activeProxyType) { m, t -> m to t }
+            .distinctUntilChanged()
             .onEach { (mode, type) ->
                 _isProxyActive.value = mode == AppPreferences.ROUTING_MODE_PROXY_VPN ||
                     mode == AppPreferences.ROUTING_MODE_WIREGUARD ||
