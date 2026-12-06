@@ -32,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -90,6 +92,49 @@ private val PLAY_HALVES = listOf(
 )
 
 /**
+ * Builds a smooth N-lobed cookie/clover [Path] for direct canvas drawing so HWUI never has to
+ * tessellate concave `Outline.Generic` clip paths or hardware elevation shadows.
+ */
+internal fun buildCookiePath(
+    size: Size,
+    progress: Float,
+    lobes: Int = 9,
+    depth: Float = 0.10f,
+    rotationDeg: Float = 0f,
+): Path {
+    val radius = size.minDimension * 0.5f
+    val path = Path()
+    if (radius <= 0f) return path
+
+    val cx = size.width * 0.5f
+    val cy = size.height * 0.5f
+    val safeLobes = lobes.coerceAtLeast(3)
+    val effectiveDepth = (depth * progress.coerceAtLeast(0f)).coerceIn(0f, 0.45f)
+
+    if (effectiveDepth <= 0.0001f) {
+        path.addOval(Rect(cx - radius, cy - radius, cx + radius, cy + radius))
+        return path
+    }
+
+    val steps = maxOf(64, safeLobes * 8)
+    val rotationRad = Math.toRadians(rotationDeg.toDouble() - 90.0)
+    val twoPi = 2.0 * PI
+
+    for (i in 0 until steps) {
+        val theta = twoPi * i / steps
+        val phi = safeLobes * theta
+        val dip = ((0.84 - (cos(phi) - 0.16 * cos(2.0 * phi))) * 0.5).toFloat()
+        val r = radius * (1f - 2f * effectiveDepth * dip)
+        val angle = theta + rotationRad
+        val x = cx + r * cos(angle).toFloat()
+        val y = cy + r * sin(angle).toFloat()
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    return path
+}
+
+/**
  * Morphs smoothly from a circle at [progress] = 0f into an N-lobed rounded Material 3 cookie/flower
  * at [progress] = 1f, keeping outer lobe tips bounded within the layout box during spring overshoot.
  */
@@ -105,38 +150,8 @@ data class MorphingCookieShape(
         layoutDirection: LayoutDirection,
         density: Density
     ): Outline {
-        val radius = size.minDimension * 0.5f
-        if (radius <= 0f) return Outline.Rectangle(Rect.Zero)
-
-        val cx = size.width * 0.5f
-        val cy = size.height * 0.5f
-        val safeLobes = lobes.coerceAtLeast(3)
-        val effectiveDepth = (depth * progress.coerceAtLeast(0f)).coerceIn(0f, 0.45f)
-        val path = Path()
-
-        if (effectiveDepth <= 0.0001f) {
-            path.addOval(Rect(cx - radius, cy - radius, cx + radius, cy + radius))
-            return Outline.Generic(path)
-        }
-
-        // Sampling an integer multiple of lobes keeps every lobe tip and valley symmetrical.
-        val steps = maxOf(120, safeLobes * 16)
-        val rotationRad = Math.toRadians(rotationDeg.toDouble() - 90.0)
-        val twoPi = 2.0 * PI
-
-        for (i in 0 until steps) {
-            val theta = twoPi * i / steps
-            val phi = safeLobes * theta
-            // Second harmonic broadens lobe crowns and pinches valleys like MaterialShapes cookies/clovers.
-            val dip = ((0.84 - (cos(phi) - 0.16 * cos(2.0 * phi))) * 0.5).toFloat()
-            val r = radius * (1f - 2f * effectiveDepth * dip)
-            val angle = theta + rotationRad
-            val x = cx + r * cos(angle).toFloat()
-            val y = cy + r * sin(angle).toFloat()
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        return Outline.Generic(path)
+        if (size.minDimension <= 0f) return Outline.Rectangle(Rect.Zero)
+        return Outline.Generic(buildCookiePath(size, progress, lobes, depth, rotationDeg))
     }
 }
 
@@ -287,7 +302,7 @@ fun Clover4LeafRefreshBadge(
     Box(
         modifier = modifier
             .size(44.dp)
-            .clip(CLOVER_4_SHAPE)
+            .clip(CircleShape)
             .clickable(enabled = !isRefreshingIp, onClick = onRefreshIp),
         contentAlignment = Alignment.Center
     ) {
@@ -295,8 +310,18 @@ fun Clover4LeafRefreshBadge(
             modifier = Modifier
                 .matchParentSize()
                 .graphicsLayer { rotationZ = cloverRotation.value }
-                .clip(CLOVER_4_SHAPE)
-                .background(badgeColor)
+                .drawWithCache {
+                    val cloverPath = buildCookiePath(
+                        size = size,
+                        progress = 1f,
+                        lobes = 4,
+                        depth = 0.14f,
+                        rotationDeg = 45f,
+                    )
+                    onDrawBehind {
+                        drawPath(path = cloverPath, color = badgeColor)
+                    }
+                }
         )
         if (!isRefreshingIp && codeLabel.isNotEmpty()) {
             Text(
@@ -348,39 +373,54 @@ fun MorphingStartToggle(
 
     val colors = MaterialTheme.colorScheme
     val clampedMorph = morphProgress.coerceIn(0f, 1f)
-    val morphShape = MorphingCookieShape(
-        progress = morphProgress.coerceIn(0f, 1.15f),
-        lobes = 9,
-        depth = 0.07f,
-        rotationDeg = 40f * morphProgress
-    )
+    val cookieProgress = morphProgress.coerceIn(0f, 1.15f)
+    val cookieRotationDeg = 40f * morphProgress
     val buttonColor = lerp(colors.surface, colors.primary, clampedMorph)
+    val borderColor = colors.outlineVariant.copy(alpha = 1f - clampedMorph)
     val iconTint = lerp(colors.onSurfaceVariant, colors.onPrimary, clampedMorph)
     val toggleDescription = stringResource(R.string.accessibility_toggle_vpn)
     val stateDesc = stringResource(if (isConnected) R.string.accessibility_vpn_active else R.string.accessibility_vpn_inactive)
 
-    Surface(
+    // Draw the 9-lobed cookie directly instead of Surface(shape = Outline.Generic, shadowElevation > 0),
+    // which triggers concave shadow tessellation stalls in HWUI/RenderThread on Mali GPUs.
+    Box(
         modifier = modifier
             .size(68.dp)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .drawBehind {
+                val path = buildCookiePath(
+                    size = size,
+                    progress = cookieProgress,
+                    lobes = 9,
+                    depth = 0.07f,
+                    rotationDeg = cookieRotationDeg,
+                )
+                drawPath(path = path, color = buttonColor, style = Fill)
+                if (clampedMorph < 0.99f) {
+                    drawPath(
+                        path = path,
+                        color = borderColor,
+                        style = Stroke(width = 1.5.dp.toPx()),
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(bounded = true),
+                onClick = onToggleConnection,
+            )
             .semantics {
                 contentDescription = toggleDescription
                 stateDescription = stateDesc
                 role = Role.Button
             },
-        shape = morphShape,
-        color = buttonColor,
-        border = if (clampedMorph < 0.99f) BorderStroke(1.5.dp, colors.outlineVariant.copy(alpha = 1f - clampedMorph)) else null,
-        shadowElevation = (1f + 3f * clampedMorph).dp,
-        interactionSource = interactionSource,
-        onClick = onToggleConnection
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            ProceduralPlayPauseIcon(progress = morphProgress, tint = iconTint, modifier = Modifier.size(28.dp))
-        }
+        ProceduralPlayPauseIcon(progress = morphProgress, tint = iconTint, modifier = Modifier.size(28.dp))
     }
 }
 

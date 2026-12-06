@@ -27,8 +27,9 @@ object ProcessExitDiagnostics {
     private const val MAX_TRACE_LINES = 12
     private const val MAX_TRACE_CHARS = 1500
     private const val MAX_ANR_MAIN_LINES = 60
-    private const val MAX_ANR_TRACE_CHARS = 6000
-    private const val MAX_ANR_SCAN_LINES = 4000
+    private const val MAX_ANR_RENDER_LINES = 35
+    private const val MAX_ANR_TRACE_CHARS = 9000
+    private const val MAX_ANR_SCAN_LINES = 6000
     private const val REASON_FREEZER_CODE = 14
     private const val REASON_PACKAGE_STATE_CHANGE_CODE = 15
     private const val REASON_PACKAGE_UPDATED_CODE = 16
@@ -150,40 +151,61 @@ object ProcessExitDiagnostics {
         val header = mutableListOf<String>()
         val fallback = mutableListOf<String>()
         val mainBlock = mutableListOf<String>()
-        var inMainThread = false
+        val renderBlock = mutableListOf<String>()
+        var section = 0 // 0=scanning, 1=main, 2=RenderThread
         var scanned = 0
 
         stream.bufferedReader().use { reader ->
             var line = reader.readLine()
             while (line != null && scanned < MAX_ANR_SCAN_LINES) {
                 scanned++
-                if (!inMainThread) {
-                    if (line.isNotBlank() && fallback.size < MAX_TRACE_LINES) {
-                        fallback.add(line)
+                when (section) {
+                    1 -> {
+                        if (line.isBlank() || line.startsWith("\"")) {
+                            section = 0
+                            if (line.startsWith("\"RenderThread\"")) {
+                                section = 2
+                                renderBlock.add(line)
+                            }
+                        } else if (mainBlock.size < MAX_ANR_MAIN_LINES) {
+                            mainBlock.add(line)
+                        }
                     }
-                    if (line.startsWith("Subject:") ||
-                        line.startsWith("RssHwmKb:") ||
-                        line.startsWith("RssKb:") ||
-                        line.startsWith("RssAnonKb:") ||
-                        line.startsWith("----- pid ")
-                    ) {
-                        header.add(line)
-                    } else if (line.startsWith("\"main\"")) {
-                        inMainThread = true
-                        mainBlock.add(line)
+                    2 -> {
+                        if (line.isBlank() || line.startsWith("\"")) {
+                            section = 0
+                        } else if (renderBlock.size < MAX_ANR_RENDER_LINES) {
+                            renderBlock.add(line)
+                        }
                     }
-                } else {
-                    if (line.isBlank() || line.startsWith("\"")) {
-                        break
+                    else -> {
+                        if (line.isNotBlank() && fallback.size < MAX_TRACE_LINES) {
+                            fallback.add(line)
+                        }
+                        if (mainBlock.isEmpty() && (
+                                line.startsWith("Subject:") ||
+                                    line.startsWith("RssHwmKb:") ||
+                                    line.startsWith("RssKb:") ||
+                                    line.startsWith("RssAnonKb:") ||
+                                    line.startsWith("----- pid ")
+                                )
+                        ) {
+                            header.add(line)
+                        } else if (mainBlock.isEmpty() && line.startsWith("\"main\"")) {
+                            section = 1
+                            mainBlock.add(line)
+                        } else if (renderBlock.isEmpty() && line.startsWith("\"RenderThread\"")) {
+                            section = 2
+                            renderBlock.add(line)
+                        }
                     }
-                    mainBlock.add(line)
-                    if (mainBlock.size >= MAX_ANR_MAIN_LINES) break
                 }
+                if (mainBlock.isNotEmpty() && renderBlock.isNotEmpty() && section == 0) break
                 line = reader.readLine()
             }
         }
 
-        val combined = if (mainBlock.isNotEmpty()) header + mainBlock else fallback
+        val combined = if (mainBlock.isNotEmpty()) header + mainBlock + renderBlock else fallback
         if (combined.isEmpty()) return null
         val sb = StringBuilder()
         for (entry in combined) {

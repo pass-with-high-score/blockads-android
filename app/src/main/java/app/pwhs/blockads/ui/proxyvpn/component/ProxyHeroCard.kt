@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -61,7 +62,6 @@ import app.pwhs.blockads.utils.CurrentNetworkType
 import kotlinx.coroutines.delay
 
 private const val PROBE_START_HOLD_MS = 5000L
-private val COOKIE_12_DECORATION_SHAPE = MorphingCookieShape(progress = 1f, lobes = 12, depth = 0.06f)
 
 @Composable
 fun ProxyHeroCard(
@@ -141,8 +141,17 @@ fun ProxyHeroCard(
                         scaleY = decorationScale
                         rotationZ = 30f * decorationProgress
                     }
-                    .clip(COOKIE_12_DECORATION_SHAPE)
-                    .background(decorationTint)
+                    .drawWithCache {
+                        val cookiePath = buildCookiePath(
+                            size = size,
+                            progress = 1f,
+                            lobes = 12,
+                            depth = 0.06f,
+                        )
+                        onDrawBehind {
+                            drawPath(path = cookiePath, color = decorationTint)
+                        }
+                    }
             )
 
             val flagRes = countryCode?.let { CountryFlagRegistry.getFlagResId(it) }
