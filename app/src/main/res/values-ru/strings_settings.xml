@@ -424,4 +424,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">Импортировать файл конфигурации WireGuard или AmneziaWG</string>
     <string name="settings_telegram_channel">Канал в Telegram</string>
     <string name="settings_telegram_channel_desc">Следите за обновлениями и объявлениями в Telegram</string>
+    <string name="settings_local_logging_title">Локальное журналирование</string>
+    <string name="settings_local_logging_subtitle">Записывать офлайн-логи отладки на устройство для диагностики. Отключите, чтобы остановить запись файлов логов.</string>
+    <string name="settings_glass_preview_title">Предпросмотр Liquid Glass</string>
+    <string name="settings_glass_preview_desc">Нажмите или удерживайте и проведите по панели для проверки</string>
+    <string name="settings_glass_preset_clear">Прозрачный</string>
+    <string name="settings_glass_preset_balanced">Сбалансированный</string>
+    <string name="settings_glass_preset_frosted">Матовый</string>
 </resources>

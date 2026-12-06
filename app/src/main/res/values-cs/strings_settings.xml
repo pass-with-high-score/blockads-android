@@ -424,4 +424,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">Importovat konfigurační soubor WireGuard nebo AmneziaWG</string>
     <string name="settings_telegram_channel">Kanál na Telegramu</string>
     <string name="settings_telegram_channel_desc">Sledujte aktualizace a oznámení na Telegramu</string>
+    <string name="settings_local_logging_title">Místní protokoly ladění</string>
+    <string name="settings_local_logging_subtitle">Ukládat offline protokoly ladění v zařízení pro řešení potíží. Vypnutím zastavíte zápis protokolů.</string>
+    <string name="settings_glass_preview_title">Náhled Liquid Glass</string>
+    <string name="settings_glass_preview_desc">Klepněte nebo podržte a táhněte po liště pro vyzkoušení</string>
+    <string name="settings_glass_preset_clear">Čiré</string>
+    <string name="settings_glass_preset_balanced">Vyvážené</string>
+    <string name="settings_glass_preset_frosted">Matné</string>
 </resources>

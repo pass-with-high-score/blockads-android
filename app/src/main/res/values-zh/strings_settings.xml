@@ -424,4 +424,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">导入 WireGuard 或 AmneziaWG 配置文件</string>
     <string name="settings_telegram_channel">Telegram 频道</string>
     <string name="settings_telegram_channel_desc">在 Telegram 上关注更新和公告</string>
+    <string name="settings_local_logging_title">本地调试日志</string>
+    <string name="settings_local_logging_subtitle">在设备上离线记录调试日志以便排查问题。关闭以停止写入日志文件。</string>
+    <string name="settings_glass_preview_title">液态玻璃预览</string>
+    <string name="settings_glass_preview_desc">点击或长按并在胶囊上拖动以测试</string>
+    <string name="settings_glass_preset_clear">通透</string>
+    <string name="settings_glass_preset_balanced">均衡</string>
+    <string name="settings_glass_preset_frosted">磨砂</string>
 </resources>

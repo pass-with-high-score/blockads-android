@@ -446,4 +446,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">WireGuard vagy AmneziaWG konfigurációs fájl importálása</string>
     <string name="settings_telegram_channel">Telegram-csatorna</string>
     <string name="settings_telegram_channel_desc">Kövesd a frissítéseket és bejelentéseket a Telegramon</string>
+    <string name="settings_local_logging_title">Helyi hibakeresési naplózás</string>
+    <string name="settings_local_logging_subtitle">Offline hibakeresési naplók rögzítése az eszközön hibaelhárításhoz. Kapcsold ki a naplófájlok írásának leállításához.</string>
+    <string name="settings_glass_preview_title">Liquid Glass előnézet</string>
+    <string name="settings_glass_preview_desc">Koppints, vagy tartsd lenyomva és húzd végig a sávon a teszteléshez</string>
+    <string name="settings_glass_preset_clear">Átlátszó</string>
+    <string name="settings_glass_preset_balanced">Kiegyensúlyozott</string>
+    <string name="settings_glass_preset_frosted">Matt</string>
 </resources>

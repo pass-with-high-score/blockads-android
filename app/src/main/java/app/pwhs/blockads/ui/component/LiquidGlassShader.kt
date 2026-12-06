@@ -298,7 +298,7 @@ fun Modifier.liquidGlassSurface(
 
             if (needsRecord || recordCache.styleKey != styleKey) {
                 val effDensity = density * ((actualScaleX + actualScaleY) * 0.5f)
-                surfaceLayer.renderEffect = if (opticalShader != null) {
+                surfaceLayer.renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && opticalShader != null) {
                     effectCache.getOrBuildOptical(opticalShader, targetW.toFloat(), targetH.toFloat(), radiusPx * actualScaleY, effDensity, style)
                 } else {
                     effectCache.getOrBuildBlur((style.blurDp.coerceAtLeast(4f) * effDensity).coerceAtLeast(1f))

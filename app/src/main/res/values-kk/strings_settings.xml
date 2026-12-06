@@ -424,4 +424,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">WireGuard немесе AmneziaWG конфигурация файлын импорттау</string>
     <string name="settings_telegram_channel">Telegram арнасы</string>
     <string name="settings_telegram_channel_desc">Telegram арқылы жаңартулар мен хабарландыруларды қадағалаңыз</string>
+    <string name="settings_local_logging_title">Жергілікті жөндеу журналы</string>
+    <string name="settings_local_logging_subtitle">Ақауларды жою үшін құрылғыда офлайн жөндеу журналдарын жазу. Журнал файлдарын жазуды тоқтату үшін өшіріңіз.</string>
+    <string name="settings_glass_preview_title">Liquid Glass алдын ала қарау</string>
+    <string name="settings_glass_preview_desc">Сынау үшін түртіңіз немесе басып тұрып жолақ бойымен сүйреңіз</string>
+    <string name="settings_glass_preset_clear">Мөлдір</string>
+    <string name="settings_glass_preset_balanced">Теңгерімді</string>
+    <string name="settings_glass_preset_frosted">Күңгірт</string>
 </resources>

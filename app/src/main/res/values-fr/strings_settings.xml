@@ -474,4 +474,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">Importer un fichier de configuration WireGuard ou AmneziaWG</string>
     <string name="settings_telegram_channel">Chaîne Telegram</string>
     <string name="settings_telegram_channel_desc">Suivez les mises à jour et annonces sur Telegram</string>
+    <string name="settings_local_logging_title">Journal de débogage local</string>
+    <string name="settings_local_logging_subtitle">Enregistre les journaux de débogage hors ligne sur l\'appareil pour le dépannage. Désactivez pour arrêter l\'écriture des fichiers journaux.</string>
+    <string name="settings_glass_preview_title">Aperçu Liquid Glass</string>
+    <string name="settings_glass_preview_desc">Appuyez ou maintenez et faites glisser sur la pilule pour tester</string>
+    <string name="settings_glass_preset_clear">Clair</string>
+    <string name="settings_glass_preset_balanced">Équilibré</string>
+    <string name="settings_glass_preset_frosted">Givré</string>
 </resources>

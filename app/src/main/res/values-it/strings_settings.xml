@@ -424,4 +424,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">Importa un file di configurazione WireGuard o AmneziaWG</string>
     <string name="settings_telegram_channel">Canale Telegram</string>
     <string name="settings_telegram_channel_desc">Segui aggiornamenti e annunci su Telegram</string>
+    <string name="settings_local_logging_title">Log di debug locale</string>
+    <string name="settings_local_logging_subtitle">Registra log di debug offline sul dispositivo per la risoluzione dei problemi. Disattiva per interrompere la scrittura dei file di log.</string>
+    <string name="settings_glass_preview_title">Anteprima Liquid Glass</string>
+    <string name="settings_glass_preview_desc">Tocca o tieni premuto e trascina sulla barra per provare</string>
+    <string name="settings_glass_preset_clear">Chiaro</string>
+    <string name="settings_glass_preset_balanced">Bilanciato</string>
+    <string name="settings_glass_preset_frosted">Satinato</string>
 </resources>

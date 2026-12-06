@@ -425,4 +425,11 @@ Veri toplama yok. İzleme yok.&quot;</string>
     <string name="proxy_add_choice_wireguard_file_desc">Bir WireGuard veya AmneziaWG yapılandırma dosyası içe aktar</string>
     <string name="settings_telegram_channel">Telegram Kanalı</string>
     <string name="settings_telegram_channel_desc">Telegram üzerinden güncellemeleri ve duyuruları takip edin</string>
+    <string name="settings_local_logging_title">Yerel Hata Ayıklama Günlüğü</string>
+    <string name="settings_local_logging_subtitle">Sorun giderme için cihazda çevrimdışı hata ayıklama günlükleri kaydedin. Günlük dosyası yazmayı durdurmak için kapatın.</string>
+    <string name="settings_glass_preview_title">Liquid Glass Önizleme</string>
+    <string name="settings_glass_preview_desc">Test etmek için dokunun veya basılı tutup çubuk boyunca sürükleyin</string>
+    <string name="settings_glass_preset_clear">Berrak</string>
+    <string name="settings_glass_preset_balanced">Dengeli</string>
+    <string name="settings_glass_preset_frosted">Buzlu</string>
 </resources>

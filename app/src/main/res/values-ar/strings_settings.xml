@@ -425,4 +425,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">استيراد ملف إعداد WireGuard أو AmneziaWG</string>
     <string name="settings_telegram_channel">قناة Telegram</string>
     <string name="settings_telegram_channel_desc">تابع التحديثات والإعلانات على Telegram</string>
+    <string name="settings_local_logging_title">سجل التصحيح المحلي</string>
+    <string name="settings_local_logging_subtitle">تسجيل سجلات التصحيح محلياً على الجهاز لاستكشاف الأخطاء. أوقف التفعيل لإيقاف كتابة ملفات السجل.</string>
+    <string name="settings_glass_preview_title">معاينة الزجاج السائل</string>
+    <string name="settings_glass_preview_desc">انقر أو اضغط مطولاً واسحب عبر الشريط للتجربة</string>
+    <string name="settings_glass_preset_clear">شفاف</string>
+    <string name="settings_glass_preset_balanced">متوازن</string>
+    <string name="settings_glass_preset_frosted">ضبابي</string>
 </resources>

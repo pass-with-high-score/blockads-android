@@ -424,4 +424,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">WireGuard 또는 AmneziaWG 구성 파일 가져오기</string>
     <string name="settings_telegram_channel">Telegram 채널</string>
     <string name="settings_telegram_channel_desc">Telegram에서 업데이트 및 공지사항 팔로우</string>
+    <string name="settings_local_logging_title">로컬 디버그 로깅</string>
+    <string name="settings_local_logging_subtitle">문제 해결을 위해 기기에 오프라인 디버그 로그를 기록합니다. 끄면 로그 파일 기록을 중지합니다.</string>
+    <string name="settings_glass_preview_title">Liquid Glass 미리보기</string>
+    <string name="settings_glass_preview_desc">탭하거나 길게 눌러 드래그하여 테스트하세요</string>
+    <string name="settings_glass_preset_clear">선명하게</string>
+    <string name="settings_glass_preset_balanced">균형</string>
+    <string name="settings_glass_preset_frosted">불투명</string>
 </resources>

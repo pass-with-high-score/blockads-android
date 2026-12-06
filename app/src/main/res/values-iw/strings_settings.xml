@@ -424,4 +424,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">ייבוא קובץ תצורה של WireGuard או AmneziaWG</string>
     <string name="settings_telegram_channel">ערוץ Telegram</string>
     <string name="settings_telegram_channel_desc">עקוב אחר עדכונים והכרזות ב-Telegram</string>
+    <string name="settings_local_logging_title">יומן ניפוי שגיאות מקומי</string>
+    <string name="settings_local_logging_subtitle">שמירת יומני ניפוי שגיאות במכשיר לפתרון תקלות. כבה כדי להפסיק כתיבת קובצי יומן.</string>
+    <string name="settings_glass_preview_title">תצוגה מקדימה של Liquid Glass</string>
+    <string name="settings_glass_preview_desc">הקש או לחץ והחזק וגרור על פני הסרגל לבדיקה</string>
+    <string name="settings_glass_preset_clear">שקוף</string>
+    <string name="settings_glass_preset_balanced">מאוזן</string>
+    <string name="settings_glass_preset_frosted">חלבי</string>
 </resources>

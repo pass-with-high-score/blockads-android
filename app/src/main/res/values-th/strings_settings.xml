@@ -424,4 +424,11 @@
     <string name="proxy_add_choice_wireguard_file_desc">นำเข้าไฟล์การตั้งค่า WireGuard หรือ AmneziaWG</string>
     <string name="settings_telegram_channel">ช่อง Telegram</string>
     <string name="settings_telegram_channel_desc">ติดตามการอัปเดตและประกาศบน Telegram</string>
+    <string name="settings_local_logging_title">บันทึกดีบักในเครื่อง</string>
+    <string name="settings_local_logging_subtitle">บันทึกไฟล์ดีบักแบบออฟไลน์บนอุปกรณ์เพื่อช่วยแก้ไขปัญหา ปิดเพื่อหยุดการเขียนไฟล์บันทึก</string>
+    <string name="settings_glass_preview_title">ตัวอย่าง Liquid Glass</string>
+    <string name="settings_glass_preview_desc">แตะหรือกดค้างแล้วลากไปตามแถบเพื่อทดสอบ</string>
+    <string name="settings_glass_preset_clear">ใส</string>
+    <string name="settings_glass_preset_balanced">สมดุล</string>
+    <string name="settings_glass_preset_frosted">ฝ้า</string>
 </resources>
