@@ -1,0 +1,3 @@
+• Fixed startup crash on GitHub release builds caused by missing Room database implementation
+• Enabled automatic Sentry crash reporting in debug builds for faster troubleshooting
+• Includes all 7.3.0-beta.1 improvements (Proton VPN WireGuard, Liquid Glass UI, Root HTTPS filtering & firewall, IPv6/MTU fixes, and calmer Home tips)

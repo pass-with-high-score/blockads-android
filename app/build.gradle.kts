@@ -66,8 +66,8 @@ android {
         applicationId = "app.pwhs.blockads"
         minSdk = 24
         targetSdk = 36
-        versionCode = 72
-        versionName = "7.3.0-beta.1"
+        versionCode = 73
+        versionName = "7.3.0-beta.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -90,9 +90,13 @@ android {
             dimension = "distribution"
             buildConfigField("Boolean", "IS_STORE", "false")
             buildConfigField("String", "UPDATE_MODE", "\"github\"")
+            val gitCommitEpochSec = providers.exec {
+                commandLine("git", "log", "-1", "--format=%ct")
+                isIgnoreExitValue = true
+            }.standardOutput.asText.map { it.trim().toLongOrNull() ?: 0L }
             val buildTimeMs = providers.environmentVariable("SOURCE_DATE_EPOCH")
-                .map { it.toLong() * 1000L }
-                .orElse(System.currentTimeMillis())
+                .map { it.trim().toLong() * 1000L }
+                .orElse(gitCommitEpochSec.map { it * 1000L })
                 .get()
             buildConfigField("Long", "BUILD_TIME_MS", "${buildTimeMs}L")
         }

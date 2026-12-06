@@ -1,6 +1,7 @@
 package app.pwhs.blockads.utils
 
 import android.content.Context
+import app.pwhs.blockads.BuildConfig
 import io.sentry.Sentry
 import io.sentry.android.core.SentryAndroid
 import timber.log.Timber
@@ -20,8 +21,9 @@ object CrashReportingManager {
         if (!Sentry.isEnabled()) {
             SentryAndroid.init(context) { options ->
                 options.isEnableAutoSessionTracking = true
+                options.environment = if (BuildConfig.DEBUG) "debug" else "production"
             }
-            Timber.i("Sentry has been ENABLED by user opt-in.")
+            Timber.i("Sentry has been ENABLED (env=%s).", if (BuildConfig.DEBUG) "debug" else "production")
         }
     }
 

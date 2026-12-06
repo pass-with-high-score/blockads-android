@@ -31,7 +31,9 @@ jobs:
           fetch-depth: 0
 
       - name: Set Version Name
-        run: echo "VERSION_NAME=${{ github.ref_name }}" >> $GITHUB_ENV
+        run: |
+          echo "VERSION_NAME=${{ github.ref_name }}" >> $GITHUB_ENV
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> $GITHUB_ENV
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -87,6 +89,30 @@ jobs:
 
       - name: Build APK
         run: bundle exec fastlane build_release
+
+      - name: Verify Room AppDatabase_Impl in release APKs
+        run: |
+          python3 - << 'EOF'
+          import glob, sys, zipfile
+          apks = sorted(
+              glob.glob("app/build/outputs/apk/release/app-*-release.apk")
+              + glob.glob("app/build/outputs/apk/github/release/app-github-*-release.apk")
+          )
+          assert apks, "No release APKs found"
+          missing = []
+          for apk in apks:
+              with zipfile.ZipFile(apk) as z:
+                  has_impl = any(
+                      b"AppDatabase_Impl" in z.read(name)
+                      for name in z.namelist()
+                      if name.endswith(".dex")
+                  )
+              print(f"{apk}: AppDatabase_Impl={has_impl}")
+              if not has_impl:
+                  missing.append(apk)
+          if missing:
+              sys.exit(f"ERROR: AppDatabase_Impl missing from: {missing}")
+          EOF
 
       - name: Build Store AAB
         run: ./gradlew :app:bundleStoreRelease :blockadstv:bundleStoreRelease
