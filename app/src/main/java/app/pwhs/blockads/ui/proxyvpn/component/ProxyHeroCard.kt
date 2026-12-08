@@ -1,5 +1,8 @@
 package app.pwhs.blockads.ui.proxyvpn.component
 
+import androidx.compose.ui.platform.LocalContext
+import app.pwhs.blockads.ui.component.CountryFlagRegistry
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -154,7 +157,8 @@ fun ProxyHeroCard(
                     }
             )
 
-            val flagRes = countryCode?.let { CountryFlagRegistry.getFlagResId(it) }
+            val context = LocalContext.current
+            val flagRes = countryCode?.let { CountryFlagRegistry.getFlagResId(context, it) }
             if (flagRes != null) {
                 Image(
                     painter = painterResource(id = flagRes),

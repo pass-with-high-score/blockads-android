@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.proxyvpn.component
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

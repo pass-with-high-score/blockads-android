@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.wireguard
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -278,7 +280,6 @@ private fun WireGuardToggleCard(
             WireGuardGeoIpHelper.getCountryCodeFast(endpoint, activeProfile.name)
         } else null
     }
-    val flagEmoji = countryCode?.let { GeoIpLookup.countryCodeToEmoji(it) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -314,15 +315,23 @@ private fun WireGuardToggleCard(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(
-                        text = if (isWgActive && activeProfile != null) {
-                            if (flagEmoji != null) "$flagEmoji ${activeProfile.name}" else activeProfile.name
-                        } else {
-                            stringResource(R.string.wireguard_import_title)
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (isWgActive && activeProfile != null && !countryCode.isNullOrBlank()) {
+                            CountryFlag(countryCode = countryCode, size = 20.dp)
+                        }
+                        Text(
+                            text = if (isWgActive && activeProfile != null) {
+                                activeProfile.name
+                            } else {
+                                stringResource(R.string.wireguard_import_title)
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                     Text(
                         text = if (isWgActive) {
                             stringResource(R.string.wireguard_connect)

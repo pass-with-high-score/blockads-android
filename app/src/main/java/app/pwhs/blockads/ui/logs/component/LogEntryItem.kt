@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.logs.component
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -197,14 +199,25 @@ fun LogEntryItem(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = displayInfo.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (displayInfo.countryCode.isNotEmpty()) {
+                        CountryFlag(
+                            countryCode = displayInfo.countryCode,
+                            size = 16.dp
+                        )
+                    }
+                    Text(
+                        text = displayInfo.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
                 if (displayInfo.displayAppName.isNotEmpty()) {
                     val canFilterApp = !isSelectionMode && onFilterApp != null && entry.appName.isNotBlank()
                     Text(

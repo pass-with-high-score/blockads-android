@@ -140,7 +140,7 @@ fun ProfileRow(
                     )
                 }
             } else {
-                app.pwhs.blockads.ui.proxyvpn.component.CountryFlag(countryCode = countryCode)
+                app.pwhs.blockads.ui.component.CountryFlag(countryCode = countryCode)
             }
             Spacer(Modifier.width(12.dp))
             Column(

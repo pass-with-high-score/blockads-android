@@ -69,7 +69,6 @@ import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.ProxyProfile
 import app.pwhs.blockads.ui.proxyvpn.component.AddProxyNodeDialog
-import app.pwhs.blockads.ui.proxyvpn.component.CountryFlagRegistry
 import app.pwhs.blockads.ui.proxyvpn.component.UnifiedProxyNodesContent
 import app.pwhs.blockads.ui.proxyvpn.component.ProxyHeroCard
 import app.pwhs.blockads.utils.NodePingResult

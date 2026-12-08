@@ -137,6 +137,10 @@ fun TrafficDestinationsSection(
                             index = index,
                             count = DestinationTimeRange.entries.size
                         ),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
                         label = {
                             Text(
                                 text = stringResource(labelRes),
@@ -154,26 +158,9 @@ fun TrafficDestinationsSection(
             WorldMapCanvas(
                 countryStats = countryStats,
                 selectedCountryIso = selectedCountryIso,
-                onCountrySelected = onCountrySelected
+                onCountrySelected = onCountrySelected,
+                showTooltip = false
             )
-
-            // Top Domains for selected country
-            AnimatedVisibility(
-                visible = selectedCountryIso != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                selectedCountryIso?.let { iso ->
-                    Column {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        CountryTopDomainsCard(
-                            countryCode = iso,
-                            domains = countryTopDomains,
-                            onDismiss = { onCountrySelected(null) }
-                        )
-                    }
-                }
-            }
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -193,9 +180,7 @@ fun TrafficDestinationsSection(
                             totalCount = totalQueries,
                             isSelected = stat.countryCode.equals(selectedCountryIso, ignoreCase = true),
                             onClick = {
-                                onCountrySelected(
-                                    if (stat.countryCode.equals(selectedCountryIso, ignoreCase = true)) null else stat.countryCode
-                                )
+                                onCountrySelected(stat.countryCode)
                             }
                         )
                     }
@@ -215,5 +200,14 @@ fun TrafficDestinationsSection(
                 }
             }
         }
+    }
+
+    selectedCountryIso?.let { iso ->
+        CountryDetailBottomSheet(
+            countryCode = iso,
+            countryStats = countryStats,
+            domains = countryTopDomains,
+            onDismiss = { onCountrySelected(null) }
+        )
     }
 }

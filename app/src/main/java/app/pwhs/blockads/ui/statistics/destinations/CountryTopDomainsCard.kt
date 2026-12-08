@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.statistics.destinations
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,7 +50,6 @@ fun CountryTopDomainsCard(
     modifier: Modifier = Modifier
 ) {
     val countryName = GeoIpLookup.getCountryName(countryCode)
-    val countryEmoji = GeoIpLookup.countryCodeToEmoji(countryCode)
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -69,9 +70,9 @@ fun CountryTopDomainsCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(
-                        text = countryEmoji,
-                        fontSize = 18.sp
+                    CountryFlag(
+                        countryCode = countryCode,
+                        size = 24.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.home.component
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +116,6 @@ fun HomeTopCountriesCard(
             ) {
                 countries.forEach { stat ->
                     val countryName = GeoIpLookup.getCountryName(stat.countryCode)
-                    val flagEmoji = GeoIpLookup.countryCodeToEmoji(stat.countryCode)
                     val ratio = (stat.count.toFloat() / totalCount.toFloat()).coerceIn(0f, 1f)
                     val percent = (ratio * 100f).toInt()
 
@@ -122,18 +123,10 @@ fun HomeTopCountriesCard(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = flagEmoji,
-                                fontSize = 16.sp,
-                            )
-                        }
+                        CountryFlag(
+                            countryCode = stat.countryCode,
+                            size = 32.dp,
+                        )
 
                         Spacer(modifier = Modifier.width(12.dp))
 

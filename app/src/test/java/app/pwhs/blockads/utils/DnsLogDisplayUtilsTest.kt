@@ -27,8 +27,9 @@ class DnsLogDisplayUtilsTest {
         assertTrue(info.isRawConnection)
         assertEquals("212.102.63.92:443", info.rawAddress)
         assertEquals("TCP", info.protocolOrType)
+        assertEquals("US", info.countryCode)
         assertEquals("🇺🇸", info.flagEmoji)
-        assertEquals("🇺🇸 212.102.63.92:443", info.title)
+        assertEquals("212.102.63.92:443", info.title)
         assertEquals("Windscribe", info.displayAppName)
     }
 
@@ -51,8 +52,9 @@ class DnsLogDisplayUtilsTest {
         assertTrue(info.isRawConnection)
         assertEquals("146.70.126.34:443", info.rawAddress)
         assertEquals("TCP", info.protocolOrType)
+        assertEquals("CA", info.countryCode)
         assertEquals("🇨🇦", info.flagEmoji)
-        assertEquals("🇨🇦 146.70.126.34:443", info.title)
+        assertEquals("146.70.126.34:443", info.title)
         assertEquals("Không xác định", info.displayAppName)
     }
 

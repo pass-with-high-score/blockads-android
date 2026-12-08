@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.logs.component
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -268,14 +270,25 @@ fun DomainDetailContent(
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = displayInfo.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (displayInfo.countryCode.isNotEmpty()) {
+                        CountryFlag(
+                            countryCode = displayInfo.countryCode,
+                            size = 18.dp
+                        )
+                    }
+                    Text(
+                        text = displayInfo.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = statusText,

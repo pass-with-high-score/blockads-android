@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.statistics.destinations
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,7 +49,6 @@ fun DestinationCountryItem(
     onClick: () -> Unit = {}
 ) {
     val countryName = GeoIpLookup.getCountryName(stat.countryCode)
-    val flagEmoji = GeoIpLookup.countryCodeToEmoji(stat.countryCode)
     val ratio = if (totalCount > 0) stat.count.toFloat() / totalCount else 0f
     val percentage = ratio * 100f
 
@@ -73,18 +74,10 @@ fun DestinationCountryItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Flag circle
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = flagEmoji,
-                fontSize = 18.sp
-            )
-        }
+        CountryFlag(
+            countryCode = stat.countryCode,
+            size = 36.dp
+        )
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -132,9 +125,10 @@ fun DestinationCountryItem(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp)),
-                color = if (isSelected) Color(0xFF00E676) else AccentBlue,
+                color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                strokeCap = StrokeCap.Round
+                strokeCap = StrokeCap.Round,
+                drawStopIndicator = {}
             )
         }
     }

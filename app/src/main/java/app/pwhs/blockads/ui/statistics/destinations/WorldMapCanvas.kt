@@ -1,8 +1,11 @@
 package app.pwhs.blockads.ui.statistics.destinations
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -50,8 +53,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pwhs.blockads.data.entities.CountryStat
@@ -70,10 +75,14 @@ fun WorldMapCanvas(
     countryStats: List<CountryStat>,
     modifier: Modifier = Modifier,
     selectedCountryIso: String? = null,
-    onCountrySelected: (String?) -> Unit = {}
+    onCountrySelected: (String?) -> Unit = {},
+    autoZoomToSelected: Boolean = false,
+    showTooltip: Boolean = true,
+    showZoomControls: Boolean = true
 ) {
     val context = LocalContext.current
     var shapes by remember { mutableStateOf<List<CountryShape>>(emptyList()) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
 
     LaunchedEffect(Unit) {
         shapes = WorldMapData.load(context)
@@ -90,11 +99,48 @@ fun WorldMapCanvas(
     }
 
     // Zoom and pan state
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offsetX by remember { mutableFloatStateOf(0f) }
-    var offsetY by remember { mutableFloatStateOf(0f) }
+    var targetScale by remember { mutableFloatStateOf(1f) }
+    var targetOffsetX by remember { mutableFloatStateOf(0f) }
+    var targetOffsetY by remember { mutableFloatStateOf(0f) }
 
-    // Pulsing radar animation for active destinations (NordVPN style)
+    LaunchedEffect(autoZoomToSelected, selectedCountryIso, shapes, canvasSize) {
+        if (!autoZoomToSelected || selectedCountryIso == null || shapes.isEmpty() || canvasSize.width == 0) return@LaunchedEffect
+        val target = shapes.firstOrNull { it.iso.equals(selectedCountryIso, ignoreCase = true) } ?: return@LaunchedEffect
+        val canvasW = canvasSize.width.toFloat()
+        val canvasH = canvasSize.height.toFloat()
+        val bounds = target.path.getBounds()
+        val span = maxOf(bounds.width / 1000f, bounds.height / MAP_SPAN_Y).coerceAtLeast(0.05f)
+        val zoom = (0.42f / span).coerceIn(2.0f, 3.8f)
+
+        val baseX = target.centroid.x * (canvasW / 1000f)
+        val baseY = (target.centroid.y - MAP_MIN_Y) * (canvasH / MAP_SPAN_Y)
+        val centerX = canvasW / 2f
+        val centerY = canvasH / 2f
+        val maxPanX = (canvasW * (zoom - 1f)) / 2f
+        val maxPanY = (canvasH * (zoom - 1f)) / 2f
+
+        targetScale = zoom
+        targetOffsetX = ((centerX - baseX) * zoom).coerceIn(-maxPanX, maxPanX)
+        targetOffsetY = ((centerY - baseY) * zoom).coerceIn(-maxPanY, maxPanY)
+    }
+
+    val scale by animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = tween(durationMillis = if (autoZoomToSelected) 450 else 120),
+        label = "map_scale"
+    )
+    val offsetX by animateFloatAsState(
+        targetValue = targetOffsetX,
+        animationSpec = tween(durationMillis = if (autoZoomToSelected) 450 else 120),
+        label = "map_offset_x"
+    )
+    val offsetY by animateFloatAsState(
+        targetValue = targetOffsetY,
+        animationSpec = tween(durationMillis = if (autoZoomToSelected) 450 else 120),
+        label = "map_offset_y"
+    )
+
+    // Pulsing radar animation for active destinations
     val infiniteTransition = rememberInfiniteTransition(label = "pulse_radar")
     val pulseProgress by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -109,7 +155,8 @@ fun WorldMapCanvas(
     val oceanColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
     val idleLandColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val landBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-    val activeAccentColor = AccentBlue
+    val activeAccentColor = MaterialTheme.colorScheme.primary
+    val selectedColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier
@@ -117,28 +164,29 @@ fun WorldMapCanvas(
             .aspectRatio(2.1f)
             .clip(RoundedCornerShape(16.dp))
             .background(oceanColor)
+            .onSizeChanged { canvasSize = it }
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     if (zoom != 1f) {
-                        scale = (scale * zoom).coerceIn(1f, 4f)
+                        targetScale = (targetScale * zoom).coerceIn(1f, 4f)
                     }
-                    if (scale > 1.05f) {
-                        val maxPanX = (size.width * (scale - 1f)) / 2f
-                        val maxPanY = (size.height * (scale - 1f)) / 2f
-                        offsetX = (offsetX + pan.x).coerceIn(-maxPanX, maxPanX)
-                        offsetY = (offsetY + pan.y).coerceIn(-maxPanY, maxPanY)
+                    if (targetScale > 1.05f) {
+                        val maxPanX = (size.width * (targetScale - 1f)) / 2f
+                        val maxPanY = (size.height * (targetScale - 1f)) / 2f
+                        targetOffsetX = (targetOffsetX + pan.x).coerceIn(-maxPanX, maxPanX)
+                        targetOffsetY = (targetOffsetY + pan.y).coerceIn(-maxPanY, maxPanY)
                     }
                 }
             }
             .pointerInput(shapes, scale, offsetX, offsetY) {
                 detectTapGestures(
                     onDoubleTap = {
-                        if (scale > 1.05f) {
-                            scale = 1f
-                            offsetX = 0f
-                            offsetY = 0f
+                        if (targetScale > 1.05f) {
+                            targetScale = 1f
+                            targetOffsetX = 0f
+                            targetOffsetY = 0f
                         } else {
-                            scale = 2.2f
+                            targetScale = 2.2f
                         }
                     },
                     onTap = { tapOffset ->
@@ -189,10 +237,10 @@ fun WorldMapCanvas(
                                 val isSelected = country.iso == selectedCountryIso
 
                                 val fillColor = when {
-                                    isSelected -> Color(0xFF00E676)
+                                    isSelected -> selectedColor
                                     count != null -> {
                                         val ratio = (count.toFloat() / maxCount).coerceIn(0.25f, 1f)
-                                        activeAccentColor.copy(alpha = 0.35f + ratio * 0.65f)
+                                        activeAccentColor.copy(alpha = 0.25f + ratio * 0.45f)
                                     }
                                     else -> idleLandColor
                                 }
@@ -204,7 +252,7 @@ fun WorldMapCanvas(
                                 )
                                 drawPath(
                                     path = country.path,
-                                    color = if (isSelected) Color(0xFF00E676) else landBorderColor,
+                                    color = if (isSelected) selectedColor else landBorderColor,
                                     style = Stroke(width = if (isSelected) 1.5f else 0.5f)
                                 )
                             }
@@ -223,7 +271,7 @@ fun WorldMapCanvas(
         }
 
         // Floating Map Controls (Zoom in, Zoom out, Reset fit)
-        Surface(
+        if (showZoomControls) Surface(
             shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
             shadowElevation = 4.dp,
@@ -235,12 +283,12 @@ fun WorldMapCanvas(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(2.dp)
             ) {
-                if (scale > 1.05f) {
+                if (targetScale > 1.05f) {
                     IconButton(
                         onClick = {
-                            scale = 1f
-                            offsetX = 0f
-                            offsetY = 0f
+                            targetScale = 1f
+                            targetOffsetX = 0f
+                            targetOffsetY = 0f
                         },
                         modifier = Modifier.size(28.dp)
                     ) {
@@ -254,33 +302,33 @@ fun WorldMapCanvas(
                 }
                 IconButton(
                     onClick = {
-                        scale = (scale / 1.35f).coerceAtLeast(1f)
-                        if (scale <= 1.05f) {
-                            offsetX = 0f
-                            offsetY = 0f
+                        targetScale = (targetScale / 1.35f).coerceAtLeast(1f)
+                        if (targetScale <= 1.05f) {
+                            targetOffsetX = 0f
+                            targetOffsetY = 0f
                         }
                     },
                     modifier = Modifier.size(28.dp),
-                    enabled = scale > 1.05f
+                    enabled = targetScale > 1.05f
                 ) {
                     Icon(
                         imageVector = Icons.Default.Remove,
                         contentDescription = "Zoom Out",
-                        tint = if (scale > 1.05f) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        tint = if (targetScale > 1.05f) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
                 IconButton(
                     onClick = {
-                        scale = (scale * 1.35f).coerceAtMost(4f)
+                        targetScale = (targetScale * 1.35f).coerceAtMost(4f)
                     },
                     modifier = Modifier.size(28.dp),
-                    enabled = scale < 4f
+                    enabled = targetScale < 4f
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Zoom In",
-                        tint = if (scale < 4f) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        tint = if (targetScale < 4f) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -288,10 +336,9 @@ fun WorldMapCanvas(
         }
 
         // Selected Country Tooltip
-        selectedCountryIso?.let { iso ->
+        if (showTooltip) selectedCountryIso?.let { iso ->
             val count = statsMap[iso] ?: 0
             val percent = if (totalQueries > 0) (count * 100f / totalQueries) else 0f
-            val emoji = GeoIpLookup.countryCodeToEmoji(iso)
             val name = GeoIpLookup.getCountryName(iso)
 
             Surface(
@@ -307,7 +354,7 @@ fun WorldMapCanvas(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
-                    Text(text = emoji, fontSize = 16.sp)
+                    CountryFlag(countryCode = iso, size = 20.dp)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = name,

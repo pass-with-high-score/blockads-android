@@ -593,9 +593,9 @@ fun HomeApp(
                             updatedCount
                         },
                         flagContent = { countryCode, size ->
-                            app.pwhs.blockads.ui.proxyvpn.component.CountryFlag(
+                            app.pwhs.blockads.ui.component.CountryFlag(
                                 countryCode = countryCode,
-                                modifier = Modifier.size(size),
+                                size = size,
                             )
                         },
                         socketProtector = { socket ->

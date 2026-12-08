@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.home.component
 
+import app.pwhs.blockads.ui.component.CountryFlag
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -177,11 +179,10 @@ fun RoutingModeBottomSheet(
             val hasActiveProfile = resolvedProfile != null
             val isWg = resolvedProfile?.second == "WireGuard"
 
-            val proxyStatusText = resolvedProfile?.let { (name, proto, cc) ->
-                val flag = cc?.let { GeoIpLookup.countryCodeToEmoji(it) }.orEmpty()
-                val prefix = if (flag.isNotEmpty()) "$flag " else ""
-                "$prefix$name • $proto"
+            val proxyStatusText = resolvedProfile?.let { (name, proto, _) ->
+                "$name • $proto"
             } ?: stringResource(R.string.routing_mode_no_proxy_profile)
+            val proxyCountryCode = resolvedProfile?.third
 
             RoutingModeCard(
                 icon = if (isWg) Icons.Default.Security else Icons.Default.VpnKey,
@@ -189,6 +190,7 @@ fun RoutingModeBottomSheet(
                 title = stringResource(R.string.routing_mode_proxy_vpn_title),
                 description = stringResource(R.string.routing_mode_proxy_vpn_desc),
                 statusText = proxyStatusText,
+                statusCountryCode = proxyCountryCode,
                 statusColor = if (hasActiveProfile) MaterialTheme.colorScheme.primary else DangerRed,
                 onConfigure = onConfigureProxyVpn,
                 isSelected = isProxyMode,
@@ -233,6 +235,7 @@ private fun RoutingModeCard(
     modifier: Modifier = Modifier,
     badge: String? = null,
     statusText: String? = null,
+    statusCountryCode: String? = null,
     statusColor: Color? = null,
     onConfigure: (() -> Unit)? = null
 ) {
@@ -320,14 +323,22 @@ private fun RoutingModeCard(
                 )
 
                 if (statusText != null) {
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusColor ?: TextSecondary,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (!statusCountryCode.isNullOrBlank()) {
+                            CountryFlag(countryCode = statusCountryCode, size = 15.dp)
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = statusColor ?: TextSecondary,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 

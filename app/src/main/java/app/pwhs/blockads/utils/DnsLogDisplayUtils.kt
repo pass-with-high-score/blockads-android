@@ -8,6 +8,7 @@ data class DnsLogDisplayInfo(
     val rawAddress: String,
     val protocolOrType: String,
     val isRawConnection: Boolean,
+    val countryCode: String,
     val flagEmoji: String,
     val displayAppName: String
 )
@@ -23,16 +24,14 @@ fun DnsLogEntry.toDisplayInfo(unknownAppLabel: String): DnsLogDisplayInfo {
         else -> queryType
     }
 
-    val flag = if (countryCode.isNotEmpty()) {
-        val emoji = GeoIpLookup.countryCodeToEmoji(countryCode)
+    val cleanCountryCode = countryCode.trim().uppercase().takeIf {
+        it.length == 2 && it[0].isLetter() && it[1].isLetter()
+    }.orEmpty()
+
+    val flag = if (cleanCountryCode.isNotEmpty()) {
+        val emoji = GeoIpLookup.countryCodeToEmoji(cleanCountryCode)
         if (emoji == "🌐") "" else emoji
     } else ""
-
-    val title = if (flag.isNotEmpty() && isRaw) {
-        "$flag $rawAddress"
-    } else {
-        rawAddress
-    }
 
     val appLabel = when {
         appName.isBlank() || appName == "uid:0" || appName.equals("unknown", ignoreCase = true) -> unknownAppLabel
@@ -41,10 +40,11 @@ fun DnsLogEntry.toDisplayInfo(unknownAppLabel: String): DnsLogDisplayInfo {
     }
 
     return DnsLogDisplayInfo(
-        title = title,
+        title = rawAddress,
         rawAddress = rawAddress,
         protocolOrType = effectiveProto,
         isRawConnection = isRaw,
+        countryCode = cleanCountryCode,
         flagEmoji = flag,
         displayAppName = appLabel
     )
