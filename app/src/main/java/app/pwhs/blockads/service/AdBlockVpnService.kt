@@ -150,7 +150,13 @@ class AdBlockVpnService : VpnService() {
         batteryMonitor = BatteryMonitor(this)
         notificationHelper = NotificationHelper(this, appPrefs)
         vpnNotificationManager = VpnNotificationManager(applicationContext)
-        tunnelBuilder = VpnTunnelBuilder(this, appPrefs)
+        tunnelBuilder = VpnTunnelBuilder(
+            vpnService = this,
+            appPrefs = appPrefs,
+            hasLanFirewallRulesProvider = {
+                ::session.isInitialized && session.firewallManager?.getLanBlockedPackages()?.isNotEmpty() == true
+            }
+        )
         engineCoordinator = VpnEngineCoordinator(this, appPrefs, filterRepo, firewallRuleDao)
 
         goTunnelAdapter = GoTunnelAdapter(
@@ -271,38 +277,49 @@ class AdBlockVpnService : VpnService() {
         serviceScope.launch {
             kotlinx.coroutines.flow.combine(
                 configDao.getActiveFlow(),
-                customDnsRuleDao.getAllFlow()
-            ) { activeConfig, customRules -> activeConfig to customRules }
-                .collect { (activeConfig, customRules) ->
-                    if (::goTunnelAdapter.isInitialized) {
-                        val userRuleLines = customRules
-                            .filter {
-                                it.isEnabled &&
-                                    it.ruleType != app.pwhs.blockads.data.entities.RuleType.COMMENT &&
-                                    it.packageName.isBlank() &&
-                                    it.rule.contains(',')
-                            }
-                            .map { it.rule.trim() }
-                        val merged = buildString {
-                            if (userRuleLines.isNotEmpty()) {
-                                appendLine("[filter_local]")
-                                userRuleLines.forEach { appendLine(it) }
-                                appendLine()
-                            }
-                            val base = activeConfig?.content.orEmpty()
-                            if (base.isNotBlank()) {
-                                append(base)
-                            }
+                customDnsRuleDao.getAllFlow(),
+                appPrefs.firewallEnabled,
+                firewallRuleDao.getAll()
+            ) { activeConfig, customRules, firewallEnabled, firewallRules ->
+                Triple(activeConfig, customRules, firewallEnabled to firewallRules)
+            }.collect { (activeConfig, customRules, firewallPair) ->
+                if (::goTunnelAdapter.isInitialized) {
+                    val (fwEnabled, fwRules) = firewallPair
+                    val lanFirewallLines = LanFirewallRuleBuilder.buildRulesetLines(
+                        context = this@AdBlockVpnService,
+                        firewallEnabled = fwEnabled,
+                        rules = fwRules
+                    )
+                    val userRuleLines = customRules
+                        .filter {
+                            it.isEnabled &&
+                                it.ruleType != app.pwhs.blockads.data.entities.RuleType.COMMENT &&
+                                it.packageName.isBlank() &&
+                                it.rule.contains(',')
                         }
-                        val count = goTunnelAdapter.setRulesetConfig(merged)
-                        Timber.d(
-                            "Active ruleset config updated in Go engine: %s + %d user rules (%d total)",
-                            activeConfig?.name,
-                            userRuleLines.size,
-                            count
-                        )
+                        .map { it.rule.trim() }
+                    val localLines = lanFirewallLines + userRuleLines
+                    val merged = buildString {
+                        if (localLines.isNotEmpty()) {
+                            appendLine("[filter_local]")
+                            localLines.forEach { appendLine(it) }
+                            appendLine()
+                        }
+                        val base = activeConfig?.content.orEmpty()
+                        if (base.isNotBlank()) {
+                            append(base)
+                        }
                     }
+                    val count = goTunnelAdapter.setRulesetConfig(merged)
+                    Timber.d(
+                        "Active ruleset config updated in Go engine: %s + %d LAN firewall + %d user rules (%d total)",
+                        activeConfig?.name,
+                        lanFirewallLines.size,
+                        userRuleLines.size,
+                        count
+                    )
                 }
+            }
         }
         serviceScope.launch {
             geoIpManager.updateEvents.collect {

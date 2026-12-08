@@ -6,6 +6,8 @@
     <string name="firewall_settings_enable_desc">Control internet access per app over Wi-Fi and mobile data</string>
     <string name="firewall_block_roaming">Block on Roaming</string>
     <string name="firewall_network_roaming">Roaming</string>
+    <string name="firewall_block_lan">Block Local Network (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
     <string name="firewall_prompt_toggle_title">Ask when app connects</string>
     <string name="firewall_prompt_toggle_desc">Ask before allowing network access for apps without a rule</string>
     <string name="firewall_block_new_apps_title">Block new apps by default</string>

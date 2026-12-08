@@ -106,3 +106,35 @@ MATCH,DIRECT
 		t.Fatalf("expected DIRECT for NOT(IN-TYPE,TUN), got %s", policy)
 	}
 }
+
+func TestPerAppLanBlockRuleMatching(t *testing.T) {
+	snippet := `
+[filter_local]
+AND,((UID,10123),(OR,((GEOIP,LAN),(IP-CIDR,224.0.0.0/4),(IP-CIDR,255.255.255.255/32)))),REJECT-DROP
+MATCH,DIRECT
+`
+	cfg, err := ParseRuleset(snippet)
+	if err != nil {
+		t.Fatalf("ParseRuleset error: %v", err)
+	}
+	m := NewMatcher(cfg)
+
+	for _, ip := range []string{"192.168.1.1", "10.0.0.5", "172.16.0.1", "169.254.1.1", "239.255.255.250", "255.255.255.255", "fe80::1", "fd12::1"} {
+		policy, _ := MatchRuleContext(m, MatchContext{DstIP: net.ParseIP(ip), UID: 10123, DSCP: -1, InType: "TUN"})
+		if policy != PolicyRejectDrop {
+			t.Fatalf("expected REJECT-DROP for UID 10123 -> %s, got %s", ip, policy)
+		}
+	}
+
+	// Same UID to public IP must not be blocked by LAN rule
+	policy, _ := MatchRuleContext(m, MatchContext{DstIP: net.ParseIP("8.8.8.8"), UID: 10123, DSCP: -1, InType: "TUN"})
+	if policy != PolicyDirect {
+		t.Fatalf("expected DIRECT for UID 10123 -> 8.8.8.8, got %s", policy)
+	}
+
+	// Different UID to LAN IP must not be blocked
+	policy, _ = MatchRuleContext(m, MatchContext{DstIP: net.ParseIP("192.168.1.1"), UID: 10456, DSCP: -1, InType: "TUN"})
+	if policy != PolicyDirect {
+		t.Fatalf("expected DIRECT for UID 10456 -> 192.168.1.1, got %s", policy)
+	}
+}

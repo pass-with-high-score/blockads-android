@@ -32,7 +32,8 @@ sealed interface TunnelResult {
 class VpnTunnelBuilder(
     private val vpnService: VpnService,
     private val appPrefs: AppPreferences,
-    private val hasIpv6Provider: () -> Boolean = { NetworkInfoHelper.hasRoutableIpv6(vpnService) }
+    private val hasIpv6Provider: () -> Boolean = { NetworkInfoHelper.hasRoutableIpv6(vpnService) },
+    private val hasLanFirewallRulesProvider: () -> Boolean = { false }
 ) {
     /** Tracks whether the last established direct-mode TUN included IPv6 (::/0). Null in WireGuard mode. */
     @Volatile
@@ -183,10 +184,11 @@ class VpnTunnelBuilder(
                     runCatching { appPrefs.tailscale.isEnabledSnapshot() }.getOrDefault(false)
                 }
                 val excludeLanPref = runBlocking { appPrefs.excludeLan.first() }
-                // When Tailscale is enabled, RFC1918 LAN packets must enter the Go tunnel so
-                // Subnet Router CIDRs can be matched; non-Tailscale LAN IPs are dialed directly
-                // via protected sockets inside Go's FullTunnel handler.
-                val excludeLan = excludeLanPref && !tailscaleEnabled
+                val hasLanFirewallRules = hasLanFirewallRulesProvider()
+                // When Tailscale or per-app LAN firewall blocking is enabled, LAN packets must
+                // enter the Go tunnel so rules can be enforced; allowed LAN traffic is still
+                // dialed directly via protected sockets inside Go's FullTunnel handler.
+                val excludeLan = excludeLanPref && !tailscaleEnabled && !hasLanFirewallRules
                 val preferredIp = runBlocking { appPrefs.preferredIPType.first() }
                 val allowIpv6 = when (preferredIp) {
                     AppPreferences.PREFERRED_IP_IPV4 -> false

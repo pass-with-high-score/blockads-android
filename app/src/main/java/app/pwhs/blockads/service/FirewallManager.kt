@@ -75,6 +75,18 @@ class FirewallManager(
         }
     }
 
+    /** Returns package names currently blocked from accessing local network (LAN) ranges. */
+    fun getLanBlockedPackages(): Set<String> = buildSet {
+        for (rule in rulesCache.values) {
+            if (rule.isEnabled &&
+                rule.blockLan &&
+                (!rule.scheduleEnabled || isWithinSchedule(rule))
+            ) {
+                add(rule.packageName)
+            }
+        }
+    }
+
     fun decisionFor(packageName: String): FirewallDecision {
         val rule = rulesCache[packageName] ?: return FirewallDecision.UNDECIDED
         return if (rule.isEnabled) FirewallDecision.BLOCKED else FirewallDecision.ALLOWED

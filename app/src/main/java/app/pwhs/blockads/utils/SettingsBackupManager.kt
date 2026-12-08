@@ -295,6 +295,7 @@ class SettingsBackupManager(
                         blockWifi = r.blockWifi,
                         blockMobileData = r.blockMobileData,
                         blockRoaming = r.blockRoaming,
+                        blockLan = r.blockLan,
                         scheduleEnabled = r.scheduleEnabled,
                         scheduleStartHour = r.scheduleStartHour,
                         scheduleStartMinute = r.scheduleStartMinute,

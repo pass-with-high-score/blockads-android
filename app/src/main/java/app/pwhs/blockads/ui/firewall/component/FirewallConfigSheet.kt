@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -111,6 +112,9 @@ fun FirewallConfigContent(
     var blockRoaming by remember(app.packageName, existingRule) {
         mutableStateOf(existingRule?.blockRoaming ?: false)
     }
+    var blockLan by remember(app.packageName, existingRule) {
+        mutableStateOf(existingRule?.blockLan ?: false)
+    }
     var scheduleEnabled by remember(app.packageName, existingRule) {
         mutableStateOf(existingRule?.scheduleEnabled ?: false)
     }
@@ -131,6 +135,7 @@ fun FirewallConfigContent(
         wifi: Boolean = blockWifi,
         mobile: Boolean = blockMobileData,
         roaming: Boolean = blockRoaming,
+        lan: Boolean = blockLan,
         schedule: Boolean = scheduleEnabled,
         sHour: Int = startHour,
         sMinute: Int = startMinute,
@@ -144,6 +149,7 @@ fun FirewallConfigContent(
                 blockWifi = wifi,
                 blockMobileData = mobile,
                 blockRoaming = roaming,
+                blockLan = lan,
                 scheduleEnabled = schedule,
                 scheduleStartHour = sHour,
                 scheduleStartMinute = sMinute,
@@ -254,6 +260,18 @@ fun FirewallConfigContent(
                 onCheckedChange = {
                     blockRoaming = it
                     persistRule(roaming = it)
+                }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ConfigToggleRow(
+                icon = Icons.Default.Lan,
+                title = stringResource(R.string.firewall_block_lan),
+                checked = blockLan,
+                onCheckedChange = {
+                    blockLan = it
+                    persistRule(lan = it)
                 }
             )
 

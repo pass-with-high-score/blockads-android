@@ -119,15 +119,18 @@ class ProfileUnifiedConfigHelperTest {
                     blockWifi = false,
                     blockMobileData = false,
                     blockRoaming = true,
+                    blockLan = true,
                     isEnabled = true
                 )
             )
         )
         assertTrue(roamingConf.contains("block_roaming=true"))
+        assertTrue(roamingConf.contains("block_lan=true"))
         val parsedRoam = ProfileUnifiedConfigHelper.parseFirewallRules(roamingConf).single()
         assertFalse(parsedRoam.blockWifi)
         assertFalse(parsedRoam.blockMobileData)
         assertTrue(parsedRoam.blockRoaming)
+        assertTrue(parsedRoam.blockLan)
     }
 
     @Test

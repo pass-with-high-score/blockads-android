@@ -99,6 +99,28 @@ class FirewallManagerNetworkTest {
     }
 
     @Test
+    fun `getLanBlockedPackages returns enabled blockLan packages respecting schedule`() = runTest {
+        val now = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+        val away = (now + 180) % 1440
+        val m = manager(
+            FirewallRule(packageName = "lanOnly", blockWifi = false, blockMobileData = false, blockLan = true, isEnabled = true),
+            FirewallRule(packageName = "lanDisabled", blockLan = true, isEnabled = false),
+            FirewallRule(packageName = "noLan", blockLan = false, isEnabled = true),
+            FirewallRule(
+                packageName = "lanOutsideSchedule",
+                blockLan = true,
+                scheduleEnabled = true,
+                scheduleStartHour = away / 60,
+                scheduleStartMinute = away % 60,
+                scheduleEndHour = away / 60,
+                scheduleEndMinute = away % 60,
+                isEnabled = true
+            )
+        )
+        assertEquals(setOf("lanOnly"), m.getLanBlockedPackages())
+    }
+
+    @Test
     fun `isCellularRoaming checks NET_CAPABILITY_NOT_ROAMING on API 28+ and activeNetworkInfo below`() = runTest {
         val m = manager()
         net = Net.CELLULAR_ROAMING

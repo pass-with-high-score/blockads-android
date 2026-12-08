@@ -154,6 +154,7 @@ class RootProxyService : Service() {
 
     @Volatile
     private var lastSyncedBlockedUids: Set<Int>? = null
+    private var lastSyncedLanBlockedUids: Set<Int>? = null
 
     @Volatile
     private var isNetworkCallbackRegistered = false
@@ -296,6 +297,7 @@ class RootProxyService : Service() {
                 } else emptyList()
 
                 var initialBlockedUids = emptyList<Int>()
+                var initialLanBlockedUids = emptyList<Int>()
                 val proxyStarted = RootProxyStartup.establish(
                     retryManager = { retryManager },
                     ensureRootShell = IptablesManager::ensureRootShell,
@@ -312,11 +314,14 @@ class RootProxyService : Service() {
                     },
                     setupRules = {
                         val blockedUids = resolveBlockedUidsFromManager()
+                        val lanBlockedUids = resolveLanBlockedUidsFromManager()
                         initialBlockedUids = blockedUids
+                        initialLanBlockedUids = lanBlockedUids
                         IptablesManager.setupRules(
                             this@RootProxyService,
                             whitelistUids = whitelistedUids,
                             blockedUids = blockedUids,
+                            lanBlockedUids = lanBlockedUids,
                             httpsFiltering = httpsFiltering,
                             browserUids = browserUids,
                         )
@@ -333,6 +338,7 @@ class RootProxyService : Service() {
 
                 retryManager.reset()
                 lastSyncedBlockedUids = initialBlockedUids.toSet()
+                lastSyncedLanBlockedUids = initialLanBlockedUids.toSet()
 
                 // Start the background /proc/net/udp snapshotter. The
                 // engine's AppResolver reads from this snapshot instead
@@ -482,18 +488,22 @@ class RootProxyService : Service() {
                         currentCoroutineContext().ensureActive()
                         if (_state.value == VpnState.RUNNING) {
                             val blockedUids = resolveBlockedUids(reloadRules = true)
+                            val lanBlockedUids = resolveLanBlockedUidsFromManager()
                             currentCoroutineContext().ensureActive()
                             if (_state.value != VpnState.RUNNING) return@withLock
                             val ok = IptablesManager.setupRules(
                                 this@RootProxyService,
                                 whitelistUids = whitelistedUids,
                                 blockedUids = blockedUids,
+                                lanBlockedUids = lanBlockedUids,
                             )
                             if (_state.value != VpnState.RUNNING) {
                                 IptablesManager.teardownRules()
                                 lastSyncedBlockedUids = null
+                                lastSyncedLanBlockedUids = null
                             } else {
                                 lastSyncedBlockedUids = if (ok) blockedUids.toSet() else null
+                                lastSyncedLanBlockedUids = if (ok) lanBlockedUids.toSet() else null
                                 if (ok) registerNetworkCallback()
                             }
                         }
@@ -505,14 +515,18 @@ class RootProxyService : Service() {
         }
     }
 
-    private fun resolveBlockedUidsFromManager(): List<Int> {
-        val manager = firewallManager ?: return emptyList()
-        val blockedPackages = manager.getBlockedPackages()
-        if (blockedPackages.isEmpty()) return emptyList()
+    private fun resolveBlockedUidsFromManager(): List<Int> =
+        resolveUidsForPackages(firewallManager?.getBlockedPackages().orEmpty())
+
+    private fun resolveLanBlockedUidsFromManager(): List<Int> =
+        resolveUidsForPackages(firewallManager?.getLanBlockedPackages().orEmpty())
+
+    private fun resolveUidsForPackages(packages: Set<String>): List<Int> {
+        if (packages.isEmpty()) return emptyList()
 
         val ownUid = applicationInfo.uid
         val whitelisted = whitelistedUids.toSet()
-        return blockedPackages.mapNotNull { pkg ->
+        return packages.mapNotNull { pkg ->
             try {
                 packageManager.getApplicationInfo(pkg, 0).uid.also {
                     missingBlockedPackages.remove(pkg)
@@ -567,28 +581,34 @@ class RootProxyService : Service() {
             if (_state.value != VpnState.RUNNING) return
 
             val targetUids = resolveBlockedUids(reloadRules = reloadRules)
+            val targetLanUids = resolveLanBlockedUidsFromManager()
             currentCoroutineContext().ensureActive()
             if (_state.value != VpnState.RUNNING) return
             val targetSet = targetUids.toSet()
+            val targetLanSet = targetLanUids.toSet()
             val previousSet = lastSyncedBlockedUids
+            val previousLanSet = lastSyncedLanBlockedUids
 
+            val hasRules = targetSet.isNotEmpty() || targetLanSet.isNotEmpty()
             val needsSync = when {
-                previousSet == null -> true
-                targetSet != previousSet -> true
-                targetSet.isNotEmpty() && !IptablesManager.isFirewallActive() -> true
+                previousSet == null || previousLanSet == null -> true
+                targetSet != previousSet || targetLanSet != previousLanSet -> true
+                hasRules && !IptablesManager.isFirewallActive() -> true
                 else -> false
             }
 
             if (!needsSync) return
 
             currentCoroutineContext().ensureActive()
-            val synced = IptablesManager.syncFirewallRules(this@RootProxyService, targetUids)
+            val synced = IptablesManager.syncFirewallRules(this@RootProxyService, targetUids, targetLanUids)
             if (_state.value != VpnState.RUNNING) {
                 IptablesManager.teardownRules()
                 lastSyncedBlockedUids = null
+                lastSyncedLanBlockedUids = null
                 return
             }
             lastSyncedBlockedUids = if (synced) targetSet else null
+            lastSyncedLanBlockedUids = if (synced) targetLanSet else null
         }
     }
 

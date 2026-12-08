@@ -82,19 +82,35 @@ object IptablesManager {
      * @param blockedUids UIDs of apps blocked by the firewall in `filter OUTPUT`
      * @return true if at least IPv4 rules succeeded
      */
+    private val LAN_CIDRS_V4 = listOf(
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "169.254.0.0/16",
+        "224.0.0.0/4",
+        "255.255.255.255/32"
+    )
+    private val LAN_CIDRS_V6 = listOf(
+        "fc00::/7",
+        "fe80::/10",
+        "ff00::/8"
+    )
+
     fun setupRules(
         context: Context,
         blockDoT: Boolean = true,
         whitelistUids: Collection<Int> = emptyList(),
         blockedUids: Collection<Int> = emptyList(),
+        lanBlockedUids: Collection<Int> = emptyList(),
         httpsFiltering: Boolean = false,
         browserUids: Collection<Int> = emptyList(),
     ): Boolean {
         val uid = context.applicationInfo.uid
         val targetBlockedUids = filterBlockedUids(uid, blockedUids)
+        val targetLanUids = filterBlockedUids(uid, lanBlockedUids).filterNot { it in targetBlockedUids }
         Timber.d(
             "Setting up iptables rules for UID=$uid, blockDoT=$blockDoT, https=$httpsFiltering, " +
-                "browsers=${browserUids.size}, whitelistUids=$whitelistUids, blockedUidsCount=${targetBlockedUids.size}"
+                "browsers=${browserUids.size}, whitelistUids=$whitelistUids, blockedUidsCount=${targetBlockedUids.size}, lanBlockedUidsCount=${targetLanUids.size}"
         )
 
         // Always teardown first (idempotent)
@@ -156,14 +172,15 @@ object IptablesManager {
             }
         }
 
-        val firewallOk = if (targetBlockedUids.isEmpty()) {
+        val hasFirewallRules = targetBlockedUids.isNotEmpty() || targetLanUids.isNotEmpty()
+        val firewallOk = if (!hasFirewallRules) {
             true
         } else {
-            applyFirewallRules(uid, targetBlockedUids)
+            applyFirewallRules(uid, targetBlockedUids, targetLanUids)
         }
 
         // Verify rules are actually in place
-        val verified = isActive() && (targetBlockedUids.isEmpty() || isFirewallActive())
+        val verified = isActive() && (!hasFirewallRules || isFirewallActive())
         if (verified) {
             Timber.d("iptables rules verified active")
         } else {
@@ -177,18 +194,23 @@ object IptablesManager {
      * Atomically update only the per-app [CHAIN_FIREWALL] chain (IPv4 and IPv6)
      * without disturbing [CHAIN], [CHAIN_FILTER], or Android Private DNS settings.
      */
-    fun syncFirewallRules(context: Context, blockedUids: Collection<Int>): Boolean {
+    fun syncFirewallRules(
+        context: Context,
+        blockedUids: Collection<Int>,
+        lanBlockedUids: Collection<Int> = emptyList()
+    ): Boolean {
         val uid = context.applicationInfo.uid
         val targetUids = filterBlockedUids(uid, blockedUids)
-        Timber.d("Syncing $CHAIN_FIREWALL rules for ownUid=$uid, targetUidsCount=${targetUids.size}")
+        val targetLanUids = filterBlockedUids(uid, lanBlockedUids).filterNot { it in targetUids }
+        Timber.d("Syncing $CHAIN_FIREWALL rules for ownUid=$uid, targetUidsCount=${targetUids.size}, lanUidsCount=${targetLanUids.size}")
 
-        if (targetUids.isEmpty()) {
+        if (targetUids.isEmpty() && targetLanUids.isEmpty()) {
             val teardown = firewallTeardownCommands()
             shell.exec(*teardown.toTypedArray())
             return true
         }
 
-        val applied = applyFirewallRules(uid, targetUids)
+        val applied = applyFirewallRules(uid, targetUids, targetLanUids)
         val verified = isFirewallActive()
         if (!verified) {
             Timber.e("$CHAIN_FIREWALL rules NOT active after sync")
@@ -196,9 +218,9 @@ object IptablesManager {
         return applied && verified
     }
 
-    private fun applyFirewallRules(uid: Int, targetUids: List<Int>): Boolean {
-        val ipv4Ok = applyFirewallChain("iptables", "iptables-restore", uid, targetUids)
-        val ipv6AttemptedOk = applyFirewallChain("ip6tables", "ip6tables-restore", uid, targetUids)
+    private fun applyFirewallRules(uid: Int, targetUids: List<Int>, targetLanUids: List<Int> = emptyList()): Boolean {
+        val ipv4Ok = applyFirewallChain("iptables", "iptables-restore", uid, targetUids, targetLanUids, isIpv6 = false)
+        val ipv6AttemptedOk = applyFirewallChain("ip6tables", "ip6tables-restore", uid, targetUids, targetLanUids, isIpv6 = true)
         val ipv6Ok = ipv6AttemptedOk || !isIpv6FilterSupported()
         if (!ipv6Ok) {
             Timber.e("IPv6 $CHAIN_FIREWALL update failed while ip6tables filter is supported")
@@ -210,9 +232,11 @@ object IptablesManager {
         bin: String,
         restoreBin: String,
         uid: Int,
-        targetUids: List<Int>
+        targetUids: List<Int>,
+        targetLanUids: List<Int>,
+        isIpv6: Boolean
     ): Boolean {
-        val restoreWaitCmd = buildFirewallRestoreShellCommand(bin, restoreBin, uid, targetUids, waitFlag = true)
+        val restoreWaitCmd = buildFirewallRestoreShellCommand(bin, restoreBin, uid, targetUids, waitFlag = true, lanBlockedUids = targetLanUids, isIpv6 = isIpv6)
             ?: return true
         val restoreWaitResult = shell.exec(restoreWaitCmd)
         if (restoreWaitResult.isSuccess) return true
@@ -220,7 +244,7 @@ object IptablesManager {
             "$restoreBin --noflush -w failed, retrying without -w: err=${restoreWaitResult.err} out=${restoreWaitResult.out}"
         )
 
-        val restoreNoWaitCmd = buildFirewallRestoreShellCommand(bin, restoreBin, uid, targetUids, waitFlag = false)
+        val restoreNoWaitCmd = buildFirewallRestoreShellCommand(bin, restoreBin, uid, targetUids, waitFlag = false, lanBlockedUids = targetLanUids, isIpv6 = isIpv6)
             ?: return true
         val restoreNoWaitResult = shell.exec(restoreNoWaitCmd)
         if (restoreNoWaitResult.isSuccess) return true
@@ -230,7 +254,7 @@ object IptablesManager {
         )
 
         shell.exec(*firewallTeardownCommandsFor(bin).toTypedArray())
-        val commands = buildFirewallCommands(bin, uid, targetUids)
+        val commands = buildFirewallCommands(bin, uid, targetUids, targetLanUids, isIpv6)
         var allSucceeded = true
         for (cmd in commands) {
             var result = shell.exec(cmd)
@@ -371,15 +395,29 @@ object IptablesManager {
         addAll(buildFirewallIpv6Commands(uid, blockedUids))
     }
 
-    internal fun buildFirewallIpv4Commands(uid: Int, blockedUids: Collection<Int>): List<String> =
-        buildFirewallCommands("iptables", uid, blockedUids)
+    internal fun buildFirewallIpv4Commands(
+        uid: Int,
+        blockedUids: Collection<Int>,
+        lanBlockedUids: Collection<Int> = emptyList()
+    ): List<String> = buildFirewallCommands("iptables", uid, blockedUids, lanBlockedUids, isIpv6 = false)
 
-    internal fun buildFirewallIpv6Commands(uid: Int, blockedUids: Collection<Int>): List<String> =
-        buildFirewallCommands("ip6tables", uid, blockedUids)
+    internal fun buildFirewallIpv6Commands(
+        uid: Int,
+        blockedUids: Collection<Int>,
+        lanBlockedUids: Collection<Int> = emptyList()
+    ): List<String> = buildFirewallCommands("ip6tables", uid, blockedUids, lanBlockedUids, isIpv6 = true)
 
-    private fun buildFirewallCommands(bin: String, uid: Int, blockedUids: Collection<Int>): List<String> {
+    private fun buildFirewallCommands(
+        bin: String,
+        uid: Int,
+        blockedUids: Collection<Int>,
+        lanBlockedUids: Collection<Int> = emptyList(),
+        isIpv6: Boolean = false
+    ): List<String> {
         val targetUids = filterBlockedUids(uid, blockedUids)
-        if (targetUids.isEmpty()) return emptyList()
+        val targetLanUids = filterBlockedUids(uid, lanBlockedUids).filterNot { it in targetUids }
+        if (targetUids.isEmpty() && targetLanUids.isEmpty()) return emptyList()
+        val lanCidrs = if (isIpv6) LAN_CIDRS_V6 else LAN_CIDRS_V4
         return buildList {
             add("$bin -w -t filter -N $CHAIN_FIREWALL 2>/dev/null || true")
             add("$bin -w -t filter -A $CHAIN_FIREWALL -o lo -j RETURN")
@@ -390,6 +428,11 @@ object IptablesManager {
             for (bUid in targetUids) {
                 add("$bin -w -t filter -A $CHAIN_FIREWALL -m owner --uid-owner $bUid -j REJECT")
             }
+            for (lUid in targetLanUids) {
+                for (cidr in lanCidrs) {
+                    add("$bin -w -t filter -A $CHAIN_FIREWALL -m owner --uid-owner $lUid -d $cidr -j REJECT")
+                }
+            }
             add("$bin -w -t filter -A OUTPUT -j $CHAIN_FIREWALL")
         }
     }
@@ -397,10 +440,14 @@ object IptablesManager {
     internal fun buildFirewallRestoreRules(
         uid: Int,
         blockedUids: Collection<Int>,
-        includeOutputJump: Boolean
+        includeOutputJump: Boolean,
+        lanBlockedUids: Collection<Int> = emptyList(),
+        isIpv6: Boolean = false
     ): List<String> {
         val targetUids = filterBlockedUids(uid, blockedUids)
-        if (targetUids.isEmpty()) return emptyList()
+        val targetLanUids = filterBlockedUids(uid, lanBlockedUids).filterNot { it in targetUids }
+        if (targetUids.isEmpty() && targetLanUids.isEmpty()) return emptyList()
+        val lanCidrs = if (isIpv6) LAN_CIDRS_V6 else LAN_CIDRS_V4
         return buildList {
             add("*filter")
             add(":$CHAIN_FIREWALL - [0:0]")
@@ -411,6 +458,11 @@ object IptablesManager {
             add("-A $CHAIN_FIREWALL -m owner --uid-owner 1073 -j RETURN")
             for (bUid in targetUids) {
                 add("-A $CHAIN_FIREWALL -m owner --uid-owner $bUid -j REJECT")
+            }
+            for (lUid in targetLanUids) {
+                for (cidr in lanCidrs) {
+                    add("-A $CHAIN_FIREWALL -m owner --uid-owner $lUid -d $cidr -j REJECT")
+                }
             }
             if (includeOutputJump) {
                 add("-A OUTPUT -j $CHAIN_FIREWALL")
@@ -424,11 +476,13 @@ object IptablesManager {
         restoreBin: String,
         uid: Int,
         blockedUids: Collection<Int>,
-        waitFlag: Boolean = true
+        waitFlag: Boolean = true,
+        lanBlockedUids: Collection<Int> = emptyList(),
+        isIpv6: Boolean = false
     ): String? {
-        val rulesWithJump = buildFirewallRestoreRules(uid, blockedUids, includeOutputJump = true)
+        val rulesWithJump = buildFirewallRestoreRules(uid, blockedUids, includeOutputJump = true, lanBlockedUids = lanBlockedUids, isIpv6 = isIpv6)
         if (rulesWithJump.isEmpty()) return null
-        val rulesWithoutJump = buildFirewallRestoreRules(uid, blockedUids, includeOutputJump = false)
+        val rulesWithoutJump = buildFirewallRestoreRules(uid, blockedUids, includeOutputJump = false, lanBlockedUids = lanBlockedUids, isIpv6 = isIpv6)
         val restoreArgs = if (waitFlag) "--noflush -w" else "--noflush"
         val payloadWithJump = rulesWithJump.joinToString("\n")
         val payloadWithoutJump = rulesWithoutJump.joinToString("\n")

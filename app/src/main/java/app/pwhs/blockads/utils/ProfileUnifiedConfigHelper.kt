@@ -143,6 +143,9 @@ object ProfileUnifiedConfigHelper {
                 if (fw.blockRoaming) {
                     sbRule.append(", block_roaming=true")
                 }
+                if (fw.blockLan) {
+                    sbRule.append(", block_lan=true")
+                }
                 if (fw.scheduleEnabled) {
                     val startStr = "%02d:%02d".format(fw.scheduleStartHour, fw.scheduleStartMinute)
                     val endStr = "%02d:%02d".format(fw.scheduleEndHour, fw.scheduleEndMinute)
@@ -218,6 +221,7 @@ object ProfileUnifiedConfigHelper {
             var blockWifi = true
             var blockMobile = true
             var blockRoaming = false
+            var blockLan = false
             var scheduleEnabled = false
             var startH = 22
             var startM = 0
@@ -234,6 +238,7 @@ object ProfileUnifiedConfigHelper {
                         "block_wifi", "block-wifi" -> blockWifi = value.toBoolean()
                         "block_mobile", "block-mobile" -> blockMobile = value.toBoolean()
                         "block_roaming", "block-roaming" -> blockRoaming = value.toBoolean()
+                        "block_lan", "block-lan" -> blockLan = value.toBoolean()
                         "enabled" -> enabled = value.toBoolean() && !isCommented
                         "schedule" -> {
                             val times = value.split("-")
@@ -259,6 +264,7 @@ object ProfileUnifiedConfigHelper {
                     blockWifi = blockWifi,
                     blockMobileData = blockMobile,
                     blockRoaming = blockRoaming,
+                    blockLan = blockLan,
                     scheduleEnabled = scheduleEnabled,
                     scheduleStartHour = startH,
                     scheduleStartMinute = startM,
