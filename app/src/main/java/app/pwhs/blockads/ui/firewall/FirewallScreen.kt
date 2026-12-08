@@ -40,7 +40,6 @@ import app.pwhs.blockads.ui.firewall.component.FirewallAppItem
 import app.pwhs.blockads.ui.firewall.component.FirewallConfigContent
 import app.pwhs.blockads.ui.firewall.component.FirewallConfigSheet
 import app.pwhs.blockads.ui.firewall.component.FirewallControlBar
-import app.pwhs.blockads.ui.firewall.component.FirewallPromptToggle
 import app.pwhs.blockads.ui.firewall.component.FirewallSearchBar
 import app.pwhs.blockads.ui.firewall.component.FirewallTopBar
 import app.pwhs.blockads.ui.theme.TextSecondary
@@ -49,6 +48,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun FirewallScreen(
     modifier: Modifier = Modifier,
+    onNavigateToSettings: () -> Unit = {},
     viewModel: FirewallViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -81,6 +81,7 @@ fun FirewallScreen(
                     }
                 },
                 onToggleFirewall = { viewModel.processIntent(FirewallUiIntent.SetFirewallEnabled(it)) },
+                onOpenSettings = onNavigateToSettings,
                 onRefresh = { viewModel.processIntent(FirewallUiIntent.RefreshApps) },
                 onToggleAllUserApps = { viewModel.processIntent(FirewallUiIntent.ToggleAllUserApps) },
                 onToggleAllSystemApps = { viewModel.processIntent(FirewallUiIntent.ToggleAllSystemApps) }
@@ -96,11 +97,6 @@ fun FirewallScreen(
                         onQueryChange = { viewModel.processIntent(FirewallUiIntent.UpdateSearchQuery(it)) }
                     )
                 }
-
-                FirewallPromptToggle(
-                    enabled = uiState.isPromptEnabled,
-                    onToggle = { viewModel.processIntent(FirewallUiIntent.SetPromptEnabled(it)) }
-                )
 
                 AnimatedVisibility(visible = pendingPromptCount > 0) {
                     Surface(

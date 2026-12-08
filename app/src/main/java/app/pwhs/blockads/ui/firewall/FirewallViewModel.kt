@@ -66,7 +66,6 @@ class FirewallViewModel(
 
     private data class DataState(
         val enabled: Boolean = false,
-        val promptEnabled: Boolean = false,
         val loading: Boolean = true,
         val apps: List<AppInfoData> = emptyList(),
         val rules: List<FirewallRule> = emptyList(),
@@ -80,16 +79,14 @@ class FirewallViewModel(
         val configApp: AppInfoData? = null
     )
 
-    private val switchesFlow = combine(firewallEnabled, promptEnabled) { enabled, prompt -> enabled to prompt }
-
     private val dataFlow = combine(
-        switchesFlow,
+        firewallEnabled,
         isLoading,
         installedApps,
         firewallRules,
         enabledCount
-    ) { switches, loading, apps, rules, count ->
-        DataState(switches.first, switches.second, loading, apps, rules, count)
+    ) { enabled, loading, apps, rules, count ->
+        DataState(enabled, loading, apps, rules, count)
     }
 
     private val controlFlow = combine(
@@ -110,7 +107,6 @@ class FirewallViewModel(
         val rulesMap = data.rules.associateBy { it.packageName }
         FirewallUiState(
             isFirewallEnabled = data.enabled,
-            isPromptEnabled = data.promptEnabled,
             isLoading = data.loading,
             searchQuery = ctrl.query,
             filterType = ctrl.filter,
@@ -175,7 +171,6 @@ class FirewallViewModel(
     fun processIntent(intent: FirewallUiIntent) {
         when (intent) {
             is FirewallUiIntent.SetFirewallEnabled -> setFirewallEnabled(intent.enabled)
-            is FirewallUiIntent.SetPromptEnabled -> setPromptEnabled(intent.enabled)
             is FirewallUiIntent.UpdateSearchQuery -> _searchQuery.value = intent.query
             is FirewallUiIntent.SelectFilterType -> _filterType.value = intent.filterType
             is FirewallUiIntent.SelectTab -> _selectedTab.value = intent.tab
@@ -216,14 +211,6 @@ class FirewallViewModel(
     fun setFirewallEnabled(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.setFirewallEnabled(enabled)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
-        }
-    }
-
-    fun setPromptEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            appPrefs.setFirewallPromptEnabled(enabled)
-            if (enabled) appPrefs.setFirewallEnabled(true) else promptManager.clearAll()
             ServiceController.requestRestart(getApplication<Application>().applicationContext)
         }
     }

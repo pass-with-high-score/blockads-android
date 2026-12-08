@@ -152,6 +152,7 @@ class AppPreferences internal constructor(
     val logRetentionDays: Flow<Int> get() = vpnSecurity.logRetentionDays
     val firewallEnabled: Flow<Boolean> get() = vpnSecurity.firewallEnabled
     val firewallPromptEnabled: Flow<Boolean> get() = vpnSecurity.firewallPromptEnabled
+    val firewallBlockNewApps: Flow<Boolean> get() = vpnSecurity.firewallBlockNewApps
     val crashReportingEnabled: Flow<Boolean> get() = vpnSecurity.crashReportingEnabled
     val diagnosticLoggingEnabled: Flow<Boolean> get() = vpnSecurity.diagnosticLoggingEnabled
     val hideFromRecents: Flow<Boolean> get() = vpnSecurity.hideFromRecents
@@ -248,6 +249,7 @@ class AppPreferences internal constructor(
     suspend fun setLogRetentionDays(days: Int) = vpnSecurity.setLogRetentionDays(days)
     suspend fun setFirewallEnabled(enabled: Boolean) = vpnSecurity.setFirewallEnabled(enabled)
     suspend fun setFirewallPromptEnabled(enabled: Boolean) = vpnSecurity.setFirewallPromptEnabled(enabled)
+    suspend fun setFirewallBlockNewApps(enabled: Boolean) = vpnSecurity.setFirewallBlockNewApps(enabled)
     suspend fun setHttpsFilteringEnabled(enabled: Boolean) = vpnSecurity.setHttpsFilteringEnabled(enabled)
     suspend fun getHttpsFilteringEnabledSnapshot(): Boolean = vpnSecurity.getHttpsFilteringEnabledSnapshot()
     suspend fun setFilterHttp3(enabled: Boolean) = vpnSecurity.setFilterHttp3(enabled)

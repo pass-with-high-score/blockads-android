@@ -108,3 +108,6 @@ data object VpnSettingsKey : NavKey
 
 @Serializable
 data object TailscaleKey : NavKey
+
+@Serializable
+data object FirewallSettingsKey : NavKey

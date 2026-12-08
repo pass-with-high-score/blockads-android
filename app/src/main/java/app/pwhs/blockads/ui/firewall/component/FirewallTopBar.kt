@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +47,7 @@ fun FirewallTopBar(
     isSearchVisible: Boolean,
     onToggleSearch: () -> Unit,
     onToggleFirewall: (Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
     onToggleAllUserApps: () -> Unit,
     onToggleAllSystemApps: () -> Unit,
@@ -91,6 +93,13 @@ fun FirewallTopBar(
                     Icon(
                         imageVector = if (isSearchVisible) Icons.Default.Close else Icons.Default.Search,
                         contentDescription = "Search",
+                        tint = TextSecondary
+                    )
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = stringResource(R.string.firewall_settings_title),
                         tint = TextSecondary
                     )
                 }

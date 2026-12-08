@@ -57,6 +57,7 @@ import app.pwhs.blockads.ui.data.FilterDetailKey
 import app.pwhs.blockads.ui.data.FilterOverlapKey
 import app.pwhs.blockads.ui.data.FilterKey
 import app.pwhs.blockads.ui.data.FireWallKey
+import app.pwhs.blockads.ui.data.FirewallSettingsKey
 import app.pwhs.blockads.ui.data.HomeKey
 import app.pwhs.blockads.ui.data.HttpsDebugLogsKey
 import app.pwhs.blockads.ui.data.HttpsFilteringKey
@@ -85,6 +86,7 @@ import app.pwhs.blockads.ui.filter.FilterSetupScreen
 import app.pwhs.blockads.ui.filter.detail.FilterDetailScreen
 import app.pwhs.blockads.ui.filter.overlap.FilterOverlapScreen
 import app.pwhs.blockads.ui.firewall.FirewallScreen
+import app.pwhs.blockads.ui.firewall.settings.FirewallSettingsScreen
 import app.pwhs.blockads.ui.component.BlockAdsNavigationBar
 import app.pwhs.blockads.ui.component.BlockAdsNavigationRail
 import app.pwhs.blockads.ui.component.LiquidGlassPreset
@@ -334,7 +336,19 @@ fun HomeApp(
                     )
                 }
                 entry<FireWallKey> {
-                    FirewallScreen()
+                    FirewallScreen(
+                        onNavigateToSettings = {
+                            showBottomBar = false
+                            currentBackStack.add(FirewallSettingsKey)
+                        }
+                    )
+                }
+                entry<FirewallSettingsKey> {
+                    FirewallSettingsScreen(
+                        onNavigateBack = {
+                            safePop(currentBackStack)
+                        }
+                    )
                 }
                 entry<DomainRulesKey> {
                     DomainRulesScreen()

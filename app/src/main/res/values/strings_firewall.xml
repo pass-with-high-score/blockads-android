@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="firewall_settings_title">Firewall settings</string>
+    <string name="firewall_settings_section_general">General</string>
+    <string name="firewall_settings_section_behavior">Default behavior</string>
+    <string name="firewall_settings_enable_desc">Control internet access per app over Wi-Fi and mobile data</string>
     <string name="firewall_prompt_toggle_title">Ask when app connects</string>
     <string name="firewall_prompt_toggle_desc">Ask before allowing network access for apps without a rule</string>
+    <string name="firewall_block_new_apps_title">Block new apps by default</string>
+    <string name="firewall_block_new_apps_desc">Automatically block internet access for newly installed apps</string>
     <string name="firewall_prompt_channel_name">Firewall prompts</string>
     <string name="firewall_prompt_channel_desc">Asks whether an app may access the internet</string>
     <string name="firewall_prompt_notification_title">%1$s wants to access the internet</string>

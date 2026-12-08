@@ -87,8 +87,9 @@ val appModule = module {
     // Preferences
     single { AppPreferences(androidContext()) }
 
-    // Interactive firewall prompt
+    // Interactive firewall prompt & default-deny monitor for new installs
     single { app.pwhs.blockads.service.FirewallPromptManager(androidContext(), get()) }
+    single { app.pwhs.blockads.service.NewAppFirewallMonitor(androidContext(), get(), get()) }
 
     // Repository
     single { FilterDownloadManager(androidContext(), get()) }
@@ -233,6 +234,13 @@ val appModule = module {
         FirewallViewModel(
             appPrefs = get(),
             firewallRuleDao = get(),
+            promptManager = get(),
+            application = androidApplication()
+        )
+    }
+    viewModel {
+        app.pwhs.blockads.ui.firewall.settings.FirewallSettingsViewModel(
+            appPrefs = get(),
             promptManager = get(),
             application = androidApplication()
         )

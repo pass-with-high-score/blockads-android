@@ -88,5 +88,9 @@ class BlockAdsApplication : Application() {
 
         // Trusted Wi-Fi networks (#197): auto-pause/resume on SSID change.
         app.pwhs.blockads.service.TrustedNetworkManager(this, appPreferences).start()
+
+        // Default-deny firewall for newly installed apps (#74).
+        val newAppFirewallMonitor: app.pwhs.blockads.service.NewAppFirewallMonitor by inject()
+        newAppFirewallMonitor.start()
     }
 }
