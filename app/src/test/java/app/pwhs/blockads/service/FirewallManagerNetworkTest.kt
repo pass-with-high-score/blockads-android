@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkInfo
+import android.os.Build
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FirewallRule
@@ -22,17 +24,24 @@ import java.util.Calendar
 
 class FirewallManagerNetworkTest {
 
-    private enum class Net { NONE, NO_CAPS, WIFI, CELLULAR, ETHERNET }
+    private enum class Net { NONE, NO_CAPS, WIFI, CELLULAR, CELLULAR_ROAMING, ETHERNET }
 
     private var net = Net.WIFI
     private val network: Network = mockk()
+    @Suppress("DEPRECATION")
+    private val activeInfo: NetworkInfo = mockk {
+        every { isRoaming } answers { net == Net.CELLULAR_ROAMING }
+    }
+    @Suppress("DEPRECATION")
     private val cm: ConnectivityManager = mockk {
         every { activeNetwork } answers { if (net == Net.NONE) null else network }
+        every { activeNetworkInfo } answers { if (net == Net.NONE) null else activeInfo }
         every { getNetworkCapabilities(network) } answers {
             if (net == Net.NO_CAPS) null else mockk<NetworkCapabilities> {
                 every { hasTransport(any()) } returns false
                 every { hasTransport(NetworkCapabilities.TRANSPORT_WIFI) } returns (net == Net.WIFI)
-                every { hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) } returns (net == Net.CELLULAR)
+                every { hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) } returns (net == Net.CELLULAR || net == Net.CELLULAR_ROAMING)
+                every { hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) } returns (net != Net.CELLULAR_ROAMING)
             }
         }
     }
@@ -45,8 +54,19 @@ class FirewallManagerNetworkTest {
         it.loadRules()
     }
 
-    private fun rule(pkg: String = "app", wifi: Boolean = true, mobile: Boolean = true, enabled: Boolean = true) =
-        FirewallRule(packageName = pkg, blockWifi = wifi, blockMobileData = mobile, isEnabled = enabled)
+    private fun rule(
+        pkg: String = "app",
+        wifi: Boolean = true,
+        mobile: Boolean = true,
+        roaming: Boolean = false,
+        enabled: Boolean = true
+    ) = FirewallRule(
+        packageName = pkg,
+        blockWifi = wifi,
+        blockMobileData = mobile,
+        blockRoaming = roaming,
+        isEnabled = enabled
+    )
 
     @Test
     fun `unknown, empty and disabled packages pass`() = runTest {
@@ -65,6 +85,31 @@ class FirewallManagerNetworkTest {
         net = Net.CELLULAR
         assertFalse(m.shouldBlock("wifiOnly"))
         assertTrue(m.shouldBlock("mobileOnly"))
+    }
+
+    @Test
+    fun `roaming rule blocks only on roaming cellular when mobile is allowed`() = runTest {
+        val m = manager(rule("roamOnly", wifi = false, mobile = false, roaming = true))
+        net = Net.WIFI
+        assertFalse(m.shouldBlock("roamOnly"))
+        net = Net.CELLULAR
+        assertFalse(m.shouldBlock("roamOnly"))
+        net = Net.CELLULAR_ROAMING
+        assertTrue(m.shouldBlock("roamOnly"))
+    }
+
+    @Test
+    fun `isCellularRoaming checks NET_CAPABILITY_NOT_ROAMING on API 28+ and activeNetworkInfo below`() = runTest {
+        val m = manager()
+        net = Net.CELLULAR_ROAMING
+        val roamingCaps = cm.getNetworkCapabilities(network)!!
+        assertTrue(m.isCellularRoaming(cm, roamingCaps, sdkInt = Build.VERSION_CODES.P))
+        assertTrue(m.isCellularRoaming(cm, roamingCaps, sdkInt = Build.VERSION_CODES.O))
+
+        net = Net.CELLULAR
+        val homeCaps = cm.getNetworkCapabilities(network)!!
+        assertFalse(m.isCellularRoaming(cm, homeCaps, sdkInt = Build.VERSION_CODES.P))
+        assertFalse(m.isCellularRoaming(cm, homeCaps, sdkInt = Build.VERSION_CODES.O))
     }
 
     @Test

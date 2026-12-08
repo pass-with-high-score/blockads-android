@@ -3,6 +3,7 @@ package app.pwhs.blockads.service
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Build
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FirewallRule
@@ -113,9 +114,20 @@ class FirewallManager(
 
         return when {
             isWifi -> rule.blockWifi
-            isCellular -> rule.blockMobileData
+            isCellular -> rule.blockMobileData || (rule.blockRoaming && isCellularRoaming(cm, caps))
             else -> rule.blockWifi || rule.blockMobileData // Other transports: block if either is set
         }
+    }
+
+    @Suppress("DEPRECATION")
+    internal fun isCellularRoaming(
+        cm: ConnectivityManager,
+        caps: NetworkCapabilities,
+        sdkInt: Int = Build.VERSION.SDK_INT
+    ): Boolean = if (sdkInt >= Build.VERSION_CODES.P) {
+        !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+    } else {
+        cm.activeNetworkInfo?.isRoaming == true
     }
 
     private fun isWithinSchedule(rule: FirewallRule): Boolean {

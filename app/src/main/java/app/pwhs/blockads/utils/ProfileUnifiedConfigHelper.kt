@@ -140,6 +140,9 @@ object ProfileUnifiedConfigHelper {
             for (fw in firewallRules) {
                 val prefix = if (!fw.isEnabled) "# " else ""
                 val sbRule = StringBuilder("${prefix}${fw.packageName}, block_wifi=${fw.blockWifi}, block_mobile=${fw.blockMobileData}")
+                if (fw.blockRoaming) {
+                    sbRule.append(", block_roaming=true")
+                }
                 if (fw.scheduleEnabled) {
                     val startStr = "%02d:%02d".format(fw.scheduleStartHour, fw.scheduleStartMinute)
                     val endStr = "%02d:%02d".format(fw.scheduleEndHour, fw.scheduleEndMinute)
@@ -214,6 +217,7 @@ object ProfileUnifiedConfigHelper {
             val pkg = tokens[0]
             var blockWifi = true
             var blockMobile = true
+            var blockRoaming = false
             var scheduleEnabled = false
             var startH = 22
             var startM = 0
@@ -229,6 +233,7 @@ object ProfileUnifiedConfigHelper {
                     when (key) {
                         "block_wifi", "block-wifi" -> blockWifi = value.toBoolean()
                         "block_mobile", "block-mobile" -> blockMobile = value.toBoolean()
+                        "block_roaming", "block-roaming" -> blockRoaming = value.toBoolean()
                         "enabled" -> enabled = value.toBoolean() && !isCommented
                         "schedule" -> {
                             val times = value.split("-")
@@ -253,6 +258,7 @@ object ProfileUnifiedConfigHelper {
                     packageName = pkg,
                     blockWifi = blockWifi,
                     blockMobileData = blockMobile,
+                    blockRoaming = blockRoaming,
                     scheduleEnabled = scheduleEnabled,
                     scheduleStartHour = startH,
                     scheduleStartMinute = startM,

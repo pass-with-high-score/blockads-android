@@ -23,12 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,13 +37,9 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import app.pwhs.blockads.ui.component.LiquidGlassSwitch
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -114,6 +108,9 @@ fun FirewallConfigContent(
     var blockMobileData by remember(app.packageName, existingRule) {
         mutableStateOf(existingRule?.blockMobileData ?: true)
     }
+    var blockRoaming by remember(app.packageName, existingRule) {
+        mutableStateOf(existingRule?.blockRoaming ?: false)
+    }
     var scheduleEnabled by remember(app.packageName, existingRule) {
         mutableStateOf(existingRule?.scheduleEnabled ?: false)
     }
@@ -133,6 +130,7 @@ fun FirewallConfigContent(
     fun persistRule(
         wifi: Boolean = blockWifi,
         mobile: Boolean = blockMobileData,
+        roaming: Boolean = blockRoaming,
         schedule: Boolean = scheduleEnabled,
         sHour: Int = startHour,
         sMinute: Int = startMinute,
@@ -145,6 +143,7 @@ fun FirewallConfigContent(
                 packageName = app.packageName,
                 blockWifi = wifi,
                 blockMobileData = mobile,
+                blockRoaming = roaming,
                 scheduleEnabled = schedule,
                 scheduleStartHour = sHour,
                 scheduleStartMinute = sMinute,
@@ -243,6 +242,18 @@ fun FirewallConfigContent(
                 onCheckedChange = {
                     blockMobileData = it
                     persistRule(mobile = it)
+                }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ConfigToggleRow(
+                icon = Icons.Default.Public,
+                title = stringResource(R.string.firewall_block_roaming),
+                checked = blockRoaming,
+                onCheckedChange = {
+                    blockRoaming = it
+                    persistRule(roaming = it)
                 }
             )
 
@@ -407,94 +418,4 @@ private fun ConfigToggleRow(
             )
         }
     }
-}
-
-@Composable
-private fun ScheduleTimeCard(
-    label: String,
-    hour: Int,
-    minute: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = String.format(Locale.US, "%02d:%02d", hour, minute),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.AccessTime,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ScheduleTimePickerDialog(
-    initialHour: Int,
-    initialMinute: Int,
-    title: String,
-    onConfirm: (Int, Int) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialHour,
-        initialMinute = initialMinute,
-        is24Hour = true
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-        },
-        text = {
-            TimePicker(state = timePickerState)
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(timePickerState.hour, timePickerState.minute) }) {
-                Text(
-                    text = stringResource(android.R.string.ok),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.settings_cancel))
-            }
-        }
-    )
 }

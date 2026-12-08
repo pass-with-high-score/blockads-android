@@ -51,6 +51,7 @@ data class FirewallRuleBackup(
     val packageName: String,
     val blockWifi: Boolean = true,
     val blockMobileData: Boolean = true,
+    val blockRoaming: Boolean = false,
     val scheduleEnabled: Boolean = false,
     val scheduleStartHour: Int = 22,
     val scheduleStartMinute: Int = 0,

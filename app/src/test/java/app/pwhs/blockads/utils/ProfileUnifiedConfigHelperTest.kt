@@ -109,6 +109,25 @@ class ProfileUnifiedConfigHelperTest {
         assertEquals(6, fwRule.scheduleEndHour)
         assertEquals(30, fwRule.scheduleEndMinute)
         assertTrue(fwRule.isEnabled)
+        assertFalse(fwRule.blockRoaming)
+
+        val roamingConf = ProfileUnifiedConfigHelper.generateFullProfile(
+            selectedDnsProviderId = "cloudflare",
+            firewallRules = listOf(
+                FirewallRule(
+                    packageName = "com.roam.app",
+                    blockWifi = false,
+                    blockMobileData = false,
+                    blockRoaming = true,
+                    isEnabled = true
+                )
+            )
+        )
+        assertTrue(roamingConf.contains("block_roaming=true"))
+        val parsedRoam = ProfileUnifiedConfigHelper.parseFirewallRules(roamingConf).single()
+        assertFalse(parsedRoam.blockWifi)
+        assertFalse(parsedRoam.blockMobileData)
+        assertTrue(parsedRoam.blockRoaming)
     }
 
     @Test

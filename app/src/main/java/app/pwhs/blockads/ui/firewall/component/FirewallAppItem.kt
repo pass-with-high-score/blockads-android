@@ -109,13 +109,14 @@ fun FirewallAppItem(
                 )
 
                 if (isBlocked) {
-                    val statusParts = mutableListOf<String>()
-                    if (rule.blockWifi) statusParts.add(stringResource(R.string.firewall_network_wifi))
-                    if (rule.blockMobileData) statusParts.add(stringResource(R.string.firewall_network_mobile))
-                    val networkText = if (statusParts.size == 2) {
+                    val networkText = if (rule.blockWifi && rule.blockMobileData) {
                         stringResource(R.string.firewall_network_all)
                     } else {
-                        statusParts.joinToString()
+                        buildList {
+                            if (rule.blockWifi) add(stringResource(R.string.firewall_network_wifi))
+                            if (rule.blockMobileData) add(stringResource(R.string.firewall_network_mobile))
+                            if (rule.blockRoaming) add(stringResource(R.string.firewall_network_roaming))
+                        }.joinToString()
                     }
 
                     Row(
