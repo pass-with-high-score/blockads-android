@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.AutoDelete
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Search
@@ -65,6 +66,7 @@ fun LogTopBar(
     onGroupingChange: (LogGrouping) -> Unit = {},
 ) {
     var showGroupingMenu by remember { mutableStateOf(false) }
+    var showOverflowMenu by remember { mutableStateOf(false) }
 
     TopAppBar(
         modifier = modifier,
@@ -181,31 +183,67 @@ fun LogTopBar(
                 )
             }
 
-            // Export logs
-            IconButton(onClick = onExportLogs) {
-                Icon(
-                    imageVector = Icons.Default.UploadFile,
-                    contentDescription = "Export logs",
-                    tint = TextSecondary
-                )
-            }
-
-            // Auto-delete old logs setting
-            IconButton(onClick = onOpenRetentionSettings) {
-                Icon(
-                    imageVector = Icons.Default.AutoDelete,
-                    contentDescription = stringResource(R.string.log_retention_title),
-                    tint = if (logRetentionDays > 0) MaterialTheme.colorScheme.primary else TextSecondary
-                )
-            }
-
-            // Clear logs
-            IconButton(onClick = onClearLogs) {
-                Icon(
-                    imageVector = Icons.Default.DeleteSweep,
-                    contentDescription = "Clear logs",
-                    tint = TextSecondary
-                )
+            // Overflow menu for secondary log actions
+            Box {
+                IconButton(onClick = { showOverflowMenu = true }) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = null,
+                        tint = TextSecondary
+                    )
+                }
+                DropdownMenu(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    expanded = showOverflowMenu,
+                    onDismissRequest = { showOverflowMenu = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.log_action_export)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.UploadFile,
+                                contentDescription = null
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onExportLogs()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.log_retention_title)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.AutoDelete,
+                                contentDescription = null,
+                                tint = if (logRetentionDays > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onOpenRetentionSettings()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(R.string.log_action_clear),
+                                color = DangerRed
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.DeleteSweep,
+                                contentDescription = null,
+                                tint = DangerRed
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onClearLogs()
+                        }
+                    )
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

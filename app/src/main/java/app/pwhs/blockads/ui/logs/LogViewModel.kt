@@ -130,6 +130,19 @@ class LogViewModel(
     val whitelistedApps: StateFlow<Set<String>> = appPrefs.whitelistedApps
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
+    val perAppDomainRules: StateFlow<Set<Triple<String, String, String>>> = customDnsRuleDao.getAllFlow()
+        .map { rules ->
+            rules.filter { it.isEnabled && it.packageName.isNotBlank() }
+                .flatMap { rule ->
+                    rule.packageName.split(',')
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .map { pkg -> Triple(rule.domain.trim().lowercase(), pkg, rule.ruleType.name) }
+                }
+                .toSet()
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
     fun toggleWhitelistApp(packageName: String) {
         if (packageName.isBlank()) return
         viewModelScope.launch {
@@ -337,7 +350,7 @@ class LogViewModel(
         }
     }
 
-    fun addDomainRuleForApp(domain: String, packageName: String, isBlock: Boolean) {
+    fun toggleDomainRuleForApp(domain: String, packageName: String, isBlock: Boolean) {
         viewModelScope.launch {
             val cleanDomain = domain.trim().lowercase()
             val cleanPackage = packageName.trim()
@@ -347,9 +360,13 @@ class LogViewModel(
             } else {
                 app.pwhs.blockads.data.entities.RuleType.ALLOW
             }
-            val policy = if (isBlock) "reject" else "direct"
-            val ruleText = "host-suffix, $cleanDomain, $policy"
-            if (customDnsRuleDao.existsForApp(cleanDomain, ruleType.name, cleanPackage) == 0) {
+            if (customDnsRuleDao.existsForApp(cleanDomain, ruleType.name, cleanPackage) > 0) {
+                customDnsRuleDao.deleteForApp(cleanDomain, ruleType.name, cleanPackage)
+                filterListRepository.loadCustomRules()
+                _events.toast(R.string.log_action_undone)
+            } else {
+                val policy = if (isBlock) "reject" else "direct"
+                val ruleText = "host-suffix, $cleanDomain, $policy"
                 customDnsRuleDao.insert(
                     app.pwhs.blockads.data.entities.CustomDnsRule(
                         rule = ruleText,
@@ -361,11 +378,12 @@ class LogViewModel(
                 filterListRepository.loadCustomRules()
                 val toastRes = if (isBlock) R.string.blocklist_domain_added else R.string.whitelist_domain_added
                 _events.toast(toastRes, listOf(cleanDomain))
-            } else {
-                _events.toast(R.string.blocklist_domain_already_exists)
             }
         }
     }
+
+    fun addDomainRuleForApp(domain: String, packageName: String, isBlock: Boolean) =
+        toggleDomainRuleForApp(domain, packageName, isBlock)
 
     fun getBlockingFilterLists(domain: String, onResult: (List<String>) -> Unit) {
         viewModelScope.launch {

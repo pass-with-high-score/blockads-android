@@ -45,6 +45,9 @@ class FakeCustomDnsRuleDao(initial: List<CustomDnsRule> = emptyList()) : CustomD
         rules.value.count { it.domain == domain && it.ruleType == RuleType.BLOCK && it.packageName.isEmpty() }
     override suspend fun existsForApp(domain: String, ruleType: String, packageName: String) =
         rules.value.count { it.domain == domain && it.ruleType.name == ruleType && it.packageName == packageName }
+    override suspend fun deleteForApp(domain: String, ruleType: String, packageName: String) {
+        rules.value = rules.value.filterNot { it.domain == domain && it.ruleType.name == ruleType && it.packageName == packageName }
+    }
 }
 
 class FakeWhitelistDomainDao(initial: List<WhitelistDomain> = emptyList()) : WhitelistDomainDao {

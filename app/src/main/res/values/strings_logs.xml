@@ -79,4 +79,10 @@
     <string name="log_retention_1d">After 1 day</string>
     <string name="log_retention_3d">After 3 days</string>
     <string name="log_retention_7d">After 7 days</string>
+    <string name="log_action_export">Export logs</string>
+    <string name="log_action_clear">Clear logs</string>
+    <string name="log_detail_section_domain">Domain</string>
+    <string name="log_detail_section_app">App</string>
+    <string name="log_action_remove_allow_for_app">Remove allow for %1$s</string>
+    <string name="log_action_remove_block_for_app">Remove block for %1$s</string>
 </resources>

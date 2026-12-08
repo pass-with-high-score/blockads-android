@@ -59,4 +59,7 @@ interface CustomDnsRuleDao {
 
     @Query("SELECT COUNT(*) FROM custom_dns_rules WHERE domain = :domain AND ruleType = :ruleType AND packageName = :packageName")
     suspend fun existsForApp(domain: String, ruleType: String, packageName: String): Int
+
+    @Query("DELETE FROM custom_dns_rules WHERE domain = :domain AND ruleType = :ruleType AND packageName = :packageName")
+    suspend fun deleteForApp(domain: String, ruleType: String, packageName: String)
 }
