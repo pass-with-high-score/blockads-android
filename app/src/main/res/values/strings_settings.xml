@@ -258,7 +258,7 @@
     <string name="dns_block_doh_bypass_notice">Note: If your browser (e.g. Chrome) shows a connection error (DNS_PROBE_FINISHED_BAD_SECURE_CONFIG), set \"Use secure DNS\" in your browser settings to \"Automatic\".</string>
     <string name="dns_block_webrtc_leak_title">Block WebRTC IP Leak</string>
     <string name="dns_block_webrtc_leak_desc">Prevent websites and browsers from discovering your real IP and local network addresses via WebRTC STUN</string>
-    <string name="dns_block_webrtc_leak_notice">Note: Blocking WebRTC STUN prevents IP leaks on leak-test and tracking sites, but may affect browser-based real-time video/voice calls (e.g. web Discord, Google Meet).</string>
+    <string name="dns_block_webrtc_leak_notice">Note: Blocking WebRTC STUN prevents network-level IP leaks on leak-test and tracking sites, but may affect browser-based video/voice calls (e.g. web Discord, Google Meet). Granting a site microphone or camera permission in a browser can still expose local/IPv6 addresses directly from your device.</string>
 
     <!-- DNS Screen Refactor & ODoH Preparation -->
     <string name="dns_tab_builtin">Built-in</string>

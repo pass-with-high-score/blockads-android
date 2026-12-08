@@ -16,7 +16,7 @@ const (
 // classifyNonDNSPacket inspects a non-DNS packet from the TUN device to determine
 // whether it should be rejected with a TCP RST, silently dropped, or forwarded
 // to the active outbound adapter (e.g. WireGuard).
-func classifyNonDNSPacket(packet []byte, length int, isDoHBlocking bool) packetAction {
+func classifyNonDNSPacket(packet []byte, length int, isDoHBlocking bool, isWebRtcBlocking bool) packetAction {
 	if length < ipv4HeaderSize {
 		return packetActionForward
 	}
@@ -93,6 +93,16 @@ func classifyNonDNSPacket(packet []byte, length int, isDoHBlocking bool) packetA
 			return packetActionReset
 		}
 		return packetActionDrop
+	}
+
+	// 6. WebRTC STUN/TURN leak protection (UDP 3478, 5349, 19302-19309; TCP 3478, 5349).
+	if isWebRtcBlocking {
+		if proto == ProtocolUDP && isStunPort(int(dstPort)) {
+			return packetActionDrop
+		}
+		if proto == ProtocolTCP && (dstPort == 3478 || dstPort == 5349) {
+			return packetActionReset
+		}
 	}
 
 	return packetActionForward

@@ -110,6 +110,11 @@ func NewMitmTcpHandler(
 			}
 		}
 
+		// Gate -1.7 — WebRTC STUN/TURN over TCP (ports 3478, 5349).
+		if wb, ok := blocker.(webRtcBlocker); ok && wb.IsBlockWebRTC() && (flow.serverPort == 3478 || flow.serverPort == 5349) {
+			return
+		}
+
 		// Gate 0 — never MITM private / loopback destinations. These
 		// are local services (LAN printers, router admin pages) that
 		// often have self-signed certs or none at all.

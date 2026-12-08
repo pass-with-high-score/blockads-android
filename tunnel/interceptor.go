@@ -103,13 +103,15 @@ func (i *DnsInterceptor) Run(tunFile *os.File) {
 				}
 			}
 		} else {
-			// Non-DNS path: inspect for rejected targets (0.0.0.0, DoT, DoH)
+			// Non-DNS path: inspect for rejected targets (0.0.0.0, DoT, DoH, WebRTC STUN)
 			// before routing to outbound adapter (e.g. WireGuard).
 			isDoH := false
+			isWebRtc := false
 			if i.engine != nil {
 				isDoH = i.engine.IsDoHBlockingEnabled()
+				isWebRtc = i.engine.IsBlockWebRTC()
 			}
-			action := classifyNonDNSPacket(buf, n, isDoH)
+			action := classifyNonDNSPacket(buf, n, isDoH, isWebRtc)
 			if action == packetActionForward && i.engine != nil {
 				action = i.engine.classifyPacketFirewall(buf, n)
 			}

@@ -208,7 +208,7 @@
     <string name="dns_block_doh_bypass_notice">Lưu ý: Nếu trình duyệt (như Chrome) báo lỗi kết nối bảo mật (DNS_PROBE_FINISHED_BAD_SECURE_CONFIG), vui lòng chuyển cài đặt \"Sử dụng DNS an toàn\" trong trình duyệt về chế độ \"Tự động\".</string>
     <string name="dns_block_webrtc_leak_title">Chặn rò rỉ IP qua WebRTC</string>
     <string name="dns_block_webrtc_leak_desc">Ngăn các trang web và trình duyệt lén phát hiện IP thật và IP mạng nội bộ qua giao thức STUN/WebRTC</string>
-    <string name="dns_block_webrtc_leak_notice">Lưu ý: Bật tùy chọn này giúp ẩn hoàn toàn IP Viettel và IP LAN khỏi các trang web kiểm tra rò rỉ, nhưng có thể ảnh hưởng đến cuộc gọi video/voice trực tiếp trên trình duyệt web.</string>
+    <string name="dns_block_webrtc_leak_notice">Lưu ý: Chặn WebRTC STUN giúp ngăn rò rỉ IP qua mạng trên các trang kiểm tra/theo dõi, nhưng có thể ảnh hưởng đến cuộc gọi video/thoại trên trình duyệt web. Nếu cấp quyền micro hoặc camera cho trang web, trình duyệt vẫn có thể đọc trực tiếp địa chỉ IPv6/LAN từ thiết bị.</string>
     <string name="allow_app_bypass_title">Cho phép ứng dụng bỏ qua VPN</string>
     <string name="allow_app_bypass_description">Cho phép các ứng dụng liên kết kết nối với một mạng cụ thể (Android Auto không dây, truyền màn hình, thiết lập thiết bị) truy cập trực tiếp. Mọi lưu lượng khác vẫn đi qua đường hầm.</string>
 

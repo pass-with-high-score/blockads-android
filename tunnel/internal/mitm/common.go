@@ -131,6 +131,10 @@ type AdBlockChecker interface {
 
 type adBlockChecker = AdBlockChecker
 
+type webRtcBlocker interface {
+	IsBlockWebRTC() bool
+}
+
 // MitmEventLogger is an optional interface that AdBlockChecker implementations
 // can satisfy to report MITM-level requests, rule reasons, and whitelist bypasses.
 type MitmEventLogger interface {
