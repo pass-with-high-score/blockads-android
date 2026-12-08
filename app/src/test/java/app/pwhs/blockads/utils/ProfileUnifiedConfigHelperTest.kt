@@ -39,6 +39,12 @@ class ProfileUnifiedConfigHelperTest {
                 scheduleStartMinute = 0,
                 scheduleEndHour = 6,
                 scheduleEndMinute = 30,
+                scheduleDays = FirewallRule.DAY_MONDAY or FirewallRule.DAY_FRIDAY,
+                scheduleDayOverrides = FirewallScheduleTimes.setForDay(
+                    "",
+                    java.util.Calendar.MONDAY,
+                    ScheduleTimeRange(7, 30, 11, 0)
+                ),
                 isEnabled = true
             )
         )
@@ -84,7 +90,7 @@ class ProfileUnifiedConfigHelperTest {
         assertTrue(conf.contains("org.mozilla.firefox"))
 
         assertTrue(conf.contains("[firewall]"))
-        assertTrue(conf.contains("com.facebook.katana, block_wifi=true, block_mobile=false, schedule=23:00-06:30, enabled=true"))
+        assertTrue(conf.contains("com.facebook.katana, block_wifi=true, block_mobile=false, schedule=23:00-06:30, schedule_days=17, schedule_times=0=07:30-11:00, enabled=true"))
 
         // Test parsers
         val general = ProfileUnifiedConfigHelper.parseGeneralSettings(conf)
@@ -108,6 +114,11 @@ class ProfileUnifiedConfigHelperTest {
         assertEquals(0, fwRule.scheduleStartMinute)
         assertEquals(6, fwRule.scheduleEndHour)
         assertEquals(30, fwRule.scheduleEndMinute)
+        assertEquals(FirewallRule.DAY_MONDAY or FirewallRule.DAY_FRIDAY, fwRule.scheduleDays)
+        assertEquals(
+            ScheduleTimeRange(7, 30, 11, 0),
+            FirewallScheduleTimes.getForDay(fwRule, java.util.Calendar.MONDAY)
+        )
         assertTrue(fwRule.isEnabled)
         assertFalse(fwRule.blockRoaming)
 

@@ -6,8 +6,6 @@ import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -59,10 +55,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.FirewallRule
-import app.pwhs.blockads.ui.theme.TextSecondary
 import app.pwhs.blockads.ui.common.AppInfoData
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
+import app.pwhs.blockads.ui.firewall.initialFirewallNetworkFlags
+import app.pwhs.blockads.ui.theme.TextSecondary
+import app.pwhs.blockads.utils.FirewallScheduleTimes
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,33 +100,26 @@ fun FirewallConfigContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val initialScheduleDays = existingRule?.scheduleDays ?: FirewallRule.ALL_DAYS
+    val isRuleEnabled = existingRule?.isEnabled == true
 
     var blockWifi by remember(app.packageName, existingRule) {
-        mutableStateOf(existingRule?.blockWifi ?: true)
+        mutableStateOf(initialFirewallNetworkFlags(existingRule).first)
     }
     var blockMobileData by remember(app.packageName, existingRule) {
-        mutableStateOf(existingRule?.blockMobileData ?: true)
+        mutableStateOf(initialFirewallNetworkFlags(existingRule).second)
     }
     var blockRoaming by remember(app.packageName, existingRule) {
-        mutableStateOf(existingRule?.blockRoaming ?: false)
+        mutableStateOf(if (isRuleEnabled) existingRule.blockRoaming else false)
     }
     var blockLan by remember(app.packageName, existingRule) {
-        mutableStateOf(existingRule?.blockLan ?: false)
+        mutableStateOf(if (isRuleEnabled) existingRule.blockLan else false)
     }
     var scheduleEnabled by remember(app.packageName, existingRule) {
         mutableStateOf(existingRule?.scheduleEnabled ?: false)
     }
-    var startHour by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleStartHour ?: 22)
-    }
-    var startMinute by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleStartMinute ?: 0)
-    }
-    var endHour by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleEndHour ?: 6)
-    }
-    var endMinute by remember(app.packageName, existingRule) {
-        mutableIntStateOf(existingRule?.scheduleEndMinute ?: 0)
+    var scheduleDays by remember(app.packageName, existingRule) {
+        mutableIntStateOf(initialScheduleDays)
     }
 
     fun persistRule(
@@ -137,10 +128,8 @@ fun FirewallConfigContent(
         roaming: Boolean = blockRoaming,
         lan: Boolean = blockLan,
         schedule: Boolean = scheduleEnabled,
-        sHour: Int = startHour,
-        sMinute: Int = startMinute,
-        eHour: Int = endHour,
-        eMinute: Int = endMinute
+        days: Int = scheduleDays,
+        dayOverrides: String = existingRule?.scheduleDayOverrides.orEmpty()
     ) {
         onSave(
             FirewallRule(
@@ -151,249 +140,220 @@ fun FirewallConfigContent(
                 blockRoaming = roaming,
                 blockLan = lan,
                 scheduleEnabled = schedule,
-                scheduleStartHour = sHour,
-                scheduleStartMinute = sMinute,
-                scheduleEndHour = eHour,
-                scheduleEndMinute = eMinute,
+                scheduleStartHour = existingRule?.scheduleStartHour ?: 22,
+                scheduleStartMinute = existingRule?.scheduleStartMinute ?: 0,
+                scheduleEndHour = existingRule?.scheduleEndHour ?: 6,
+                scheduleEndMinute = existingRule?.scheduleEndMinute ?: 0,
+                scheduleDays = days,
+                scheduleDayOverrides = dayOverrides,
                 isEnabled = true
             )
         )
     }
 
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+    ) {
+        // App Header + App Info action
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // App Header + App Info action
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = rememberDrawablePainter(drawable = app.icon),
-                    contentDescription = app.label,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
+            Image(
+                painter = rememberDrawablePainter(drawable = app.icon),
+                contentDescription = app.label,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = app.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = app.label,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = app.packageName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                FilledTonalIconButton(
-                    onClick = {
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.fromParts("package", app.packageName, null)
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                        }
-                        context.startActivity(intent)
-                    },
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Text(
+                    text = app.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            FilledTonalIconButton(
+                onClick = {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", app.packageName, null)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    context.startActivity(intent)
+                },
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = stringResource(R.string.firewall_app_info),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Network Block Controls
+        Text(
+            text = stringResource(R.string.firewall_configure),
+            style = MaterialTheme.typography.labelLarge,
+            color = TextSecondary,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        ConfigToggleRow(
+            icon = Icons.Default.Wifi,
+            title = stringResource(R.string.firewall_block_wifi),
+            checked = blockWifi,
+            onCheckedChange = {
+                blockWifi = it
+                persistRule(wifi = it)
+            }
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        ConfigToggleRow(
+            icon = Icons.Default.SignalCellularAlt,
+            title = stringResource(R.string.firewall_block_mobile),
+            checked = blockMobileData,
+            onCheckedChange = {
+                blockMobileData = it
+                persistRule(mobile = it)
+            }
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        ConfigToggleRow(
+            icon = Icons.Default.Public,
+            title = stringResource(R.string.firewall_block_roaming),
+            checked = blockRoaming,
+            onCheckedChange = {
+                blockRoaming = it
+                persistRule(roaming = it)
+            }
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        ConfigToggleRow(
+            icon = Icons.Default.Lan,
+            title = stringResource(R.string.firewall_block_lan),
+            checked = blockLan,
+            onCheckedChange = {
+                blockLan = it
+                persistRule(lan = it)
+            }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Schedule Section
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = stringResource(R.string.firewall_app_info),
-                        modifier = Modifier.size(18.dp)
+                        imageVector = Icons.Default.Schedule,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Network Block Controls
-            Text(
-                text = stringResource(R.string.firewall_configure),
-                style = MaterialTheme.typography.labelLarge,
-                color = TextSecondary,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            ConfigToggleRow(
-                icon = Icons.Default.Wifi,
-                title = stringResource(R.string.firewall_block_wifi),
-                checked = blockWifi,
-                onCheckedChange = {
-                    blockWifi = it
-                    persistRule(wifi = it)
-                }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            ConfigToggleRow(
-                icon = Icons.Default.SignalCellularAlt,
-                title = stringResource(R.string.firewall_block_mobile),
-                checked = blockMobileData,
-                onCheckedChange = {
-                    blockMobileData = it
-                    persistRule(mobile = it)
-                }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            ConfigToggleRow(
-                icon = Icons.Default.Public,
-                title = stringResource(R.string.firewall_block_roaming),
-                checked = blockRoaming,
-                onCheckedChange = {
-                    blockRoaming = it
-                    persistRule(roaming = it)
-                }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            ConfigToggleRow(
-                icon = Icons.Default.Lan,
-                title = stringResource(R.string.firewall_block_lan),
-                checked = blockLan,
-                onCheckedChange = {
-                    blockLan = it
-                    persistRule(lan = it)
-                }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Schedule Section
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.firewall_schedule),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.firewall_schedule),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = stringResource(R.string.firewall_schedule_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
-                        }
-                        LiquidGlassSwitch(
-                            checked = scheduleEnabled,
-                            onCheckedChange = {
-                                scheduleEnabled = it
-                                persistRule(schedule = it)
-                            },
+                        Text(
+                            text = stringResource(R.string.firewall_schedule_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
                         )
                     }
+                    LiquidGlassSwitch(
+                        checked = scheduleEnabled,
+                        onCheckedChange = {
+                            scheduleEnabled = it
+                            persistRule(schedule = it)
+                        },
+                    )
+                }
 
-                    AnimatedVisibility(visible = scheduleEnabled) {
-                        var editingStartTime by remember { mutableStateOf<Boolean?>(null) }
-
-                        Column {
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                ScheduleTimeCard(
-                                    label = stringResource(R.string.firewall_schedule_from),
-                                    hour = startHour,
-                                    minute = startMinute,
-                                    onClick = { editingStartTime = true },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ScheduleTimeCard(
-                                    label = stringResource(R.string.firewall_schedule_to),
-                                    hour = endHour,
-                                    minute = endMinute,
-                                    onClick = { editingStartTime = false },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-
-                        editingStartTime?.let { isStart ->
-                            ScheduleTimePickerDialog(
-                                initialHour = if (isStart) startHour else endHour,
-                                initialMinute = if (isStart) startMinute else endMinute,
-                                title = stringResource(
-                                    if (isStart) R.string.firewall_schedule_from
-                                    else R.string.firewall_schedule_to
-                                ),
-                                onConfirm = { h, m ->
-                                    if (isStart) {
-                                        startHour = h
-                                        startMinute = m
-                                        persistRule(sHour = h, sMinute = m)
-                                    } else {
-                                        endHour = h
-                                        endMinute = m
-                                        persistRule(eHour = h, eMinute = m)
-                                    }
-                                    editingStartTime = null
-                                },
-                                onDismiss = { editingStartTime = null }
+                AnimatedVisibility(visible = scheduleEnabled) {
+                    FirewallScheduleEditor(
+                        packageName = app.packageName,
+                        existingRule = existingRule,
+                        scheduleDays = scheduleDays,
+                        onScheduleDaysChange = { updatedDays ->
+                            scheduleDays = updatedDays
+                            persistRule(days = updatedDays)
+                        },
+                        onDayTimeChange = { calendarDay, updatedWindow ->
+                            val overrides = FirewallScheduleTimes.setForDay(
+                                existingRule?.scheduleDayOverrides.orEmpty(),
+                                calendarDay,
+                                updatedWindow
                             )
+                            persistRule(dayOverrides = overrides)
                         }
-                    }
-                }
-            }
-
-            if (existingRule != null) {
-                Spacer(modifier = Modifier.height(24.dp))
-
-                OutlinedButton(
-                    onClick = onDelete,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.firewall_reset_rule),
-                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
+
+        if (existingRule != null) {
+            Spacer(modifier = Modifier.height(24.dp))
+
+            OutlinedButton(
+                onClick = onDelete,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.firewall_reset_rule),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+    }
 }
 
 @Composable

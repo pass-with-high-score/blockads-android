@@ -9,6 +9,8 @@ import android.os.Build
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.blockads.utils.FirewallScheduleTimes
+import app.pwhs.blockads.utils.ScheduleTimeRange
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -149,6 +151,73 @@ class FirewallManagerNetworkTest {
         assertTrue(m.shouldBlock("app"))
         net = Net.NO_CAPS
         assertTrue(m.shouldBlock("app"))
+    }
+
+    @Test
+    fun `schedule is limited to selected weekdays`() {
+        val rule = rule().copy(
+            scheduleEnabled = true,
+            scheduleStartHour = 9,
+            scheduleStartMinute = 0,
+            scheduleEndHour = 17,
+            scheduleEndMinute = 0,
+            scheduleDays = FirewallRule.DAY_MONDAY or FirewallRule.DAY_WEDNESDAY
+        )
+
+        assertTrue(FirewallManager.isWithinSchedule(rule, 10 * 60, Calendar.MONDAY))
+        assertFalse(FirewallManager.isWithinSchedule(rule, 10 * 60, Calendar.TUESDAY))
+        assertTrue(FirewallManager.isWithinSchedule(rule, 10 * 60, Calendar.WEDNESDAY))
+    }
+
+    @Test
+    fun `overnight schedule carries into the next day only when previous day is selected`() {
+        val rule = rule().copy(
+            scheduleEnabled = true,
+            scheduleStartHour = 22,
+            scheduleEndHour = 6,
+            scheduleDays = FirewallRule.DAY_MONDAY
+        )
+
+        assertTrue(FirewallManager.isWithinSchedule(rule, 23 * 60, Calendar.MONDAY))
+        assertTrue(FirewallManager.isWithinSchedule(rule, 5 * 60, Calendar.TUESDAY))
+        assertFalse(FirewallManager.isWithinSchedule(rule, 5 * 60, Calendar.WEDNESDAY))
+    }
+
+    @Test
+    fun `each selected weekday uses its own time window`() {
+        val overrides = FirewallScheduleTimes.setForDay(
+            FirewallScheduleTimes.setForDay("", Calendar.MONDAY, ScheduleTimeRange(8, 0, 10, 0)),
+            Calendar.TUESDAY,
+            ScheduleTimeRange(15, 0, 18, 0)
+        )
+        val rule = rule().copy(
+            scheduleEnabled = true,
+            scheduleDays = FirewallRule.DAY_MONDAY or FirewallRule.DAY_TUESDAY,
+            scheduleDayOverrides = overrides
+        )
+
+        assertTrue(FirewallManager.isWithinSchedule(rule, 9 * 60, Calendar.MONDAY))
+        assertFalse(FirewallManager.isWithinSchedule(rule, 16 * 60, Calendar.MONDAY))
+        assertTrue(FirewallManager.isWithinSchedule(rule, 16 * 60, Calendar.TUESDAY))
+        assertFalse(FirewallManager.isWithinSchedule(rule, 9 * 60, Calendar.TUESDAY))
+    }
+
+    @Test
+    fun `overnight per-day window ends at the previous days end time`() {
+        val overrides = FirewallScheduleTimes.setForDay(
+            FirewallScheduleTimes.setForDay("", Calendar.MONDAY, ScheduleTimeRange(22, 0, 6, 0)),
+            Calendar.TUESDAY,
+            ScheduleTimeRange(12, 0, 14, 0)
+        )
+        val rule = rule().copy(
+            scheduleEnabled = true,
+            scheduleDays = FirewallRule.DAY_MONDAY or FirewallRule.DAY_TUESDAY,
+            scheduleDayOverrides = overrides
+        )
+
+        assertTrue(FirewallManager.isWithinSchedule(rule, 5 * 60, Calendar.TUESDAY))
+        assertFalse(FirewallManager.isWithinSchedule(rule, 7 * 60, Calendar.TUESDAY))
+        assertTrue(FirewallManager.isWithinSchedule(rule, 13 * 60, Calendar.TUESDAY))
     }
 
     @Test

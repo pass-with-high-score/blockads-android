@@ -7,6 +7,7 @@ import android.os.Build
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.blockads.utils.FirewallScheduleTimes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
@@ -58,7 +59,9 @@ class FirewallManager(
     }
 
     /** True when the engine must consult [shouldBlock]: a blocking rule exists or prompt mode is on. */
-    fun hasActiveRules(): Boolean = promptEnabled || rulesCache.values.any { it.isEnabled }
+    fun hasActiveRules(): Boolean = promptEnabled || rulesCache.values.any {
+        it.isEnabled && it.hasBlockingNetwork()
+    }
 
     /**
      * Returns package names currently blocked by enabled rules for the active network
@@ -144,7 +147,11 @@ class FirewallManager(
 
     private fun isWithinSchedule(rule: FirewallRule): Boolean {
         val now = Calendar.getInstance()
-        return isWithinSchedule(rule, now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE))
+        return isWithinSchedule(
+            rule,
+            now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE),
+            now.get(Calendar.DAY_OF_WEEK)
+        )
     }
 
     companion object {
@@ -169,17 +176,31 @@ class FirewallManager(
         private fun defaultPromptManager(): FirewallPromptManager? =
             runCatching { GlobalContext.getOrNull()?.getOrNull<FirewallPromptManager>() }.getOrNull()
 
-        internal fun isWithinSchedule(rule: FirewallRule, currentTime: Int): Boolean {
-            val startTime = rule.scheduleStartHour * 60 + rule.scheduleStartMinute
-            val endTime = rule.scheduleEndHour * 60 + rule.scheduleEndMinute
+        internal fun isWithinSchedule(
+            rule: FirewallRule,
+            currentTime: Int,
+            calendarDay: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+        ): Boolean {
+            // java.util.Calendar: Sunday=1 ... Saturday=7. Convert to Monday-first bitmask.
+            val todayIndex = (calendarDay + 5) % 7
+            val todaySelected = (rule.scheduleDays and (1 shl todayIndex)) != 0
+            val previousDayIndex = (todayIndex + 6) % 7
+            val previousDaySelected = (rule.scheduleDays and (1 shl previousDayIndex)) != 0
+            val previousCalendarDay = if (calendarDay == Calendar.SUNDAY) Calendar.SATURDAY else calendarDay - 1
+            val windows = FirewallScheduleTimes.getForDays(rule, calendarDay, previousCalendarDay)
+            val todayWindow = windows.getValue(calendarDay)
+            val previousWindow = windows.getValue(previousCalendarDay)
+            val continuesFromPreviousDay = previousDaySelected &&
+                previousWindow.startTime > previousWindow.endTime &&
+                currentTime <= previousWindow.endTime
 
-            return if (startTime <= endTime) {
-                // Same day schedule (e.g., 08:00 - 17:00)
-                currentTime in startTime..endTime
+            val activeToday = todaySelected && if (todayWindow.startTime <= todayWindow.endTime) {
+                currentTime in todayWindow.startTime..todayWindow.endTime
             } else {
-                // Overnight schedule (e.g., 22:00 - 06:00)
-                currentTime !in (endTime + 1)..<startTime
+                // An overnight window belongs to the day it started on.
+                currentTime >= todayWindow.startTime
             }
+            return activeToday || continuesFromPreviousDay
         }
     }
 }

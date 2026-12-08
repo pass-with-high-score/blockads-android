@@ -220,7 +220,16 @@ class FirewallViewModel(
             val existing = firewallRuleDao.getByPackageName(packageName)
             when {
                 existing == null -> firewallRuleDao.insert(FirewallRule(packageName = packageName))
-                !existing.isEnabled -> firewallRuleDao.insert(existing.copy(isEnabled = true))
+                !existing.isEnabled || !existing.hasBlockingNetwork() -> {
+                    val noNetworkSelected = !existing.hasBlockingNetwork()
+                    firewallRuleDao.insert(
+                        existing.copy(
+                            isEnabled = true,
+                            blockWifi = existing.blockWifi || noNetworkSelected,
+                            blockMobileData = existing.blockMobileData || noNetworkSelected
+                        )
+                    )
+                }
                 // In prompt mode, unblocking is remembered as "allowed" so the app is not asked again
                 promptEnabled.value -> firewallRuleDao.insert(existing.copy(isEnabled = false))
                 else -> firewallRuleDao.deleteByPackageName(packageName)

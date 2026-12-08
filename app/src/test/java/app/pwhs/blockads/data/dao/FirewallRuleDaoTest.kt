@@ -66,6 +66,7 @@ class FirewallRuleDaoTest {
                     FirewallRule(packageName = "a"),
                     FirewallRule(packageName = "b", isEnabled = false),
                     FirewallRule(packageName = "c"),
+                    FirewallRule(packageName = "d", blockWifi = false, blockMobileData = false),
                 )
             )
             assertEquals(2, awaitItem())
