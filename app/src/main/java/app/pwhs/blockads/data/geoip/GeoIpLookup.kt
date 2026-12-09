@@ -162,11 +162,12 @@ object GeoIpLookup {
      * Resolves the country code for an IP address with ccTLD fallback.
      */
     fun getCountryCode(ipString: String, domain: String = ""): String {
-        // 1. Try resolving by IPv4
-        val trimmedIp = ipString.trim()
-        if (trimmedIp.isNotEmpty() && !isPrivateIp(trimmedIp)) {
-            val ipNum = parseIpv4(trimmedIp)
-            if (ipNum != null) {
+        // 1. Try resolving by IPv4 (supports comma-separated multi-IP DNS answers)
+        if (ipString.isNotBlank()) {
+            for (part in ipString.split(",")) {
+                val trimmedIp = part.trim()
+                if (trimmedIp.isEmpty() || isPrivateIp(trimmedIp)) continue
+                val ipNum = parseIpv4(trimmedIp) ?: continue
                 val cc = lookupIpv4(ipNum)
                 if (!cc.isNullOrEmpty()) {
                     return cc

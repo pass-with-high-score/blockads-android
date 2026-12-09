@@ -78,7 +78,11 @@ func (e *Engine) standaloneForward(w dns.ResponseWriter, r *dns.Msg, appName str
 	} else {
 		e.totalQueries.Add(1)
 		elapsed := time.Since(startTime).Milliseconds()
-		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, elapsed, appName, "", "")
+		resolvedIP := ""
+		if e.logCallback != nil {
+			resolvedIP = extractResolvedIPs(&respMsg)
+		}
+		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, elapsed, appName, resolvedIP, "")
 	}
 
 	respMsg.Id = r.Id

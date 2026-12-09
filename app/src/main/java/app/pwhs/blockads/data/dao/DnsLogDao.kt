@@ -289,7 +289,8 @@ interface DnsLogDao {
     @Query(
         """
         SELECT domain, COUNT(*) AS count,
-               SUM(CASE WHEN isBlocked = 1 THEN 1 ELSE 0 END) AS blockedCount
+               SUM(CASE WHEN isBlocked = 1 THEN 1 ELSE 0 END) AS blockedCount,
+               MAX(appName) AS appName
         FROM dns_logs
         WHERE UPPER(countryCode) = UPPER(:countryCode) AND timestamp > :since
         GROUP BY domain
@@ -306,7 +307,8 @@ interface DnsLogDao {
     @Query(
         """
         SELECT domain, COUNT(*) AS count,
-               SUM(CASE WHEN isBlocked = 1 THEN 1 ELSE 0 END) AS blockedCount
+               SUM(CASE WHEN isBlocked = 1 THEN 1 ELSE 0 END) AS blockedCount,
+               MAX(appName) AS appName
         FROM dns_logs
         WHERE UPPER(countryCode) = UPPER(:countryCode)
         GROUP BY domain
@@ -321,7 +323,8 @@ interface DnsLogDao {
     @Query(
         """
         SELECT domain, COUNT(*) AS count,
-               SUM(CASE WHEN isBlocked = 1 THEN 1 ELSE 0 END) AS blockedCount
+               SUM(CASE WHEN isBlocked = 1 THEN 1 ELSE 0 END) AS blockedCount,
+               MAX(appName) AS appName
         FROM dns_logs
         WHERE packageName = :packageName
         GROUP BY domain

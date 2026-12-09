@@ -381,7 +381,11 @@ func (e *Engine) handleForward(queryInfo *DNSQueryInfo, appName string, startTim
 	e.totalQueries.Add(1)
 
 	elapsed := time.Since(startTime).Milliseconds()
-	e.notifyLog(queryInfo.Domain, false, queryInfo.QueryType, elapsed, appName, "", "")
+	resolvedIP := ""
+	if e.logCallback != nil {
+		resolvedIP = extractResolvedIPsFromRaw(resp)
+	}
+	e.notifyLog(queryInfo.Domain, false, queryInfo.QueryType, elapsed, appName, resolvedIP, "")
 }
 
 // handleSplitDNSForward forwards a DNS query through the WireGuard tunnel
@@ -489,6 +493,40 @@ func isUpstreamBlocked(rawResp []byte) bool {
 
 	// Only flag if we found IP records and ALL of them are null
 	return ipRecordCount > 0 && nullCount == ipRecordCount
+}
+
+// extractResolvedIPs collects up to 4 unique non-zero A/AAAA IPs (IPv4 first)
+// from an unpacked DNS message for GeoIP tagging and IP→domain caching.
+func extractResolvedIPs(msg *dns.Msg) string {
+	if msg == nil || len(msg.Answer) == 0 {
+		return ""
+	}
+	var v4s, v6s []string
+	for _, rr := range msg.Answer {
+		switch r := rr.(type) {
+		case *dns.A:
+			if r.A != nil && !r.A.IsUnspecified() && len(v4s) < 4 {
+				v4s = append(v4s, r.A.String())
+			}
+		case *dns.AAAA:
+			if r.AAAA != nil && !r.AAAA.IsUnspecified() && len(v6s) < 4 {
+				v6s = append(v6s, r.AAAA.String())
+			}
+		}
+	}
+	all := append(v4s, v6s...)
+	if len(all) > 4 {
+		all = all[:4]
+	}
+	return strings.Join(all, ",")
+}
+
+func extractResolvedIPsFromRaw(rawResp []byte) string {
+	var msg dns.Msg
+	if err := msg.Unpack(rawResp); err != nil {
+		return ""
+	}
+	return extractResolvedIPs(&msg)
 }
 
 // notifyLog sends a DNS query event to the Kotlin callback.

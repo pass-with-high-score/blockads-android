@@ -57,9 +57,9 @@ func TestHandleDNSQueryPipeline(t *testing.T) {
 
 	cases := []pipelineCase{
 		{name: "forward A", domain: "clean.example", qtype: dns.TypeA,
-			wantIPs: "192.0.2.1", wantLog: true, wantUpstream: 1},
+			wantIPs: "192.0.2.1", wantLog: true, wantResolved: "192.0.2.1", wantUpstream: 1},
 		{name: "forward AAAA", domain: "clean.example", qtype: dns.TypeAAAA,
-			wantIPs: "2001:db8::1", wantLog: true, wantUpstream: 1},
+			wantIPs: "2001:db8::1", wantLog: true, wantResolved: "2001:db8::1", wantUpstream: 1},
 		{name: "custom block CUSTOM_IP A", domain: "blocked.example", qtype: dns.TypeA,
 			setup: withResponse("CUSTOM_IP", blockAll), wantIPs: "0.0.0.0", wantLog: true, wantBlocked: true, wantBy: "custom"},
 		{name: "custom block CUSTOM_IP AAAA", domain: "blocked.example", qtype: dns.TypeAAAA,
@@ -75,7 +75,7 @@ func TestHandleDNSQueryPipeline(t *testing.T) {
 			wantIPs: "0.0.0.0", wantLog: true, wantBlocked: true, wantBy: "user_rule"},
 		{name: "custom allow beats trie", domain: "ads.example.com", qtype: dns.TypeA,
 			setup:   withChecker(&fakeChecker{custom: map[string]int{"ads.example.com": 0}}),
-			wantIPs: "192.0.2.1", wantLog: true, wantUpstream: 1},
+			wantIPs: "192.0.2.1", wantLog: true, wantResolved: "192.0.2.1", wantUpstream: 1},
 		{name: "ad trie", domain: "ads.example.com", qtype: dns.TypeA, setup: withTries,
 			wantIPs: "0.0.0.0", wantLog: true, wantBlocked: true, wantBy: "ads"},
 		{name: "ad trie parent match, mixed case", domain: "CDN.Ads.Example.com", qtype: dns.TypeA, setup: withTries,
@@ -85,7 +85,7 @@ func TestHandleDNSQueryPipeline(t *testing.T) {
 		{name: "both tries attribute security first", domain: "tracker.example", qtype: dns.TypeA, setup: withTries,
 			wantIPs: "0.0.0.0", wantLog: true, wantBlocked: true, wantBy: "malware,ads"},
 		{name: "trie miss forwards", domain: "example.com", qtype: dns.TypeA, setup: withTries,
-			wantIPs: "192.0.2.1", wantLog: true, wantUpstream: 1},
+			wantIPs: "192.0.2.1", wantLog: true, wantResolved: "192.0.2.1", wantUpstream: 1},
 		{name: "firewall blocks app", domain: "clean.example", qtype: dns.TypeA,
 			setup: func(t *testing.T, h *tunHarness, _ *upstream) {
 				h.e.SetAppResolver(&fakeAppResolver{name: "com.blocked"})
@@ -111,7 +111,7 @@ func TestHandleDNSQueryPipeline(t *testing.T) {
 				h.e.SetAppResolver(&fakeAppResolver{name: "com.fine"})
 				h.e.SetFirewallChecker(&fakeFirewall{block: map[string]bool{"com.blocked": true}})
 			},
-			wantIPs: "192.0.2.1", wantLog: true, wantUpstream: 1},
+			wantIPs: "192.0.2.1", wantLog: true, wantResolved: "192.0.2.1", wantUpstream: 1},
 		{name: "DoH bootstrap blocked", domain: "cloudflare-dns.com", qtype: dns.TypeA,
 			setup:   func(t *testing.T, h *tunHarness, _ *upstream) { h.e.SetDoHBlocklist("cloudflare-dns.com") },
 			wantIPs: "0.0.0.0", wantLog: true, wantBlocked: true, wantBy: "doh_bypass_protection"},
@@ -123,7 +123,7 @@ func TestHandleDNSQueryPipeline(t *testing.T) {
 			wantIPs:  "::", wantLog: true, wantBlocked: true, wantBy: "upstream_dns", wantUpstream: 1},
 		{name: "upstream mixed zero and real is not a block", domain: "clean.example", qtype: dns.TypeA,
 			upstream: answerWith("A 0.0.0.0", "A 192.0.2.9"),
-			wantIPs:  "0.0.0.0,192.0.2.9", wantLog: true, wantUpstream: 1},
+			wantIPs:  "0.0.0.0,192.0.2.9", wantLog: true, wantResolved: "192.0.2.9", wantUpstream: 1},
 		{name: "upstream CNAME only is not a block", domain: "clean.example", qtype: dns.TypeA,
 			upstream: answerWith("CNAME other.example."),
 			wantLog:  true, wantUpstream: 1},
@@ -157,7 +157,7 @@ func TestHandleDNSQueryPipeline(t *testing.T) {
 				h.e.SetSafeSearch(true)
 				h.e.primaryDNS = deadUpstream
 			},
-			wantIPs: "192.0.2.1", wantLog: true, wantUpstream: 1},
+			wantIPs: "192.0.2.1", wantLog: true, wantResolved: "192.0.2.1", wantUpstream: 1},
 		{name: "youtube restricted redirect", domain: "m.youtube.com", qtype: dns.TypeA,
 			setup: func(t *testing.T, h *tunHarness, _ *upstream) {
 				h.e.SetYouTubeRestricted(true)
@@ -169,7 +169,7 @@ func TestHandleDNSQueryPipeline(t *testing.T) {
 				h.e.SetYouTubeRestricted(true)
 				h.e.primaryDNS = deadUpstream
 			},
-			wantIPs: "192.0.2.1", wantLog: true, wantUpstream: 1},
+			wantIPs: "192.0.2.1", wantLog: true, wantResolved: "192.0.2.1", wantUpstream: 1},
 	}
 
 	for _, tc := range cases {

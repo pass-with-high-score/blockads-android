@@ -48,9 +48,9 @@ func TestServeDNSPipeline(t *testing.T) {
 		wantApp      string
 		wantResolved string
 	}{
-		{name: "forward", domain: "clean.example", qtype: dns.TypeA, wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy"},
+		{name: "forward", domain: "clean.example", qtype: dns.TypeA, wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy", wantResolved: "192.0.2.1"},
 		{name: "forward with app override", domain: "clean.example", qtype: dns.TypeA, override: "com.real.app",
-			wantIPs: "192.0.2.1", wantLog: true, wantApp: "com.real.app"},
+			wantIPs: "192.0.2.1", wantLog: true, wantApp: "com.real.app", wantResolved: "192.0.2.1"},
 		{name: "local asset A", domain: LocalAssetHost, qtype: dns.TypeA, wantIPs: "64.29.17.100"},
 		{name: "local asset AAAA", domain: LocalAssetHost, qtype: dns.TypeAAAA, wantIPs: "2606:4700::100"},
 		{name: "DoH bootstrap", domain: "dns.google", qtype: dns.TypeA,
@@ -66,7 +66,7 @@ func TestServeDNSPipeline(t *testing.T) {
 			setup: func(e *Engine) {
 				e.SetFirewallChecker(&fakeFirewall{block: map[string]bool{"RootProxy": true}})
 			},
-			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy", wantResolved: "192.0.2.1"},
 		{name: "custom block AAAA", domain: "blocked.example", qtype: dns.TypeAAAA,
 			setup:   func(e *Engine) { e.SetDomainChecker(&fakeChecker{custom: map[string]int{"blocked.example": 1}}) },
 			wantIPs: "::", wantLog: true, wantBlocked: true, wantBy: "custom", wantApp: "RootProxy"},
@@ -90,7 +90,7 @@ func TestServeDNSPipeline(t *testing.T) {
 				e.SetTries(adTrie, secTrie, adBloom, secBloom)
 				e.SetDomainChecker(&fakeChecker{custom: map[string]int{"ads.example.com": 0}})
 			},
-			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy", wantResolved: "192.0.2.1"},
 		{name: "ruleset keyword block", domain: "pwhs.app", qtype: dns.TypeA,
 			setup: func(e *Engine) {
 				_, _ = e.SetRulesetConfig("[filter_local]\nHOST-KEYWORD, pwhs, REJECT\nfinal, direct\n")
@@ -101,7 +101,7 @@ func TestServeDNSPipeline(t *testing.T) {
 				e.SetTries(adTrie, secTrie, adBloom, secBloom)
 				_, _ = e.SetRulesetConfig("[filter_local]\nHOST, ads.example.com, DIRECT\nfinal, direct\n")
 			},
-			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy", wantResolved: "192.0.2.1"},
 		{name: "ad trie", domain: "x.ads.example.com", qtype: dns.TypeA,
 			setup:   func(e *Engine) { e.SetTries(adTrie, secTrie, adBloom, secBloom) },
 			wantIPs: "0.0.0.0", wantLog: true, wantBlocked: true, wantBy: "ads", wantApp: "RootProxy"},
@@ -130,7 +130,7 @@ func TestServeDNSPipeline(t *testing.T) {
 				e.SetSafeSearch(true)
 				e.primaryDNS = deadUpstream
 			},
-			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy", wantResolved: "192.0.2.1"},
 		{name: "youtube cached", domain: "www.youtube.com", qtype: dns.TypeA,
 			setup: func(e *Engine) {
 				e.SetYouTubeRestricted(true)
@@ -142,7 +142,7 @@ func TestServeDNSPipeline(t *testing.T) {
 				e.SetYouTubeRestricted(true)
 				e.primaryDNS = deadUpstream
 			},
-			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy", wantResolved: "192.0.2.1"},
 		{name: "upstream block", domain: "clean.example", qtype: dns.TypeA, upstream: answerWith("A 0.0.0.0"),
 			wantIPs: "0.0.0.0", wantLog: true, wantBlocked: true, wantBy: "upstream_dns", wantApp: "RootProxy"},
 		{name: "resolver failure SERVFAIL", domain: "clean.example", qtype: dns.TypeA,
@@ -150,21 +150,21 @@ func TestServeDNSPipeline(t *testing.T) {
 			wantRcode: dns.RcodeServerFailure, wantLog: true, wantApp: "RootProxy"},
 		{name: "preferred IP auto allows AAAA", domain: "clean.example", qtype: dns.TypeAAAA,
 			setup:   func(e *Engine) { e.SetPreferredIPType("auto") },
-			wantIPs: "2001:db8::1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs: "2001:db8::1", wantLog: true, wantApp: "RootProxy", wantResolved: "2001:db8::1"},
 		{name: "preferred IP ipv4 suppresses AAAA", domain: "clean.example", qtype: dns.TypeAAAA,
 			setup: func(e *Engine) { e.SetPreferredIPType("ipv4") }},
 		{name: "preferred IP ipv4 allows A", domain: "clean.example", qtype: dns.TypeA,
 			setup:   func(e *Engine) { e.SetPreferredIPType("ipv4") },
-			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs: "192.0.2.1", wantLog: true, wantApp: "RootProxy", wantResolved: "192.0.2.1"},
 		{name: "preferred IP ipv6 suppresses A", domain: "clean.example", qtype: dns.TypeA,
 			setup: func(e *Engine) { e.SetPreferredIPType("ipv6") }},
 		{name: "preferred IP ipv6 falls back to A when no AAAA", domain: "ipv4only.example", qtype: dns.TypeA,
 			upstream: answerWith("A 192.0.2.1"),
 			setup:    func(e *Engine) { e.SetPreferredIPType("ipv6") },
-			wantIPs:  "192.0.2.1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs:  "192.0.2.1", wantLog: true, wantApp: "RootProxy", wantResolved: "192.0.2.1"},
 		{name: "preferred IP ipv6 allows AAAA", domain: "clean.example", qtype: dns.TypeAAAA,
 			setup:   func(e *Engine) { e.SetPreferredIPType("ipv6") },
-			wantIPs: "2001:db8::1", wantLog: true, wantApp: "RootProxy"},
+			wantIPs: "2001:db8::1", wantLog: true, wantApp: "RootProxy", wantResolved: "2001:db8::1"},
 	}
 
 	for _, tc := range cases {
