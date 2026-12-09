@@ -137,7 +137,7 @@ android {
         debug {
             // Separate side-by-side test build for IPv6 TPROXY + Root per-app whitelist (#358)
             applicationIdSuffix = ".fix2"
-            versionNameSuffix = "-whitelistfix"
+            versionNameSuffix = "-whitelistfix2"
         }
     }
 

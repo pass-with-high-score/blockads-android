@@ -25,4 +25,8 @@ func (t *TproxyDns6) StartDual(listenPort int, forwardAddr string, bypassAddr st
 	return errors.New("TPROXY is only supported on Linux")
 }
 
+func (t *TproxyDns6) StartDualWithUID(listenPort int, uidForwardAddr string, enableIpv4 bool) error {
+	return errors.New("TPROXY is only supported on Linux")
+}
+
 func (t *TproxyDns6) Stop() {}

@@ -143,12 +143,14 @@ type Engine struct
 	method Engine.SetTries(adTriePathsCsv string, secTriePathsCsv string, adBloomPathsCsv string, secBloomPathsCsv string)
 	method Engine.SetUIDResolver(r UIDResolver)
 	method Engine.SetUseTcpStack(enabled bool)
+	method Engine.SetWhitelistedUIDs(uidsCsv string)
 	method Engine.SetYouTubeRestricted(enabled bool)
 	method Engine.Start(fd int, protector SocketProtector, wgConfigJSON string)
 	method Engine.StartFull(fd int, protector SocketProtector)
 	method Engine.StartStackMitm(certDir string) string
 	method Engine.StartStandalone(port int) error
 	method Engine.StartStandaloneBypass(port int) error
+	method Engine.StartStandaloneWithUID(port int) error
 	method Engine.StartTailscaleAuth(hostname string) string
 	method Engine.StartTailscaleSession(hostname string) error
 	method Engine.StartTransparentMitm(port int) error
@@ -357,6 +359,7 @@ type TproxyDns6 struct
 	method TproxyDns6.SetWhitelistUIDs(uidsCsv string)
 	method TproxyDns6.Start(listenPort int, forwardAddr string) error
 	method TproxyDns6.StartDual(listenPort int, forwardAddr string, bypassAddr string, enableIpv4 bool) error
+	method TproxyDns6.StartDualWithUID(listenPort int, uidForwardAddr string, enableIpv4 bool) error
 	method TproxyDns6.Stop()
 type UIDResolver interface
 	method UIDResolver.ResolveUID(protocol int, localIP string, localPort int, remoteIP string, remotePort int) int

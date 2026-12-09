@@ -110,5 +110,32 @@ func TestTproxyWhitelistAndValidation(t *testing.T) {
 		relay.Stop()
 		t.Fatal("expected error for empty forwardAddr")
 	}
+	if err := relay.StartDualWithUID(15355, "", true); err == nil {
+		relay.Stop()
+		t.Fatal("expected error for empty uidForwardAddr")
+	}
 	relay.Stop()
+}
+
+func TestEngineHotReloadWhitelistedUIDs(t *testing.T) {
+	eng := NewEngine()
+	eng.SetWhitelistedUIDs("10459, 10511, bad, 0")
+	if !eng.isWhitelistedUID(10459) || !eng.isWhitelistedUID(10511) {
+		t.Fatal("expected 10459 and 10511 to be whitelisted")
+	}
+	if eng.isWhitelistedUID(0) || eng.isWhitelistedUID(10999) {
+		t.Fatal("unexpected whitelisted UID")
+	}
+	// Removing 10459 must take effect immediately without restart.
+	eng.SetWhitelistedUIDs("10511")
+	if eng.isWhitelistedUID(10459) {
+		t.Fatal("expected 10459 to be removed immediately after hot-reload")
+	}
+	if !eng.isWhitelistedUID(10511) {
+		t.Fatal("expected 10511 to remain whitelisted")
+	}
+	eng.SetWhitelistedUIDs("")
+	if eng.isWhitelistedUID(10511) {
+		t.Fatal("expected whitelist to be empty after clearing")
+	}
 }

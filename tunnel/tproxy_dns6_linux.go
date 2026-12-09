@@ -101,6 +101,21 @@ func (t *TproxyDns6) Start(listenPort int, forwardAddr string) error {
 	return t.StartDual(listenPort, forwardAddr, "", false)
 }
 
+// StartDualWithUID binds transparent IPv6 (and optionally IPv4) UDP and TCP
+// listeners on listenPort, resolves the originating socket's sk_uid via
+// NETLINK_SOCK_DIAG for EVERY packet/connection, and forwards it with an 8-byte
+// UID framing header ("BDU1" + big-endian uint32 UID) to uidForwardAddr
+// (e.g. "127.0.0.1:15357").
+func (t *TproxyDns6) StartDualWithUID(listenPort int, uidForwardAddr string, enableIpv4 bool) error {
+	if listenPort <= 0 || listenPort > 65535 {
+		return fmt.Errorf("invalid listen port: %d", listenPort)
+	}
+	if uidForwardAddr == "" {
+		return errors.New("uidForwardAddr must not be empty")
+	}
+	return t.startInternal(listenPort, uidForwardAddr, "", enableIpv4, true)
+}
+
 // StartDual binds transparent IPv6 (and optionally IPv4) UDP and TCP listeners
 // on listenPort. Regular DNS queries are forwarded to forwardAddr; queries
 // whose owning socket sk_uid (resolved via NETLINK_SOCK_DIAG) is in
@@ -112,7 +127,10 @@ func (t *TproxyDns6) StartDual(listenPort int, forwardAddr string, bypassAddr st
 	if forwardAddr == "" {
 		return errors.New("forwardAddr must not be empty")
 	}
+	return t.startInternal(listenPort, forwardAddr, bypassAddr, enableIpv4, false)
+}
 
+func (t *TproxyDns6) startInternal(listenPort int, forwardAddr string, bypassAddr string, enableIpv4 bool, tagUID bool) error {
 	t.Stop()
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -161,16 +179,16 @@ func (t *TproxyDns6) StartDual(listenPort int, forwardAddr string, bypassAddr st
 	t.mu.Unlock()
 
 	t.wg.Add(2)
-	go t.serveUDP(ctx, udpConn6, true, forwardAddr, bypassAddr)
-	go t.serveTCP(ctx, tcpLn6, true, forwardAddr, bypassAddr)
+	go t.serveUDP(ctx, udpConn6, true, forwardAddr, bypassAddr, tagUID)
+	go t.serveTCP(ctx, tcpLn6, true, forwardAddr, bypassAddr, tagUID)
 
 	if udpConn4 != nil && tcpLn4 != nil {
 		t.wg.Add(2)
-		go t.serveUDP(ctx, udpConn4, false, forwardAddr, bypassAddr)
-		go t.serveTCP(ctx, tcpLn4, false, forwardAddr, bypassAddr)
+		go t.serveUDP(ctx, udpConn4, false, forwardAddr, bypassAddr, tagUID)
+		go t.serveTCP(ctx, tcpLn4, false, forwardAddr, bypassAddr, tagUID)
 	}
 
-	logf("TproxyDns started on port %d (ipv4=%v) -> %s (bypass=%s)", listenPort, enableIpv4, forwardAddr, bypassAddr)
+	logf("TproxyDns started on port %d (ipv4=%v, tagUID=%v) -> %s (bypass=%s)", listenPort, enableIpv4, tagUID, forwardAddr, bypassAddr)
 	return nil
 }
 
@@ -354,7 +372,7 @@ func (t *TproxyDns6) chooseTarget(isIPv6 bool, proto uint8, srcIP net.IP, srcPor
 	return forwardAddr
 }
 
-func (t *TproxyDns6) serveUDP(ctx context.Context, conn *net.UDPConn, isIPv6 bool, forwardAddr, bypassAddr string) {
+func (t *TproxyDns6) serveUDP(ctx context.Context, conn *net.UDPConn, isIPv6 bool, forwardAddr, bypassAddr string, tagUID bool) {
 	defer t.wg.Done()
 	sem := make(chan struct{}, 256)
 	buf := make([]byte, 4096)
@@ -382,12 +400,27 @@ func (t *TproxyDns6) serveUDP(ctx context.Context, conn *net.UDPConn, isIPv6 boo
 			continue
 		}
 
-		// Perform socket UID lookup synchronously while the client's DNS socket
-		// is guaranteed to still be open waiting for our response.
-		targetAddr := t.chooseTarget(isIPv6, unix.IPPROTO_UDP, srcAddr.IP, srcAddr.Port, origDst.IP, origDst.Port, forwardAddr, bypassAddr)
+		var targetAddr string
+		var payload []byte
+		if tagUID {
+			family := uint8(unix.AF_INET)
+			if isIPv6 {
+				family = unix.AF_INET6
+			}
+			uid, _ := lookupSocketUID(family, unix.IPPROTO_UDP, srcAddr.IP, uint16(srcAddr.Port), origDst.IP, uint16(origDst.Port))
+			targetAddr = forwardAddr
+			payload = make([]byte, 8+n)
+			copy(payload[0:4], uidFrameMagic[:])
+			binary.BigEndian.PutUint32(payload[4:8], uid)
+			copy(payload[8:], buf[:n])
+		} else {
+			// Perform socket UID lookup synchronously while the client's DNS socket
+			// is guaranteed to still be open waiting for our response.
+			targetAddr = t.chooseTarget(isIPv6, unix.IPPROTO_UDP, srcAddr.IP, srcAddr.Port, origDst.IP, origDst.Port, forwardAddr, bypassAddr)
+			payload = make([]byte, n)
+			copy(payload, buf[:n])
+		}
 
-		payload := make([]byte, n)
-		copy(payload, buf[:n])
 		srcCopy := &net.UDPAddr{
 			IP:   append(net.IP(nil), srcAddr.IP...),
 			Port: srcAddr.Port,
@@ -470,7 +503,7 @@ func relayUDPPacket(ctx context.Context, isIPv6 bool, query []byte, clientAddr, 
 	_, _ = replyConn.WriteTo(resp[:rn], clientAddr)
 }
 
-func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool, forwardAddr, bypassAddr string) {
+func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool, forwardAddr, bypassAddr string, tagUID bool) {
 	defer t.wg.Done()
 	sem := make(chan struct{}, 128)
 
@@ -484,9 +517,18 @@ func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool,
 		}
 
 		targetAddr := forwardAddr
+		var uid uint32
 		if srcTCP, ok1 := clientConn.RemoteAddr().(*net.TCPAddr); ok1 {
 			if dstTCP, ok2 := clientConn.LocalAddr().(*net.TCPAddr); ok2 {
-				targetAddr = t.chooseTarget(isIPv6, unix.IPPROTO_TCP, srcTCP.IP, srcTCP.Port, dstTCP.IP, dstTCP.Port, forwardAddr, bypassAddr)
+				if tagUID {
+					family := uint8(unix.AF_INET)
+					if isIPv6 {
+						family = unix.AF_INET6
+					}
+					uid, _ = lookupSocketUID(family, unix.IPPROTO_TCP, srcTCP.IP, uint16(srcTCP.Port), dstTCP.IP, uint16(dstTCP.Port))
+				} else {
+					targetAddr = t.chooseTarget(isIPv6, unix.IPPROTO_TCP, srcTCP.IP, srcTCP.Port, dstTCP.IP, dstTCP.Port, forwardAddr, bypassAddr)
+				}
 			}
 		}
 
@@ -494,7 +536,7 @@ func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool,
 		case sem <- struct{}{}:
 			go func() {
 				defer func() { <-sem }()
-				relayTCPConn(clientConn, targetAddr)
+				relayTCPConn(clientConn, targetAddr, tagUID, uid)
 			}()
 		default:
 			_ = clientConn.Close()
@@ -502,7 +544,7 @@ func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool,
 	}
 }
 
-func relayTCPConn(clientConn net.Conn, targetAddr string) {
+func relayTCPConn(clientConn net.Conn, targetAddr string, tagUID bool, uid uint32) {
 	defer clientConn.Close()
 
 	upConn, err := net.DialTimeout("tcp4", targetAddr, 5*time.Second)
@@ -514,6 +556,15 @@ func relayTCPConn(clientConn net.Conn, targetAddr string) {
 	deadline := time.Now().Add(15 * time.Second)
 	_ = clientConn.SetDeadline(deadline)
 	_ = upConn.SetDeadline(deadline)
+
+	if tagUID {
+		var hdr [8]byte
+		copy(hdr[0:4], uidFrameMagic[:])
+		binary.BigEndian.PutUint32(hdr[4:8], uid)
+		if _, err := upConn.Write(hdr[:]); err != nil {
+			return
+		}
+	}
 
 	var wg sync.WaitGroup
 	wg.Add(2)
@@ -599,10 +650,21 @@ func lookupSocketUID(family, proto uint8, srcIP net.IP, srcPort uint16, dstIP ne
 	if uid, ok := sockDiagExact(fd, family, proto, srcIP, srcPort, dstIP, dstPort); ok {
 		return uid, true
 	}
+	// 1b. Dual-stack AF_INET6 socket carrying IPv4 traffic (::ffff:a.b.c.d).
+	if family == unix.AF_INET {
+		if uid, ok := sockDiagExact(fd, unix.AF_INET6, proto, srcIP, srcPort, dstIP, dstPort); ok {
+			return uid, true
+		}
+	}
 
 	// 2. Fallback dump for unconnected UDP sockets (daddr=0, dport=0).
 	if proto == unix.IPPROTO_UDP {
-		return sockDiagDumpBySport(fd, family, proto, srcPort)
+		if uid, ok := sockDiagDumpBySport(fd, family, proto, srcPort); ok {
+			return uid, true
+		}
+		if family == unix.AF_INET {
+			return sockDiagDumpBySport(fd, unix.AF_INET6, proto, srcPort)
+		}
 	}
 	return 0, false
 }

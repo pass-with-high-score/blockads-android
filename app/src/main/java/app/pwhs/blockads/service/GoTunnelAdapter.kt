@@ -331,6 +331,7 @@ class GoTunnelAdapter(
         setupFirewallChecker()
         setupLogCallback()
         setupUidResolver()
+        setupAppUidResolver()
 
         updateTries()
         updateCosmeticRules()

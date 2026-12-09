@@ -1,12 +1,18 @@
 package tunnel
 
 import (
+	"encoding/binary"
 	"fmt"
+	"io"
+	"net"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/miekg/dns"
 )
+
+var uidFrameMagic = [4]byte{'B', 'D', 'U', '1'}
 
 func (e *Engine) standaloneBlock(w dns.ResponseWriter, r *dns.Msg, blockedBy, appName string, startTime time.Time) {
 	m := new(dns.Msg)
@@ -280,9 +286,16 @@ func (e *Engine) StartStandaloneBypass(port int) error {
 }
 
 func (e *Engine) serveBypassDNS(w dns.ResponseWriter, r *dns.Msg) {
+	e.serveBypassDNSWithApp(w, r, "Whitelisted")
+}
+
+func (e *Engine) serveBypassDNSWithApp(w dns.ResponseWriter, r *dns.Msg, appName string) {
 	startTime := time.Now()
 	if len(r.Question) == 0 {
 		return
+	}
+	if appName == "" {
+		appName = "Whitelisted"
 	}
 
 	raw, err := r.Pack()
@@ -304,7 +317,7 @@ func (e *Engine) serveBypassDNS(w dns.ResponseWriter, r *dns.Msg) {
 		logf("DNS bypass resolve failed %s: %v", r.Question[0].Name, err)
 		dns.HandleFailed(w, r)
 		e.totalQueries.Add(1)
-		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), "Whitelisted", "", "app_whitelist")
+		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), appName, "", "app_whitelist")
 		return
 	}
 
@@ -335,5 +348,220 @@ func (e *Engine) serveBypassDNS(w dns.ResponseWriter, r *dns.Msg) {
 	if e.logCallback != nil {
 		resolvedIP = extractResolvedIPs(&respMsg)
 	}
-	e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), "Whitelisted", resolvedIP, "app_whitelist")
+	e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), appName, resolvedIP, "app_whitelist")
+}
+
+// SetWhitelistedUIDs hot-reloads the comma-separated list of app UIDs whose
+// DNS queries bypass filtering in Root Proxy mode. Takes effect immediately
+// without restarting the service or touching iptables.
+func (e *Engine) SetWhitelistedUIDs(uidsCsv string) {
+	parsed := make(map[uint32]struct{})
+	for _, part := range strings.Split(uidsCsv, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		v, err := strconv.ParseUint(part, 10, 32)
+		if err == nil && v > 0 {
+			parsed[uint32(v)] = struct{}{}
+		}
+	}
+	e.wlMu.Lock()
+	e.whitelistedUIDs = parsed
+	e.wlMu.Unlock()
+}
+
+func (e *Engine) isWhitelistedUID(uid uint32) bool {
+	if uid == 0 {
+		return false
+	}
+	e.wlMu.RLock()
+	_, ok := e.whitelistedUIDs[uid]
+	e.wlMu.RUnlock()
+	return ok
+}
+
+type memDNSWriter struct {
+	remote net.Addr
+	resp   []byte
+}
+
+func (m *memDNSWriter) LocalAddr() net.Addr  { return &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 53} }
+func (m *memDNSWriter) RemoteAddr() net.Addr { return m.remote }
+func (m *memDNSWriter) WriteMsg(msg *dns.Msg) error {
+	b, err := msg.Pack()
+	if err != nil {
+		return err
+	}
+	m.resp = b
+	return nil
+}
+func (m *memDNSWriter) Write(b []byte) (int, error) {
+	m.resp = append([]byte(nil), b...)
+	return len(b), nil
+}
+func (m *memDNSWriter) Close() error        { return nil }
+func (m *memDNSWriter) TsigStatus() error   { return nil }
+func (m *memDNSWriter) TsigTimersOnly(bool) {}
+func (m *memDNSWriter) Hijack()             {}
+
+// StartStandaloneWithUID starts a loopback-only UDP+TCP DNS listener on
+// 127.0.0.1:port that accepts an 8-byte header ("BDU1" + big-endian uint32 UID)
+// prepended by the privileged TPROXY relay. This provides accurate per-app
+// attribution (real app name + package in logs) and instant hot-reloaded
+// per-app whitelisting in Root Proxy mode.
+func (e *Engine) StartStandaloneWithUID(port int) error {
+	e.mu.Lock()
+	oldUdp := e.standaloneUidUdp
+	oldTcp := e.standaloneUidTcp
+	e.standaloneUidUdp = nil
+	e.standaloneUidTcp = nil
+	e.mu.Unlock()
+
+	if oldUdp != nil {
+		_ = oldUdp.Close()
+	}
+	if oldTcp != nil {
+		_ = oldTcp.Close()
+	}
+
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	udpAddr, err := net.ResolveUDPAddr("udp4", addr)
+	if err != nil {
+		return err
+	}
+	udpConn, err := net.ListenUDP("udp4", udpAddr)
+	if err != nil {
+		return fmt.Errorf("listen uid udp %s: %w", addr, err)
+	}
+	tcpLn, err := net.Listen("tcp4", addr)
+	if err != nil {
+		_ = udpConn.Close()
+		return fmt.Errorf("listen uid tcp %s: %w", addr, err)
+	}
+
+	e.mu.Lock()
+	e.standaloneUidUdp = udpConn
+	e.standaloneUidTcp = tcpLn
+	e.mu.Unlock()
+
+	go e.serveUidUDP(udpConn)
+	go e.serveUidTCP(tcpLn)
+	logf("Engine standalone UID-tagged listener started on %s", addr)
+	return nil
+}
+
+func (e *Engine) serveUidUDP(conn *net.UDPConn) {
+	sem := make(chan struct{}, 256)
+	buf := make([]byte, 4096+8)
+	for {
+		n, remote, err := conn.ReadFromUDP(buf)
+		if err != nil {
+			return
+		}
+		if n <= 8 || buf[0] != uidFrameMagic[0] || buf[1] != uidFrameMagic[1] || buf[2] != uidFrameMagic[2] || buf[3] != uidFrameMagic[3] {
+			continue
+		}
+		uid := binary.BigEndian.Uint32(buf[4:8])
+		payload := make([]byte, n-8)
+		copy(payload, buf[8:n])
+		rCopy := &net.UDPAddr{IP: append(net.IP(nil), remote.IP...), Port: remote.Port}
+
+		select {
+		case sem <- struct{}{}:
+			go func() {
+				defer func() { <-sem }()
+				if resp := e.handleUidDNSMessage(uid, payload, rCopy); len(resp) > 0 {
+					_, _ = conn.WriteToUDP(resp, rCopy)
+				}
+			}()
+		default:
+		}
+	}
+}
+
+func (e *Engine) serveUidTCP(ln net.Listener) {
+	sem := make(chan struct{}, 128)
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		select {
+		case sem <- struct{}{}:
+			go func() {
+				defer func() { <-sem }()
+				e.handleUidTCPConn(c)
+			}()
+		default:
+			_ = c.Close()
+		}
+	}
+}
+
+func (e *Engine) handleUidTCPConn(c net.Conn) {
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(15 * time.Second))
+
+	hdr := make([]byte, 8)
+	if _, err := io.ReadFull(c, hdr); err != nil {
+		return
+	}
+	if hdr[0] != uidFrameMagic[0] || hdr[1] != uidFrameMagic[1] || hdr[2] != uidFrameMagic[2] || hdr[3] != uidFrameMagic[3] {
+		return
+	}
+	uid := binary.BigEndian.Uint32(hdr[4:8])
+
+	lenBuf := make([]byte, 2)
+	for {
+		if _, err := io.ReadFull(c, lenBuf); err != nil {
+			return
+		}
+		qlen := int(binary.BigEndian.Uint16(lenBuf))
+		if qlen <= 0 || qlen > 65535 {
+			return
+		}
+		qbuf := make([]byte, qlen)
+		if _, err := io.ReadFull(c, qbuf); err != nil {
+			return
+		}
+		resp := e.handleUidDNSMessage(uid, qbuf, c.RemoteAddr())
+		if len(resp) == 0 {
+			return
+		}
+		out := make([]byte, 2+len(resp))
+		binary.BigEndian.PutUint16(out[0:2], uint16(len(resp)))
+		copy(out[2:], resp)
+		if _, err := c.Write(out); err != nil {
+			return
+		}
+	}
+}
+
+func (e *Engine) handleUidDNSMessage(uid uint32, rawDNS []byte, remote net.Addr) []byte {
+	var req dns.Msg
+	if err := req.Unpack(rawDNS); err != nil || len(req.Question) == 0 {
+		return nil
+	}
+
+	appOverride := "uid:0"
+	if uid > 0 {
+		appOverride = fmt.Sprintf("uid:%d", uid)
+		e.mu.Lock()
+		uidResolver := e.appUidResolver
+		e.mu.Unlock()
+		if uidResolver != nil {
+			if pkg := uidResolver.PackageForUid(int(uid)); pkg != "" {
+				appOverride = pkg
+			}
+		}
+	}
+
+	w := &memDNSWriter{remote: remote}
+	if uid > 0 && e.isWhitelistedUID(uid) {
+		e.serveBypassDNSWithApp(w, &req, appOverride)
+	} else {
+		e.serveDNS(w, &req, appOverride)
+	}
+	return w.resp
 }

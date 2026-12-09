@@ -249,6 +249,12 @@ func (e *Engine) Stop() {
 	oldBypassTcp := e.standaloneBypassTcp
 	e.standaloneBypassTcp = nil
 
+	oldUidUdp := e.standaloneUidUdp
+	e.standaloneUidUdp = nil
+
+	oldUidTcp := e.standaloneUidTcp
+	e.standaloneUidTcp = nil
+
 	e.mu.Unlock()
 
 	if oldUdp != nil {
@@ -268,6 +274,12 @@ func (e *Engine) Stop() {
 	}
 	if oldBypassTcp != nil {
 		oldBypassTcp.Shutdown()
+	}
+	if oldUidUdp != nil {
+		_ = oldUidUdp.Close()
+	}
+	if oldUidTcp != nil {
+		_ = oldUidTcp.Close()
 	}
 	if oldResolver != nil {
 		oldResolver.Shutdown()

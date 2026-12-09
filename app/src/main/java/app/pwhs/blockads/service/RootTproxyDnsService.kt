@@ -40,13 +40,18 @@ class RootTproxyDnsService : RootService() {
                 val bypassAddr = msg.data.getString(KEY_BYPASS_ADDR) ?: ""
                 val enableIpv4 = msg.data.getBoolean(KEY_ENABLE_IPV4, false)
                 val whitelistCsv = msg.data.getString(KEY_WHITELIST_UIDS) ?: ""
+                val tagUid = msg.data.getBoolean(KEY_TAG_UID, false)
                 var ok = false
                 var errMsg: String? = null
                 try {
                     relay?.stop()
                     val instance = Tunnel.newTproxyDns6()
-                    instance.setWhitelistUIDs(whitelistCsv)
-                    instance.startDual(port.toLong(), forwardAddr, bypassAddr, enableIpv4)
+                    if (tagUid) {
+                        instance.startDualWithUID(port.toLong(), forwardAddr, enableIpv4)
+                    } else {
+                        instance.setWhitelistUIDs(whitelistCsv)
+                        instance.startDual(port.toLong(), forwardAddr, bypassAddr, enableIpv4)
+                    }
                     relay = instance
                     ok = true
                 } catch (e: Throwable) {
@@ -99,6 +104,7 @@ class RootTproxyDnsService : RootService() {
         const val KEY_BYPASS_ADDR = "bypass_addr"
         const val KEY_ENABLE_IPV4 = "enable_ipv4"
         const val KEY_WHITELIST_UIDS = "whitelist_uids"
+        const val KEY_TAG_UID = "tag_uid"
         const val KEY_ERROR = "error"
     }
 }
@@ -121,6 +127,7 @@ object RootTproxyClient {
         bypassAddr: String = "",
         enableIpv4: Boolean = false,
         whitelistUidsCsv: String = "",
+        tagUid: Boolean = false,
     ): Boolean {
         stop(context)
 
@@ -182,6 +189,7 @@ object RootTproxyClient {
                 putString(RootTproxyDnsService.KEY_BYPASS_ADDR, bypassAddr)
                 putBoolean(RootTproxyDnsService.KEY_ENABLE_IPV4, enableIpv4)
                 putString(RootTproxyDnsService.KEY_WHITELIST_UIDS, whitelistUidsCsv)
+                putBoolean(RootTproxyDnsService.KEY_TAG_UID, tagUid)
             }
             replyTo = Messenger(replyHandler)
         }

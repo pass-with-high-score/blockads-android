@@ -224,6 +224,12 @@ type Engine struct {
 	standaloneTcp6         *dns.Server
 	standaloneBypassUdp    *dns.Server
 	standaloneBypassTcp    *dns.Server
+	standaloneUidUdp       *net.UDPConn
+	standaloneUidTcp       net.Listener
+
+	// Live per-app whitelisted UIDs for Root Proxy mode (hot-reloaded without restart)
+	wlMu            sync.RWMutex
+	whitelistedUIDs map[uint32]struct{}
 	standaloneMitmListener  net.Listener
 	standaloneMitmListener6 net.Listener
 	standaloneMitmDone      chan struct{}

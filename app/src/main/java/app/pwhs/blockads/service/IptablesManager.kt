@@ -35,6 +35,7 @@ object IptablesManager {
     private const val LOCAL_HTTP_PORT = 15354
     internal const val LOCAL_DNS6_TPROXY_PORT = 15355
     internal const val LOCAL_DNS_BYPASS_PORT = 15356
+    internal const val LOCAL_DNS_UID_PORT = 15357
     private const val TPROXY_MARK = "0x200000/0x200000"
     private const val TPROXY_ROUTE_TABLE = "153"
     private const val TPROXY_RULE_PREF = "10500"
@@ -147,6 +148,7 @@ object IptablesManager {
                 uid = uid,
                 whitelistUids = whitelistUids,
                 tproxyPort = LOCAL_DNS6_TPROXY_PORT,
+                exemptWhitelistedUids = false,
             )
             ipv4TproxyOk = true
             for (cmd in tproxy4Commands) {
@@ -230,6 +232,7 @@ object IptablesManager {
                 uid = uid,
                 whitelistUids = whitelistUids,
                 tproxyPort = LOCAL_DNS6_TPROXY_PORT,
+                exemptWhitelistedUids = false,
             )
             var tproxyOk = true
             for (cmd in tproxyCommands) {
@@ -486,13 +489,16 @@ object IptablesManager {
         uid: Int,
         whitelistUids: Collection<Int>,
         tproxyPort: Int = LOCAL_DNS6_TPROXY_PORT,
+        exemptWhitelistedUids: Boolean = true,
     ): List<String> = buildList {
         add("ip -4 route replace local 0.0.0.0/0 dev lo table $TPROXY_ROUTE_TABLE")
         add("ip -4 rule add pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE")
         add("iptables -w -t mangle -N $CHAIN_DNS4_OUT 2>/dev/null || true")
         add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m owner --uid-owner $uid -j RETURN")
-        for (wUid in whitelistUids) {
-            add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m owner --uid-owner $wUid -j RETURN")
+        if (exemptWhitelistedUids) {
+            for (wUid in whitelistUids) {
+                add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m owner --uid-owner $wUid -j RETURN")
+            }
         }
         add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -d 127.0.0.0/8 -j RETURN")
         add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -p udp --dport 53 -j MARK --set-xmark $TPROXY_MARK")
@@ -508,13 +514,16 @@ object IptablesManager {
         uid: Int,
         whitelistUids: Collection<Int>,
         tproxyPort: Int = LOCAL_DNS6_TPROXY_PORT,
+        exemptWhitelistedUids: Boolean = true,
     ): List<String> = buildList {
         add("ip -6 route replace local ::/0 dev lo table $TPROXY_ROUTE_TABLE")
         add("ip -6 rule add pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE")
         add("ip6tables -w -t mangle -N $CHAIN_DNS6_OUT 2>/dev/null || true")
         add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $uid -j RETURN")
-        for (wUid in whitelistUids) {
-            add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $wUid -j RETURN")
+        if (exemptWhitelistedUids) {
+            for (wUid in whitelistUids) {
+                add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $wUid -j RETURN")
+            }
         }
         add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -d ::1/128 -j RETURN")
         add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -p udp --dport 53 -j MARK --set-xmark $TPROXY_MARK")
