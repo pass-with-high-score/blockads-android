@@ -19,11 +19,13 @@ func (e *Engine) standaloneBlock(w dns.ResponseWriter, r *dns.Msg, blockedBy, ap
 		m.Rcode = dns.RcodeRefused
 	default:
 		m.Rcode = dns.RcodeSuccess
+		// Use TTL=0 so Android netd's shared per-netId DNS cache (res_cache)
+		// does not cache blocked answers and break per-app whitelisted apps.
 		if r.Question[0].Qtype == dns.TypeA {
-			rr, _ := dns.NewRR(fmt.Sprintf("%s 300 IN A 0.0.0.0", r.Question[0].Name))
+			rr, _ := dns.NewRR(fmt.Sprintf("%s 0 IN A 0.0.0.0", r.Question[0].Name))
 			m.Answer = append(m.Answer, rr)
 		} else if r.Question[0].Qtype == dns.TypeAAAA {
-			rr, _ := dns.NewRR(fmt.Sprintf("%s 300 IN AAAA ::", r.Question[0].Name))
+			rr, _ := dns.NewRR(fmt.Sprintf("%s 0 IN AAAA ::", r.Question[0].Name))
 			m.Answer = append(m.Answer, rr)
 		}
 	}
@@ -222,4 +224,116 @@ func (e *Engine) StartStandalone(port int) error {
 
 	logf("Engine started in STANDALONE mode on %s and %s", addr4, addr6)
 	return nil
+}
+
+// StartStandaloneBypass starts a loopback-only UDP/TCP DNS listener on
+// 127.0.0.1:port that bypasses all ad-blocking/custom-block filters for
+// whitelisted apps in Root Proxy mode. Answer TTLs are zeroed so Android's
+// shared netd cache does not leak unblocked ad domains to other apps.
+func (e *Engine) StartStandaloneBypass(port int) error {
+	e.mu.Lock()
+	oldBypassUdp := e.standaloneBypassUdp
+	oldBypassTcp := e.standaloneBypassTcp
+	e.standaloneBypassUdp = nil
+	e.standaloneBypassTcp = nil
+	e.mu.Unlock()
+
+	if oldBypassUdp != nil {
+		oldBypassUdp.Shutdown()
+	}
+	if oldBypassTcp != nil {
+		oldBypassTcp.Shutdown()
+	}
+
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	udpServer := &dns.Server{Addr: addr, Net: "udp", Handler: dns.HandlerFunc(e.serveBypassDNS)}
+	tcpServer := &dns.Server{Addr: addr, Net: "tcp", Handler: dns.HandlerFunc(e.serveBypassDNS)}
+
+	e.mu.Lock()
+	e.standaloneBypassUdp = udpServer
+	e.standaloneBypassTcp = tcpServer
+	e.mu.Unlock()
+
+	errChan := make(chan error, 2)
+	go func() {
+		if err := udpServer.ListenAndServe(); err != nil {
+			logf("Standalone bypass UDP stopped: %v", err)
+			errChan <- err
+		}
+	}()
+	go func() {
+		if err := tcpServer.ListenAndServe(); err != nil {
+			logf("Standalone bypass TCP stopped: %v", err)
+			errChan <- err
+		}
+	}()
+
+	time.Sleep(50 * time.Millisecond)
+	select {
+	case err := <-errChan:
+		return fmt.Errorf("bypass server failed to start: %v", err)
+	default:
+	}
+
+	logf("Engine standalone bypass listener started on %s", addr)
+	return nil
+}
+
+func (e *Engine) serveBypassDNS(w dns.ResponseWriter, r *dns.Msg) {
+	startTime := time.Now()
+	if len(r.Question) == 0 {
+		return
+	}
+
+	raw, err := r.Pack()
+	if err != nil {
+		dns.HandleFailed(w, r)
+		return
+	}
+
+	e.mu.Lock()
+	resolver := e.resolver
+	e.mu.Unlock()
+	if resolver == nil {
+		dns.HandleFailed(w, r)
+		return
+	}
+
+	respRaw, err := resolver.Resolve(raw)
+	if err != nil {
+		logf("DNS bypass resolve failed %s: %v", r.Question[0].Name, err)
+		dns.HandleFailed(w, r)
+		e.totalQueries.Add(1)
+		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), "Whitelisted", "", "app_whitelist")
+		return
+	}
+
+	var respMsg dns.Msg
+	if err := respMsg.Unpack(respRaw); err != nil {
+		dns.HandleFailed(w, r)
+		return
+	}
+
+	// Zero TTLs so Android's shared per-netId netd cache does not reuse
+	// unblocked answers for non-whitelisted apps.
+	for _, rr := range respMsg.Answer {
+		if rr != nil && rr.Header() != nil {
+			rr.Header().Ttl = 0
+		}
+	}
+	for _, rr := range respMsg.Ns {
+		if rr != nil && rr.Header() != nil {
+			rr.Header().Ttl = 0
+		}
+	}
+
+	respMsg.Id = r.Id
+	_ = w.WriteMsg(&respMsg)
+
+	e.totalQueries.Add(1)
+	resolvedIP := ""
+	if e.logCallback != nil {
+		resolvedIP = extractResolvedIPs(&respMsg)
+	}
+	e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), "Whitelisted", resolvedIP, "app_whitelist")
 }

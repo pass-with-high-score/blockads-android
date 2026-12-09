@@ -222,6 +222,8 @@ type Engine struct {
 	standaloneTcp          *dns.Server
 	standaloneUdp6         *dns.Server
 	standaloneTcp6         *dns.Server
+	standaloneBypassUdp    *dns.Server
+	standaloneBypassTcp    *dns.Server
 	standaloneMitmListener  net.Listener
 	standaloneMitmListener6 net.Listener
 	standaloneMitmDone      chan struct{}

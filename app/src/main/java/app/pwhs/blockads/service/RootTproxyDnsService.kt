@@ -21,13 +21,12 @@ import tunnel.Tunnel
 
 /**
  * Privileged root IPC service (runs as UID 0 via libsu RootService) that hosts
- * the IPv6 TPROXY DNS relay ([TproxyDns6]).
+ * the dual-stack (IPv4 + IPv6) TPROXY DNS relay ([TproxyDns6]).
  *
- * Setting IPV6_TRANSPARENT on sockets requires CAP_NET_ADMIN, which the
- * unprivileged app process does not possess. Running only the lightweight
- * IPv6 TPROXY relay inside RootService allows BlockAds to intercept IPv6 port
- * 53 traffic on Android GKI kernels that lack CONFIG_IP6_NF_NAT, forwarding
- * all DNS payloads to BlockAds's existing Go engine at 127.0.0.1:15353.
+ * Running inside RootService grants CAP_NET_ADMIN for IP_TRANSPARENT /
+ * IPV6_TRANSPARENT and NETLINK_SOCK_DIAG UID lookups (reading sk->sk_uid set
+ * by Android DnsResolver via fchown) so both IPv6 GKI DNS interception and
+ * per-app whitelisting work accurately for netd-proxied DNS queries.
  */
 class RootTproxyDnsService : RootService() {
 
@@ -38,12 +37,16 @@ class RootTproxyDnsService : RootService() {
             MSG_START -> {
                 val port = msg.arg1
                 val forwardAddr = msg.data.getString(KEY_FORWARD_ADDR) ?: "127.0.0.1:15353"
+                val bypassAddr = msg.data.getString(KEY_BYPASS_ADDR) ?: ""
+                val enableIpv4 = msg.data.getBoolean(KEY_ENABLE_IPV4, false)
+                val whitelistCsv = msg.data.getString(KEY_WHITELIST_UIDS) ?: ""
                 var ok = false
                 var errMsg: String? = null
                 try {
                     relay?.stop()
                     val instance = Tunnel.newTproxyDns6()
-                    instance.start(port.toLong(), forwardAddr)
+                    instance.setWhitelistUIDs(whitelistCsv)
+                    instance.startDual(port.toLong(), forwardAddr, bypassAddr, enableIpv4)
                     relay = instance
                     ok = true
                 } catch (e: Throwable) {
@@ -93,6 +96,9 @@ class RootTproxyDnsService : RootService() {
         const val MSG_STOP = 2
         const val MSG_START_RESULT = 3
         const val KEY_FORWARD_ADDR = "forward_addr"
+        const val KEY_BYPASS_ADDR = "bypass_addr"
+        const val KEY_ENABLE_IPV4 = "enable_ipv4"
+        const val KEY_WHITELIST_UIDS = "whitelist_uids"
         const val KEY_ERROR = "error"
     }
 }
@@ -108,7 +114,14 @@ object RootTproxyClient {
     @Volatile
     private var activeConnection: ServiceConnection? = null
 
-    suspend fun start(context: Context, listenPort: Int, forwardAddr: String): Boolean {
+    suspend fun start(
+        context: Context,
+        listenPort: Int,
+        forwardAddr: String,
+        bypassAddr: String = "",
+        enableIpv4: Boolean = false,
+        whitelistUidsCsv: String = "",
+    ): Boolean {
         stop(context)
 
         val connected = CompletableDeferred<Messenger?>()
@@ -166,6 +179,9 @@ object RootTproxyClient {
         val startMsg = Message.obtain(null, RootTproxyDnsService.MSG_START, listenPort, 0).apply {
             data = Bundle().apply {
                 putString(RootTproxyDnsService.KEY_FORWARD_ADDR, forwardAddr)
+                putString(RootTproxyDnsService.KEY_BYPASS_ADDR, bypassAddr)
+                putBoolean(RootTproxyDnsService.KEY_ENABLE_IPV4, enableIpv4)
+                putString(RootTproxyDnsService.KEY_WHITELIST_UIDS, whitelistUidsCsv)
             }
             replyTo = Messenger(replyHandler)
         }
@@ -182,7 +198,9 @@ object RootTproxyClient {
         if (!ok) {
             stop(context)
         } else {
-            Timber.d("RootTproxyDnsService active on [::]:$listenPort -> $forwardAddr")
+            Timber.d(
+                "RootTproxyDnsService active on port $listenPort (ipv4=$enableIpv4) -> $forwardAddr (bypass=$bypassAddr, wl=$whitelistUidsCsv)"
+            )
         }
         return ok
     }

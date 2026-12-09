@@ -135,7 +135,8 @@
 
         <service
             android:name=".service.RootTproxyDnsService"
-            android:exported="false" />
+            android:exported="false"
+            tools:ignore="Instantiatable" />
 
         <receiver
             android:name=".service.BootReceiver"

@@ -135,9 +135,9 @@ android {
             }
         }
         debug {
-            // Side-by-side test build for IPv6 TPROXY + watchdog fixes (#358)
-            applicationIdSuffix = ".fix"
-            versionNameSuffix = "-ipv6fix"
+            // Separate side-by-side test build for IPv6 TPROXY + Root per-app whitelist (#358)
+            applicationIdSuffix = ".fix2"
+            versionNameSuffix = "-whitelistfix"
         }
     }
 

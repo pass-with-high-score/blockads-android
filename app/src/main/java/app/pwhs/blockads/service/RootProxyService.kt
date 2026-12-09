@@ -151,6 +151,9 @@ class RootProxyService : Service() {
     private var activeBrowserUids: List<Int> = emptyList()
 
     @Volatile
+    private var isIpv4TproxyActive: Boolean = false
+
+    @Volatile
     private var isIpv6TproxyActive: Boolean = false
 
     @Volatile
@@ -306,6 +309,7 @@ class RootProxyService : Service() {
                 } else emptyList()
                 isHttpsFilteringActive = httpsFiltering
                 activeBrowserUids = browserUids
+                isIpv4TproxyActive = false
                 isIpv6TproxyActive = false
 
                 var initialBlockedUids = emptyList<Int>()
@@ -322,13 +326,40 @@ class RootProxyService : Service() {
                             TunnelRuleLoader.loadExtraPassthrough(this@RootProxyService, goTunnelAdapter.engine)
                             goTunnelAdapter.startTransparentMitm(port = 15354)
                         }
-                        if (dnsOk && !IptablesManager.isIpv6NatSupported()) {
-                            Timber.d("Kernel lacks ip6tables nat — starting privileged IPv6 TPROXY DNS relay")
-                            isIpv6TproxyActive = RootTproxyClient.start(
+                        if (dnsOk && IptablesManager.shell === app.pwhs.blockads.utils.LibsuRootShell) {
+                            val bypassOk = runCatching {
+                                goTunnelAdapter.engine.startStandaloneBypass(IptablesManager.LOCAL_DNS_BYPASS_PORT.toLong())
+                                true
+                            }.getOrElse { e ->
+                                Timber.w(e, "Failed to start standalone bypass listener")
+                                false
+                            }
+                            val bypassAddr = if (bypassOk) "127.0.0.1:${IptablesManager.LOCAL_DNS_BYPASS_PORT}" else ""
+                            val wlCsv = whitelistedUids.joinToString(",")
+                            // Prefer dual-stack (IPv4 + IPv6) privileged TPROXY relay so both
+                            // IPv6 GKI DNS interception and NETLINK_SOCK_DIAG per-app whitelisting
+                            // work on Wi-Fi and IPv6-only cellular networks.
+                            val dualOk = RootTproxyClient.start(
                                 context = this@RootProxyService,
                                 listenPort = IptablesManager.LOCAL_DNS6_TPROXY_PORT,
                                 forwardAddr = "127.0.0.1:15353",
+                                bypassAddr = bypassAddr,
+                                enableIpv4 = true,
+                                whitelistUidsCsv = wlCsv,
                             )
+                            if (dualOk) {
+                                isIpv4TproxyActive = true
+                                isIpv6TproxyActive = true
+                            } else if (!IptablesManager.isIpv6NatSupported()) {
+                                isIpv6TproxyActive = RootTproxyClient.start(
+                                    context = this@RootProxyService,
+                                    listenPort = IptablesManager.LOCAL_DNS6_TPROXY_PORT,
+                                    forwardAddr = "127.0.0.1:15353",
+                                    bypassAddr = bypassAddr,
+                                    enableIpv4 = false,
+                                    whitelistUidsCsv = wlCsv,
+                                )
+                            }
                         }
                         dnsOk
                     },
@@ -345,10 +376,12 @@ class RootProxyService : Service() {
                             httpsFiltering = httpsFiltering,
                             browserUids = browserUids,
                             ipv6TproxyActive = isIpv6TproxyActive,
+                            ipv4TproxyActive = isIpv4TproxyActive,
                         )
                     },
                     stopEngine = {
                         RootTproxyClient.stop(this@RootProxyService)
+                        isIpv4TproxyActive = false
                         isIpv6TproxyActive = false
                         goTunnelAdapter.stop()
                     },
@@ -417,6 +450,7 @@ class RootProxyService : Service() {
                 iptablesTornDown = true
             }
             RootTproxyClient.stop(this@RootProxyService)
+            isIpv4TproxyActive = false
             isIpv6TproxyActive = false
             goTunnelAdapter.stop()
             appPrefs.setVpnEnabled(false)
@@ -475,6 +509,7 @@ class RootProxyService : Service() {
         serviceScope.launch(Dispatchers.IO) {
             // Stop IPv6 TPROXY relay & Go engine
             RootTproxyClient.stop(this@RootProxyService)
+            isIpv4TproxyActive = false
             isIpv6TproxyActive = false
             goTunnelAdapter.stop()
 
@@ -530,6 +565,7 @@ class RootProxyService : Service() {
                                 httpsFiltering = isHttpsFilteringActive,
                                 browserUids = activeBrowserUids,
                                 ipv6TproxyActive = isIpv6TproxyActive,
+                                ipv4TproxyActive = isIpv4TproxyActive,
                             )
                             if (_state.value != VpnState.RUNNING) {
                                 IptablesManager.teardownRules()
@@ -737,6 +773,7 @@ class RootProxyService : Service() {
         missingBlockedPackages.clear()
         if (::appNameResolver.isInitialized) appNameResolver.stopSnapshotter()
         RootTproxyClient.stop(this)
+        isIpv4TproxyActive = false
         isIpv6TproxyActive = false
         if (!iptablesTornDown) {
             iptablesTornDown = true
