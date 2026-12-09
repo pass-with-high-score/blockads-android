@@ -53,6 +53,7 @@ class BlockAdsApplication : Application() {
         // Schedule auto-update for filter lists after Koin is initialized
         val appPreferences: AppPreferences by inject()
         val geoIpManager: app.pwhs.blockads.data.geoip.GeoIpManager by inject()
+        val protonSessionManager: app.pwhs.blockads.protonvpn.data.ProtonSessionManager by inject()
         applicationScope.launch {
             // Restore Crash Reporting & Diagnostic File Logging state dynamically
             val isCrashReportingEnabled = BuildConfig.DEBUG || appPreferences.crashReportingEnabled.first()
@@ -67,6 +68,10 @@ class BlockAdsApplication : Application() {
             app.pwhs.blockads.worker.ConfigUpdateScheduler.scheduleConfigUpdate(this@BlockAdsApplication, appPreferences)
             app.pwhs.blockads.ui.browser.rules.BrowserRuleUpdateWorker.schedule(this@BlockAdsApplication)
             app.pwhs.blockads.worker.GeoIpUpdateWorker.schedule(this@BlockAdsApplication)
+            app.pwhs.blockads.protonvpn.data.ProtonSessionRefreshWorker.syncSchedule(
+                this@BlockAdsApplication,
+                protonSessionManager,
+            )
             app.pwhs.blockads.worker.LogCleanupWorker.syncSchedule(
                 this@BlockAdsApplication,
                 appPreferences.logRetentionDays.first()

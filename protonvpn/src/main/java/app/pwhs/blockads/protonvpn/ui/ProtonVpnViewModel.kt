@@ -7,10 +7,12 @@ import app.pwhs.blockads.protonvpn.data.ProtonLogicalServer
 import app.pwhs.blockads.protonvpn.data.ProtonLoginResult
 import app.pwhs.blockads.protonvpn.data.ProtonPingResult
 import app.pwhs.blockads.protonvpn.data.ProtonSession
+import app.pwhs.blockads.protonvpn.data.ProtonSessionManager
 import app.pwhs.blockads.protonvpn.data.ProtonSessionStore
 import app.pwhs.blockads.protonvpn.data.ProtonTcpPingTester
 import app.pwhs.blockads.protonvpn.data.ProtonVpnApiClient
 import app.pwhs.blockads.protonvpn.data.ProtonWireGuardConfigBuilder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,6 +29,7 @@ import java.net.Socket
 class ProtonVpnViewModel(
     private val apiClient: ProtonVpnApiClient,
     private val sessionStore: ProtonSessionStore,
+    private val sessionManager: ProtonSessionManager,
 ) : ViewModel() {
 
     companion object {
@@ -55,7 +58,7 @@ class ProtonVpnViewModel(
 
     init {
         viewModelScope.launch {
-            val saved = sessionStore.getSessionSnapshot()
+            val saved = sessionManager.getSessionSnapshot()
             if (saved != null) {
                 val cachedServers = sessionStore.loadCachedServers()
                 _uiState.update {
@@ -68,7 +71,7 @@ class ProtonVpnViewModel(
                 if (cachedServers.isNotEmpty()) {
                     recomputeDerivedState()
                 }
-                loadServers(saved, autoRenewKey = true)
+                loadServers(autoRenewKey = true)
             }
         }
     }
@@ -98,7 +101,7 @@ class ProtonVpnViewModel(
             }
             ProtonVpnUiIntent.HumanVerificationCancelled ->
                 _uiState.update { it.copy(humanVerificationChallenge = null, isLoading = false) }
-            ProtonVpnUiIntent.RefreshServers -> _uiState.value.session?.let { loadServers(it, autoRenewKey = true) }
+            ProtonVpnUiIntent.RefreshServers -> if (_uiState.value.session != null) loadServers(autoRenewKey = true)
             ProtonVpnUiIntent.PingAllServers -> pingAllEligibleServers()
             ProtonVpnUiIntent.SyncImportedProfiles -> syncImportedProfiles()
             ProtonVpnUiIntent.RegenerateKey -> regenerateKey()
@@ -285,78 +288,110 @@ class ProtonVpnViewModel(
             Timber.w(e, "Initial WireGuard key registration deferred")
             session
         }
-        sessionStore.saveSession(sessionWithKey)
+        val persisted = sessionManager.saveSession(sessionWithKey)
         _uiState.update {
             it.copy(
-                session = sessionWithKey,
+                session = persisted,
                 pendingTwoFactorSession = null,
                 password = "",
                 twoFactorCode = "",
-                showOnlyFree = sessionWithKey.maxTier == 0,
+                showOnlyFree = persisted.maxTier == 0,
                 isLoading = false,
                 errorMessage = null,
             )
         }
-        loadServersInternal(sessionWithKey, autoRenewKey = false)
+        loadServersInternal(autoRenewKey = false)
     }
 
-    private fun loadServers(session: ProtonSession, autoRenewKey: Boolean) {
+    private fun loadServers(autoRenewKey: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            loadServersInternal(session, autoRenewKey)
+            loadServersInternal(autoRenewKey)
         }
     }
 
-    private suspend fun loadServersInternal(session: ProtonSession, autoRenewKey: Boolean) {
+    private suspend fun loadServersInternal(autoRenewKey: Boolean) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         try {
-            var activeSession = session
             var keyRenewed = false
             var tierChanged = false
 
             // Always refresh account tier/plan from /vpn/v2 so upgrades (Free -> Plus) take effect immediately.
-            runCatching {
-                executeWithRefresh(activeSession) { apiClient.fetchAccountInfo(it) }
-            }.onSuccess { account ->
-                val newTitle = account.resolvedPlanTitle
-                val newTier = account.resolvedMaxTier
-                if (newTitle != activeSession.planTitle || newTier != activeSession.maxTier) {
-                    tierChanged = newTier != activeSession.maxTier
-                    activeSession = activeSession.copy(planTitle = newTitle, maxTier = newTier)
-                    sessionStore.saveSession(activeSession)
-                    _uiState.update {
-                        it.copy(
-                            session = activeSession,
-                            showOnlyFree = if (newTier > 0) false else true,
-                        )
+            try {
+                val account = executeWithRefresh { apiClient.fetchAccountInfo(it) }
+                val latest = sessionManager.getSessionSnapshot()
+                if (latest != null) {
+                    val newTitle = account.resolvedPlanTitle
+                    val newTier = account.resolvedMaxTier
+                    if (newTitle != latest.planTitle || newTier != latest.maxTier) {
+                        tierChanged = newTier != latest.maxTier
+                        val updated = sessionManager.updateSession {
+                            it.copy(planTitle = newTitle, maxTier = newTier)
+                        }
+                        if (updated != null) {
+                            _uiState.update {
+                                it.copy(
+                                    session = updated,
+                                    showOnlyFree = newTier <= 0,
+                                )
+                            }
+                        }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ProtonApiException.Unauthorized) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to refresh Proton account info; continuing with server list")
             }
 
             // Re-register WireGuard key when expiring OR when account tier changed (Free key cannot access Plus nodes).
-            if ((autoRenewKey && needsKeyRenewal(activeSession)) || tierChanged) {
-                runCatching {
-                    executeWithRefresh(activeSession) { apiClient.registerPersistentWireGuardKey(it) }
-                }.onSuccess { renewed ->
-                    activeSession = renewed
+            val beforeRenew = sessionManager.getSessionSnapshot()
+            if (beforeRenew != null && ((autoRenewKey && needsKeyRenewal(beforeRenew)) || tierChanged)) {
+                try {
+                    val renewed = executeWithRefresh { apiClient.registerPersistentWireGuardKey(it) }
+                    val updated = sessionManager.updateSession {
+                        it.copy(
+                            x25519PrivateKey = renewed.x25519PrivateKey,
+                            certExpiresAtEpochSec = renewed.certExpiresAtEpochSec,
+                        )
+                    }
                     keyRenewed = true
-                    sessionStore.saveSession(renewed)
-                    _uiState.update { it.copy(session = renewed) }
+                    if (updated != null) {
+                        _uiState.update { it.copy(session = updated) }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: ProtonApiException.Unauthorized) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to auto-renew Proton WireGuard key")
                 }
             }
-            val servers = executeWithRefresh(activeSession) { active ->
+
+            val servers = executeWithRefresh { active ->
                 apiClient.fetchLogicalServers(active)
             }
             sessionStore.saveCachedServers(servers)
-            _uiState.update { it.copy(servers = servers, isLoading = false) }
+            val latestSession = sessionManager.getSessionSnapshot()
+            _uiState.update {
+                it.copy(
+                    session = latestSession ?: it.session,
+                    servers = servers,
+                    isLoading = false,
+                )
+            }
             recomputeDerivedStateSync()
             pingAllEligibleServers()
-            if (keyRenewed && activeSession.x25519PrivateKey.isNotBlank()) {
+            if (keyRenewed && latestSession != null && latestSession.x25519PrivateKey.isNotBlank()) {
                 val snapshot = ProtonWireGuardConfigBuilder.buildSyncSnapshot(
-                    activeSession.x25519PrivateKey,
+                    latestSession.x25519PrivateKey,
                     servers,
                 )
                 _effects.emit(ProtonVpnUiEffect.SyncProfilesRequested(snapshot))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.w(e, "Failed to load Proton servers")
             _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "Failed to load servers") }
@@ -364,27 +399,36 @@ class ProtonVpnViewModel(
     }
 
     private fun syncImportedProfiles() {
-        val current = _uiState.value.session ?: return
+        if (_uiState.value.session == null) return
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isSyncingProfiles = true, errorMessage = null) }
             try {
-                var activeSession = current
+                var activeSession = sessionManager.getSessionSnapshot()
+                    ?: throw ProtonApiException.Unauthorized()
                 if (needsKeyRenewal(activeSession)) {
-                    activeSession = executeWithRefresh(activeSession) {
+                    val renewed = executeWithRefresh {
                         apiClient.registerPersistentWireGuardKey(it)
                     }
-                    sessionStore.saveSession(activeSession)
+                    activeSession = sessionManager.updateSession {
+                        it.copy(
+                            x25519PrivateKey = renewed.x25519PrivateKey,
+                            certExpiresAtEpochSec = renewed.certExpiresAtEpochSec,
+                        )
+                    } ?: renewed
                     _uiState.update { it.copy(session = activeSession) }
                 }
-                val servers = executeWithRefresh(activeSession) { active ->
+                val servers = executeWithRefresh { active ->
                     apiClient.fetchLogicalServers(active)
                 }
-                _uiState.update { it.copy(servers = servers, isSyncingProfiles = false) }
+                val latest = sessionManager.getSessionSnapshot() ?: activeSession
+                _uiState.update { it.copy(session = latest, servers = servers, isSyncingProfiles = false) }
                 val snapshot = ProtonWireGuardConfigBuilder.buildSyncSnapshot(
-                    activeSession.x25519PrivateKey,
+                    latest.x25519PrivateKey,
                     servers,
                 )
                 _effects.emit(ProtonVpnUiEffect.SyncProfilesRequested(snapshot))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "Failed to sync Proton profiles")
                 _uiState.update {
@@ -398,20 +442,27 @@ class ProtonVpnViewModel(
     }
 
     private fun regenerateKey() {
-        val current = _uiState.value.session ?: return
+        if (_uiState.value.session == null) return
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                val updated = executeWithRefresh(current) { active ->
+                val renewed = executeWithRefresh { active ->
                     apiClient.registerPersistentWireGuardKey(active)
                 }
-                sessionStore.saveSession(updated)
+                val updated = sessionManager.updateSession {
+                    it.copy(
+                        x25519PrivateKey = renewed.x25519PrivateKey,
+                        certExpiresAtEpochSec = renewed.certExpiresAtEpochSec,
+                    )
+                } ?: renewed
                 _uiState.update { it.copy(session = updated, isLoading = false) }
                 val snapshot = ProtonWireGuardConfigBuilder.buildSyncSnapshot(
                     updated.x25519PrivateKey,
                     _uiState.value.servers,
                 )
                 _effects.emit(ProtonVpnUiEffect.SyncProfilesRequested(snapshot))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "Failed to regenerate WireGuard key")
                 _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "Key registration failed") }
@@ -420,18 +471,25 @@ class ProtonVpnViewModel(
     }
 
     private fun confirmImportFromSheet() {
-        val current = _uiState.value.session ?: return
+        if (_uiState.value.session == null) return
         val sheet = _uiState.value.importSheetState ?: return
         viewModelScope.launch(Dispatchers.IO) {
             updateSheet { copy(isSubmitting = true) }
             try {
+                val current = sessionManager.getSessionSnapshot()
+                    ?: throw ProtonApiException.Unauthorized()
                 val activeSession = if (needsKeyRenewal(current)) {
-                    val registered = executeWithRefresh(current) { active ->
+                    val registered = executeWithRefresh { active ->
                         apiClient.registerPersistentWireGuardKey(active)
                     }
-                    sessionStore.saveSession(registered)
-                    _uiState.update { it.copy(session = registered) }
-                    registered
+                    val updated = sessionManager.updateSession {
+                        it.copy(
+                            x25519PrivateKey = registered.x25519PrivateKey,
+                            certExpiresAtEpochSec = registered.certExpiresAtEpochSec,
+                        )
+                    } ?: registered
+                    _uiState.update { it.copy(session = updated) }
+                    updated
                 } else {
                     current
                 }
@@ -595,19 +653,26 @@ class ProtonVpnViewModel(
     }
 
     private fun testWireGuardInSheet() {
-        val current = _uiState.value.session ?: return
+        if (_uiState.value.session == null) return
         val sheet = _uiState.value.importSheetState ?: return
         val tester = wireGuardPingTester ?: return
         viewModelScope.launch(Dispatchers.IO) {
             updateSheet { copy(wgPingResult = ProtonPingResult.Measuring) }
             try {
+                val current = sessionManager.getSessionSnapshot()
+                    ?: throw ProtonApiException.Unauthorized()
                 val activeSession = if (needsKeyRenewal(current)) {
-                    val registered = executeWithRefresh(current) { active ->
+                    val registered = executeWithRefresh { active ->
                         apiClient.registerPersistentWireGuardKey(active)
                     }
-                    sessionStore.saveSession(registered)
-                    _uiState.update { it.copy(session = registered) }
-                    registered
+                    val updated = sessionManager.updateSession {
+                        it.copy(
+                            x25519PrivateKey = registered.x25519PrivateKey,
+                            certExpiresAtEpochSec = registered.certExpiresAtEpochSec,
+                        )
+                    } ?: registered
+                    _uiState.update { it.copy(session = updated) }
+                    updated
                 } else {
                     current
                 }
@@ -620,6 +685,8 @@ class ProtonVpnViewModel(
 
                 val result = tester(payload.configText)
                 updateSheet { copy(wgPingResult = result, previewConfigText = payload.configText) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "WireGuard handshake test failed")
                 updateSheet { copy(wgPingResult = ProtonPingResult.Error(e.message ?: "Test failed")) }
@@ -633,7 +700,7 @@ class ProtonVpnViewModel(
             if (current != null) {
                 apiClient.logout(current)
             }
-            sessionStore.clearSession()
+            sessionManager.clearSession()
             _uiState.value = ProtonVpnUiState()
         }
     }
@@ -647,28 +714,24 @@ class ProtonVpnViewModel(
     }
 
     private suspend fun <T> executeWithRefresh(
-        session: ProtonSession,
         block: suspend (ProtonSession) -> T,
     ): T {
+        val usernameBefore = _uiState.value.session?.username.orEmpty()
         return try {
-            block(session)
-        } catch (_: ProtonApiException.Unauthorized) {
-            val refreshed = try {
-                apiClient.refreshSession(session)
-            } catch (refreshError: Exception) {
-                Timber.w(refreshError, "Proton refresh token invalid; clearing expired session")
-                sessionStore.clearSession()
-                _uiState.update {
-                    ProtonVpnUiState(
-                        username = session.username,
-                        errorMessage = "Session expired. Please sign in again.",
-                    )
-                }
-                throw ProtonApiException.Unauthorized()
+            val result = sessionManager.executeAuthenticated(block)
+            val latest = sessionManager.getSessionSnapshot()
+            if (latest != null && latest != _uiState.value.session) {
+                _uiState.update { it.copy(session = latest) }
             }
-            sessionStore.saveSession(refreshed)
-            _uiState.update { it.copy(session = refreshed) }
-            block(refreshed)
+            result
+        } catch (e: ProtonApiException.Unauthorized) {
+            _uiState.update {
+                ProtonVpnUiState(
+                    username = usernameBefore,
+                    errorMessage = "Session expired. Please sign in again.",
+                )
+            }
+            throw e
         }
     }
 }

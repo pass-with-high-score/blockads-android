@@ -210,4 +210,5 @@ data class ProtonSession(
     val maxTier: Int = 0,
     val x25519PrivateKey: String = "",
     val certExpiresAtEpochSec: Long = 0L,
+    val lastRefreshedAtEpochSec: Long = 0L,
 )

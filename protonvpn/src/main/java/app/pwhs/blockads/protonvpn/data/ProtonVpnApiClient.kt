@@ -14,6 +14,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -152,6 +153,12 @@ class ProtonVpnApiClient(
         }
         val resp = decodeResponse<ProtonRefreshResponse>(response)
         checkApiCode(resp.code, resp.error)
+        if (resp.accessToken.isBlank()) {
+            throw ProtonApiException.ApiError(
+                code = resp.code,
+                message = "Proton refresh response missing access token",
+            )
+        }
         return session.copy(
             uid = resp.uid.ifBlank { session.uid },
             accessToken = resp.accessToken,
@@ -168,7 +175,7 @@ class ProtonVpnApiClient(
     suspend fun fetchLogicalServers(session: ProtonSession): List<ProtonLogicalServer> {
         // /vpn/v1/logicals includes live Load, Score, and Status inline in JSON;
         // /vpn/v2/logicals moves those fields into a separate Rust binary status file.
-        val v1Servers = runCatching {
+        val v1Servers = try {
             val response: HttpResponse = httpClient.get("$baseUrl/vpn/v1/logicals") {
                 applyHeaders(session)
                 parameter("WithEntriesForProtocols", "WireGuardUDP")
@@ -176,7 +183,13 @@ class ProtonVpnApiClient(
             val parsed = decodeResponse<ProtonLogicalsResponse>(response)
             checkApiCode(parsed.code, parsed.error)
             parsed.logicalServers
-        }.getOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ProtonApiException.Unauthorized) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
 
         if (!v1Servers.isNullOrEmpty()) {
             return v1Servers
