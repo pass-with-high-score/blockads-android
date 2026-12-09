@@ -11,12 +11,17 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
+import android.os.Build
 import androidx.core.content.ContextCompat
 import app.pwhs.blockads.data.datastore.AppPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -46,10 +51,53 @@ class TrustedNetworkManager(
     private val lock = Mutex()
     private var registered = false
 
-    private val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = evaluate()
-        override fun onLost(network: Network) = evaluate()
-        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = evaluate()
+    // FLAG_INCLUDE_LOCATION_INFO (API 31+) is required so ConnectivityManager includes
+    // WifiInfo (SSID/BSSID) in NetworkCapabilities.transportInfo while the app is in background.
+    private val callback: ConnectivityManager.NetworkCallback =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
+                override fun onAvailable(network: Network) = handleWifiAvailable(network)
+                override fun onLost(network: Network) = handleWifiLost(network)
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
+                    handleWifiCapabilitiesChanged(network, caps)
+            }
+        } else {
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) = handleWifiAvailable(network)
+                override fun onLost(network: Network) = handleWifiLost(network)
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
+                    handleWifiCapabilitiesChanged(network, caps)
+            }
+        }
+
+    private fun handleWifiAvailable(network: Network) {
+        activeWifiNetwork = network
+        val caps = runCatching { cm.getNetworkCapabilities(network) }.getOrNull()
+        val extracted = caps?.let { extractWifiInfoFromCapabilities(it) } ?: queryWifiManagerInfo(context)
+        updateObservedWifiInfo(network, extracted)
+        evaluate()
+    }
+
+    private fun handleWifiLost(network: Network) {
+        if (activeWifiNetwork == network) {
+            activeWifiNetwork = null
+            _wifiInfoFlow.value = null
+        }
+        evaluate()
+    }
+
+    private fun handleWifiCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+        activeWifiNetwork = network
+        val extracted = extractWifiInfoFromCapabilities(caps) ?: queryWifiManagerInfo(context)
+        updateObservedWifiInfo(network, extracted)
+        evaluate()
+    }
+
+    private fun updateObservedWifiInfo(network: Network, info: Pair<String, String?>?) {
+        activeWifiNetwork = network
+        if (info != null || _wifiInfoFlow.value != null) {
+            _wifiInfoFlow.value = info
+        }
     }
 
     fun start() {
@@ -198,6 +246,56 @@ class TrustedNetworkManager(
         private const val INVALID_BSSID = "02:00:00:00:00:00"
         private val BSSID_REGEX = Regex("^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$")
 
+        @Volatile
+        private var activeWifiNetwork: Network? = null
+        private val _wifiInfoFlow = MutableStateFlow<Pair<String, String?>?>(null)
+        val wifiInfoFlow: StateFlow<Pair<String, String?>?> = _wifiInfoFlow.asStateFlow()
+
+        internal fun resetObservedWifiInfoForTest() {
+            activeWifiNetwork = null
+            _wifiInfoFlow.value = null
+        }
+
+        fun hasBackgroundLocationPermission(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+            return ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+
+        internal fun parseWifiInfo(info: WifiInfo?): Pair<String, String?>? {
+            if (info == null) return null
+            @Suppress("DEPRECATION")
+            val rawSsid = info.ssid ?: return null
+            val ssid = rawSsid.trim('"')
+            if (ssid.isEmpty() || ssid == "<unknown ssid>") return null
+            @Suppress("DEPRECATION")
+            val rawBssid = info.bssid
+            val bssid = rawBssid
+                ?.takeIf { it.isNotBlank() && it != INVALID_BSSID && BSSID_REGEX.matches(it) }
+                ?.lowercase()
+            return ssid to bssid
+        }
+
+        internal fun extractWifiInfoFromCapabilities(caps: NetworkCapabilities): Pair<String, String?>? {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+            val transportInfo = caps.transportInfo as? WifiInfo ?: return null
+            return parseWifiInfo(transportInfo)
+        }
+
+        private fun queryWifiManagerInfo(context: Context): Pair<String, String?>? {
+            return try {
+                val wifi = context.applicationContext
+                    .getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return null
+                @Suppress("DEPRECATION")
+                parseWifiInfo(wifi.connectionInfo)
+            } catch (e: Exception) {
+                Timber.w(e, "queryWifiManagerInfo failed")
+                null
+            }
+        }
+
         fun parseEntry(raw: String): TrustedNetworkEntry {
             val sep = raw.lastIndexOf('|')
             if (sep > 0 && sep < raw.lastIndex) {
@@ -230,25 +328,18 @@ class TrustedNetworkManager(
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED
             ) return null
-            return try {
-                val wifi = context.applicationContext
-                    .getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return null
-                @Suppress("DEPRECATION")
-                val info = wifi.connectionInfo ?: return null
-                @Suppress("DEPRECATION")
-                val rawSsid = info.ssid ?: return null
-                val ssid = rawSsid.trim('"')
-                if (ssid.isEmpty() || ssid == "<unknown ssid>") return null
-                @Suppress("DEPRECATION")
-                val rawBssid = info.bssid
-                val bssid = rawBssid
-                    ?.takeIf { it.isNotBlank() && it != INVALID_BSSID && BSSID_REGEX.matches(it) }
-                    ?.lowercase()
-                ssid to bssid
-            } catch (e: Exception) {
-                Timber.w(e, "currentWifiInfo failed")
-                null
+
+            // 1. Prefer live WifiManager info when available (always fresh in foreground / API < 31).
+            queryWifiManagerInfo(context)?.let { return it }
+
+            // 2. Fallback to NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) cached WifiInfo
+            //    while a Wi-Fi network is active (works in background on Android 12+ with
+            //    ACCESS_BACKGROUND_LOCATION).
+            if (activeWifiNetwork != null) {
+                _wifiInfoFlow.value?.let { return it }
             }
+
+            return null
         }
 
         /**

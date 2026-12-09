@@ -42,7 +42,10 @@ class TrustedNetworkManagerTest {
     }
 
     @After
-    fun tearDown() = ServiceStateHack.reset()
+    fun tearDown() {
+        ServiceStateHack.reset()
+        TrustedNetworkManager.resetObservedWifiInfoForTest()
+    }
 
     private fun connectTo(rawSsid: String?, grantLocation: Boolean = true) {
         if (grantLocation) shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)

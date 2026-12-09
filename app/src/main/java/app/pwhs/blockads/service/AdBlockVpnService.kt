@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -266,8 +267,10 @@ class AdBlockVpnService : VpnService() {
         serviceScope.launch {
             kotlinx.coroutines.flow.combine(
                 appPrefs.useSystemDnsOnTrustedEnabled,
-                appPrefs.trustedSsids
-            ) { enabled, ssids -> enabled to ssids }
+                appPrefs.trustedSsids,
+                TrustedNetworkManager.wifiInfoFlow
+            ) { enabled, ssids, wifiInfo -> Triple(enabled, ssids, wifiInfo) }
+                .distinctUntilChanged()
                 .collect {
                     if (isRunning && ::goTunnelAdapter.isInitialized) {
                         engineCoordinator.reloadDns(goTunnelAdapter)

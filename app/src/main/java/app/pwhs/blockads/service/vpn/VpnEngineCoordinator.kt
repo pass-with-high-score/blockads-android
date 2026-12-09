@@ -304,11 +304,17 @@ class VpnEngineCoordinator(
         val providerId = appPrefs.dnsProviderId.first()
         val onTrustedWithSystemDns = isTrustedNetworkWithSystemDns()
         if (providerId == "system" || onTrustedWithSystemDns) {
-            val newDns = linkProperties?.dnsServers?.mapNotNull { it.hostAddress }
+            val physicalDns = getSystemDnsServers(context)
+            val callbackDns = linkProperties?.dnsServers?.mapNotNull { it.hostAddress }
                 ?.filter { it.isNotEmpty() && !isInternalVpnDns(it) } ?: emptyList()
+            val resolvedDns = physicalDns.ifEmpty { callbackDns }
+            if (resolvedDns.isEmpty()) {
+                Timber.d("LinkProperties changed with no non-VPN DNS servers; keeping current upstream DNS")
+                return
+            }
             val configuredFallback = appPrefs.fallbackDns.first()
-            val (primary, fallback) = resolveSystemDnsPair(newDns, configuredFallback)
-            Timber.d("Network LinkProperties changed, hot-reloading System DNS primary: $primary, fallback: $fallback")
+            val (primary, fallback) = resolveSystemDnsPair(resolvedDns, configuredFallback)
+            Timber.d("Network LinkProperties changed, hot-reloading System DNS primary: $primary, fallback: $fallback (onTrusted=$onTrustedWithSystemDns)")
             val dohUrl = appPrefs.dohUrl.first()
             val odohRelayUrl = appPrefs.odohRelayUrl.first()
             goTunnelAdapter.configureDns(
@@ -318,6 +324,9 @@ class VpnEngineCoordinator(
                 dohUrl = dohUrl,
                 odohRelayUrl = odohRelayUrl
             )
+        } else if (appPrefs.getUseSystemDnsOnTrustedEnabledSnapshot()) {
+            // Left a trusted Wi-Fi network; restore the user's configured upstream DNS.
+            reloadDns(goTunnelAdapter)
         }
     }
 
@@ -342,7 +351,7 @@ class VpnEngineCoordinator(
         return ip == "100.64.100.1" || ip == "fd00::1" || ip.startsWith("100.64.100.") || ip.startsWith("fd00:")
     }
 
-    private fun resolveSystemDnsPair(dnsList: List<String>, configuredFallback: String): Pair<String, String> {
+    internal fun resolveSystemDnsPair(dnsList: List<String>, configuredFallback: String): Pair<String, String> {
         val filtered = dnsList.filter { !isInternalVpnDns(it) }
         if (filtered.isEmpty()) {
             return Pair("8.8.8.8", configuredFallback.ifEmpty { "1.1.1.1" })
@@ -360,20 +369,31 @@ class VpnEngineCoordinator(
         return Pair(primary, fallback)
     }
 
-    private fun getSystemDnsServers(context: Context): List<String> {
+    internal fun getSystemDnsServers(context: Context): List<String> {
         val connectivityManager =
             context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                 ?: return emptyList()
 
-        // 1. Prefer physical networks (WiFi / Cellular) that are NOT VPN
+        // 1. Prefer physical networks (Wi-Fi > Ethernet > Cellular) that are NOT VPN so
+        //    local Wi-Fi DNS (e.g. Pi-hole) always wins when mobile data is also active.
         try {
-            val physicalNetworks = connectivityManager.allNetworks.filter { network ->
-                val caps = connectivityManager.getNetworkCapabilities(network) ?: return@filter false
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
-                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            }
+            val physicalNetworks = connectivityManager.allNetworks
+                .mapNotNull { network ->
+                    val caps = connectivityManager.getNetworkCapabilities(network) ?: return@mapNotNull null
+                    if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) ||
+                        !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    ) return@mapNotNull null
+                    val priority = when {
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> 0
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> 1
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> 2
+                        else -> 3
+                    }
+                    priority to network
+                }
+                .sortedBy { it.first }
 
-            for (network in physicalNetworks) {
+            for ((_, network) in physicalNetworks) {
                 val lp = connectivityManager.getLinkProperties(network) ?: continue
                 val servers = lp.dnsServers.mapNotNull { it.hostAddress }
                     .filter { it.isNotEmpty() && !isInternalVpnDns(it) }
