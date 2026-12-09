@@ -145,6 +145,15 @@ class RootProxyService : Service() {
     private var whitelistedUids: List<Int> = emptyList()
 
     @Volatile
+    private var isHttpsFilteringActive: Boolean = false
+
+    @Volatile
+    private var activeBrowserUids: List<Int> = emptyList()
+
+    @Volatile
+    private var isIpv6TproxyActive: Boolean = false
+
+    @Volatile
     private var isRecordDnsLogsEnabled = true
 
     private val firewallSyncMutex = Mutex()
@@ -295,6 +304,9 @@ class RootProxyService : Service() {
                         runCatching { packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
                     }.distinct()
                 } else emptyList()
+                isHttpsFilteringActive = httpsFiltering
+                activeBrowserUids = browserUids
+                isIpv6TproxyActive = false
 
                 var initialBlockedUids = emptyList<Int>()
                 var initialLanBlockedUids = emptyList<Int>()
@@ -310,6 +322,14 @@ class RootProxyService : Service() {
                             TunnelRuleLoader.loadExtraPassthrough(this@RootProxyService, goTunnelAdapter.engine)
                             goTunnelAdapter.startTransparentMitm(port = 15354)
                         }
+                        if (dnsOk && !IptablesManager.isIpv6NatSupported()) {
+                            Timber.d("Kernel lacks ip6tables nat — starting privileged IPv6 TPROXY DNS relay")
+                            isIpv6TproxyActive = RootTproxyClient.start(
+                                context = this@RootProxyService,
+                                listenPort = IptablesManager.LOCAL_DNS6_TPROXY_PORT,
+                                forwardAddr = "127.0.0.1:15353",
+                            )
+                        }
                         dnsOk
                     },
                     setupRules = {
@@ -324,9 +344,14 @@ class RootProxyService : Service() {
                             lanBlockedUids = lanBlockedUids,
                             httpsFiltering = httpsFiltering,
                             browserUids = browserUids,
+                            ipv6TproxyActive = isIpv6TproxyActive,
                         )
                     },
-                    stopEngine = { goTunnelAdapter.stop() },
+                    stopEngine = {
+                        RootTproxyClient.stop(this@RootProxyService)
+                        isIpv6TproxyActive = false
+                        goTunnelAdapter.stop()
+                    },
                 )
 
                 if (!proxyStarted) {
@@ -391,6 +416,8 @@ class RootProxyService : Service() {
                 IptablesManager.teardownRules()
                 iptablesTornDown = true
             }
+            RootTproxyClient.stop(this@RootProxyService)
+            isIpv6TproxyActive = false
             goTunnelAdapter.stop()
             appPrefs.setVpnEnabled(false)
             startTimestamp = 0L
@@ -446,7 +473,9 @@ class RootProxyService : Service() {
         missingBlockedPackages.clear()
 
         serviceScope.launch(Dispatchers.IO) {
-            // Stop Go engine
+            // Stop IPv6 TPROXY relay & Go engine
+            RootTproxyClient.stop(this@RootProxyService)
+            isIpv6TproxyActive = false
             goTunnelAdapter.stop()
 
             // Teardown iptables
@@ -482,7 +511,9 @@ class RootProxyService : Service() {
                 // }
 
                 // Check if iptables rules are still active and keep per-app firewall in sync
-                if (!IptablesManager.isActive()) {
+                val rulesActive = IptablesManager.isActive() &&
+                    (!isIpv6TproxyActive || IptablesManager.isIpv6TproxyActive())
+                if (!rulesActive) {
                     Timber.w("iptables rules disappeared — re-applying")
                     firewallSyncMutex.withLock {
                         currentCoroutineContext().ensureActive()
@@ -496,12 +527,17 @@ class RootProxyService : Service() {
                                 whitelistUids = whitelistedUids,
                                 blockedUids = blockedUids,
                                 lanBlockedUids = lanBlockedUids,
+                                httpsFiltering = isHttpsFilteringActive,
+                                browserUids = activeBrowserUids,
+                                ipv6TproxyActive = isIpv6TproxyActive,
                             )
                             if (_state.value != VpnState.RUNNING) {
                                 IptablesManager.teardownRules()
+                                iptablesTornDown = true
                                 lastSyncedBlockedUids = null
                                 lastSyncedLanBlockedUids = null
                             } else {
+                                if (ok) iptablesTornDown = false
                                 lastSyncedBlockedUids = if (ok) blockedUids.toSet() else null
                                 lastSyncedLanBlockedUids = if (ok) lanBlockedUids.toSet() else null
                                 if (ok) registerNetworkCallback()
@@ -700,6 +736,8 @@ class RootProxyService : Service() {
         lastSyncedBlockedUids = null
         missingBlockedPackages.clear()
         if (::appNameResolver.isInitialized) appNameResolver.stopSnapshotter()
+        RootTproxyClient.stop(this)
+        isIpv6TproxyActive = false
         if (!iptablesTornDown) {
             iptablesTornDown = true
             CoroutineScope(Dispatchers.IO).launch {
@@ -712,16 +750,8 @@ class RootProxyService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        Timber.d("RootProxyService onTaskRemoved — teardown iptables")
-        cancelNetworkFirewallSync()
-        unregisterNetworkCallback()
-        lastSyncedBlockedUids = null
-        if (!iptablesTornDown) {
-            iptablesTornDown = true
-            CoroutineScope(Dispatchers.IO).launch {
-                IptablesManager.teardownRules()
-            }
-        }
+        // Keep iptables active while the foreground service continues running.
+        Timber.d("RootProxyService onTaskRemoved — keeping foreground proxy running (state=${_state.value})")
         super.onTaskRemoved(rootIntent)
     }
 

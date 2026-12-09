@@ -51,7 +51,32 @@ class IptablesCommandsTest {
         assertTrue(cmds.contains("iptables -w -t nat -X BLOCKADS_HTTP 2>/dev/null"))
         assertTrue(cmds.contains("iptables -w -t filter -X BLOCKADS_HTTP_FILTER 2>/dev/null"))
         assertTrue(cmds.contains("ip6tables -w -t filter -X BLOCKADS_HTTP6 2>/dev/null"))
+        assertTrue(cmds.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_OUT 2>/dev/null"))
+        assertTrue(cmds.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_PRE 2>/dev/null"))
         assertEquals("settings put global private_dns_mode opportunistic", cmds.last())
+    }
+
+    @Test
+    fun `ipv6 tproxy commands set up policy route and mangle rules exempting own and whitelisted uids`() {
+        val cmds = IptablesManager.buildIpv6TproxyCommands(uid = 10123, whitelistUids = listOf(10200), tproxyPort = 15355)
+        assertEquals(
+            listOf(
+                "ip -6 route replace local ::/0 dev lo table 153",
+                "ip -6 rule add pref 10500 fwmark 0x200000/0x200000 lookup 153",
+                "ip6tables -w -t mangle -N BLOCKADS_DNS6_OUT 2>/dev/null || true",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -m owner --uid-owner 10123 -j RETURN",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -m owner --uid-owner 10200 -j RETURN",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -d ::1/128 -j RETURN",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -p udp --dport 53 -j MARK --set-xmark 0x200000/0x200000",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -p tcp --dport 53 -j MARK --set-xmark 0x200000/0x200000",
+                "ip6tables -w -t mangle -A OUTPUT -j BLOCKADS_DNS6_OUT",
+                "ip6tables -w -t mangle -N BLOCKADS_DNS6_PRE 2>/dev/null || true",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_PRE -i lo -p udp --dport 53 -m mark --mark 0x200000/0x200000 -j TPROXY --on-port 15355 --tproxy-mark 0x200000/0x200000",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_PRE -i lo -p tcp --dport 53 -m mark --mark 0x200000/0x200000 -j TPROXY --on-port 15355 --tproxy-mark 0x200000/0x200000",
+                "ip6tables -w -t mangle -A PREROUTING -j BLOCKADS_DNS6_PRE",
+            ),
+            cmds
+        )
     }
 
     @Test

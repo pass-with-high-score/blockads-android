@@ -135,7 +135,9 @@ android {
             }
         }
         debug {
-            // Debug build shares standard applicationId for unified testing and deployment
+            // Side-by-side test build for IPv6 TPROXY + watchdog fixes (#358)
+            applicationIdSuffix = ".fix"
+            versionNameSuffix = "-ipv6fix"
         }
     }
 

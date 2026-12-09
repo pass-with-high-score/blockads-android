@@ -26,9 +26,15 @@ object IptablesManager {
     private const val CHAIN_HTTP = "BLOCKADS_HTTP"
     private const val CHAIN_HTTP_FILTER = "BLOCKADS_HTTP_FILTER"
     private const val CHAIN_HTTP_V6 = "BLOCKADS_HTTP6"
+    private const val CHAIN_DNS6_OUT = "BLOCKADS_DNS6_OUT"
+    private const val CHAIN_DNS6_PRE = "BLOCKADS_DNS6_PRE"
     internal const val CHAIN_FIREWALL = "BLOCKADS_FIREWALL"
     private const val LOCAL_DNS_PORT = 15353
     private const val LOCAL_HTTP_PORT = 15354
+    internal const val LOCAL_DNS6_TPROXY_PORT = 15355
+    private const val TPROXY_MARK = "0x200000/0x200000"
+    private const val TPROXY_ROUTE_TABLE = "153"
+    private const val TPROXY_RULE_PREF = "10500"
     private val PROTECTED_FIREWALL_UIDS = setOf(0, 1000, 1073)
 
     @Volatile
@@ -104,6 +110,7 @@ object IptablesManager {
         lanBlockedUids: Collection<Int> = emptyList(),
         httpsFiltering: Boolean = false,
         browserUids: Collection<Int> = emptyList(),
+        ipv6TproxyActive: Boolean = false,
     ): Boolean {
         val uid = context.applicationInfo.uid
         val targetBlockedUids = filterBlockedUids(uid, blockedUids)
@@ -165,10 +172,38 @@ object IptablesManager {
             browserUids = browserUids,
         )
 
+        var ipv6NatFailed = false
         for (cmd in ipv6Commands) {
             val result = shell.exec(cmd)
             if (!result.isSuccess) {
+                if (cmd.startsWith("ip6tables -w -t nat ")) {
+                    ipv6NatFailed = true
+                }
                 Timber.w("IPv6 ip6tables cmd FAILED (ignoring): [$cmd] err=${result.err}")
+            }
+        }
+
+        // On stock Android GKI kernels (CONFIG_IP6_NF_NAT not set), ip6tables -t nat
+        // fails while ip6tables -t mangle + TPROXY works. Fall back to IPv6 TPROXY
+        // when the privileged RootTproxyDnsService relay is running.
+        if (ipv6NatFailed && ipv6TproxyActive) {
+            val tproxyCommands = buildIpv6TproxyCommands(
+                uid = uid,
+                whitelistUids = whitelistUids,
+                tproxyPort = LOCAL_DNS6_TPROXY_PORT,
+            )
+            var tproxyOk = true
+            for (cmd in tproxyCommands) {
+                val result = shell.exec(cmd)
+                if (!result.isSuccess) {
+                    Timber.e("IPv6 TPROXY cmd FAILED: [$cmd] err=${result.err} out=${result.out}")
+                    tproxyOk = false
+                }
+            }
+            if (tproxyOk) {
+                Timber.d("IPv6 TPROXY DNS fallback setup SUCCESS (port $LOCAL_DNS6_TPROXY_PORT)")
+            } else {
+                Timber.e("IPv6 TPROXY DNS fallback setup had failures")
             }
         }
 
@@ -272,6 +307,13 @@ object IptablesManager {
 
     private fun isIpv6FilterSupported(): Boolean =
         shell.exec("ip6tables -w -t filter -L OUTPUT -n >/dev/null 2>&1").isSuccess
+
+    /**
+     * Check whether the kernel supports the IPv6 `nat` table (`CONFIG_IP6_NF_NAT`).
+     * Stock Android GKI kernels generally return false here.
+     */
+    fun isIpv6NatSupported(): Boolean =
+        shell.exec("ip6tables -w -t nat -L OUTPUT -n >/dev/null 2>&1").isSuccess
 
     /**
      * Remove all BlockAds iptables rules and restore Private DNS.
@@ -393,6 +435,28 @@ object IptablesManager {
         }
 
         addAll(buildFirewallIpv6Commands(uid, blockedUids))
+    }
+
+    internal fun buildIpv6TproxyCommands(
+        uid: Int,
+        whitelistUids: Collection<Int>,
+        tproxyPort: Int = LOCAL_DNS6_TPROXY_PORT,
+    ): List<String> = buildList {
+        add("ip -6 route replace local ::/0 dev lo table $TPROXY_ROUTE_TABLE")
+        add("ip -6 rule add pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE")
+        add("ip6tables -w -t mangle -N $CHAIN_DNS6_OUT 2>/dev/null || true")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $uid -j RETURN")
+        for (wUid in whitelistUids) {
+            add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $wUid -j RETURN")
+        }
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -d ::1/128 -j RETURN")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -p udp --dport 53 -j MARK --set-xmark $TPROXY_MARK")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -p tcp --dport 53 -j MARK --set-xmark $TPROXY_MARK")
+        add("ip6tables -w -t mangle -A OUTPUT -j $CHAIN_DNS6_OUT")
+        add("ip6tables -w -t mangle -N $CHAIN_DNS6_PRE 2>/dev/null || true")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_PRE -i lo -p udp --dport 53 -m mark --mark $TPROXY_MARK -j TPROXY --on-port $tproxyPort --tproxy-mark $TPROXY_MARK")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_PRE -i lo -p tcp --dport 53 -m mark --mark $TPROXY_MARK -j TPROXY --on-port $tproxyPort --tproxy-mark $TPROXY_MARK")
+        add("ip6tables -w -t mangle -A PREROUTING -j $CHAIN_DNS6_PRE")
     }
 
     internal fun buildFirewallIpv4Commands(
@@ -528,6 +592,15 @@ object IptablesManager {
         "ip6tables -w -t nat -D OUTPUT -j $CHAIN 2>/dev/null",
         "ip6tables -w -t nat -F $CHAIN 2>/dev/null",
         "ip6tables -w -t nat -X $CHAIN 2>/dev/null",
+        // IPv6 mangle TPROXY DNS chains & policy routing
+        "ip6tables -w -t mangle -D OUTPUT -j $CHAIN_DNS6_OUT 2>/dev/null",
+        "ip6tables -w -t mangle -F $CHAIN_DNS6_OUT 2>/dev/null",
+        "ip6tables -w -t mangle -X $CHAIN_DNS6_OUT 2>/dev/null",
+        "ip6tables -w -t mangle -D PREROUTING -j $CHAIN_DNS6_PRE 2>/dev/null",
+        "ip6tables -w -t mangle -F $CHAIN_DNS6_PRE 2>/dev/null",
+        "ip6tables -w -t mangle -X $CHAIN_DNS6_PRE 2>/dev/null",
+        "while ip -6 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "ip -6 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
         // IPv6 filter chain (HTTP/HTTPS & QUIC browser reject)
         "ip6tables -w -t filter -D OUTPUT -j $CHAIN_HTTP_V6 2>/dev/null",
         "ip6tables -w -t filter -F $CHAIN_HTTP_V6 2>/dev/null",
@@ -547,6 +620,16 @@ object IptablesManager {
     fun isActive(): Boolean {
         val result = shell.exec("iptables -w -t nat -L OUTPUT -n 2>/dev/null | grep $CHAIN")
         return result.out.any { it.contains(CHAIN) }
+    }
+
+    /**
+     * Check if our IPv6 mangle TPROXY DNS chains are currently active.
+     */
+    fun isIpv6TproxyActive(): Boolean {
+        val out = shell.exec("ip6tables -w -t mangle -L OUTPUT -n 2>/dev/null | grep $CHAIN_DNS6_OUT")
+        if (out.out.none { it.contains(CHAIN_DNS6_OUT) }) return false
+        val pre = shell.exec("ip6tables -w -t mangle -L PREROUTING -n 2>/dev/null | grep $CHAIN_DNS6_PRE")
+        return pre.out.any { it.contains(CHAIN_DNS6_PRE) }
     }
 
     /**

@@ -133,6 +133,10 @@
             android:directBootAware="true"
             android:foregroundServiceType="specialUse" />
 
+        <service
+            android:name=".service.RootTproxyDnsService"
+            android:exported="false" />
+
         <receiver
             android:name=".service.BootReceiver"
             android:exported="false"
