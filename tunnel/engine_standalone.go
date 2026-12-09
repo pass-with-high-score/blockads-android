@@ -381,14 +381,14 @@ func (e *Engine) isWhitelistedUID(uid uint32) bool {
 	return ok
 }
 
-type memDNSWriter struct {
+type uidDNSWriter struct {
 	remote net.Addr
 	resp   []byte
 }
 
-func (m *memDNSWriter) LocalAddr() net.Addr  { return &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 53} }
-func (m *memDNSWriter) RemoteAddr() net.Addr { return m.remote }
-func (m *memDNSWriter) WriteMsg(msg *dns.Msg) error {
+func (m *uidDNSWriter) LocalAddr() net.Addr  { return &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 53} }
+func (m *uidDNSWriter) RemoteAddr() net.Addr { return m.remote }
+func (m *uidDNSWriter) WriteMsg(msg *dns.Msg) error {
 	b, err := msg.Pack()
 	if err != nil {
 		return err
@@ -396,14 +396,14 @@ func (m *memDNSWriter) WriteMsg(msg *dns.Msg) error {
 	m.resp = b
 	return nil
 }
-func (m *memDNSWriter) Write(b []byte) (int, error) {
+func (m *uidDNSWriter) Write(b []byte) (int, error) {
 	m.resp = append([]byte(nil), b...)
 	return len(b), nil
 }
-func (m *memDNSWriter) Close() error        { return nil }
-func (m *memDNSWriter) TsigStatus() error   { return nil }
-func (m *memDNSWriter) TsigTimersOnly(bool) {}
-func (m *memDNSWriter) Hijack()             {}
+func (m *uidDNSWriter) Close() error        { return nil }
+func (m *uidDNSWriter) TsigStatus() error   { return nil }
+func (m *uidDNSWriter) TsigTimersOnly(bool) {}
+func (m *uidDNSWriter) Hijack()             {}
 
 // StartStandaloneWithUID starts a loopback-only UDP+TCP DNS listener on
 // 127.0.0.1:port that accepts an 8-byte header ("BDU1" + big-endian uint32 UID)
@@ -557,7 +557,7 @@ func (e *Engine) handleUidDNSMessage(uid uint32, rawDNS []byte, remote net.Addr)
 		}
 	}
 
-	w := &memDNSWriter{remote: remote}
+	w := &uidDNSWriter{remote: remote}
 	if uid > 0 && e.isWhitelistedUID(uid) {
 		e.serveBypassDNSWithApp(w, &req, appOverride)
 	} else {
