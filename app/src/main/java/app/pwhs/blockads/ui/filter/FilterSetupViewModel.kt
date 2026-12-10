@@ -110,6 +110,12 @@ class FilterSetupViewModel(
     private val _isUpdatingFilter = MutableStateFlow(false)
     val isUpdatingFilter: StateFlow<Boolean> = _isUpdatingFilter.asStateFlow()
 
+    private val _isSeedingDefaultFilters = MutableStateFlow(false)
+    val isSeedingDefaultFilters: StateFlow<Boolean> = _isSeedingDefaultFilters.asStateFlow()
+
+    private val _defaultFiltersLoadFailed = MutableStateFlow(false)
+    val defaultFiltersLoadFailed: StateFlow<Boolean> = _defaultFiltersLoadFailed.asStateFlow()
+
     private val _updateProgress = MutableStateFlow<Int?>(null)
     val updateProgress: StateFlow<Int?> = _updateProgress.asStateFlow()
 
@@ -142,16 +148,60 @@ class FilterSetupViewModel(
     init {
         viewModelScope.launch {
             val allowInStore = appPreferences?.filter?.storeUseDefaultFilters?.firstOrNull() == true
-            filterRepo.seedDefaultsIfNeeded(allowInStore = allowInStore)
+            if (!BuildConfig.IS_STORE || allowInStore) {
+                _isSeedingDefaultFilters.value = true
+                _defaultFiltersLoadFailed.value = false
+                try {
+                    val ok = filterRepo.seedDefaultsIfNeeded(allowInStore = allowInStore)
+                    _defaultFiltersLoadFailed.value = !ok
+                } finally {
+                    _isSeedingDefaultFilters.value = false
+                }
+            } else {
+                filterRepo.seedDefaultsIfNeeded(allowInStore = false)
+            }
         }
     }
 
     fun setStoreUseDefaultFilters(enabled: Boolean) {
         viewModelScope.launch {
             appPreferences?.filter?.setStoreUseDefaultFilters(enabled)
-            filterRepo.seedDefaultsIfNeeded(allowInStore = enabled)
-            filterRepo.loadAllEnabledFilters()
-            ServiceController.requestRestart(application.applicationContext)
+            _defaultFiltersLoadFailed.value = false
+            if (enabled) {
+                _isSeedingDefaultFilters.value = true
+            }
+            try {
+                val ok = filterRepo.seedDefaultsIfNeeded(allowInStore = enabled)
+                if (enabled && !ok) {
+                    _defaultFiltersLoadFailed.value = true
+                    _events.toast(R.string.filter_update_failed)
+                }
+                filterRepo.loadAllEnabledFilters()
+                ServiceController.requestRestart(application.applicationContext)
+            } finally {
+                _isSeedingDefaultFilters.value = false
+            }
+        }
+    }
+
+    fun retryLoadDefaultFilters() {
+        viewModelScope.launch {
+            if (_isSeedingDefaultFilters.value) return@launch
+            _isSeedingDefaultFilters.value = true
+            _defaultFiltersLoadFailed.value = false
+            try {
+                val allowInStore = appPreferences?.filter?.storeUseDefaultFilters?.firstOrNull() == true
+                val ok = filterRepo.seedDefaultsIfNeeded(allowInStore = allowInStore)
+                _defaultFiltersLoadFailed.value = !ok
+                if (ok) {
+                    filterRepo.loadAllEnabledFilters()
+                    ServiceController.requestRestart(application.applicationContext)
+                } else {
+                    _events.toast(R.string.filter_update_failed)
+                }
+            } finally {
+                _isSeedingDefaultFilters.value = false
+            }
         }
     }
 

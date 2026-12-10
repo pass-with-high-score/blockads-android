@@ -182,9 +182,9 @@ class FilterListRepository(
         Timber.d("Loaded ${whitelistedDomains.size} whitelisted domains")
     }
 
-    suspend fun seedDefaultsIfNeeded(allowInStore: Boolean = false) = seeder.seedDefaultsIfNeeded(allowInStore)
+    suspend fun seedDefaultsIfNeeded(allowInStore: Boolean = false): Boolean = seeder.seedDefaultsIfNeeded(allowInStore)
 
-    suspend fun fetchAndSyncRemoteFilterLists() = seeder.fetchAndSyncRemoteFilterLists()
+    suspend fun fetchAndSyncRemoteFilterLists(allowInStore: Boolean = false): Boolean = seeder.fetchAndSyncRemoteFilterLists(allowInStore)
 
     internal fun parseRemoteFilterJson(json: String): List<app.pwhs.blockads.data.remote.models.FilterList> =
         seeder.parseFilterJson(json)

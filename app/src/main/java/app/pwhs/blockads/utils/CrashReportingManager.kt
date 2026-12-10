@@ -22,6 +22,7 @@ object CrashReportingManager {
             SentryAndroid.init(context) { options ->
                 options.isEnableAutoSessionTracking = true
                 options.environment = if (BuildConfig.DEBUG) "debug" else "production"
+                options.setTag("flavor", BuildConfig.FLAVOR)
             }
             Timber.i("Sentry has been ENABLED (env=%s).", if (BuildConfig.DEBUG) "debug" else "production")
         }

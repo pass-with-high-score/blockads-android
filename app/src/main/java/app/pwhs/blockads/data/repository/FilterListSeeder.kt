@@ -9,14 +9,13 @@ import app.pwhs.blockads.data.model.SniProxyRuleCodec
 import app.pwhs.blockads.service.AdBlockVpnService
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.utils.io.readAvailable
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import timber.log.Timber
-import java.io.ByteArrayOutputStream
 
 /**
  * Handles seeding of default and AdGuard-referenced filter lists from bundled assets
@@ -45,20 +44,22 @@ class FilterListSeeder(
         return appPreferences?.filter?.storeUseDefaultFilters?.first() != true
     }
 
-    suspend fun seedDefaultsIfNeeded(allowInStore: Boolean = false) = withContext(Dispatchers.IO) {
+    suspend fun seedDefaultsIfNeeded(allowInStore: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         if (isStoreRestricted(allowInStore)) {
             val builtIns = filterListDao.getAllSync().filter { it.isBuiltIn }
             if (builtIns.isNotEmpty()) {
                 builtIns.forEach { filterListDao.delete(it) }
                 Timber.d("Store flavor: deleted ${builtIns.size} built-in filters")
             }
-            return@withContext
+            return@withContext true
         }
         val existingBuiltIns = filterListDao.getAllSync().count { it.isBuiltIn }
         if (existingBuiltIns < 90) {
             seedFromBundledAsset(allowInStore)
-            fetchAndSyncRemoteFilterLists(allowInStore)
+            val remoteOk = fetchAndSyncRemoteFilterLists(allowInStore)
+            return@withContext remoteOk || filterListDao.getAllSync().any { it.isBuiltIn }
         }
+        true
     }
 
     suspend fun seedFromBundledAsset(allowInStore: Boolean = false) = withContext(Dispatchers.IO) {
@@ -66,6 +67,13 @@ class FilterListSeeder(
             return@withContext
         }
         try {
+            val bundledExists = runCatching {
+                context.assets.list("preset")?.contains("default_filters.json") == true
+            }.getOrDefault(false)
+            if (!bundledExists) {
+                Timber.d("Bundled asset not present in this flavor: $BUNDLED_ASSET_PATH")
+                return@withContext
+            }
             val assetJson = context.assets.open(BUNDLED_ASSET_PATH).bufferedReader().use { it.readText() }
             val bundledLists = parseFilterJson(assetJson)
             if (bundledLists.isNotEmpty()) {
@@ -77,27 +85,28 @@ class FilterListSeeder(
         }
     }
 
-    suspend fun fetchAndSyncRemoteFilterLists(allowInStore: Boolean = false) = withContext(Dispatchers.IO) {
+    suspend fun fetchAndSyncRemoteFilterLists(allowInStore: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         if (isStoreRestricted(allowInStore)) {
-            return@withContext
+            return@withContext false
         }
         try {
-            val channel = client.get(FILTER_LIST_JSON_URL).bodyAsChannel()
-            val buffer = ByteArray(256 * 1024)
-            val output = ByteArrayOutputStream()
-            while (!channel.isClosedForRead) {
-                val read = channel.readAvailable(buffer)
-                if (read > 0) output.write(buffer, 0, read)
+            val response = client.get(FILTER_LIST_JSON_URL)
+            if (!response.status.isSuccess()) {
+                Timber.e("Remote filter list returned HTTP ${response.status.value}")
+                return@withContext false
             }
-            val jsonString = output.toString(Charsets.UTF_8.name())
+            val jsonString = response.bodyAsText()
             val remoteLists = parseFilterJson(jsonString)
             if (remoteLists.isNotEmpty()) {
                 val bundledNames = loadBundledNames()
                 syncFilters(remoteLists, allowDelete = true, protectedNames = bundledNames)
                 Timber.d("Synced ${remoteLists.size} filters from remote JSON")
+                return@withContext true
             }
+            false
         } catch (e: Exception) {
             Timber.e(e, "Failed to fetch remote filter list JSON: ${e.message}")
+            false
         }
     }
 

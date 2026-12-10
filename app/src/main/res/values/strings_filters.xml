@@ -309,6 +309,9 @@
     <string name="sni_proxy_builtin_badge">Built-in · Auto-sync</string>
     <string name="sni_proxy_refresh_ips">Refresh SNI IPs</string>
     <string name="sni_proxy_refreshed">SNI Proxy IPs refreshed</string>
+    <string name="filter_loading_defaults">Loading default filter lists…</string>
+    <string name="filter_load_defaults_failed">Could not load default filter lists. Check your connection and try again.</string>
+    <string name="filter_retry_load">Retry</string>
     <string name="rule_field_target_app">Target App</string>
     <string name="rule_target_app_all">All apps (Global)</string>
     <string name="rule_pick_app_title">Select Target App</string>

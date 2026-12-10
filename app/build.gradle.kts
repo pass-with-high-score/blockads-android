@@ -215,10 +215,6 @@ android {
             keepDebugSymbols.add("**/libdatastore_shared_counter.so")
             keepDebugSymbols.add("**/libgojni.so")
         }
-
-        resources {
-            excludes += "**/sentry-debug-meta.properties"
-        }
     }
 }
 
@@ -352,18 +348,31 @@ kover {
     }
 }
 
+val sentryPropsFile = rootProject.file("sentry.properties")
+val hasSentryAuthToken = !System.getenv("SENTRY_AUTH_TOKEN").isNullOrBlank() || (
+    sentryPropsFile.exists() && runCatching {
+        Properties().apply { load(sentryPropsFile.inputStream()) }
+            .getProperty("auth.token")
+            ?.isNotBlank() == true
+    }.getOrDefault(false)
+)
+
 sentry {
-    // Disable Proguard mapping entirely — prevents sentry-debug-meta.properties
-    // from being generated (contains random UUID that breaks reproducible builds)
-    includeProguardMapping = false
-    includeSourceContext = false
-    autoUploadProguardMapping = false
-    autoUploadSourceContext = false
+    org.set("nqm")
+    projectName.set("android")
 
-    // Disable instrumentation that causes manifest/UUID changes
-    tracingInstrumentation { enabled = false }
-    autoInstallation { enabled = false }
+    // Keep F-Droid / IzzyOnDroid builds 100% reproducible (no sentry-debug-meta.properties UUID
+    // or remote upload). Only storeRelease and githubRelease upload ProGuard mappings & source context.
+    ignoredFlavors.set(setOf("fdroid"))
+    ignoredBuildTypes.set(setOf("debug"))
 
-    // Disable telemetry and dependency reporting that cause non-deterministic builds
-    includeDependenciesReport = false
+    includeProguardMapping.set(true)
+    includeSourceContext.set(true)
+    autoUploadProguardMapping.set(hasSentryAuthToken)
+    autoUploadSourceContext.set(hasSentryAuthToken)
+
+    // Keep instrumentation and telemetry disabled for clean, predictable builds.
+    tracingInstrumentation { enabled.set(false) }
+    autoInstallation { enabled.set(false) }
+    includeDependenciesReport.set(false)
 }
