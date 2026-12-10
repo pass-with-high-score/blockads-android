@@ -92,6 +92,7 @@ type Engine struct
 	method Engine.MatchRuleset(domain string, ip string) string
 	method Engine.PingTailscalePeer(target string) string
 	method Engine.QuanXRuleCount() int
+	method Engine.ResetDNSConnections()
 	method Engine.ResolveIP(host string) ([]byte, error)
 	method Engine.RulesetRuleCount() int
 	method Engine.SendTailscaleFile(target string, fileName string, filePath string) error

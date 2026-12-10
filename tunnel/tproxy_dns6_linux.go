@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/miekg/dns"
 	"golang.org/x/sys/unix"
 )
 
@@ -23,6 +24,10 @@ const (
 	sockDiagByFamily   = 20
 	inetDiagNoCookie   = 0xffffffff
 	inetDiagMsgMinSize = 72
+	// tproxyBypassMark exempts direct carrier-passthrough DNS sockets (e.g.
+	// ipv4only.arpa for Android 464XLAT NAT64 prefix discovery) from our
+	// mangle OUTPUT mark rules so they reach the carrier DNS64 server directly.
+	tproxyBypassMark = 0x400000
 )
 
 // TproxyDns6 is a lightweight dual-stack (IPv4 + IPv6) TPROXY DNS relay
@@ -400,6 +405,32 @@ func (t *TproxyDns6) serveUDP(ctx context.Context, conn *net.UDPConn, isIPv6 boo
 			continue
 		}
 
+		srcCopy := &net.UDPAddr{
+			IP:   append(net.IP(nil), srcAddr.IP...),
+			Port: srcAddr.Port,
+			Zone: srcAddr.Zone,
+		}
+
+		// Carrier/system DNS queries such as ipv4only.arpa (RFC 7050 NAT64
+		// prefix discovery for Android 464XLAT) and *.3gppnetwork.org (IMS/VoLTE)
+		// MUST reach the carrier's original DNS64 server directly; forwarding
+		// them to a public resolver (e.g. Cloudflare/Quad9) prevents Android
+		// from discovering the NAT64 prefix and breaks clatd / IPv4-only apps
+		// on IPv6-only mobile networks.
+		if isCarrierSystemDNSQuery(buf[:n]) {
+			rawCopy := make([]byte, n)
+			copy(rawCopy, buf[:n])
+			select {
+			case sem <- struct{}{}:
+				go func() {
+					defer func() { <-sem }()
+					relayDirectUDPPacket(ctx, isIPv6, rawCopy, srcCopy, origDst)
+				}()
+			default:
+			}
+			continue
+		}
+
 		var targetAddr string
 		var payload []byte
 		if tagUID {
@@ -419,12 +450,6 @@ func (t *TproxyDns6) serveUDP(ctx context.Context, conn *net.UDPConn, isIPv6 boo
 			targetAddr = t.chooseTarget(isIPv6, unix.IPPROTO_UDP, srcAddr.IP, srcAddr.Port, origDst.IP, origDst.Port, forwardAddr, bypassAddr)
 			payload = make([]byte, n)
 			copy(payload, buf[:n])
-		}
-
-		srcCopy := &net.UDPAddr{
-			IP:   append(net.IP(nil), srcAddr.IP...),
-			Port: srcAddr.Port,
-			Zone: srcAddr.Zone,
 		}
 
 		select {
@@ -455,6 +480,91 @@ func relayUDPPacket(ctx context.Context, isIPv6 bool, query []byte, clientAddr, 
 		return
 	}
 
+	sendTransparentUDPReply(ctx, isIPv6, resp[:rn], clientAddr, origDst)
+}
+
+func isCarrierSystemDNSQuery(rawDNS []byte) bool {
+	var msg dns.Msg
+	if err := msg.Unpack(rawDNS); err != nil || len(msg.Question) == 0 {
+		return false
+	}
+	name := strings.ToLower(strings.TrimSuffix(msg.Question[0].Name, "."))
+	if name == "ipv4only.arpa" {
+		return true
+	}
+	return name == "3gppnetwork.org" || strings.HasSuffix(name, ".3gppnetwork.org")
+}
+
+func findInterfaceForLocalIP(ip net.IP) string {
+	if ip == nil || ip.IsLoopback() || ip.IsUnspecified() {
+		return ""
+	}
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return ""
+	}
+	for _, iface := range ifaces {
+		addrs, err := iface.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			if ipNet, ok := a.(*net.IPNet); ok && ipNet.IP.Equal(ip) {
+				return iface.Name
+			}
+		}
+	}
+	return ""
+}
+
+// relayDirectUDPPacket forwards a carrier/system DNS query (such as
+// ipv4only.arpa) directly to the original destination DNS server using
+// SO_MARK=tproxyBypassMark (so iptables skips TPROXY) and SO_BINDTODEVICE
+// (so Android routes it out the exact interface even during background
+// network validation or IMS).
+func relayDirectUDPPacket(ctx context.Context, isIPv6 bool, query []byte, clientAddr, origDst *net.UDPAddr) {
+	network := "udp4"
+	if isIPv6 {
+		network = "udp6"
+	}
+	ifaceName := findInterfaceForLocalIP(clientAddr.IP)
+	d := net.Dialer{
+		Timeout: 5 * time.Second,
+		Control: func(network, address string, c syscall.RawConn) error {
+			var sockErr error
+			if err := c.Control(func(fd uintptr) {
+				if e := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_MARK, tproxyBypassMark); e != nil {
+					sockErr = e
+					return
+				}
+				if ifaceName != "" {
+					_ = unix.SetsockoptString(int(fd), unix.SOL_SOCKET, unix.SO_BINDTODEVICE, ifaceName)
+				}
+			}); err != nil {
+				return err
+			}
+			return sockErr
+		},
+	}
+	upConn, err := d.DialContext(ctx, network, origDst.String())
+	if err != nil {
+		return
+	}
+	defer upConn.Close()
+	_ = upConn.SetDeadline(time.Now().Add(5 * time.Second))
+
+	if _, err := upConn.Write(query); err != nil {
+		return
+	}
+	resp := make([]byte, 4096)
+	rn, err := upConn.Read(resp)
+	if err != nil || rn == 0 {
+		return
+	}
+	sendTransparentUDPReply(ctx, isIPv6, resp[:rn], clientAddr, origDst)
+}
+
+func sendTransparentUDPReply(ctx context.Context, isIPv6 bool, resp []byte, clientAddr, origDst *net.UDPAddr) {
 	replyNet := "udp4"
 	if isIPv6 {
 		replyNet = "udp6"
@@ -500,7 +610,7 @@ func relayUDPPacket(ctx context.Context, isIPv6 bool, query []byte, clientAddr, 
 	}
 	defer replyConn.Close()
 	_ = replyConn.SetWriteDeadline(time.Now().Add(2 * time.Second))
-	_, _ = replyConn.WriteTo(resp[:rn], clientAddr)
+	_, _ = replyConn.WriteTo(resp, clientAddr)
 }
 
 func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool, forwardAddr, bypassAddr string, tagUID bool) {

@@ -192,10 +192,12 @@ class RootProxyService : Service() {
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
+            runCatching { goTunnelAdapter.engine.resetDNSConnections() }
             scheduleNetworkFirewallSync()
         }
 
         override fun onLost(network: Network) {
+            runCatching { goTunnelAdapter.engine.resetDNSConnections() }
             scheduleNetworkFirewallSync()
         }
 

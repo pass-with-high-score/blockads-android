@@ -47,7 +47,12 @@ func (r *Resolver) queryDoH(rawQuery []byte, dohURL string) ([]byte, error) {
 
 		cancel()
 		errStr := err.Error()
-		if strings.Contains(errStr, "EOF") && attempt == 1 {
+		if attempt == 1 && (strings.Contains(errStr, "EOF") ||
+			strings.Contains(errStr, "reset by peer") ||
+			strings.Contains(errStr, "broken pipe") ||
+			strings.Contains(errStr, "use of closed") ||
+			strings.Contains(errStr, "network is unreachable")) {
+			r.httpClient.CloseIdleConnections()
 			time.Sleep(10 * time.Millisecond)
 			continue
 		}
@@ -317,11 +322,14 @@ func (d *protectedDialer) DialContext(ctx context.Context, network, addr string)
 	targetAddr := addr
 	host, port, err := net.SplitHostPort(addr)
 	if err == nil {
+		var bootstrapCandidates []string
 		if net.ParseIP(host) == nil {
-			targetIP := resolveBootstrapIP(host, d.resolver)
-			if targetIP != "" {
-				targetAddr = net.JoinHostPort(targetIP, port)
+			bootstrapCandidates = resolveBootstrapIPs(host, d.resolver)
+			if len(bootstrapCandidates) > 0 {
+				targetAddr = net.JoinHostPort(bootstrapCandidates[0], port)
 			}
+		} else if v6 := ipv6Counterpart(host); v6 != "" {
+			bootstrapCandidates = []string{host, v6}
 		}
 
 		if strings.HasPrefix(network, "tcp") && d.resolver != nil {
@@ -342,12 +350,69 @@ func (d *protectedDialer) DialContext(ctx context.Context, network, addr string)
 				}
 			}
 		}
+
+		if len(bootstrapCandidates) > 1 {
+			var lastErr error
+			for _, candidate := range bootstrapCandidates {
+				conn, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(candidate, port))
+				if dialErr == nil {
+					return conn, nil
+				}
+				lastErr = dialErr
+			}
+			return nil, lastErr
+		}
 	}
 
 	return dialer.DialContext(ctx, network, targetAddr)
 }
 
-func resolveBootstrapIP(host string, r *Resolver) string {
+func ipv6Counterpart(ip string) string {
+	switch strings.TrimSpace(ip) {
+	case "1.1.1.1":
+		return "2606:4700:4700::1111"
+	case "1.0.0.1":
+		return "2606:4700:4700::1001"
+	case "1.1.1.2":
+		return "2606:4700:4700::1112"
+	case "1.1.1.3":
+		return "2606:4700:4700::1113"
+	case "8.8.8.8":
+		return "2001:4860:4860::8888"
+	case "8.8.4.4":
+		return "2001:4860:4860::8844"
+	case "9.9.9.9":
+		return "2620:fe::fe"
+	case "149.112.112.112":
+		return "2620:fe::9"
+	case "94.140.14.14":
+		return "2a10:50c0::ad1:ff"
+	case "94.140.15.15":
+		return "2a10:50c0::ad2:ff"
+	case "208.67.222.222":
+		return "2620:119:35::35"
+	case "208.67.220.220":
+		return "2620:119:53::53"
+	case "208.67.222.123":
+		return "2620:119:35::123"
+	}
+	return ""
+}
+
+func resolveBootstrapIPs(host string, r *Resolver) []string {
+	var out []string
+	addUnique := func(ip string) {
+		if ip == "" {
+			return
+		}
+		for _, existing := range out {
+			if existing == ip {
+				return
+			}
+		}
+		out = append(out, ip)
+	}
+
 	if r != nil {
 		r.mu.RLock()
 		primary := r.primaryServer
@@ -355,23 +420,41 @@ func resolveBootstrapIP(host string, r *Resolver) string {
 		r.mu.RUnlock()
 		if net.ParseIP(primary) != nil && dohURL != "" {
 			if u, err := url.Parse(dohURL); err == nil && strings.EqualFold(u.Hostname(), host) {
-				return primary
+				addUnique(primary)
+				addUnique(ipv6Counterpart(primary))
 			}
 		}
 	}
 	switch strings.ToLower(host) {
-	case "cloudflare-dns.com", "one.one.one.one", "1dot1dot1dot1.cloudflare-dns.com", "family.cloudflare-dns.com", "odoh.cloudflare-dns.com":
-		return "1.1.1.1"
+	case "cloudflare-dns.com", "one.one.one.one", "1dot1dot1dot1.cloudflare-dns.com", "odoh.cloudflare-dns.com":
+		addUnique("1.1.1.1")
+		addUnique("2606:4700:4700::1111")
+	case "family.cloudflare-dns.com":
+		addUnique("1.1.1.3")
+		addUnique("2606:4700:4700::1113")
 	case "dns.google":
-		return "8.8.8.8"
+		addUnique("8.8.8.8")
+		addUnique("2001:4860:4860::8888")
 	case "dns.quad9.net":
-		return "9.9.9.9"
+		addUnique("9.9.9.9")
+		addUnique("2620:fe::fe")
 	case "dns.adguard-dns.com", "dns.adguard.com":
-		return "94.140.14.14"
+		addUnique("94.140.14.14")
+		addUnique("2a10:50c0::ad1:ff")
 	case "doh.opendns.com", "dns.opendns.com":
-		return "208.67.222.222"
+		addUnique("208.67.222.222")
+		addUnique("2620:119:35::35")
 	case "doh.familyshield.opendns.com":
-		return "208.67.222.123"
+		addUnique("208.67.222.123")
+		addUnique("2620:119:35::123")
+	}
+	return out
+}
+
+func resolveBootstrapIP(host string, r *Resolver) string {
+	ips := resolveBootstrapIPs(host, r)
+	if len(ips) > 0 {
+		return ips[0]
 	}
 	return ""
 }

@@ -21,6 +21,17 @@ func (e *Engine) SetDNS(protocol, primary, fallback, dohURL string) {
 	}
 }
 
+// ResetDNSConnections closes pooled upstream DoH/DoH3/DoQ connections so
+// subsequent queries immediately dial over the current active network.
+func (e *Engine) ResetDNSConnections() {
+	e.mu.Lock()
+	resolver := e.resolver
+	e.mu.Unlock()
+	if resolver != nil {
+		resolver.ResetConnections()
+	}
+}
+
 // SetODoHRelay configures the relay proxy URL for Oblivious DoH.
 func (e *Engine) SetODoHRelay(relayURL string) {
 	e.mu.Lock()

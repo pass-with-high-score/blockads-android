@@ -37,6 +37,7 @@ object IptablesManager {
     internal const val LOCAL_DNS_BYPASS_PORT = 15356
     internal const val LOCAL_DNS_UID_PORT = 15357
     private const val TPROXY_MARK = "0x200000/0x200000"
+    private const val TPROXY_BYPASS_MARK = "0x400000/0x400000"
     private const val TPROXY_ROUTE_TABLE = "153"
     private const val TPROXY_RULE_PREF = "10500"
     private val PROTECTED_FIREWALL_UIDS = setOf(0, 1000, 1073)
@@ -495,6 +496,7 @@ object IptablesManager {
         add("ip -4 rule add pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE")
         add("iptables -w -t mangle -N $CHAIN_DNS4_OUT 2>/dev/null || true")
         add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m owner --uid-owner $uid -j RETURN")
+        add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m mark --mark $TPROXY_BYPASS_MARK -j RETURN")
         if (exemptWhitelistedUids) {
             for (wUid in whitelistUids) {
                 add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m owner --uid-owner $wUid -j RETURN")
@@ -520,6 +522,7 @@ object IptablesManager {
         add("ip -6 rule add pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE")
         add("ip6tables -w -t mangle -N $CHAIN_DNS6_OUT 2>/dev/null || true")
         add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $uid -j RETURN")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m mark --mark $TPROXY_BYPASS_MARK -j RETURN")
         if (exemptWhitelistedUids) {
             for (wUid in whitelistUids) {
                 add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $wUid -j RETURN")

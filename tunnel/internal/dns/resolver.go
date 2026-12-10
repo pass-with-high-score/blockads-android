@@ -367,6 +367,19 @@ func (r *Resolver) queryPlain(rawQuery []byte, server string) ([]byte, error) {
 		}
 	}
 
+	resp, err := r.queryPlainSingle(rawQuery, host, port)
+	if err == nil {
+		return resp, nil
+	}
+	if v6 := ipv6Counterpart(host); v6 != "" {
+		if resp6, err6 := r.queryPlainSingle(rawQuery, v6, port); err6 == nil {
+			return resp6, nil
+		}
+	}
+	return nil, err
+}
+
+func (r *Resolver) queryPlainSingle(rawQuery []byte, host, port string) ([]byte, error) {
 	udpAddr, err := net.ResolveUDPAddr("udp", net.JoinHostPort(host, port))
 	if err != nil {
 		return nil, fmt.Errorf("plain resolve: %w", err)
@@ -422,13 +435,22 @@ func exchangeDNSOverConn(rawQuery []byte, conn net.Conn) ([]byte, error) {
 	return resp.Pack()
 }
 
-// Shutdown cleans up resolver resources.
-func (r *Resolver) Shutdown() {
+// ResetConnections drops pooled HTTP/2, HTTP/3, and QUIC upstream connections
+// (e.g. after switching between Wi-Fi and cellular networks) so subsequent DNS
+// queries dial immediately over the new active interface.
+func (r *Resolver) ResetConnections() {
 	r.resetQUICConn()
-	r.httpClient.CloseIdleConnections()
+	if r.httpClient != nil {
+		r.httpClient.CloseIdleConnections()
+	}
 	if r.h3Client != nil {
 		r.h3Client.CloseIdleConnections()
 	}
+}
+
+// Shutdown cleans up resolver resources.
+func (r *Resolver) Shutdown() {
+	r.ResetConnections()
 }
 
 // ResolveARecord resolves a domain's A record via a protected plain DNS query.

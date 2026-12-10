@@ -8,6 +8,7 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/miekg/dns"
 	"golang.org/x/sys/unix"
 )
 
@@ -137,5 +138,36 @@ func TestEngineHotReloadWhitelistedUIDs(t *testing.T) {
 	eng.SetWhitelistedUIDs("")
 	if eng.isWhitelistedUID(10511) {
 		t.Fatal("expected whitelist to be empty after clearing")
+	}
+}
+
+func TestIsCarrierSystemDNSQuery(t *testing.T) {
+	makeQuery := func(name string, qtype uint16) []byte {
+		m := new(dns.Msg)
+		m.SetQuestion(dns.Fqdn(name), qtype)
+		raw, err := m.Pack()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+
+	if !isCarrierSystemDNSQuery(makeQuery("ipv4only.arpa", dns.TypeAAAA)) {
+		t.Fatal("expected ipv4only.arpa AAAA to be carrier system query")
+	}
+	if !isCarrierSystemDNSQuery(makeQuery("IPV4ONLY.ARPA", dns.TypeA)) {
+		t.Fatal("expected uppercase IPV4ONLY.ARPA to be carrier system query")
+	}
+	if !isCarrierSystemDNSQuery(makeQuery("ims.mnc003.mcc260.3gppnetwork.org", dns.TypeNAPTR)) {
+		t.Fatal("expected *.3gppnetwork.org to be carrier system query")
+	}
+	if isCarrierSystemDNSQuery(makeQuery("googleads.g.doubleclick.net", dns.TypeAAAA)) {
+		t.Fatal("expected ad domain NOT to be carrier system query")
+	}
+	if isCarrierSystemDNSQuery(makeQuery("example.com", dns.TypeA)) {
+		t.Fatal("expected example.com NOT to be carrier system query")
+	}
+	if isCarrierSystemDNSQuery([]byte{1, 2, 3}) {
+		t.Fatal("expected malformed bytes NOT to match")
 	}
 }
