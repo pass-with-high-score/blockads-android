@@ -303,4 +303,14 @@
     <string name="filter_overlap_category_url_rules">Правила URL</string>
     <string name="filter_overlap_search_hint_rules">Пошук повторюваних правил…</string>
     <string name="filter_overlap_no_duplicates_rules">Перехресних правил між вибраними фільтрами не знайдено.</string>
+    <string name="firewall_schedule_days">Повторювати у</string>
+    <string name="firewall_schedule_start_for">Час початку для %1$s: %2$s</string>
+    <string name="firewall_schedule_end_for">Час завершення для %1$s: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">Вбудований · Автосинхр.</string>
+    <string name="sni_proxy_refresh_ips">Оновити SNI IP</string>
+    <string name="sni_proxy_refreshed">IP-адреси SNI Proxy оновлено</string>
+    <string name="filter_loading_defaults">Завантаження стандартних списків фільтрів…</string>
+    <string name="filter_load_defaults_failed">Не вдалося завантажити стандартні списки фільтрів. Перевірте з\'єднання та спробуйте знову.</string>
+    <string name="filter_retry_load">Повторити</string>
 </resources>

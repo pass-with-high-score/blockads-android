@@ -300,4 +300,14 @@
     <string name="filter_overlap_category_url_rules">กฎ URL</string>
     <string name="filter_overlap_search_hint_rules">ค้นหากฎที่ซ้ำกัน…</string>
     <string name="filter_overlap_no_duplicates_rules">ไม่พบกฎที่ซ้อนทับกันระหว่างตัวกรองที่เลือก</string>
+    <string name="firewall_schedule_days">ทำซ้ำในวัน</string>
+    <string name="firewall_schedule_start_for">เวลาเริ่มสำหรับ %1$s: %2$s</string>
+    <string name="firewall_schedule_end_for">เวลาสิ้นสุดสำหรับ %1$s: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">ในตัว · ซิงค์อัตโนมัติ</string>
+    <string name="sni_proxy_refresh_ips">รีเฟรช SNI IP</string>
+    <string name="sni_proxy_refreshed">อัปเดต SNI Proxy IP แล้ว</string>
+    <string name="filter_loading_defaults">กำลังโหลดรายการตัวกรองเริ่มต้น…</string>
+    <string name="filter_load_defaults_failed">ไม่สามารถโหลดรายการตัวกรองเริ่มต้นได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="filter_retry_load">ลองอีกครั้ง</string>
 </resources>

@@ -432,4 +432,9 @@ Veri toplama yok. İzleme yok.&quot;</string>
     <string name="settings_glass_preset_clear">Berrak</string>
     <string name="settings_glass_preset_balanced">Dengeli</string>
     <string name="settings_glass_preset_frosted">Buzlu</string>
+    <string name="about_sponsored_by_sentry">Sentry sponsorluğunda</string>
+    <string name="about_sponsored_by_sentry_desc">İsteğe bağlı çökme bildirimi ve izleme</string>
+    <string name="trusted_networks_bg_location_title">Arka planda Wi-Fi algılamaya izin ver</string>
+    <string name="trusted_networks_bg_location_desc">Uygulama kapalıyken BlockAds\'in ev Wi-Fi ağınızı algılayabilmesi için Android\'de Konum izninin \"Her zaman izin ver\" olarak ayarlanması gerekir.</string>
+    <string name="trusted_networks_bg_location_action">İzin ver</string>
 </resources>

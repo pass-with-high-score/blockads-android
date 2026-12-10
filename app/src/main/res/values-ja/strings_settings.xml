@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">クリア</string>
     <string name="settings_glass_preset_balanced">バランス</string>
     <string name="settings_glass_preset_frosted">フロスト</string>
+    <string name="about_sponsored_by_sentry">Sentry によるスポンサー提供</string>
+    <string name="about_sponsored_by_sentry_desc">オプトイン式のクラッシュレポートと監視</string>
+    <string name="trusted_networks_bg_location_title">バックグラウンドでの Wi-Fi 検出を許可</string>
+    <string name="trusted_networks_bg_location_desc">アプリを閉じているときも BlockAds が自宅の Wi-Fi を検出できるよう、Android の位置情報を「常に許可」に設定する必要があります。</string>
+    <string name="trusted_networks_bg_location_action">権限を許可</string>
 </resources>

@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Прозрачный</string>
     <string name="settings_glass_preset_balanced">Сбалансированный</string>
     <string name="settings_glass_preset_frosted">Матовый</string>
+    <string name="about_sponsored_by_sentry">При поддержке Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Добровольные отчёты о сбоях и мониторинг</string>
+    <string name="trusted_networks_bg_location_title">Разрешить обнаружение Wi-Fi в фоне</string>
+    <string name="trusted_networks_bg_location_desc">Android требует доступ к геолокации «Разрешить в любом режиме», чтобы BlockAds определял домашний Wi-Fi при закрытом приложении.</string>
+    <string name="trusted_networks_bg_location_action">Выдать разрешение</string>
 </resources>

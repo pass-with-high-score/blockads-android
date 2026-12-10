@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">後で</string>
     <string name="firewall_prompt_pending_banner">%1$d 件のアプリが許可待ちです</string>
     <string name="firewall_prompt_reopen">確認</string>
+    <string name="firewall_settings_title">ファイアウォール設定</string>
+    <string name="firewall_settings_section_general">一般</string>
+    <string name="firewall_settings_section_behavior">デフォルトの動作</string>
+    <string name="firewall_settings_enable_desc">Wi-Fi とモバイルデータ通信でアプリごとにインターネット接続を制御します</string>
+    <string name="firewall_block_roaming">ローミング時にブロック</string>
+    <string name="firewall_network_roaming">ローミング</string>
+    <string name="firewall_block_lan">ローカルネットワーク (LAN) をブロック</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">毎日</string>
+    <string name="firewall_schedule_preset_weekdays">平日</string>
+    <string name="firewall_schedule_preset_weekends">週末</string>
+    <string name="firewall_config_tab_general">一般</string>
+    <string name="firewall_block_new_apps_title">新しいアプリをデフォルトでブロック</string>
+    <string name="firewall_block_new_apps_desc">新しくインストールされたアプリのインターネット接続を自動でブロックします</string>
 </resources>

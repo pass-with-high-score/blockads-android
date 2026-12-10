@@ -79,4 +79,10 @@
     <string name="log_retention_1d">Setelah 1 hari</string>
     <string name="log_retention_3d">Setelah 3 hari</string>
     <string name="log_retention_7d">Setelah 7 hari</string>
+    <string name="log_action_export">Ekspor log</string>
+    <string name="log_action_clear">Hapus log</string>
+    <string name="log_detail_section_domain">Domain</string>
+    <string name="log_detail_section_app">Aplikasi</string>
+    <string name="log_action_remove_allow_for_app">Hapus izin untuk %1$s</string>
+    <string name="log_action_remove_block_for_app">Hapus blokir untuk %1$s</string>
 </resources>

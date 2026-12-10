@@ -303,4 +303,14 @@
     <string name="filter_overlap_category_url_rules">Reguły URL</string>
     <string name="filter_overlap_search_hint_rules">Szukaj zduplikowanych reguł…</string>
     <string name="filter_overlap_no_duplicates_rules">Nie znaleziono nakładających się reguł między wybranymi filtrami.</string>
+    <string name="firewall_schedule_days">Powtarzaj w</string>
+    <string name="firewall_schedule_start_for">Godzina rozpoczęcia dla %1$s: %2$s</string>
+    <string name="firewall_schedule_end_for">Godzina zakończenia dla %1$s: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">Wbudowane · Auto-sync</string>
+    <string name="sni_proxy_refresh_ips">Odśwież IP SNI</string>
+    <string name="sni_proxy_refreshed">Zaktualizowano adresy IP SNI Proxy</string>
+    <string name="filter_loading_defaults">Ładowanie domyślnych list filtrów…</string>
+    <string name="filter_load_defaults_failed">Nie udało się załadować domyślnych list filtrów. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="filter_retry_load">Ponów</string>
 </resources>

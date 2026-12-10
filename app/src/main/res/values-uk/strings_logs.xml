@@ -79,4 +79,10 @@
     <string name="log_retention_1d">Через 1 день</string>
     <string name="log_retention_3d">Через 3 дні</string>
     <string name="log_retention_7d">Через 7 днів</string>
+    <string name="log_action_export">Експортувати журнали</string>
+    <string name="log_action_clear">Очистити журнали</string>
+    <string name="log_detail_section_domain">Домен</string>
+    <string name="log_detail_section_app">Додаток</string>
+    <string name="log_action_remove_allow_for_app">Видалити дозвіл для %1$s</string>
+    <string name="log_action_remove_block_for_app">Видалити блокування для %1$s</string>
 </resources>

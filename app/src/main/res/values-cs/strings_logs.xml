@@ -79,4 +79,10 @@
     <string name="log_retention_1d">Po 1 dni</string>
     <string name="log_retention_3d">Po 3 dnech</string>
     <string name="log_retention_7d">Po 7 dnech</string>
+    <string name="log_action_export">Exportovat protokoly</string>
+    <string name="log_action_clear">Vymazat protokoly</string>
+    <string name="log_detail_section_domain">Doména</string>
+    <string name="log_detail_section_app">Aplikace</string>
+    <string name="log_action_remove_allow_for_app">Odebrat povolení pro %1$s</string>
+    <string name="log_action_remove_block_for_app">Odebrat blokování pro %1$s</string>
 </resources>

@@ -452,5 +452,10 @@
     <string name="rule_docs_category_app">Ứng dụng &amp; Tiến trình</string>
     <string name="proxy_add_choice_wireguard_file">Nhập WireGuard (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">Nhập tệp cấu hình WireGuard hoặc AmneziaWG</string>
+    <string name="about_sponsored_by_sentry">Được tài trợ bởi Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Báo cáo sự cố tự chọn &amp; giám sát</string>
+    <string name="trusted_networks_bg_location_title">Cho phép phát hiện Wi-Fi trong nền</string>
+    <string name="trusted_networks_bg_location_desc">Android yêu cầu quyền Vị trí ở mức \"Luôn cho phép\" để BlockAds nhận diện Wi-Fi nhà của bạn khi đóng ứng dụng.</string>
+    <string name="trusted_networks_bg_location_action">Cấp quyền</string>
 </resources>
 

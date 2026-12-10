@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Przejrzyste</string>
     <string name="settings_glass_preset_balanced">Zrównoważone</string>
     <string name="settings_glass_preset_frosted">Matowe</string>
+    <string name="about_sponsored_by_sentry">Sponsorowane przez Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Opcjonalne raportowanie awarii i monitorowanie</string>
+    <string name="trusted_networks_bg_location_title">Zezwól na wykrywanie Wi-Fi w tle</string>
+    <string name="trusted_networks_bg_location_desc">Android wymaga ustawienia lokalizacji na „Zezwalaj zawsze”, aby BlockAds wykrywał domowe Wi-Fi przy zamkniętej aplikacji.</string>
+    <string name="trusted_networks_bg_location_action">Przyznaj uprawnienie</string>
 </resources>

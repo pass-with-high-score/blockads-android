@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Jernih</string>
     <string name="settings_glass_preset_balanced">Seimbang</string>
     <string name="settings_glass_preset_frosted">Buram</string>
+    <string name="about_sponsored_by_sentry">Disponsori oleh Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Pelaporan kerusakan opsional &amp; pemantauan</string>
+    <string name="trusted_networks_bg_location_title">Izinkan deteksi Wi-Fi di latar belakang</string>
+    <string name="trusted_networks_bg_location_desc">Android memerlukan Lokasi disetel ke \"Izinkan sepanjang waktu\" agar BlockAds dapat mendeteksi Wi-Fi rumah saat aplikasi ditutup.</string>
+    <string name="trusted_networks_bg_location_action">Berikan izin</string>
 </resources>

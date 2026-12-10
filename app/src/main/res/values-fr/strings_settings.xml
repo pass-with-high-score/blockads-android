@@ -481,4 +481,9 @@
     <string name="settings_glass_preset_clear">Clair</string>
     <string name="settings_glass_preset_balanced">Équilibré</string>
     <string name="settings_glass_preset_frosted">Givré</string>
+    <string name="about_sponsored_by_sentry">Sponsorisé par Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Rapports de plantage optionnels et suivi</string>
+    <string name="trusted_networks_bg_location_title">Autoriser la détection Wi-Fi en arrière-plan</string>
+    <string name="trusted_networks_bg_location_desc">Android exige la localisation réglée sur « Toujours autoriser » afin que BlockAds détecte votre Wi-Fi domestique lorsque l\'app est fermée.</string>
+    <string name="trusted_networks_bg_location_action">Accorder l\'autorisation</string>
 </resources>

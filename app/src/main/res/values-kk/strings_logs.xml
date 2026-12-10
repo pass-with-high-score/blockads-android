@@ -79,4 +79,10 @@
     <string name="log_retention_1d">1 күннен кейін</string>
     <string name="log_retention_3d">3 күннен кейін</string>
     <string name="log_retention_7d">7 күннен кейін</string>
+    <string name="log_action_export">Журналдарды экспорттау</string>
+    <string name="log_action_clear">Журналдарды тазалау</string>
+    <string name="log_detail_section_domain">Домен</string>
+    <string name="log_detail_section_app">Қолданба</string>
+    <string name="log_action_remove_allow_for_app">%1$s үшін рұқсатты алып тастау</string>
+    <string name="log_action_remove_block_for_app">%1$s үшін бұғаттауды алып тастау</string>
 </resources>

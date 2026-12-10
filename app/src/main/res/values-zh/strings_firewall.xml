@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">稍后</string>
     <string name="firewall_prompt_pending_banner">%1$d 个应用等待授权</string>
     <string name="firewall_prompt_reopen">查看</string>
+    <string name="firewall_settings_title">防火墙设置</string>
+    <string name="firewall_settings_section_general">常规</string>
+    <string name="firewall_settings_section_behavior">默认行为</string>
+    <string name="firewall_settings_enable_desc">按应用控制通过 Wi-Fi 和移动数据的网络访问</string>
+    <string name="firewall_block_roaming">漫游时拦截</string>
+    <string name="firewall_network_roaming">漫游</string>
+    <string name="firewall_block_lan">拦截局域网 (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">每天</string>
+    <string name="firewall_schedule_preset_weekdays">工作日</string>
+    <string name="firewall_schedule_preset_weekends">周末</string>
+    <string name="firewall_config_tab_general">常规</string>
+    <string name="firewall_block_new_apps_title">默认拦截新应用</string>
+    <string name="firewall_block_new_apps_desc">自动拦截新安装应用的网络访问</string>
 </resources>

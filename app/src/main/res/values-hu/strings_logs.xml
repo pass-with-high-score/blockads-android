@@ -79,4 +79,10 @@
     <string name="log_retention_1d">1 nap után</string>
     <string name="log_retention_3d">3 nap után</string>
     <string name="log_retention_7d">7 nap után</string>
+    <string name="log_action_export">Naplók exportálása</string>
+    <string name="log_action_clear">Naplók törlése</string>
+    <string name="log_detail_section_domain">Tartomány</string>
+    <string name="log_detail_section_app">Alkalmazás</string>
+    <string name="log_action_remove_allow_for_app">Engedélyezés eltávolítása ehhez: %1$s</string>
+    <string name="log_action_remove_block_for_app">Tiltás eltávolítása ehhez: %1$s</string>
 </resources>

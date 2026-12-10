@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Plus tard</string>
     <string name="firewall_prompt_pending_banner">%1$d application(s) en attente d\'autorisation</string>
     <string name="firewall_prompt_reopen">Examiner</string>
+    <string name="firewall_settings_title">Paramètres du pare-feu</string>
+    <string name="firewall_settings_section_general">Général</string>
+    <string name="firewall_settings_section_behavior">Comportement par défaut</string>
+    <string name="firewall_settings_enable_desc">Contrôler l\'accès Internet par application en Wi-Fi et données mobiles</string>
+    <string name="firewall_block_roaming">Bloquer en itinérance</string>
+    <string name="firewall_network_roaming">Itinérance</string>
+    <string name="firewall_block_lan">Bloquer le réseau local (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Tous les jours</string>
+    <string name="firewall_schedule_preset_weekdays">Jours de semaine</string>
+    <string name="firewall_schedule_preset_weekends">Week-ends</string>
+    <string name="firewall_config_tab_general">Général</string>
+    <string name="firewall_block_new_apps_title">Bloquer les nouvelles apps par défaut</string>
+    <string name="firewall_block_new_apps_desc">Bloquer automatiquement l\'accès Internet des applications nouvellement installées</string>
 </resources>

@@ -301,4 +301,14 @@
     <string name="filter_overlap_category_url_rules">URL ережелері</string>
     <string name="filter_overlap_search_hint_rules">Қайталанатын ережелерді іздеу…</string>
     <string name="filter_overlap_no_duplicates_rules">Таңдалған сүзгілер арасында сәйкес келетін ережелер табылмады.</string>
+    <string name="firewall_schedule_days">Қайталау күндері</string>
+    <string name="firewall_schedule_start_for">%1$s басталу уақыты: %2$s</string>
+    <string name="firewall_schedule_end_for">%1$s аяқталу уақыты: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">Кіріктірілген · Авто-синхрон</string>
+    <string name="sni_proxy_refresh_ips">SNI IP жаңарту</string>
+    <string name="sni_proxy_refreshed">SNI Proxy IP мекенжайлары жаңартылды</string>
+    <string name="filter_loading_defaults">Әдепкі сүзгі тізімдері жүктелуде…</string>
+    <string name="filter_load_defaults_failed">Әдепкі сүзгі тізімдерін жүктеу мүмкін болмады. Байланысты тексеріп</string>
+    <string name="filter_retry_load">Қайталау</string>
 </resources>

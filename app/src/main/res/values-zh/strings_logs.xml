@@ -79,4 +79,10 @@
     <string name="log_retention_1d">1 天后</string>
     <string name="log_retention_3d">3 天后</string>
     <string name="log_retention_7d">7 天后</string>
+    <string name="log_action_export">导出日志</string>
+    <string name="log_action_clear">清除日志</string>
+    <string name="log_detail_section_domain">域名</string>
+    <string name="log_detail_section_app">应用</string>
+    <string name="log_action_remove_allow_for_app">移除 %1$s 的允许规则</string>
+    <string name="log_action_remove_block_for_app">移除 %1$s 的拦截规则</string>
 </resources>

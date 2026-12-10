@@ -453,4 +453,9 @@
     <string name="settings_glass_preset_clear">Átlátszó</string>
     <string name="settings_glass_preset_balanced">Kiegyensúlyozott</string>
     <string name="settings_glass_preset_frosted">Matt</string>
+    <string name="about_sponsored_by_sentry">A Sentry támogatásával</string>
+    <string name="about_sponsored_by_sentry_desc">Választható hibajelentés és monitorozás</string>
+    <string name="trusted_networks_bg_location_title">Wi-Fi észlelés engedélyezése a háttérben</string>
+    <string name="trusted_networks_bg_location_desc">Az Android a helyadatoknál az „Engedélyezés mindig” beállítást igényli, hogy a BlockAds zárt alkalmazásnál is felismerje az otthoni Wi-Fi-t.</string>
+    <string name="trusted_networks_bg_location_action">Engedély megadása</string>
 </resources>

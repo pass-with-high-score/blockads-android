@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Прозорий</string>
     <string name="settings_glass_preset_balanced">Збалансований</string>
     <string name="settings_glass_preset_frosted">Матовий</string>
+    <string name="about_sponsored_by_sentry">За підтримки Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Добровільні звіти про збої та моніторинг</string>
+    <string name="trusted_networks_bg_location_title">Дозволити виявлення Wi-Fi у фоні</string>
+    <string name="trusted_networks_bg_location_desc">Android потребує доступу до геоданих «Дозволити завжди», щоб BlockAds розпізнавав домашній Wi-Fi, коли додаток закрито.</string>
+    <string name="trusted_networks_bg_location_action">Надати дозвіл</string>
 </resources>

@@ -305,4 +305,14 @@
     <string name="filter_overlap_category_url_rules">URL-szabályok</string>
     <string name="filter_overlap_search_hint_rules">Ismétlődő szabályok keresése…</string>
     <string name="filter_overlap_no_duplicates_rules">Nem találhatók átfedő szabályok a kiválasztott szűrők között.</string>
+    <string name="firewall_schedule_days">Ismétlés ezeken a napokon</string>
+    <string name="firewall_schedule_start_for">Kezdés ideje (%1$s): %2$s</string>
+    <string name="firewall_schedule_end_for">Befejezés ideje (%1$s): %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">Beépített · Auto-szinkron</string>
+    <string name="sni_proxy_refresh_ips">SNI IP-k frissítése</string>
+    <string name="sni_proxy_refreshed">SNI Proxy IP-k frissítve</string>
+    <string name="filter_loading_defaults">Alapértelmezett szűrőlisták betöltése…</string>
+    <string name="filter_load_defaults_failed">Nem sikerült betölteni az alapértelmezett szűrőlistákat. Ellenőrizd a kapcsolatot</string>
+    <string name="filter_retry_load">Újra</string>
 </resources>

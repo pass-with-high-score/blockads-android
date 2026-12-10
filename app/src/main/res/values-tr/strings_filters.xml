@@ -301,4 +301,14 @@
     <string name="filter_overlap_category_url_rules">URL Kuralları</string>
     <string name="filter_overlap_search_hint_rules">Yinelenen kuralları ara…</string>
     <string name="filter_overlap_no_duplicates_rules">Seçilen filtreler arasında çakışan kural bulunamadı.</string>
+    <string name="firewall_schedule_days">Tekrarlama günleri</string>
+    <string name="firewall_schedule_start_for">%1$s başlangıç saati: %2$s</string>
+    <string name="firewall_schedule_end_for">%1$s bitiş saati: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">Yerleşik · Otomatik eşitleme</string>
+    <string name="sni_proxy_refresh_ips">SNI IP\'lerini yenile</string>
+    <string name="sni_proxy_refreshed">SNI Proxy IP\'leri yenilendi</string>
+    <string name="filter_loading_defaults">Varsayılan filtre listeleri yükleniyor…</string>
+    <string name="filter_load_defaults_failed">Varsayılan filtre listeleri yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="filter_retry_load">Tekrar dene</string>
 </resources>

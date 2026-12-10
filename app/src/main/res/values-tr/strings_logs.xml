@@ -79,4 +79,10 @@
     <string name="log_retention_1d">1 gün sonra</string>
     <string name="log_retention_3d">3 gün sonra</string>
     <string name="log_retention_7d">7 gün sonra</string>
+    <string name="log_action_export">Günlükleri dışa aktar</string>
+    <string name="log_action_clear">Günlükleri temizle</string>
+    <string name="log_detail_section_domain">Alan adı</string>
+    <string name="log_detail_section_app">Uygulama</string>
+    <string name="log_action_remove_allow_for_app">%1$s için izni kaldır</string>
+    <string name="log_action_remove_block_for_app">%1$s için engeli kaldır</string>
 </resources>

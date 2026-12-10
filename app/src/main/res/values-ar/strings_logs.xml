@@ -79,4 +79,10 @@
     <string name="log_retention_1d">بعد يوم واحد</string>
     <string name="log_retention_3d">بعد 3 أيام</string>
     <string name="log_retention_7d">بعد 7 أيام</string>
+    <string name="log_action_export">تصدير السجلات</string>
+    <string name="log_action_clear">مسح السجلات</string>
+    <string name="log_detail_section_domain">النطاق</string>
+    <string name="log_detail_section_app">التطبيق</string>
+    <string name="log_action_remove_allow_for_app">إزالة السماح لتطبيق %1$s</string>
+    <string name="log_action_remove_block_for_app">إزالة الحظر لتطبيق %1$s</string>
 </resources>

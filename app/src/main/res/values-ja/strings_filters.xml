@@ -300,4 +300,14 @@
     <string name="filter_overlap_category_url_rules">URLルール</string>
     <string name="filter_overlap_search_hint_rules">重複ルールを検索…</string>
     <string name="filter_overlap_no_duplicates_rules">選択したフィルター間に重複するルールは見つかりませんでした。</string>
+    <string name="firewall_schedule_days">繰り返し</string>
+    <string name="firewall_schedule_start_for">%1$s の開始時刻: %2$s</string>
+    <string name="firewall_schedule_end_for">%1$s の終了時刻: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">組み込み · 自動同期</string>
+    <string name="sni_proxy_refresh_ips">SNI IP を更新</string>
+    <string name="sni_proxy_refreshed">SNI Proxy IP を更新しました</string>
+    <string name="filter_loading_defaults">デフォルトのフィルターリストを読み込み中…</string>
+    <string name="filter_load_defaults_failed">デフォルトのフィルターリストを読み込めませんでした。接続を確認して再試行してください。</string>
+    <string name="filter_retry_load">再試行</string>
 </resources>

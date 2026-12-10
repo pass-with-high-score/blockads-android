@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Chiaro</string>
     <string name="settings_glass_preset_balanced">Bilanciato</string>
     <string name="settings_glass_preset_frosted">Satinato</string>
+    <string name="about_sponsored_by_sentry">Sponsorizzato da Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Segnalazione arresti anomali facoltativa e monitoraggio</string>
+    <string name="trusted_networks_bg_location_title">Consenti rilevamento Wi-Fi in background</string>
+    <string name="trusted_networks_bg_location_desc">Android richiede la posizione impostata su «Consenti sempre» affinché BlockAds rilevi il Wi-Fi di casa quando l\'app è chiusa.</string>
+    <string name="trusted_networks_bg_location_action">Concedi autorizzazione</string>
 </resources>

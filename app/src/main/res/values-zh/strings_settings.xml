@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">通透</string>
     <string name="settings_glass_preset_balanced">均衡</string>
     <string name="settings_glass_preset_frosted">磨砂</string>
+    <string name="about_sponsored_by_sentry">由 Sentry 赞助</string>
+    <string name="about_sponsored_by_sentry_desc">可选的崩溃报告与监控</string>
+    <string name="trusted_networks_bg_location_title">允许后台检测 Wi-Fi</string>
+    <string name="trusted_networks_bg_location_desc">Android 需要将位置权限设为「始终允许」，以便 BlockAds 在应用关闭时也能检测到你的家庭 Wi-Fi。</string>
+    <string name="trusted_networks_bg_location_action">授予权限</string>
 </resources>

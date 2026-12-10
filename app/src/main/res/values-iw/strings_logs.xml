@@ -79,4 +79,10 @@
     <string name="log_retention_1d">לאחר יום אחד</string>
     <string name="log_retention_3d">לאחר 3 ימים</string>
     <string name="log_retention_7d">לאחר 7 ימים</string>
+    <string name="log_action_export">ייצא יומנים</string>
+    <string name="log_action_clear">נקה יומנים</string>
+    <string name="log_detail_section_domain">דומיין</string>
+    <string name="log_detail_section_app">אפליקציה</string>
+    <string name="log_action_remove_allow_for_app">הסר היתר עבור %1$s</string>
+    <string name="log_action_remove_block_for_app">הסר חסימה עבור %1$s</string>
 </resources>

@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Čiré</string>
     <string name="settings_glass_preset_balanced">Vyvážené</string>
     <string name="settings_glass_preset_frosted">Matné</string>
+    <string name="about_sponsored_by_sentry">Sponzorováno službou Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Volitelné hlášení pádů a monitorování</string>
+    <string name="trusted_networks_bg_location_title">Povolit detekci Wi-Fi na pozadí</string>
+    <string name="trusted_networks_bg_location_desc">Android vyžaduje oprávnění k poloze nastavené na „Povolit vždy“, aby BlockAds rozpoznal domácí Wi-Fi i při zavřené aplikaci.</string>
+    <string name="trusted_networks_bg_location_action">Udělit oprávnění</string>
 </resources>

@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">שקוף</string>
     <string name="settings_glass_preset_balanced">מאוזן</string>
     <string name="settings_glass_preset_frosted">חלבי</string>
+    <string name="about_sponsored_by_sentry">בחסות Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">דיווח קריסות מרצון וניטור</string>
+    <string name="trusted_networks_bg_location_title">אפשר זיהוי Wi-Fi ברקע</string>
+    <string name="trusted_networks_bg_location_desc">Android דורש שהמיקום יוגדר ל-\"אפשר תמיד\" כדי ש-BlockAds יזהה את ה-Wi-Fi הביתי כשהאפליקציה סגורה.</string>
+    <string name="trusted_networks_bg_location_action">הענק הרשאה</string>
 </resources>

@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Позже</string>
     <string name="firewall_prompt_pending_banner">%1$d прилож. ожидает разрешения</string>
     <string name="firewall_prompt_reopen">Проверить</string>
+    <string name="firewall_settings_title">Настройки брандмауэра</string>
+    <string name="firewall_settings_section_general">Общие</string>
+    <string name="firewall_settings_section_behavior">Поведение по умолчанию</string>
+    <string name="firewall_settings_enable_desc">Управление доступом приложений в интернет через Wi-Fi и мобильную сеть</string>
+    <string name="firewall_block_roaming">Блокировать в роуминге</string>
+    <string name="firewall_network_roaming">Роуминг</string>
+    <string name="firewall_block_lan">Блокировать локальную сеть (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Каждый день</string>
+    <string name="firewall_schedule_preset_weekdays">Будни</string>
+    <string name="firewall_schedule_preset_weekends">Выходные</string>
+    <string name="firewall_config_tab_general">Общие</string>
+    <string name="firewall_block_new_apps_title">Блокировать новые приложения по умолчанию</string>
+    <string name="firewall_block_new_apps_desc">Автоматически блокировать доступ в интернет для недавно установленных приложений</string>
 </resources>

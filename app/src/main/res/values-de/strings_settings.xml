@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Klar</string>
     <string name="settings_glass_preset_balanced">Ausgewogen</string>
     <string name="settings_glass_preset_frosted">Mattiert</string>
+    <string name="about_sponsored_by_sentry">Gesponsert von Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Freiwillige Absturzberichte &amp; Monitoring</string>
+    <string name="trusted_networks_bg_location_title">WLAN-Erkennung im Hintergrund erlauben</string>
+    <string name="trusted_networks_bg_location_desc">Android erfordert den Standortzugriff „Immer zulassen“, damit BlockAds das Heim-WLAN auch bei geschlossener App erkennt.</string>
+    <string name="trusted_networks_bg_location_action">Berechtigung erteilen</string>
 </resources>

@@ -301,4 +301,14 @@
     <string name="filter_overlap_category_url_rules">URL-Regeln</string>
     <string name="filter_overlap_search_hint_rules">Doppelte Regeln suchen…</string>
     <string name="filter_overlap_no_duplicates_rules">Keine überlappenden Regeln zwischen den ausgewählten Filtern gefunden.</string>
+    <string name="firewall_schedule_days">Wiederholen an</string>
+    <string name="firewall_schedule_start_for">Startzeit für %1$s: %2$s</string>
+    <string name="firewall_schedule_end_for">Endzeit für %1$s: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">Integriert · Auto-Sync</string>
+    <string name="sni_proxy_refresh_ips">SNI-IPs aktualisieren</string>
+    <string name="sni_proxy_refreshed">SNI-Proxy-IPs aktualisiert</string>
+    <string name="filter_loading_defaults">Standard-Filterlisten werden geladen…</string>
+    <string name="filter_load_defaults_failed">Standard-Filterlisten konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="filter_retry_load">Erneut versuchen</string>
 </resources>

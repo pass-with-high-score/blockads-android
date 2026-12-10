@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">ใส</string>
     <string name="settings_glass_preset_balanced">สมดุล</string>
     <string name="settings_glass_preset_frosted">ฝ้า</string>
+    <string name="about_sponsored_by_sentry">สนับสนุนโดย Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">รายงานข้อขัดข้องแบบเลือกเปิดและการติดตาม</string>
+    <string name="trusted_networks_bg_location_title">อนุญาตการตรวจจับ Wi-Fi ในพื้นหลัง</string>
+    <string name="trusted_networks_bg_location_desc">Android ต้องตั้งค่าตำแหน่งเป็น \"อนุญาตตลอดเวลา\" เพื่อให้ BlockAds ตรวจจับ Wi-Fi ที่บ้านได้แม้ปิดแอปอยู่</string>
+    <string name="trusted_networks_bg_location_action">ให้สิทธิ์</string>
 </resources>

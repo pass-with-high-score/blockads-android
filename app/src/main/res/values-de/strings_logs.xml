@@ -79,4 +79,10 @@
     <string name="log_retention_1d">Nach 1 Tag</string>
     <string name="log_retention_3d">Nach 3 Tagen</string>
     <string name="log_retention_7d">Nach 7 Tagen</string>
+    <string name="log_action_export">Protokolle exportieren</string>
+    <string name="log_action_clear">Protokolle löschen</string>
+    <string name="log_detail_section_domain">Domain</string>
+    <string name="log_detail_section_app">App</string>
+    <string name="log_action_remove_allow_for_app">Freigabe für %1$s entfernen</string>
+    <string name="log_action_remove_block_for_app">Blockierung für %1$s entfernen</string>
 </resources>

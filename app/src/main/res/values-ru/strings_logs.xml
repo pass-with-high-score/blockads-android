@@ -79,4 +79,10 @@
     <string name="log_retention_1d">Через 1 день</string>
     <string name="log_retention_3d">Через 3 дня</string>
     <string name="log_retention_7d">Через 7 дней</string>
+    <string name="log_action_export">Экспорт журналов</string>
+    <string name="log_action_clear">Очистить журналы</string>
+    <string name="log_detail_section_domain">Домен</string>
+    <string name="log_detail_section_app">Приложение</string>
+    <string name="log_action_remove_allow_for_app">Убрать разрешение для %1$s</string>
+    <string name="log_action_remove_block_for_app">Убрать блокировку для %1$s</string>
 </resources>

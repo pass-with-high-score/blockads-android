@@ -79,4 +79,10 @@
     <string name="log_retention_1d">1일 후</string>
     <string name="log_retention_3d">3일 후</string>
     <string name="log_retention_7d">7일 후</string>
+    <string name="log_action_export">로그 내보내기</string>
+    <string name="log_action_clear">로그 지우기</string>
+    <string name="log_detail_section_domain">도메인</string>
+    <string name="log_detail_section_app">앱</string>
+    <string name="log_action_remove_allow_for_app">%1$s 허용 제거</string>
+    <string name="log_action_remove_block_for_app">%1$s 차단 제거</string>
 </resources>

@@ -307,4 +307,14 @@
     <string name="filter_overlap_category_url_rules">Règles d\'URL</string>
     <string name="filter_overlap_search_hint_rules">Rechercher des règles en double…</string>
     <string name="filter_overlap_no_duplicates_rules">Aucune règle en double trouvée entre les filtres sélectionnés.</string>
+    <string name="firewall_schedule_days">Répéter le</string>
+    <string name="firewall_schedule_start_for">Heure de début pour %1$s : %2$s</string>
+    <string name="firewall_schedule_end_for">Heure de fin pour %1$s : %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">Intégré · Synchro auto</string>
+    <string name="sni_proxy_refresh_ips">Actualiser les IP SNI</string>
+    <string name="sni_proxy_refreshed">IP SNI Proxy actualisées</string>
+    <string name="filter_loading_defaults">Chargement des listes de filtres par défaut…</string>
+    <string name="filter_load_defaults_failed">Impossible de charger les listes de filtres par défaut. Vérifiez votre connexion et réessayez.</string>
+    <string name="filter_retry_load">Réessayer</string>
 </resources>

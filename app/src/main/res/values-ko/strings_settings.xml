@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">선명하게</string>
     <string name="settings_glass_preset_balanced">균형</string>
     <string name="settings_glass_preset_frosted">불투명</string>
+    <string name="about_sponsored_by_sentry">Sentry 후원</string>
+    <string name="about_sponsored_by_sentry_desc">선택형 충돌 보고 및 모니터링</string>
+    <string name="trusted_networks_bg_location_title">백그라운드 Wi-Fi 감지 허용</string>
+    <string name="trusted_networks_bg_location_desc">앱이 닫혀 있어도 BlockAds가 집 Wi-Fi를 감지할 수 있도록 Android 위치 권한을 \'항상 허용\'으로 설정해야 합니다.</string>
+    <string name="trusted_networks_bg_location_action">권한 허용</string>
 </resources>

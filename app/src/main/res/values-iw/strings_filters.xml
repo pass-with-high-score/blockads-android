@@ -302,4 +302,14 @@
     <string name="filter_overlap_category_url_rules">כללי URL</string>
     <string name="filter_overlap_search_hint_rules">חפש כללים כפולים…</string>
     <string name="filter_overlap_no_duplicates_rules">לא נמצאו כללים חופפים בין המסננים שנבחרו.</string>
+    <string name="firewall_schedule_days">חזור בימים</string>
+    <string name="firewall_schedule_start_for">שעת התחלה ל-%1$s: %2$s</string>
+    <string name="firewall_schedule_end_for">שעת סיום ל-%1$s: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">מובנה · סנכרון אוטומטי</string>
+    <string name="sni_proxy_refresh_ips">רענן כתובות SNI IP</string>
+    <string name="sni_proxy_refreshed">כתובות SNI Proxy IP רועננו</string>
+    <string name="filter_loading_defaults">טוען רשימות מסננים ברירת מחדל…</string>
+    <string name="filter_load_defaults_failed">לא ניתן לטעון את רשימות המסננים ברירת מחדל. בדוק את החיבור ונסה שוב.</string>
+    <string name="filter_retry_load">נסה שוב</string>
 </resources>

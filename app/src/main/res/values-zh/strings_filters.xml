@@ -300,4 +300,14 @@
     <string name="filter_overlap_category_url_rules">URL规则</string>
     <string name="filter_overlap_search_hint_rules">搜索重复规则…</string>
     <string name="filter_overlap_no_duplicates_rules">所选规则列表之间未找到重叠规则。</string>
+    <string name="firewall_schedule_days">重复日期</string>
+    <string name="firewall_schedule_start_for">%1$s 开始时间：%2$s</string>
+    <string name="firewall_schedule_end_for">%1$s 结束时间：%2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">内置 · 自动同步</string>
+    <string name="sni_proxy_refresh_ips">刷新 SNI IP</string>
+    <string name="sni_proxy_refreshed">SNI Proxy IP 已刷新</string>
+    <string name="filter_loading_defaults">正在加载默认过滤列表…</string>
+    <string name="filter_load_defaults_failed">无法加载默认过滤列表。请检查网络连接后重试。</string>
+    <string name="filter_retry_load">重试</string>
 </resources>

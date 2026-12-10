@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Мөлдір</string>
     <string name="settings_glass_preset_balanced">Теңгерімді</string>
     <string name="settings_glass_preset_frosted">Күңгірт</string>
+    <string name="about_sponsored_by_sentry">Sentry демеушілігімен</string>
+    <string name="about_sponsored_by_sentry_desc">Қалау бойынша ақау есептері және бақылау</string>
+    <string name="trusted_networks_bg_location_title">Фондық Wi-Fi анықтауына рұқсат беру</string>
+    <string name="trusted_networks_bg_location_desc">Қолданба жабық кезде BlockAds үй Wi-Fi желісін тануы үшін Android жүйесінде Орын рұқсатын «Әрдайым рұқсат ету» күйіне қою қажет.</string>
+    <string name="trusted_networks_bg_location_action">Рұқсат беру</string>
 </resources>

@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Để sau</string>
     <string name="firewall_prompt_pending_banner">Có %1$d ứng dụng đang chờ cấp quyền</string>
     <string name="firewall_prompt_reopen">Xem</string>
+    <string name="firewall_settings_title">Cài đặt tường lửa</string>
+    <string name="firewall_settings_section_general">Chung</string>
+    <string name="firewall_settings_section_behavior">Hành vi mặc định</string>
+    <string name="firewall_settings_enable_desc">Kiểm soát quyền truy cập internet của từng ứng dụng qua Wi-Fi và dữ liệu di động</string>
+    <string name="firewall_block_roaming">Chặn khi chuyển vùng</string>
+    <string name="firewall_network_roaming">Chuyển vùng</string>
+    <string name="firewall_block_lan">Chặn mạng cục bộ (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Mỗi ngày</string>
+    <string name="firewall_schedule_preset_weekdays">Ngày trong tuần</string>
+    <string name="firewall_schedule_preset_weekends">Cuối tuần</string>
+    <string name="firewall_config_tab_general">Chung</string>
+    <string name="firewall_block_new_apps_title">Mặc định chặn ứng dụng mới</string>
+    <string name="firewall_block_new_apps_desc">Tự động chặn quyền truy cập internet đối với các ứng dụng mới cài đặt</string>
 </resources>

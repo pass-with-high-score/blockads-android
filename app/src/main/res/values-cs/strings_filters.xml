@@ -303,4 +303,14 @@
     <string name="filter_overlap_category_url_rules">Pravidla URL</string>
     <string name="filter_overlap_search_hint_rules">Hledat duplicitní pravidla…</string>
     <string name="filter_overlap_no_duplicates_rules">Mezi vybranými filtry nebyla nalezena žádná překrývající se pravidla.</string>
+    <string name="firewall_schedule_days">Opakovat v</string>
+    <string name="firewall_schedule_start_for">Čas začátku pro %1$s: %2$s</string>
+    <string name="firewall_schedule_end_for">Čas konce pro %1$s: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">Vestavěné · Auto-sync</string>
+    <string name="sni_proxy_refresh_ips">Obnovit SNI IP</string>
+    <string name="sni_proxy_refreshed">SNI Proxy IP adresy obnoveny</string>
+    <string name="filter_loading_defaults">Načítání výchozích filtrů…</string>
+    <string name="filter_load_defaults_failed">Nepodařilo se načíst výchozí filtry. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="filter_retry_load">Zkusit znovu</string>
 </resources>

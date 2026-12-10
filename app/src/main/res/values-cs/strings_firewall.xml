@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Později</string>
     <string name="firewall_prompt_pending_banner">%1$d aplikací čeká na povolení</string>
     <string name="firewall_prompt_reopen">Zkontrolovat</string>
+    <string name="firewall_settings_title">Nastavení firewallu</string>
+    <string name="firewall_settings_section_general">Obecné</string>
+    <string name="firewall_settings_section_behavior">Výchozí chování</string>
+    <string name="firewall_settings_enable_desc">Ovládání přístupu jednotlivých aplikací k internetu přes Wi-Fi a mobilní data</string>
+    <string name="firewall_block_roaming">Blokovat v roamingu</string>
+    <string name="firewall_network_roaming">Roaming</string>
+    <string name="firewall_block_lan">Blokovat místní síť (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Každý den</string>
+    <string name="firewall_schedule_preset_weekdays">Pracovní dny</string>
+    <string name="firewall_schedule_preset_weekends">Víkendy</string>
+    <string name="firewall_config_tab_general">Obecné</string>
+    <string name="firewall_block_new_apps_title">Ve výchozím nastavení blokovat nové aplikace</string>
+    <string name="firewall_block_new_apps_desc">Automaticky blokovat přístup k internetu pro nově nainstalované aplikace</string>
 </resources>

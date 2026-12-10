@@ -431,4 +431,9 @@
     <string name="settings_glass_preset_clear">Claro</string>
     <string name="settings_glass_preset_balanced">Equilibrado</string>
     <string name="settings_glass_preset_frosted">Esmerilado</string>
+    <string name="about_sponsored_by_sentry">Patrocinado por Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Informes de fallos opcionales y monitoreo</string>
+    <string name="trusted_networks_bg_location_title">Permitir detección de Wi-Fi en segundo plano</string>
+    <string name="trusted_networks_bg_location_desc">Android requiere que la ubicación esté en «Permitir todo el tiempo» para que BlockAds detecte tu Wi-Fi doméstica con la app cerrada.</string>
+    <string name="trusted_networks_bg_location_action">Conceder permiso</string>
 </resources>

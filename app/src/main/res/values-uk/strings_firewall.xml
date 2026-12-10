@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Пізніше</string>
     <string name="firewall_prompt_pending_banner">%1$d додатків очікують дозволу</string>
     <string name="firewall_prompt_reopen">Переглянути</string>
+    <string name="firewall_settings_title">Налаштування брандмауера</string>
+    <string name="firewall_settings_section_general">Загальні</string>
+    <string name="firewall_settings_section_behavior">Поведінка за замовчуванням</string>
+    <string name="firewall_settings_enable_desc">Керування доступом кожного додатка до інтернету через Wi-Fi та мобільні дані</string>
+    <string name="firewall_block_roaming">Блокувати в роумінгу</string>
+    <string name="firewall_network_roaming">Роумінг</string>
+    <string name="firewall_block_lan">Блокувати локальну мережу (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Щодня</string>
+    <string name="firewall_schedule_preset_weekdays">Будні</string>
+    <string name="firewall_schedule_preset_weekends">Вихідні</string>
+    <string name="firewall_config_tab_general">Загальні</string>
+    <string name="firewall_block_new_apps_title">Блокувати нові додатки за замовчуванням</string>
+    <string name="firewall_block_new_apps_desc">Автоматично блокувати доступ до інтернету для щойно встановлених додатків</string>
 </resources>

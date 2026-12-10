@@ -79,4 +79,10 @@
     <string name="log_retention_7d">Sau 7 ngày</string>
     <string name="log_blocked_named">Đã chặn: %s</string>
     <string name="log_action_undone">Đã hoàn tác hành động</string>
+    <string name="log_action_export">Xuất nhật ký</string>
+    <string name="log_action_clear">Xóa nhật ký</string>
+    <string name="log_detail_section_domain">Tên miền</string>
+    <string name="log_detail_section_app">Ứng dụng</string>
+    <string name="log_action_remove_allow_for_app">Xóa quy tắc cho phép với %1$s</string>
+    <string name="log_action_remove_block_for_app">Xóa quy tắc chặn với %1$s</string>
 </resources>

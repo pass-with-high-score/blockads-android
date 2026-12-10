@@ -79,4 +79,10 @@
     <string name="log_retention_1d">หลังจาก 1 วัน</string>
     <string name="log_retention_3d">หลังจาก 3 วัน</string>
     <string name="log_retention_7d">หลังจาก 7 วัน</string>
+    <string name="log_action_export">ส่งออกบันทึก</string>
+    <string name="log_action_clear">ล้างบันทึก</string>
+    <string name="log_detail_section_domain">โดเมน</string>
+    <string name="log_detail_section_app">แอป</string>
+    <string name="log_action_remove_allow_for_app">ลบการอนุญาตสำหรับ %1$s</string>
+    <string name="log_action_remove_block_for_app">ลบการบล็อกสำหรับ %1$s</string>
 </resources>

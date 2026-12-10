@@ -305,4 +305,14 @@
     <string name="filter_overlap_category_url_rules">قواعد URL</string>
     <string name="filter_overlap_search_hint_rules">البحث عن القواعد المكررة…</string>
     <string name="filter_overlap_no_duplicates_rules">لم يتم العثور على قواعد متداخلة بين الفلاتر المحددة.</string>
+    <string name="firewall_schedule_days">التكرار في</string>
+    <string name="firewall_schedule_start_for">وقت البدء ليوم %1$s: %2$s</string>
+    <string name="firewall_schedule_end_for">وقت الانتهاء ليوم %1$s: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">مدمج · مزامنة تلقائية</string>
+    <string name="sni_proxy_refresh_ips">تحديث عناوين SNI IP</string>
+    <string name="sni_proxy_refreshed">تم تحديث عناوين SNI Proxy IP</string>
+    <string name="filter_loading_defaults">جارٍ تحميل قوائم الفلاتر الافتراضية…</string>
+    <string name="filter_load_defaults_failed">تعذر تحميل قوائم الفلاتر الافتراضية. تحقق من اتصالك وحاول مرة أخرى.</string>
+    <string name="filter_retry_load">إعادة المحاولة</string>
 </resources>

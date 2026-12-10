@@ -300,4 +300,14 @@
     <string name="filter_overlap_category_url_rules">URL 규칙</string>
     <string name="filter_overlap_search_hint_rules">중복 규칙 검색…</string>
     <string name="filter_overlap_no_duplicates_rules">선택한 필터 간에 중복되는 규칙이 없습니다.</string>
+    <string name="firewall_schedule_days">반복 요일</string>
+    <string name="firewall_schedule_start_for">%1$s 시작 시간: %2$s</string>
+    <string name="firewall_schedule_end_for">%1$s 종료 시간: %2$s</string>
+    <string name="firewall_schedule_edit_time_title">%1$s · %2$s</string>
+    <string name="sni_proxy_builtin_badge">기본 제공 · 자동 동기화</string>
+    <string name="sni_proxy_refresh_ips">SNI IP 새로고침</string>
+    <string name="sni_proxy_refreshed">SNI Proxy IP가 새로고침되었습니다</string>
+    <string name="filter_loading_defaults">기본 필터 목록 불러오는 중…</string>
+    <string name="filter_load_defaults_failed">기본 필터 목록을 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="filter_retry_load">다시 시도</string>
 </resources>

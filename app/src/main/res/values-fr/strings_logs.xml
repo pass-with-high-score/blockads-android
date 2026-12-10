@@ -79,4 +79,10 @@
     <string name="log_retention_1d">Après 1 jour</string>
     <string name="log_retention_3d">Après 3 jours</string>
     <string name="log_retention_7d">Après 7 jours</string>
+    <string name="log_action_export">Exporter les journaux</string>
+    <string name="log_action_clear">Effacer les journaux</string>
+    <string name="log_detail_section_domain">Domaine</string>
+    <string name="log_detail_section_app">Application</string>
+    <string name="log_action_remove_allow_for_app">Retirer l\'autorisation pour %1$s</string>
+    <string name="log_action_remove_block_for_app">Retirer le blocage pour %1$s</string>
 </resources>

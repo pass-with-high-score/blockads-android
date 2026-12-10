@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Później</string>
     <string name="firewall_prompt_pending_banner">%1$d aplikacji oczekuje na zgodę</string>
     <string name="firewall_prompt_reopen">Sprawdź</string>
+    <string name="firewall_settings_title">Ustawienia zapory</string>
+    <string name="firewall_settings_section_general">Ogólne</string>
+    <string name="firewall_settings_section_behavior">Domyślne zachowanie</string>
+    <string name="firewall_settings_enable_desc">Kontroluj dostęp do internetu dla każdej aplikacji przez Wi-Fi i dane komórkowe</string>
+    <string name="firewall_block_roaming">Blokuj w roamingu</string>
+    <string name="firewall_network_roaming">Roaming</string>
+    <string name="firewall_block_lan">Blokuj sieć lokalną (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Codziennie</string>
+    <string name="firewall_schedule_preset_weekdays">Dni robocze</string>
+    <string name="firewall_schedule_preset_weekends">Weekendy</string>
+    <string name="firewall_config_tab_general">Ogólne</string>
+    <string name="firewall_block_new_apps_title">Domyślnie blokuj nowe aplikacje</string>
+    <string name="firewall_block_new_apps_desc">Automatycznie blokuj dostęp do internetu dla nowo zainstalowanych aplikacji</string>
 </resources>

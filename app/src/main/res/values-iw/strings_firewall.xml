@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">מאוחר יותר</string>
     <string name="firewall_prompt_pending_banner">%1$d אפליקציות ממתינות לאישור</string>
     <string name="firewall_prompt_reopen">בדוק</string>
+    <string name="firewall_settings_title">הגדרות חומת אש</string>
+    <string name="firewall_settings_section_general">כללי</string>
+    <string name="firewall_settings_section_behavior">התנהגות ברירת מחדל</string>
+    <string name="firewall_settings_enable_desc">שלוט בגישה לאינטרנט לכל אפליקציה ב-Wi-Fi ובנתונים סלולריים</string>
+    <string name="firewall_block_roaming">חסום בנדידה</string>
+    <string name="firewall_network_roaming">נדידה</string>
+    <string name="firewall_block_lan">חסום רשת מקומית (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">כל יום</string>
+    <string name="firewall_schedule_preset_weekdays">ימי חול</string>
+    <string name="firewall_schedule_preset_weekends">סופי שבוע</string>
+    <string name="firewall_config_tab_general">כללי</string>
+    <string name="firewall_block_new_apps_title">חסום אפליקציות חדשות כברירת מחדל</string>
+    <string name="firewall_block_new_apps_desc">חסום אוטומטית גישה לאינטרנט לאפליקציות שהותקנו לאחרונה</string>
 </resources>

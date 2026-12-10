@@ -432,4 +432,9 @@
     <string name="settings_glass_preset_clear">شفاف</string>
     <string name="settings_glass_preset_balanced">متوازن</string>
     <string name="settings_glass_preset_frosted">ضبابي</string>
+    <string name="about_sponsored_by_sentry">برعاية Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">تقارير الأعطال الاختيارية والمراقبة</string>
+    <string name="trusted_networks_bg_location_title">السماح باكتشاف Wi-Fi في الخلفية</string>
+    <string name="trusted_networks_bg_location_desc">يتطلب Android ضبط الموقع على \"السماح طوال الوقت\" حتى يتمكن BlockAds من اكتشاف شبكة Wi-Fi المنزلية عند إغلاق التطبيق.</string>
+    <string name="trusted_networks_bg_location_action">منح الإذن</string>
 </resources>
