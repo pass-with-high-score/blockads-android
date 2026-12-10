@@ -4,6 +4,9 @@ import android.content.Context
 import app.pwhs.blockads.data.dao.FilterListDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.blockads.data.model.SniProxyRule
+import app.pwhs.blockads.data.model.SniProxyRuleCodec
+import app.pwhs.blockads.service.AdBlockVpnService
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
@@ -107,15 +110,20 @@ class FilterListSeeder(
         }
     }
 
-    private suspend fun syncFilters(
+    internal suspend fun syncFilters(
         incoming: List<app.pwhs.blockads.data.remote.models.FilterList>,
         allowDelete: Boolean,
         protectedNames: Set<String> = emptySet()
     ) {
+        val (sniItems, normalItems) = incoming.partition {
+            it.category == "sni_proxy" || it.sniProxy != null
+        }
+        syncBuiltInSniRules(sniItems)
+
         val existingLists = filterListDao.getAllSync()
         val existingByName = existingLists.associateBy { it.name }
 
-        for (item in incoming) {
+        for (item in normalItems) {
             val existing = existingByName[item.name]
             val cat = item.category ?: FilterList.CATEGORY_AD
             val originalUrl = item.originalUrl ?: existing?.originalUrl ?: ""
@@ -173,7 +181,7 @@ class FilterListSeeder(
         }
 
         if (allowDelete && protectedNames.isNotEmpty()) {
-            val incomingNames = incoming.map { it.name }.toSet()
+            val incomingNames = normalItems.map { it.name }.toSet()
             val obsolete = existingLists.filter {
                 it.isBuiltIn && it.name !in incomingNames && it.name !in protectedNames
             }
@@ -181,6 +189,67 @@ class FilterListSeeder(
                 filterListDao.delete(o)
                 Timber.d("Removed obsolete built-in filter: ${o.name}")
             }
+        }
+    }
+
+    private suspend fun syncBuiltInSniRules(
+        sniItems: List<app.pwhs.blockads.data.remote.models.FilterList>
+    ) {
+        val prefs = appPreferences ?: return
+        if (sniItems.isEmpty()) return
+
+        val current = SniProxyRuleCodec.fromJsonList(prefs.getSniProxyRulesJsonSnapshot())
+        val byId = LinkedHashMap<String, SniProxyRule>(current.size + sniItems.size).apply {
+            current.forEach { put(it.id, it) }
+        }
+        var changed = false
+
+        for (item in sniItems) {
+            val cfg = item.sniProxy ?: continue
+            val domains = cfg.domains.ifEmpty { item.sniDomains.orEmpty() }
+            if (cfg.targetIp.isBlank() || domains.isEmpty()) continue
+
+            val ruleId = item.id.ifBlank { item.name }
+            val existing = byId[ruleId]
+            val port = cfg.targetPort.coerceIn(1, 65535)
+
+            val merged = if (existing != null) {
+                existing.copy(
+                    name = item.name,
+                    targetIp = cfg.targetIp,
+                    targetIps = cfg.targetIps,
+                    targetPort = port,
+                    packageNames = cfg.packageNames,
+                    domains = domains,
+                    isBuiltIn = true,
+                )
+            } else {
+                SniProxyRule(
+                    id = ruleId,
+                    name = item.name,
+                    targetIp = cfg.targetIp,
+                    targetIps = cfg.targetIps,
+                    targetPort = port,
+                    packageNames = cfg.packageNames,
+                    domains = domains,
+                    enabled = item.isEnabled,
+                    isBuiltIn = true,
+                )
+            }
+
+            if (existing != merged) {
+                byId[ruleId] = merged
+                changed = true
+            }
+        }
+
+        if (changed) {
+            val updated = byId.values.toList()
+            prefs.setSniProxyRulesJson(SniProxyRuleCodec.toJsonList(updated))
+            AdBlockVpnService.activeTunnelAdapter?.setSniProxyRules(
+                SniProxyRuleCodec.toEngineJson(updated, context.packageManager)
+            )
+            Timber.d("Synced ${sniItems.size} built-in SNI proxy presets")
         }
     }
 

@@ -77,6 +77,7 @@ fun DomainRulesScreen(
     val profileFilterRules by viewModel.profileFilterRules.collectAsStateWithLifecycle()
     val sniProxyRules by viewModel.sniProxyRules.collectAsStateWithLifecycle()
     val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
+    val isRefreshingSniRules by viewModel.isRefreshingSniRules.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -104,6 +105,7 @@ fun DomainRulesScreen(
         if (pagerState.currentPage == 2) {
             isReorderMode = false
             viewModel.loadInstalledAppsIfNeeded()
+            viewModel.refreshBuiltInSniRules(force = false)
         }
     }
 
@@ -393,6 +395,8 @@ fun DomainRulesScreen(
                         SniProxyTab(
                             rules = filteredSniRules,
                             installedApps = installedApps,
+                            isRefreshing = isRefreshingSniRules,
+                            onRefreshBuiltIns = { viewModel.refreshBuiltInSniRules(force = true) },
                             onToggle = { viewModel.toggleSniProxyRule(it) },
                             onDelete = { viewModel.deleteSniProxyRule(it) },
                             onEdit = {

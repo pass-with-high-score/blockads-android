@@ -24,16 +24,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -57,6 +62,8 @@ import app.pwhs.blockads.ui.domainrules.InstalledAppOption
 fun SniProxyTab(
     rules: List<SniProxyRule>,
     installedApps: List<InstalledAppOption>,
+    isRefreshing: Boolean = false,
+    onRefreshBuiltIns: () -> Unit = {},
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
     onEdit: (SniProxyRule) -> Unit,
@@ -116,6 +123,25 @@ fun SniProxyTab(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.sni_proxy_quick_youtube), fontWeight = FontWeight.SemiBold)
             }
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onRefreshBuiltIns,
+                enabled = !isRefreshing,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+            ) {
+                if (isRefreshing) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.sni_proxy_refresh_ips))
+            }
         }
         return
     }
@@ -127,6 +153,34 @@ fun SniProxyTab(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item(key = "sni_refresh_header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = onRefreshBuiltIns,
+                    enabled = !isRefreshing,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.sni_proxy_refresh_ips),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
         items(rules, key = { it.id }) { rule ->
             SniProxyRuleCard(
                 rule = rule,
@@ -270,15 +324,17 @@ private fun SniProxyRuleCard(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (!rule.isBuiltIn) {
+                        IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
                     LiquidGlassSwitch(
                         checked = rule.enabled,
                         onCheckedChange = { onToggle() }
@@ -290,6 +346,14 @@ private fun SniProxyRuleCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                if (rule.isBuiltIn) {
+                    MetaPill(
+                        icon = Icons.Default.AutoAwesome,
+                        text = stringResource(R.string.sni_proxy_builtin_badge),
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f),
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
                 MetaPill(icon = Icons.Default.Apps, text = appSummary)
                 MetaPill(icon = Icons.Default.Language, text = domainSummary)
             }
@@ -298,10 +362,15 @@ private fun SniProxyRuleCard(
 }
 
 @Composable
-private fun MetaPill(icon: ImageVector, text: String) {
+private fun MetaPill(
+    icon: ImageVector,
+    text: String,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+        color = containerColor
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -311,13 +380,13 @@ private fun MetaPill(icon: ImageVector, text: String) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = contentColor,
                 modifier = Modifier.size(13.dp)
             )
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

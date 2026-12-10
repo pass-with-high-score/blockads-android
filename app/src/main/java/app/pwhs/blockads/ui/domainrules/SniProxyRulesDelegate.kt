@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.model.SniProxyRule
 import app.pwhs.blockads.data.model.SniProxyRuleCodec
+import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.AdBlockVpnService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,15 +24,43 @@ data class InstalledAppOption(
 
 class SniProxyRulesDelegate(
     private val appPrefs: AppPreferences,
+    private val filterRepo: FilterListRepository,
     private val application: Application,
     private val scope: CoroutineScope
 ) {
+    companion object {
+        private const val AUTO_SYNC_INTERVAL_MS = 30L * 60L * 1000L
+    }
+
     val rules: StateFlow<List<SniProxyRule>> = appPrefs.sniProxyRulesJson
         .map { SniProxyRuleCodec.fromJsonList(it) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _installedApps = MutableStateFlow<List<InstalledAppOption>>(emptyList())
     val installedApps: StateFlow<List<InstalledAppOption>> = _installedApps.asStateFlow()
+
+    private val _isRefreshingBuiltIns = MutableStateFlow(false)
+    val isRefreshingBuiltIns: StateFlow<Boolean> = _isRefreshingBuiltIns.asStateFlow()
+
+    @Volatile
+    private var lastSyncMs: Long = 0L
+
+    suspend fun refreshBuiltInRules(force: Boolean = false): Boolean {
+        if (_isRefreshingBuiltIns.value) return false
+        val now = System.currentTimeMillis()
+        val hasBuiltIns = rules.value.any { it.isBuiltIn }
+        if (!force && hasBuiltIns && now - lastSyncMs < AUTO_SYNC_INTERVAL_MS) {
+            return false
+        }
+        _isRefreshingBuiltIns.value = true
+        return try {
+            filterRepo.fetchAndSyncRemoteFilterLists()
+            lastSyncMs = System.currentTimeMillis()
+            true
+        } finally {
+            _isRefreshingBuiltIns.value = false
+        }
+    }
 
     fun loadInstalledAppsIfNeeded() {
         if (_installedApps.value.isNotEmpty()) return
@@ -75,6 +104,8 @@ class SniProxyRulesDelegate(
 
     suspend fun deleteRule(ruleId: String) {
         val current = SniProxyRuleCodec.fromJsonList(appPrefs.getSniProxyRulesJsonSnapshot())
+        val target = current.firstOrNull { it.id == ruleId } ?: return
+        if (target.isBuiltIn) return
         val updated = current.filterNot { it.id == ruleId }
         persistAndApply(updated)
     }

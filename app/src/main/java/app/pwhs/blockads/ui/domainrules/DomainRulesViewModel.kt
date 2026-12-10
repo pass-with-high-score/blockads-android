@@ -42,9 +42,10 @@ class DomainRulesViewModel(
     application: Application
 ) : AndroidViewModel(application) {
 
-    private val sniProxyDelegate = SniProxyRulesDelegate(appPrefs, application, viewModelScope)
+    private val sniProxyDelegate = SniProxyRulesDelegate(appPrefs, filterRepo, application, viewModelScope)
     val sniProxyRules: StateFlow<List<SniProxyRule>> = sniProxyDelegate.rules
     val installedApps: StateFlow<List<InstalledAppOption>> = sniProxyDelegate.installedApps
+    val isRefreshingSniRules: StateFlow<Boolean> = sniProxyDelegate.isRefreshingBuiltIns
 
     val whitelistDomains: StateFlow<List<WhitelistDomain>> = whitelistDomainDao.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -522,6 +523,15 @@ class DomainRulesViewModel(
     }
 
     fun loadInstalledAppsIfNeeded() = sniProxyDelegate.loadInstalledAppsIfNeeded()
+
+    fun refreshBuiltInSniRules(force: Boolean = false) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val refreshed = sniProxyDelegate.refreshBuiltInRules(force)
+            if (force && refreshed) {
+                _events.toast(R.string.sni_proxy_refreshed)
+            }
+        }
+    }
 
     fun saveSniProxyRule(rule: SniProxyRule) {
         viewModelScope.launch(Dispatchers.IO) {
