@@ -199,7 +199,9 @@ class AppManagementViewModel(
     fun toggleApp(packageName: String) {
         viewModelScope.launch {
             appPrefs.toggleWhitelistedApp(packageName)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            if (!app.pwhs.blockads.service.RootProxyService.canHotReloadWhitelistFor(packageName)) {
+                ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            }
         }
     }
 

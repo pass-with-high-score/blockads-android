@@ -67,8 +67,9 @@ type Resolver struct {
 	splitDNS   string
 	splitZones []string
 
-	// HTTP client for DoH and ODoH (reusable)
-	httpClient *http.Client
+	// HTTP client for DoH and ODoH (reusable, rotated on stale/network reset)
+	httpClient    *http.Client
+	lastHTTPReset time.Time
 	// HTTP/3 client for DoH3 (RFC 9114 over QUIC)
 	h3Client *http.Client
 	// QUIC connection for DoQ (reusable)
@@ -80,10 +81,11 @@ type Resolver struct {
 const (
 	connectTimeout  = 5 * time.Second
 	queryTimeoutUDP = 4 * time.Second
-	queryTimeoutDoH = 5 * time.Second
 	queryTimeoutDoT = 5 * time.Second
 	queryTimeoutDoQ = 5 * time.Second
 )
+
+var queryTimeoutDoH = 5 * time.Second
 
 // NewResolver creates a new DNS resolver.
 func NewResolver(protectFn func(fd int) bool) *Resolver {
@@ -94,18 +96,7 @@ func NewResolver(protectFn func(fd int) bool) *Resolver {
 		protectSocketFn: protectFn,
 	}
 
-	dialer := &protectedDialer{protectFn: protectFn, resolver: r}
-	transport := &http.Transport{
-		DialContext:         dialer.DialContext,
-		MaxIdleConns:        10,
-		IdleConnTimeout:     30 * time.Second,
-		TLSHandshakeTimeout: connectTimeout,
-		ForceAttemptHTTP2:   true,
-	}
-	r.httpClient = &http.Client{
-		Transport: transport,
-		Timeout:   queryTimeoutDoH,
-	}
+	r.httpClient = r.newHTTPClient()
 
 	h3Transport := &http3.Transport{
 		TLSClientConfig: &tls.Config{
@@ -194,9 +185,7 @@ func (r *Resolver) SetProxyDialer(fn ProxyDialFunc) {
 	r.mu.Lock()
 	r.proxyDialer = fn
 	r.mu.Unlock()
-	if r.httpClient != nil {
-		r.httpClient.CloseIdleConnections()
-	}
+	r.rotateHTTPClient(0)
 }
 
 func (r *Resolver) dialProxy(targetIP net.IP, targetPort int) (net.Conn, bool, error) {
@@ -367,6 +356,19 @@ func (r *Resolver) queryPlain(rawQuery []byte, server string) ([]byte, error) {
 		}
 	}
 
+	resp, err := r.queryPlainSingle(rawQuery, host, port)
+	if err == nil {
+		return resp, nil
+	}
+	if v6 := ipv6Counterpart(host); v6 != "" {
+		if resp6, err6 := r.queryPlainSingle(rawQuery, v6, port); err6 == nil {
+			return resp6, nil
+		}
+	}
+	return nil, err
+}
+
+func (r *Resolver) queryPlainSingle(rawQuery []byte, host, port string) ([]byte, error) {
 	udpAddr, err := net.ResolveUDPAddr("udp", net.JoinHostPort(host, port))
 	if err != nil {
 		return nil, fmt.Errorf("plain resolve: %w", err)
@@ -422,10 +424,23 @@ func exchangeDNSOverConn(rawQuery []byte, conn net.Conn) ([]byte, error) {
 	return resp.Pack()
 }
 
+// ResetConnections drops pooled HTTP/2, HTTP/3, and QUIC upstream connections
+// (e.g. after switching between Wi-Fi and cellular networks) so subsequent DNS
+// queries dial immediately over the new active interface.
+func (r *Resolver) ResetConnections() {
+	r.resetQUICConn()
+	r.rotateHTTPClient(0)
+	if r.h3Client != nil {
+		r.h3Client.CloseIdleConnections()
+	}
+}
+
 // Shutdown cleans up resolver resources.
 func (r *Resolver) Shutdown() {
 	r.resetQUICConn()
-	r.httpClient.CloseIdleConnections()
+	if client := r.getHTTPClient(); client != nil {
+		client.CloseIdleConnections()
+	}
 	if r.h3Client != nil {
 		r.h3Client.CloseIdleConnections()
 	}

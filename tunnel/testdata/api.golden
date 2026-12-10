@@ -92,6 +92,7 @@ type Engine struct
 	method Engine.MatchRuleset(domain string, ip string) string
 	method Engine.PingTailscalePeer(target string) string
 	method Engine.QuanXRuleCount() int
+	method Engine.ResetDNSConnections()
 	method Engine.ResolveIP(host string) ([]byte, error)
 	method Engine.RulesetRuleCount() int
 	method Engine.SendTailscaleFile(target string, fileName string, filePath string) error
@@ -143,11 +144,14 @@ type Engine struct
 	method Engine.SetTries(adTriePathsCsv string, secTriePathsCsv string, adBloomPathsCsv string, secBloomPathsCsv string)
 	method Engine.SetUIDResolver(r UIDResolver)
 	method Engine.SetUseTcpStack(enabled bool)
+	method Engine.SetWhitelistedUIDs(uidsCsv string)
 	method Engine.SetYouTubeRestricted(enabled bool)
 	method Engine.Start(fd int, protector SocketProtector, wgConfigJSON string)
 	method Engine.StartFull(fd int, protector SocketProtector)
 	method Engine.StartStackMitm(certDir string) string
 	method Engine.StartStandalone(port int) error
+	method Engine.StartStandaloneBypass(port int) error
+	method Engine.StartStandaloneWithUID(port int) error
 	method Engine.StartTailscaleAuth(hostname string) string
 	method Engine.StartTailscaleSession(hostname string) error
 	method Engine.StartTransparentMitm(port int) error
@@ -195,6 +199,7 @@ var NewResolver func(protectFn func(fd int) bool) *internal/dns.Resolver
 func NewRouter() *Router
 var NewSafeSearch func() *internal/safesearch.SafeSearch
 func NewTcpIpStack() *TcpIpStack
+func NewTproxyDns6() *TproxyDns6
 var NewWgOutbound func(tunDev github.com/amnezia-vpn/amneziawg-go/v3/tun.Device, ipcConfig string, protectFn func(fd int) bool) (*internal/wireguard.WgOutbound, error)
 type OutboundAdapter interface
 	method OutboundAdapter.HandlePacket(packet []byte, length int)
@@ -249,6 +254,7 @@ func ResolveHostForProtection(hostname string) string
 type Resolver = internal/dns.Resolver
 	method Resolver.Configure(protocol internal/dns.DNSProtocol, primary string, fallback string, dohURL string)
 	method Resolver.MatchesSplitZone(domain string) bool
+	method Resolver.ResetConnections()
 	method Resolver.Resolve(rawQuery []byte) ([]byte, error)
 	method Resolver.ResolveARecord(domain string, dnsServer string) (net.IP, error)
 	method Resolver.SetODoHRelay(relayURL string)
@@ -350,6 +356,13 @@ func TestProxyNodeDelay(protocol string, configJSON string, timeoutMs int) (int6
 func TestProxyNodeDelayProtected(protocol string, configJSON string, timeoutMs int, protector SocketProtector) (int64, error)
 func TestWireGuardDelay(configJSON string, timeoutMs int) (int64, error)
 func TestWireGuardDelayProtected(configJSON string, timeoutMs int, protector SocketProtector) (int64, error)
+type TproxyDns6 struct
+	method TproxyDns6.IsRunning() bool
+	method TproxyDns6.SetWhitelistUIDs(uidsCsv string)
+	method TproxyDns6.Start(listenPort int, forwardAddr string) error
+	method TproxyDns6.StartDual(listenPort int, forwardAddr string, bypassAddr string, enableIpv4 bool) error
+	method TproxyDns6.StartDualWithUID(listenPort int, uidForwardAddr string, enableIpv4 bool) error
+	method TproxyDns6.Stop()
 type UIDResolver interface
 	method UIDResolver.ResolveUID(protocol int, localIP string, localPort int, remoteIP string, remotePort int) int
 const UIDUnknown untyped int = -1

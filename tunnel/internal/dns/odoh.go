@@ -104,7 +104,7 @@ func (r *Resolver) getOrFetchODoHConfig(targetURL string) (odoh.ObliviousDoHConf
 		return odoh.ObliviousDoHConfigContents{}, fmt.Errorf("create config req: %w", err)
 	}
 
-	resp, err := r.httpClient.Do(req)
+	resp, err := r.getHTTPClient().Do(req)
 	if err != nil {
 		return odoh.ObliviousDoHConfigContents{}, fmt.Errorf("fetch config: %w", err)
 	}
@@ -167,7 +167,7 @@ func (r *Resolver) executeODoHQuery(
 	req.Header.Set("Content-Type", "application/oblivious-dns-message")
 	req.Header.Set("Accept", "application/oblivious-dns-message")
 
-	resp, err := r.httpClient.Do(req)
+	resp, err := r.getHTTPClient().Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("relay request: %w", err)
 	}

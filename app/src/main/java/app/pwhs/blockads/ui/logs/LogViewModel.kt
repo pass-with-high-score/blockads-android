@@ -147,7 +147,9 @@ class LogViewModel(
         if (packageName.isBlank()) return
         viewModelScope.launch {
             appPrefs.toggleWhitelistedApp(packageName)
-            ServiceController.requestRestart(application.applicationContext)
+            if (!app.pwhs.blockads.service.RootProxyService.canHotReloadWhitelistFor(packageName)) {
+                ServiceController.requestRestart(application.applicationContext)
+            }
         }
     }
 

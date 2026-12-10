@@ -302,3 +302,20 @@ func TestDoTErrors(t *testing.T) {
 		t.Errorf("untrusted cert err = %v", err)
 	}
 }
+
+func TestResolveBootstrapIPsDualStack(t *testing.T) {
+	r := NewResolver(nil)
+	defer r.Shutdown()
+	r.Configure(ProtocolDoH, "1.1.1.1", "1.1.1.1", "https://cloudflare-dns.com/dns-query")
+
+	ips := resolveBootstrapIPs("cloudflare-dns.com", r)
+	if len(ips) != 2 || ips[0] != "1.1.1.1" || ips[1] != "2606:4700:4700::1111" {
+		t.Fatalf("cloudflare-dns.com bootstrap IPs = %v, want [1.1.1.1 2606:4700:4700::1111]", ips)
+	}
+	if v6 := ipv6Counterpart("8.8.8.8"); v6 != "2001:4860:4860::8888" {
+		t.Fatalf("ipv6Counterpart(8.8.8.8) = %q", v6)
+	}
+	if v6 := ipv6Counterpart("9.9.9.9"); v6 != "2620:fe::fe" {
+		t.Fatalf("ipv6Counterpart(9.9.9.9) = %q", v6)
+	}
+}
