@@ -135,13 +135,7 @@ android {
             }
         }
         debug {
-<<<<<<< Updated upstream
             // Debug build shares standard applicationId for unified testing and deployment
-=======
-            // Separate side-by-side test build for IPv6 TPROXY + Root per-app whitelist (#358)
-            applicationIdSuffix = ".fix2"
-            versionNameSuffix = "-whitelistfix3"
->>>>>>> Stashed changes
         }
     }
 
