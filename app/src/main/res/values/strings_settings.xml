@@ -239,8 +239,8 @@
     <string name="settings_root_proxy_desc">Redirect DNS via iptables instead of VPN (requires Root)</string>
     <string name="settings_privacy_diagnostics_title">Privacy &amp; Diagnostics</string>
     <string name="settings_privacy_diagnostics_desc">Manage crash reporting and local logs</string>
-    <string name="settings_crash_reporting_title">Anonymous Crash Reporting</string>
-    <string name="settings_crash_reporting_subtitle">Automatically send error logs to help us fix issues. No personal data is included.</string>
+    <string name="settings_crash_reporting_title">Anonymous Crash &amp; Usage Diagnostics</string>
+    <string name="settings_crash_reporting_subtitle">Send anonymous crash logs and feature usage counts to help improve the app. Never includes domains, IPs, or personal data.</string>
     <string name="settings_local_logging_title">Local Debug Logging</string>
     <string name="settings_local_logging_subtitle">Record offline debug logs on device for troubleshooting. Turn off to stop writing log files.</string>
     <string name="settings_export_logs_title">Export Local Logs</string>

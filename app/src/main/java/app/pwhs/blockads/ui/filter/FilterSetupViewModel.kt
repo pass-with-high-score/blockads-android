@@ -14,6 +14,7 @@ import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.event.toast
+import app.pwhs.blockads.utils.AnalyticsTracker
 import app.pwhs.blockads.BuildConfig
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -166,6 +167,7 @@ class FilterSetupViewModel(
     fun setStoreUseDefaultFilters(enabled: Boolean) {
         viewModelScope.launch {
             appPreferences?.filter?.setStoreUseDefaultFilters(enabled)
+            AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.STORE_DEFAULT_FILTERS, enabled)
             _defaultFiltersLoadFailed.value = false
             if (enabled) {
                 _isSeedingDefaultFilters.value = true

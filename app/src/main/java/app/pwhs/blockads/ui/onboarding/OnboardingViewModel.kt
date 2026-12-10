@@ -6,6 +6,8 @@ import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.data.entities.DnsProviders
+import app.pwhs.blockads.utils.AnalyticsTracker
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +56,8 @@ class OnboardingViewModel(
 
         // Mark onboarding as completed
         appPrefs.setOnboardingCompleted(true)
+        val optedIn = appPrefs.crashReportingEnabled.first()
+        AnalyticsTracker.trackOnboarding(AnalyticsTracker.OnboardingAction.COMPLETED, optIn = optedIn)
     }
 
     companion object {

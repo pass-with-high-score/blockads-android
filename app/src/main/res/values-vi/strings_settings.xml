@@ -166,8 +166,8 @@
     <string name="settings_root_proxy_desc">Chuyển hướng DNS qua iptables thay vì VPN (cần quyền Root)</string>
     <string name="settings_privacy_diagnostics_title">Quyền riêng tư &amp; Chẩn đoán</string>
     <string name="settings_privacy_diagnostics_desc">Quản lý báo cáo sự cố và nhật ký cục bộ</string>
-    <string name="settings_crash_reporting_title">Gửi báo cáo sự cố ẩn danh</string>
-    <string name="settings_crash_reporting_subtitle">Tự động gửi nhật ký lỗi để giúp chúng tôi khắc phục sự cố. Không bao gồm dữ liệu cá nhân của bạn.</string>
+    <string name="settings_crash_reporting_title">Chẩn đoán lỗi &amp; sử dụng ẩn danh</string>
+    <string name="settings_crash_reporting_subtitle">Gửi nhật ký lỗi và lượt dùng tính năng ẩn danh để cải thiện ứng dụng. Không bao gồm tên miền, IP hay dữ liệu cá nhân.</string>
     <string name="settings_local_logging_title">Ghi nhật ký cục bộ</string>
     <string name="settings_local_logging_subtitle">Lưu nhật ký gỡ lỗi ngoại tuyến trên thiết bị. Tắt để dừng ghi tệp nhật ký.</string>
     <string name="settings_export_logs_title">Xuất nhật ký cục bộ</string>

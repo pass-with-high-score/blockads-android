@@ -8,6 +8,7 @@ import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.FirewallManager
 import app.pwhs.blockads.service.VpnRetryManager
 import app.pwhs.blockads.service.VpnState
+import app.pwhs.blockads.utils.AnalyticsTracker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -151,11 +152,13 @@ class VpnSessionController(
                             host.cancelWireGuardConfigIssue()
                         }
                         is TunnelResult.PermissionRevoked -> {
+                            AnalyticsTracker.trackVpnSession(AnalyticsTracker.VpnSessionResult.REVOKED, "permission_revoked")
                             stop(showStoppedNotification = false)
                             host.showRevokedNotification()
                             return@launch
                         }
                         is TunnelResult.InvalidWireGuardConfig -> {
+                            AnalyticsTracker.trackVpnSession(AnalyticsTracker.VpnSessionResult.FAILED, "invalid_wg_config")
                             stop(showStoppedNotification = false)
                             host.showStartFailure(tunnelRes)
                             return@launch
@@ -174,6 +177,7 @@ class VpnSessionController(
 
                 if (!vpnEstablished) {
                     Timber.e("Failed to establish VPN after ${retryManager.getMaxRetries()} attempts")
+                    AnalyticsTracker.trackVpnSession(AnalyticsTracker.VpnSessionResult.FAILED, "establish_failed")
                     setPhase("")
                     stop()
                     return@launch
@@ -194,6 +198,14 @@ class VpnSessionController(
 
                 val startupElapsed = clock() - startupTime
                 Timber.d("VPN startup completed in ${startupElapsed}ms")
+                val routingMode = appPrefs.getRoutingModeSnapshot()
+                AnalyticsTracker.syncSessionContext(
+                    routingMode = routingMode,
+                    dnsProtocol = config.dnsProtocol.name,
+                    httpsEnabled = httpsFilteringEnabled,
+                )
+                AnalyticsTracker.trackVpnSession(AnalyticsTracker.VpnSessionResult.STARTED)
+                AnalyticsTracker.trackVpnStartupDuration(startupElapsed, routingMode)
 
                 val cachedTotal = dnsLogDao.getBlockedCountSync().toLong()
                 allTimeBlockedCount.set(cachedTotal)
@@ -218,6 +230,7 @@ class VpnSessionController(
                 Timber.d("VPN startup cancelled")
             } catch (e: Exception) {
                 Timber.e(e, "VPN startup failed")
+                AnalyticsTracker.trackVpnSession(AnalyticsTracker.VpnSessionResult.FAILED, e.javaClass.simpleName)
                 stop()
             }
         }

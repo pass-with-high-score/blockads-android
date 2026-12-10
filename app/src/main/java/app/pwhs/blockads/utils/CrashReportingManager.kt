@@ -23,6 +23,15 @@ object CrashReportingManager {
                 options.isEnableAutoSessionTracking = true
                 options.environment = if (BuildConfig.DEBUG) "debug" else "production"
                 options.setTag("flavor", BuildConfig.FLAVOR)
+                // Defense-in-depth PII scrubber: only whitelisted anonymous metric attributes may leave the device.
+                options.metrics.setBeforeSend { metric, _ ->
+                    val attrs = metric.attributes
+                    if (attrs != null) {
+                        val disallowed = attrs.keys.filterNot { AnalyticsTracker.isAllowedMetricAttribute(it) }
+                        disallowed.forEach { attrs.remove(it) }
+                    }
+                    metric
+                }
             }
             Timber.i("Sentry has been ENABLED (env=%s).", if (BuildConfig.DEBUG) "debug" else "production")
         }

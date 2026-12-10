@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.utils.AnalyticsTracker
 import app.pwhs.blockads.utils.CaCertHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -124,6 +125,7 @@ class HttpsFilteringViewModel(
             }
             _isEnabled.value = enabled
             appPrefs.setHttpsFilteringEnabled(enabled)
+            AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.HTTPS_FILTERING, enabled)
 
             if (enabled) {
                 startProxy()

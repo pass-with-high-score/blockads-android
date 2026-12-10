@@ -7,6 +7,7 @@ import app.pwhs.blockads.data.model.SniProxyRule
 import app.pwhs.blockads.data.model.SniProxyRuleCodec
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.AdBlockVpnService
+import app.pwhs.blockads.utils.AnalyticsTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,8 +99,12 @@ class SniProxyRulesDelegate(
 
     suspend fun toggleRule(ruleId: String) {
         val current = SniProxyRuleCodec.fromJsonList(appPrefs.getSniProxyRulesJsonSnapshot())
+        val target = current.firstOrNull { it.id == ruleId }
         val updated = current.map { if (it.id == ruleId) it.copy(enabled = !it.enabled) else it }
         persistAndApply(updated)
+        if (target != null) {
+            AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.SNI_PROXY, !target.enabled)
+        }
     }
 
     suspend fun deleteRule(ruleId: String) {
