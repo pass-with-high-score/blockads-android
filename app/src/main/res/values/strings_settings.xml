@@ -10,6 +10,8 @@
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_contact">Contact Us</string>
     <string name="about_licenses">Open Source Licenses</string>
+    <string name="about_sponsored_by_sentry">Sponsored by Sentry</string>
+    <string name="about_sponsored_by_sentry_desc">Opt-in crash reporting &amp; monitoring</string>
     <string name="about_no_data">🔒 This app does not collect any personal data</string>
     <string name="settings_language">Language</string>
     <string name="settings_title">Settings</string>
