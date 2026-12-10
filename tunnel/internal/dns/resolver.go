@@ -67,8 +67,9 @@ type Resolver struct {
 	splitDNS   string
 	splitZones []string
 
-	// HTTP client for DoH and ODoH (reusable)
-	httpClient *http.Client
+	// HTTP client for DoH and ODoH (reusable, rotated on stale/network reset)
+	httpClient    *http.Client
+	lastHTTPReset time.Time
 	// HTTP/3 client for DoH3 (RFC 9114 over QUIC)
 	h3Client *http.Client
 	// QUIC connection for DoQ (reusable)
@@ -80,10 +81,11 @@ type Resolver struct {
 const (
 	connectTimeout  = 5 * time.Second
 	queryTimeoutUDP = 4 * time.Second
-	queryTimeoutDoH = 5 * time.Second
 	queryTimeoutDoT = 5 * time.Second
 	queryTimeoutDoQ = 5 * time.Second
 )
+
+var queryTimeoutDoH = 5 * time.Second
 
 // NewResolver creates a new DNS resolver.
 func NewResolver(protectFn func(fd int) bool) *Resolver {
@@ -94,18 +96,7 @@ func NewResolver(protectFn func(fd int) bool) *Resolver {
 		protectSocketFn: protectFn,
 	}
 
-	dialer := &protectedDialer{protectFn: protectFn, resolver: r}
-	transport := &http.Transport{
-		DialContext:         dialer.DialContext,
-		MaxIdleConns:        10,
-		IdleConnTimeout:     30 * time.Second,
-		TLSHandshakeTimeout: connectTimeout,
-		ForceAttemptHTTP2:   true,
-	}
-	r.httpClient = &http.Client{
-		Transport: transport,
-		Timeout:   queryTimeoutDoH,
-	}
+	r.httpClient = r.newHTTPClient()
 
 	h3Transport := &http3.Transport{
 		TLSClientConfig: &tls.Config{
@@ -194,9 +185,7 @@ func (r *Resolver) SetProxyDialer(fn ProxyDialFunc) {
 	r.mu.Lock()
 	r.proxyDialer = fn
 	r.mu.Unlock()
-	if r.httpClient != nil {
-		r.httpClient.CloseIdleConnections()
-	}
+	r.rotateHTTPClient(0)
 }
 
 func (r *Resolver) dialProxy(targetIP net.IP, targetPort int) (net.Conn, bool, error) {
@@ -440,9 +429,7 @@ func exchangeDNSOverConn(rawQuery []byte, conn net.Conn) ([]byte, error) {
 // queries dial immediately over the new active interface.
 func (r *Resolver) ResetConnections() {
 	r.resetQUICConn()
-	if r.httpClient != nil {
-		r.httpClient.CloseIdleConnections()
-	}
+	r.rotateHTTPClient(0)
 	if r.h3Client != nil {
 		r.h3Client.CloseIdleConnections()
 	}
@@ -450,7 +437,13 @@ func (r *Resolver) ResetConnections() {
 
 // Shutdown cleans up resolver resources.
 func (r *Resolver) Shutdown() {
-	r.ResetConnections()
+	r.resetQUICConn()
+	if client := r.getHTTPClient(); client != nil {
+		client.CloseIdleConnections()
+	}
+	if r.h3Client != nil {
+		r.h3Client.CloseIdleConnections()
+	}
 }
 
 // ResolveARecord resolves a domain's A record via a protected plain DNS query.

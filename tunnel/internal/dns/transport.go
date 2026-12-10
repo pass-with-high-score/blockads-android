@@ -5,11 +5,11 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"syscall"
@@ -39,20 +39,28 @@ func (r *Resolver) queryDoH(rawQuery []byte, dohURL string) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), queryTimeoutDoH)
 		req = req.WithContext(ctx)
 
-		resp, err = r.httpClient.Do(req)
+		client := r.getHTTPClient()
+		resp, err = client.Do(req)
 		if err == nil {
 			defer cancel()
 			break
 		}
 
 		cancel()
+		if isTimeoutErr(err) {
+			// Abandon potentially blackholed HTTP/2 TCP connections after a handover
+			// so the next query dials a fresh socket instead of piling onto the dead one.
+			r.rotateHTTPClient(staleHTTPResetCooldown)
+			return nil, fmt.Errorf("DoH request failed: %w", err)
+		}
+
 		errStr := err.Error()
 		if attempt == 1 && (strings.Contains(errStr, "EOF") ||
 			strings.Contains(errStr, "reset by peer") ||
 			strings.Contains(errStr, "broken pipe") ||
 			strings.Contains(errStr, "use of closed") ||
 			strings.Contains(errStr, "network is unreachable")) {
-			r.httpClient.CloseIdleConnections()
+			r.rotateHTTPClient(0)
 			time.Sleep(10 * time.Millisecond)
 			continue
 		}
@@ -301,162 +309,18 @@ func parseDoQURL(url string) (host, port string) {
 	return host, port
 }
 
-type protectedDialer struct {
-	protectFn func(fd int) bool
-	resolver  *Resolver
-}
-
-func (d *protectedDialer) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
-	dialer := &net.Dialer{
-		Timeout: connectTimeout,
-		Control: func(network, address string, c syscall.RawConn) error {
-			if d.protectFn != nil {
-				return c.Control(func(fd uintptr) {
-					d.protectFn(int(fd))
-				})
-			}
-			return nil
-		},
-	}
-
-	targetAddr := addr
-	host, port, err := net.SplitHostPort(addr)
+func isTimeoutErr(err error) bool {
 	if err == nil {
-		var bootstrapCandidates []string
-		if net.ParseIP(host) == nil {
-			bootstrapCandidates = resolveBootstrapIPs(host, d.resolver)
-			if len(bootstrapCandidates) > 0 {
-				targetAddr = net.JoinHostPort(bootstrapCandidates[0], port)
-			}
-		} else if v6 := ipv6Counterpart(host); v6 != "" {
-			bootstrapCandidates = []string{host, v6}
-		}
-
-		if strings.HasPrefix(network, "tcp") && d.resolver != nil {
-			targetHost, targetPort, splitErr := net.SplitHostPort(targetAddr)
-			if splitErr == nil {
-				if portNum, convErr := strconv.Atoi(targetPort); convErr == nil && portNum > 0 {
-					ip := net.ParseIP(targetHost)
-					if ip == nil {
-						if ips, lookupErr := net.DefaultResolver.LookupIP(ctx, "ip4", targetHost); lookupErr == nil && len(ips) > 0 {
-							ip = ips[0]
-						}
-					}
-					if ip != nil {
-						if conn, used, dialErr := d.resolver.dialProxy(ip, portNum); used {
-							return conn, dialErr
-						}
-					}
-				}
-			}
-		}
-
-		if len(bootstrapCandidates) > 1 {
-			var lastErr error
-			for _, candidate := range bootstrapCandidates {
-				conn, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(candidate, port))
-				if dialErr == nil {
-					return conn, nil
-				}
-				lastErr = dialErr
-			}
-			return nil, lastErr
-		}
+		return false
 	}
-
-	return dialer.DialContext(ctx, network, targetAddr)
-}
-
-func ipv6Counterpart(ip string) string {
-	switch strings.TrimSpace(ip) {
-	case "1.1.1.1":
-		return "2606:4700:4700::1111"
-	case "1.0.0.1":
-		return "2606:4700:4700::1001"
-	case "1.1.1.2":
-		return "2606:4700:4700::1112"
-	case "1.1.1.3":
-		return "2606:4700:4700::1113"
-	case "8.8.8.8":
-		return "2001:4860:4860::8888"
-	case "8.8.4.4":
-		return "2001:4860:4860::8844"
-	case "9.9.9.9":
-		return "2620:fe::fe"
-	case "149.112.112.112":
-		return "2620:fe::9"
-	case "94.140.14.14":
-		return "2a10:50c0::ad1:ff"
-	case "94.140.15.15":
-		return "2a10:50c0::ad2:ff"
-	case "208.67.222.222":
-		return "2620:119:35::35"
-	case "208.67.220.220":
-		return "2620:119:53::53"
-	case "208.67.222.123":
-		return "2620:119:35::123"
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
 	}
-	return ""
-}
-
-func resolveBootstrapIPs(host string, r *Resolver) []string {
-	var out []string
-	addUnique := func(ip string) {
-		if ip == "" {
-			return
-		}
-		for _, existing := range out {
-			if existing == ip {
-				return
-			}
-		}
-		out = append(out, ip)
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return true
 	}
-
-	if r != nil {
-		r.mu.RLock()
-		primary := r.primaryServer
-		dohURL := r.dohURL
-		r.mu.RUnlock()
-		if net.ParseIP(primary) != nil && dohURL != "" {
-			if u, err := url.Parse(dohURL); err == nil && strings.EqualFold(u.Hostname(), host) {
-				addUnique(primary)
-				addUnique(ipv6Counterpart(primary))
-			}
-		}
-	}
-	switch strings.ToLower(host) {
-	case "cloudflare-dns.com", "one.one.one.one", "1dot1dot1dot1.cloudflare-dns.com", "odoh.cloudflare-dns.com":
-		addUnique("1.1.1.1")
-		addUnique("2606:4700:4700::1111")
-	case "family.cloudflare-dns.com":
-		addUnique("1.1.1.3")
-		addUnique("2606:4700:4700::1113")
-	case "dns.google":
-		addUnique("8.8.8.8")
-		addUnique("2001:4860:4860::8888")
-	case "dns.quad9.net":
-		addUnique("9.9.9.9")
-		addUnique("2620:fe::fe")
-	case "dns.adguard-dns.com", "dns.adguard.com":
-		addUnique("94.140.14.14")
-		addUnique("2a10:50c0::ad1:ff")
-	case "doh.opendns.com", "dns.opendns.com":
-		addUnique("208.67.222.222")
-		addUnique("2620:119:35::35")
-	case "doh.familyshield.opendns.com":
-		addUnique("208.67.222.123")
-		addUnique("2620:119:35::123")
-	}
-	return out
-}
-
-func resolveBootstrapIP(host string, r *Resolver) string {
-	ips := resolveBootstrapIPs(host, r)
-	if len(ips) > 0 {
-		return ips[0]
-	}
-	return ""
+	return strings.Contains(err.Error(), "deadline exceeded")
 }
 
 // queryDoH3 sends a DNS query via DNS-over-HTTP/3 (RFC 9114 / RFC 8484 over HTTP/3).
