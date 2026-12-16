@@ -101,7 +101,7 @@ class VpnTunnelBuilderTest {
     fun tearDown() = unmockkAll()
 
     private fun establish(vararg whitelist: String, hasIpv6: Boolean = true) =
-        VpnTunnelBuilder(service, prefs) { hasIpv6 }.establish(whitelist.toSet())
+        VpnTunnelBuilder(service, prefs, hasIpv6Provider = { hasIpv6 }).establish(whitelist.toSet())
 
     @Test
     fun `revoked permission is reported before building anything`() {
