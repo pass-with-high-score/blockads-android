@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.utils.safeLabel
 import app.pwhs.blockads.utils.AnalyticsTracker
 import app.pwhs.blockads.utils.CaCertHelper
 import kotlinx.coroutines.Dispatchers
@@ -352,7 +353,7 @@ class HttpsFilteringViewModel(
                     }
                     BrowserInfo(
                         packageName = pkgName,
-                        appName = pm.getApplicationLabel(appInfo).toString(),
+                        appName = appInfo.safeLabel(pm),
                         uid = appInfo.uid,
                         icon = try { pm.getApplicationIcon(pkgName) } catch (_: Exception) { null },
                         isSelected = isSelected
@@ -361,7 +362,7 @@ class HttpsFilteringViewModel(
                     null
                 }
             }
-            .sortedBy { it.appName }
+            .sortedBy { it.appName.lowercase() }
     }
 
     private suspend fun persistSelectedBrowsers(browsers: List<BrowserInfo>) {

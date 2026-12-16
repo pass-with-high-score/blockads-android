@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -45,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -57,13 +57,18 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.data.model.SniProxyRule
 import app.pwhs.blockads.data.model.SniProxyRuleCodec
 import app.pwhs.blockads.ui.domainrules.InstalledAppOption
+import app.pwhs.blockads.utils.SniProxyProbeStatus
 
 @Composable
 fun SniProxyTab(
     rules: List<SniProxyRule>,
     installedApps: List<InstalledAppOption>,
+    probeResults: Map<String, SniProxyProbeStatus> = emptyMap(),
     isRefreshing: Boolean = false,
+    isProbingAll: Boolean = false,
     onRefreshBuiltIns: () -> Unit = {},
+    onProbeAll: () -> Unit = {},
+    onProbeRule: (String) -> Unit = {},
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
     onEdit: (SniProxyRule) -> Unit,
@@ -156,9 +161,29 @@ fun SniProxyTab(
         item(key = "sni_refresh_header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                TextButton(
+                    onClick = onProbeAll,
+                    enabled = !isProbingAll,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    if (isProbingAll) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.NetworkCheck,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.sni_proxy_test_all),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
                 TextButton(
                     onClick = onRefreshBuiltIns,
                     enabled = !isRefreshing,
@@ -185,6 +210,8 @@ fun SniProxyTab(
             SniProxyRuleCard(
                 rule = rule,
                 appLabelMap = appLabelMap,
+                probeStatus = probeResults[rule.id],
+                onProbe = { onProbeRule(rule.id) },
                 onToggle = { onToggle(rule.id) },
                 onDelete = { onDelete(rule.id) },
                 onClick = { onEdit(rule) }
@@ -201,6 +228,8 @@ fun SniProxyTab(
 private fun SniProxyRuleCard(
     rule: SniProxyRule,
     appLabelMap: Map<String, String>,
+    probeStatus: SniProxyProbeStatus?,
+    onProbe: () -> Unit,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
     onClick: () -> Unit
@@ -344,52 +373,21 @@ private fun SniProxyRuleCard(
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
+                SniProbeStatusPill(status = probeStatus, onClick = onProbe)
                 if (rule.isBuiltIn) {
-                    MetaPill(
+                    SniMetaPill(
                         icon = Icons.Default.AutoAwesome,
                         text = stringResource(R.string.sni_proxy_builtin_badge),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f),
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
-                MetaPill(icon = Icons.Default.Apps, text = appSummary)
-                MetaPill(icon = Icons.Default.Language, text = domainSummary)
+                SniMetaPill(icon = Icons.Default.Apps, text = appSummary)
+                SniMetaPill(icon = Icons.Default.Language, text = domainSummary)
             }
-        }
-    }
-}
-
-@Composable
-private fun MetaPill(
-    icon: ImageVector,
-    text: String,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = containerColor
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(13.dp)
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }

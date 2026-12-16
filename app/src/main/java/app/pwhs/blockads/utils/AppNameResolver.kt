@@ -254,7 +254,7 @@ class AppNameResolver(private val context: Context) {
         // Use the first package's app label
         val appName = try {
             val appInfo = pm.getApplicationInfo(packages[0], 0)
-            pm.getApplicationLabel(appInfo).toString()
+            appInfo.safeLabel(pm)
         } catch (e: PackageManager.NameNotFoundException) {
             Timber.e("Package not found for UID $uid: ${e.message}")
             packages[0]

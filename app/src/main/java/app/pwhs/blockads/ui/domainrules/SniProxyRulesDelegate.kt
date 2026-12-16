@@ -8,14 +8,21 @@ import app.pwhs.blockads.data.model.SniProxyRuleCodec
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.utils.AnalyticsTracker
+import app.pwhs.blockads.utils.SniProxyProbeStatus
+import app.pwhs.blockads.utils.SniProxyProber
+import app.pwhs.blockads.utils.safeLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class InstalledAppOption(
@@ -42,6 +49,12 @@ class SniProxyRulesDelegate(
 
     private val _isRefreshingBuiltIns = MutableStateFlow(false)
     val isRefreshingBuiltIns: StateFlow<Boolean> = _isRefreshingBuiltIns.asStateFlow()
+
+    private val _probeResults = MutableStateFlow<Map<String, SniProxyProbeStatus>>(emptyMap())
+    val probeResults: StateFlow<Map<String, SniProxyProbeStatus>> = _probeResults.asStateFlow()
+
+    private val _isProbingAll = MutableStateFlow(false)
+    val isProbingAll: StateFlow<Boolean> = _isProbingAll.asStateFlow()
 
     @Volatile
     private var lastSyncMs: Long = 0L
@@ -77,7 +90,7 @@ class SniProxyRulesDelegate(
                 .map { appInfo ->
                     InstalledAppOption(
                         packageName = appInfo.packageName,
-                        label = pm.getApplicationLabel(appInfo).toString()
+                        label = appInfo.safeLabel(pm)
                     )
                 }
                 .sortedWith(compareBy({ it.packageName != SniProxyRuleCodec.YOUTUBE_PACKAGE }, { it.label.lowercase() }))
@@ -95,6 +108,7 @@ class SniProxyRulesDelegate(
             current + rule
         }
         persistAndApply(updated)
+        _probeResults.update { it - rule.id }
     }
 
     suspend fun toggleRule(ruleId: String) {
@@ -112,6 +126,76 @@ class SniProxyRulesDelegate(
         val target = current.firstOrNull { it.id == ruleId } ?: return
         if (target.isBuiltIn) return
         val updated = current.filterNot { it.id == ruleId }
+        persistAndApply(updated)
+        _probeResults.update { it - ruleId }
+    }
+
+    fun probeRule(ruleId: String) {
+        if (_probeResults.value[ruleId] is SniProxyProbeStatus.Checking) return
+        val rule = rules.value.firstOrNull { it.id == ruleId } ?: return
+        _probeResults.update { it + (ruleId to SniProxyProbeStatus.Checking) }
+        scope.launch(Dispatchers.IO) {
+            val (status, workingIp) = probeRuleWithFallback(rule)
+            if (workingIp != null && workingIp != rule.targetIp) {
+                switchRuleTargetIp(ruleId, workingIp)
+            }
+            _probeResults.update { it + (ruleId to status) }
+        }
+    }
+
+    fun probeAllRules() {
+        if (_isProbingAll.value) return
+        val currentRules = rules.value
+        if (currentRules.isEmpty()) return
+        _isProbingAll.value = true
+        _probeResults.update { map ->
+            map + currentRules.associate { it.id to SniProxyProbeStatus.Checking }
+        }
+        scope.launch(Dispatchers.IO) {
+            try {
+                val results = coroutineScope {
+                    currentRules.map { rule ->
+                        async {
+                            val (status, workingIp) = probeRuleWithFallback(rule)
+                            _probeResults.update { it + (rule.id to status) }
+                            Triple(rule.id, rule.targetIp, workingIp)
+                        }
+                    }.awaitAll()
+                }
+                val ipUpdates = results.mapNotNull { (id, oldIp, newIp) ->
+                    if (newIp != null && newIp != oldIp) id to newIp else null
+                }.toMap()
+                if (ipUpdates.isNotEmpty()) {
+                    val latest = SniProxyRuleCodec.fromJsonList(appPrefs.getSniProxyRulesJsonSnapshot())
+                    val updated = latest.map { r ->
+                        val replacement = ipUpdates[r.id]
+                        if (replacement != null) r.copy(targetIp = replacement) else r
+                    }
+                    persistAndApply(updated)
+                }
+            } finally {
+                _isProbingAll.value = false
+            }
+        }
+    }
+
+    private suspend fun probeRuleWithFallback(rule: SniProxyRule): Pair<SniProxyProbeStatus, String?> {
+        val primary = SniProxyProber.probe(rule)
+        if (primary is SniProxyProbeStatus.Alive) return primary to rule.targetIp
+
+        val backups = rule.targetIps.map { it.trim() }.filter { it.isNotEmpty() && it != rule.targetIp }
+        for (backupIp in backups) {
+            val candidate = SniProxyProber.probe(rule, targetIpOverride = backupIp)
+            if (candidate is SniProxyProbeStatus.Alive) {
+                return candidate to backupIp
+            }
+        }
+        return primary to null
+    }
+
+    private suspend fun switchRuleTargetIp(ruleId: String, newIp: String) {
+        val latest = SniProxyRuleCodec.fromJsonList(appPrefs.getSniProxyRulesJsonSnapshot())
+        val updated = latest.map { if (it.id == ruleId) it.copy(targetIp = newIp) else it }
         persistAndApply(updated)
     }
 

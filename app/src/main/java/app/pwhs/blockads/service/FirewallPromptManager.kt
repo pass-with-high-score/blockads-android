@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.blockads.utils.safeLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -136,7 +137,7 @@ class FirewallPromptManager(
 
     private fun resolveLabel(packageName: String): String = try {
         val pm = context.packageManager
-        pm.getApplicationInfo(packageName, 0).loadLabel(pm).toString()
+        pm.getApplicationInfo(packageName, 0).safeLabel(pm)
     } catch (_: Exception) {
         packageName
     }

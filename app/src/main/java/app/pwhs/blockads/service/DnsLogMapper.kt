@@ -2,6 +2,7 @@ package app.pwhs.blockads.service
 
 import android.content.Context
 import app.pwhs.blockads.R
+import app.pwhs.blockads.utils.safeLabel
 import app.pwhs.blockads.utils.AppNameResolver
 
 /**
@@ -39,7 +40,7 @@ object DnsLogMapper {
             packageNameOrAppName.contains(".") -> {
                 val label = runCatching {
                     val pm = context.packageManager
-                    pm.getApplicationLabel(pm.getApplicationInfo(packageNameOrAppName, 0)).toString()
+                    pm.getApplicationInfo(packageNameOrAppName, 0).safeLabel(pm)
                 }.getOrDefault(packageNameOrAppName)
                 label to packageNameOrAppName
             }

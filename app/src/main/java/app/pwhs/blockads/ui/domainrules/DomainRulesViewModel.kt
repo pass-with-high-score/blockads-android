@@ -22,6 +22,7 @@ import app.pwhs.blockads.ui.domainrules.data.RulePreset
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.event.toast
 import app.pwhs.blockads.utils.ParsedFilterRule
+import app.pwhs.blockads.utils.SniProxyProbeStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -46,6 +47,8 @@ class DomainRulesViewModel(
     val sniProxyRules: StateFlow<List<SniProxyRule>> = sniProxyDelegate.rules
     val installedApps: StateFlow<List<InstalledAppOption>> = sniProxyDelegate.installedApps
     val isRefreshingSniRules: StateFlow<Boolean> = sniProxyDelegate.isRefreshingBuiltIns
+    val sniProbeResults: StateFlow<Map<String, SniProxyProbeStatus>> = sniProxyDelegate.probeResults
+    val isProbingSniRules: StateFlow<Boolean> = sniProxyDelegate.isProbingAll
 
     val whitelistDomains: StateFlow<List<WhitelistDomain>> = whitelistDomainDao.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -504,6 +507,89 @@ class DomainRulesViewModel(
         }
     }
 
+    fun bulkSetRulesEnabled(rules: List<ParsedFilterRule>, enabled: Boolean) {
+        if (rules.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val allWhitelists = whitelistDomainDao.getAll().first().associateBy { it.id }
+            val allCustoms = customDnsRuleDao.getAll().associateBy { it.id }
+            var changedWhitelist = false
+            var changedCustom = false
+
+            for (rule in rules) {
+                if (rule.rawLine.startsWith("whitelist:")) {
+                    val id = rule.rawLine.removePrefix("whitelist:").toIntOrNull() ?: continue
+                    val target = allWhitelists[id] ?: continue
+                    if (target.isEnabled != enabled) {
+                        whitelistDomainDao.update(target.copy(isEnabled = enabled))
+                        changedWhitelist = true
+                    }
+                } else if (rule.rawLine.startsWith("custom:")) {
+                    val id = rule.rawLine.removePrefix("custom:").toIntOrNull() ?: continue
+                    val target = allCustoms[id] ?: continue
+                    if (target.isEnabled != enabled) {
+                        customDnsRuleDao.update(target.copy(isEnabled = enabled))
+                        changedCustom = true
+                    }
+                }
+            }
+            if (changedWhitelist) filterRepo.loadWhitelist()
+            if (changedCustom) filterRepo.loadCustomRules()
+            if (changedWhitelist || changedCustom) {
+                requestVpnRestart()
+            }
+        }
+    }
+
+    fun reorderCustomRules(orderedRules: List<ParsedFilterRule>) {
+        val whitelistIds = orderedRules
+            .filter { it.rawLine.startsWith("whitelist:") }
+            .mapNotNull { it.rawLine.removePrefix("whitelist:").toIntOrNull() }
+        val customIds = orderedRules
+            .filter { it.rawLine.startsWith("custom:") }
+            .mapNotNull { it.rawLine.removePrefix("custom:").toIntOrNull() }
+        if (whitelistIds.size < 2 && customIds.size < 2) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            var changedWhitelist = false
+            if (whitelistIds.size >= 2) {
+                val allById = whitelistDomainDao.getAll().first().associateBy { it.id }
+                val targets = whitelistIds.mapNotNull { allById[it] }
+                if (targets.size >= 2) {
+                    val maxTs = maxOf(targets.maxOf { it.addedTimestamp }, targets.size.toLong())
+                    targets.forEachIndexed { idx, entity ->
+                        val newTs = maxTs - idx
+                        if (entity.addedTimestamp != newTs) {
+                            whitelistDomainDao.update(entity.copy(addedTimestamp = newTs))
+                            changedWhitelist = true
+                        }
+                    }
+                }
+            }
+
+            var changedCustom = false
+            if (customIds.size >= 2) {
+                val allById = customDnsRuleDao.getAll().associateBy { it.id }
+                val targets = customIds.mapNotNull { allById[it] }
+                if (targets.size >= 2) {
+                    val maxTs = maxOf(targets.maxOf { it.addedTimestamp }, targets.size.toLong())
+                    targets.forEachIndexed { idx, entity ->
+                        val newTs = maxTs - idx
+                        if (entity.addedTimestamp != newTs) {
+                            customDnsRuleDao.update(entity.copy(addedTimestamp = newTs))
+                            changedCustom = true
+                        }
+                    }
+                }
+            }
+
+            if (changedWhitelist) filterRepo.loadWhitelist()
+            if (changedCustom) filterRepo.loadCustomRules()
+            if (changedWhitelist || changedCustom) {
+                requestVpnRestart()
+            }
+        }
+    }
+
     fun swapRulePriority(first: ParsedFilterRule, second: ParsedFilterRule) {
         if (!first.rawLine.startsWith("custom:") || !second.rawLine.startsWith("custom:")) return
         viewModelScope.launch(Dispatchers.IO) {
@@ -529,9 +615,14 @@ class DomainRulesViewModel(
             val refreshed = sniProxyDelegate.refreshBuiltInRules(force)
             if (force && refreshed) {
                 _events.toast(R.string.sni_proxy_refreshed)
+                sniProxyDelegate.probeAllRules()
             }
         }
     }
+
+    fun probeSniProxyRule(ruleId: String) = sniProxyDelegate.probeRule(ruleId)
+
+    fun probeAllSniProxyRules() = sniProxyDelegate.probeAllRules()
 
     fun saveSniProxyRule(rule: SniProxyRule) {
         viewModelScope.launch(Dispatchers.IO) {

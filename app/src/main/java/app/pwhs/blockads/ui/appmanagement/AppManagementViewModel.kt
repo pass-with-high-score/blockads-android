@@ -11,6 +11,7 @@ import app.pwhs.blockads.data.entities.CountryTopDomain
 import app.pwhs.blockads.data.dao.DnsLogDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.utils.safeLabel
 import app.pwhs.blockads.ui.appmanagement.data.AppDataUsageProvider
 import app.pwhs.blockads.ui.appmanagement.data.AppManagementData
 import app.pwhs.blockads.ui.appmanagement.data.AppSortOption
@@ -138,7 +139,7 @@ class AppManagementViewModel(
                         .map { appInfo ->
                             AppManagementData(
                                 packageName = appInfo.packageName,
-                                label = appInfo.loadLabel(pm).toString(),
+                                label = appInfo.safeLabel(pm),
                                 icon = appInfo.loadIcon(pm),
                                 uid = appInfo.uid,
                                 isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0

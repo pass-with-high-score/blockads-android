@@ -301,13 +301,11 @@ class HomeViewModel(
     }.homeState(false)
 
     val securityShieldInfo: StateFlow<SecurityShieldInfo> = combine(
-        allFiltersFlow,
         appPrefs.httpsFilteringEnabled,
         appPrefs.firewallEnabled,
         privateDnsWarning,
-    ) { filters, httpsEnabled, firewallEnabled, dnsWarning ->
+    ) { httpsEnabled, firewallEnabled, dnsWarning ->
         SecurityShieldInfo(
-            enabledSecurityFilters = filters.count { it.isEnabled && it.category == FilterList.CATEGORY_SECURITY },
             httpsFilteringEnabled = httpsEnabled,
             firewallEnabled = firewallEnabled,
             privateDnsWarning = dnsWarning,

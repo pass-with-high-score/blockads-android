@@ -12,6 +12,7 @@ import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.service.FirewallPromptManager
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.utils.AnalyticsTracker
+import app.pwhs.blockads.utils.safeLabel
 import app.pwhs.blockads.ui.common.AppInfoData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -148,7 +149,7 @@ class FirewallViewModel(
                         val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                         AppInfoData(
                             packageName = appInfo.packageName,
-                            label = appInfo.loadLabel(pm).toString(),
+                            label = appInfo.safeLabel(pm),
                             icon = appInfo.loadIcon(pm),
                             isSystemApp = isSystem
                         )

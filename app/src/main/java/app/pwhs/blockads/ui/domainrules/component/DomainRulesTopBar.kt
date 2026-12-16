@@ -1,16 +1,20 @@
 package app.pwhs.blockads.ui.domainrules.component
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,9 +23,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import app.pwhs.blockads.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,23 +38,23 @@ import app.pwhs.blockads.R
 fun DomainRulesTopBar(
     totalRules: Int,
     selectedCount: Int,
-    isReorderMode: Boolean,
+    isManageMode: Boolean,
     showRuleActions: Boolean,
-    onClearSelection: () -> Unit,
+    onExitManageMode: () -> Unit,
+    onEnterManageMode: () -> Unit,
     onSelectAll: () -> Unit,
+    onBulkToggle: () -> Unit,
     onBulkDelete: () -> Unit,
-    onToggleReorderMode: () -> Unit,
     onOpenPresets: () -> Unit,
     onOpenDocs: () -> Unit,
-    onOpenImport: () -> Unit,
-    onAddClick: () -> Unit
+    onOpenImport: () -> Unit
 ) {
-    val isSelectionMode = selectedCount > 0
+    var showOverflowMenu by remember { mutableStateOf(false) }
 
     TopAppBar(
         navigationIcon = {
-            if (isSelectionMode) {
-                IconButton(onClick = onClearSelection) {
+            if (isManageMode) {
+                IconButton(onClick = onExitManageMode) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.settings_cancel)
@@ -54,12 +63,29 @@ fun DomainRulesTopBar(
             }
         },
         title = {
-            if (isSelectionMode) {
-                Text(
-                    text = stringResource(R.string.rule_bulk_selected, selectedCount),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+            if (isManageMode) {
+                Column {
+                    Text(
+                        text = if (selectedCount > 0) {
+                            stringResource(R.string.rule_bulk_selected, selectedCount)
+                        } else {
+                            stringResource(R.string.rule_manage_mode)
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (selectedCount == 0) {
+                        Text(
+                            text = stringResource(R.string.rule_manage_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             } else {
                 Column {
                     Text(
@@ -68,28 +94,27 @@ fun DomainRulesTopBar(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isReorderMode) {
-                            stringResource(R.string.rule_reorder_mode)
-                        } else {
-                            pluralStringResource(R.plurals.domain_rules_count, totalRules, totalRules)
-                        },
+                        text = pluralStringResource(R.plurals.domain_rules_count, totalRules, totalRules),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isReorderMode) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         },
         actions = {
-            when {
-                isSelectionMode -> {
-                    IconButton(onClick = onSelectAll) {
+            if (isManageMode) {
+                IconButton(onClick = onSelectAll) {
+                    Icon(
+                        imageVector = Icons.Default.SelectAll,
+                        contentDescription = "Select all"
+                    )
+                }
+                if (selectedCount > 0) {
+                    IconButton(onClick = onBulkToggle) {
                         Icon(
-                            imageVector = Icons.Default.SelectAll,
-                            contentDescription = "Select all"
+                            imageVector = Icons.Default.PowerSettingsNew,
+                            contentDescription = stringResource(R.string.rule_bulk_toggle),
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = onBulkDelete) {
@@ -100,45 +125,60 @@ fun DomainRulesTopBar(
                         )
                     }
                 }
-                isReorderMode -> {
-                    IconButton(onClick = onToggleReorderMode) {
+                IconButton(onClick = onExitManageMode) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = "Done",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            } else {
+                if (showRuleActions) {
+                    IconButton(onClick = onOpenPresets) {
                         Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Done",
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = stringResource(R.string.rule_presets_title),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
+                    IconButton(onClick = onEnterManageMode) {
+                        Icon(
+                            imageVector = Icons.Default.Checklist,
+                            contentDescription = stringResource(R.string.rule_manage_mode)
+                        )
+                    }
                 }
-                else -> {
-                    if (showRuleActions) {
-                        IconButton(onClick = onOpenPresets) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = stringResource(R.string.rule_presets_title),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        IconButton(onClick = onToggleReorderMode) {
-                            Icon(
-                                imageVector = Icons.Default.SwapVert,
-                                contentDescription = stringResource(R.string.rule_reorder_mode)
-                            )
-                        }
-                    }
-                    IconButton(onClick = onOpenDocs) {
+                Box {
+                    IconButton(onClick = { showOverflowMenu = true }) {
                         Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = stringResource(R.string.rule_docs_action_tooltip)
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = null
                         )
                     }
-                    IconButton(onClick = onOpenImport) {
-                        Icon(
-                            imageVector = Icons.Default.FileUpload,
-                            contentDescription = stringResource(R.string.settings_import)
+                    DropdownMenu(
+                        expanded = showOverflowMenu,
+                        onDismissRequest = { showOverflowMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.settings_import)) },
+                            leadingIcon = {
+                                Icon(Icons.Default.FileUpload, contentDescription = null)
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                onOpenImport()
+                            }
                         )
-                    }
-                    IconButton(onClick = onAddClick) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.rule_docs_action_tooltip)) },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Info, contentDescription = null)
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                onOpenDocs()
+                            }
+                        )
                     }
                 }
             }

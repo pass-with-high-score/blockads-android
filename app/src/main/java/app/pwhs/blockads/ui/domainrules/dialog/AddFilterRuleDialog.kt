@@ -74,7 +74,7 @@ fun FilterRuleDialog(
     modifier: Modifier = Modifier,
     title: String = stringResource(R.string.filter_rule_title),
     subtitle: String = stringResource(R.string.filter_rule_subtitle),
-    initialType: String = "HOST-SUFFIX",
+    initialType: String = "HOST",
     initialParam: String = "",
     initialPolicy: String = "REJECT",
     initialPackageName: String = "",
