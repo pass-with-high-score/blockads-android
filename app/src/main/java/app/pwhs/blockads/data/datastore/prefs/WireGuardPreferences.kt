@@ -224,6 +224,16 @@ class WireGuardPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    suspend fun getWgProfilesJsonSnapshot(): String =
+        dataStore.data.map { it[KEY_WG_PROFILES_JSON] ?: "" }.first()
+
+    suspend fun setWgProfilesJson(json: String) {
+        dataStore.edit { prefs ->
+            if (json.isBlank()) prefs.remove(KEY_WG_PROFILES_JSON)
+            else prefs[KEY_WG_PROFILES_JSON] = json
+        }
+    }
+
     suspend fun reset() {
         dataStore.edit { reset(it) }
     }

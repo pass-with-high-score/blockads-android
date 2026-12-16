@@ -46,6 +46,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.data.entities.BackupCategory
+import app.pwhs.blockads.ui.settings.component.BackupCategoryBottomSheet
+import app.pwhs.blockads.ui.settings.component.BackupSheetMode
 import app.pwhs.blockads.ui.about.AboutScreen
 import app.pwhs.blockads.ui.appearance.AppearanceLanguageScreen
 import app.pwhs.blockads.ui.appearance.AppearanceNavigationScreen
@@ -131,22 +134,25 @@ fun SettingsScreen(
     var showClearConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showRetentionDialog by remember { mutableStateOf(false) }
+    var showExportSheet by remember { mutableStateOf(false) }
+    var pendingExportCategories by remember { mutableStateOf(BackupCategory.entries.toSet()) }
+    val pendingImportBackup by viewModel.pendingImportBackup.collectAsStateWithLifecycle()
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> uri?.let { viewModel.exportSettings(it) } }
+    ) { uri -> uri?.let { viewModel.exportSettings(it, pendingExportCategories) } }
 
     val folderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { treeUri ->
         if (treeUri != null) {
-            viewModel.exportSettings(treeUri)
+            viewModel.exportSettings(treeUri, pendingExportCategories)
         }
     }
 
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
-    ) { uri -> uri?.let { viewModel.importSettings(it) } }
+    ) { uri -> uri?.let { viewModel.inspectBackupForImport(it) } }
 
     UiEventEffect(viewModel.events)
 
@@ -292,19 +298,7 @@ fun SettingsScreen(
                     )
 
                     DataSection(
-                        onExport = {
-                            try {
-                                exportLauncher.launch("blockads_settings.json")
-                            } catch (e: ActivityNotFoundException) {
-                                Timber.w(e, "ActivityNotFoundException on CreateDocument, falling back to folder picker")
-                                try {
-                                    folderLauncher.launch(null)
-                                } catch (e2: ActivityNotFoundException) {
-                                    Timber.w(e2, "ActivityNotFoundException on OpenDocumentTree, falling back to Downloads")
-                                    viewModel.exportSettings(null)
-                                }
-                            }
-                        },
+                        onExport = { showExportSheet = true },
                         onImport = {
                             try {
                                 importLauncher.launch(
@@ -478,6 +472,40 @@ fun SettingsScreen(
                     showResetConfirm = false
                 },
                 onDismiss = { showResetConfirm = false }
+            )
+        }
+
+        if (showExportSheet) {
+            BackupCategoryBottomSheet(
+                mode = BackupSheetMode.EXPORT,
+                onDismiss = { showExportSheet = false },
+                onConfirm = { categories ->
+                    pendingExportCategories = categories
+                    showExportSheet = false
+                    try {
+                        exportLauncher.launch("blockads_settings.json")
+                    } catch (e: ActivityNotFoundException) {
+                        Timber.w(e, "CreateDocument unavailable, falling back to folder picker")
+                        try {
+                            folderLauncher.launch(null)
+                        } catch (e2: ActivityNotFoundException) {
+                            Timber.w(e2, "OpenDocumentTree unavailable, falling back to Downloads")
+                            viewModel.exportSettings(null, categories)
+                        }
+                    }
+                }
+            )
+        }
+
+        pendingImportBackup?.let { inspection ->
+            BackupCategoryBottomSheet(
+                mode = BackupSheetMode.IMPORT,
+                availableCategories = inspection.availableCategories,
+                onDismiss = { viewModel.dismissPendingImport() },
+                onConfirm = { categories ->
+                    viewModel.dismissPendingImport()
+                    viewModel.importSettings(inspection.uri, categories)
+                }
             )
         }
     }

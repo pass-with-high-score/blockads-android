@@ -66,6 +66,7 @@ fun SniProxyTab(
     probeResults: Map<String, SniProxyProbeStatus> = emptyMap(),
     isRefreshing: Boolean = false,
     isProbingAll: Boolean = false,
+    showBuiltInDefaults: Boolean = true,
     onRefreshBuiltIns: () -> Unit = {},
     onProbeAll: () -> Unit = {},
     onProbeRule: (String) -> Unit = {},
@@ -113,39 +114,41 @@ fun SniProxyTab(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(22.dp))
-            Button(
-                onClick = onQuickAddYouTube,
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_brand_youtube),
-                    contentDescription = null,
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.sni_proxy_quick_youtube), fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = onRefreshBuiltIns,
-                enabled = !isRefreshing,
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-            ) {
-                if (isRefreshing) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                } else {
+            if (showBuiltInDefaults) {
+                Spacer(modifier = Modifier.height(22.dp))
+                Button(
+                    onClick = onQuickAddYouTube,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+                ) {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        painter = painterResource(R.drawable.ic_brand_youtube),
                         contentDescription = null,
+                        tint = Color.Unspecified,
                         modifier = Modifier.size(18.dp)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.sni_proxy_quick_youtube), fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.sni_proxy_refresh_ips))
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onRefreshBuiltIns,
+                    enabled = !isRefreshing,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.sni_proxy_refresh_ips))
+                }
             }
         }
         return
@@ -184,25 +187,27 @@ fun SniProxyTab(
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
-                TextButton(
-                    onClick = onRefreshBuiltIns,
-                    enabled = !isRefreshing,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                ) {
-                    if (isRefreshing) {
-                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                if (showBuiltInDefaults) {
+                    TextButton(
+                        onClick = onRefreshBuiltIns,
+                        enabled = !isRefreshing,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        if (isRefreshing) {
+                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.sni_proxy_refresh_ips),
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.sni_proxy_refresh_ips),
-                        style = MaterialTheme.typography.labelLarge
-                    )
                 }
             }
         }

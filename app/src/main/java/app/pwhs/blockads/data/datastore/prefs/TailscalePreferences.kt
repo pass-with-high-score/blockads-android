@@ -163,6 +163,12 @@ class TailscalePreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    suspend fun setPinnedPeerIds(ids: Set<Long>) {
+        dataStore.edit { prefs ->
+            prefs[KEY_TAILSCALE_PINNED_PEERS] = ids.map { it.toString() }.toSet()
+        }
+    }
+
     suspend fun isEnabledSnapshot(): Boolean = enabled.first()
     suspend fun getStateJsonSnapshot(): String = stateJson.first()
     suspend fun getControlUrlSnapshot(): String = controlUrl.first()

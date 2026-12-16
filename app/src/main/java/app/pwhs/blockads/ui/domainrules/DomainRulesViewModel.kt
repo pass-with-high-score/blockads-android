@@ -3,6 +3,7 @@ package app.pwhs.blockads.ui.domainrules
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.dao.CustomDnsRuleDao
 import app.pwhs.blockads.data.dao.WhitelistDomainDao
@@ -49,6 +50,9 @@ class DomainRulesViewModel(
     val isRefreshingSniRules: StateFlow<Boolean> = sniProxyDelegate.isRefreshingBuiltIns
     val sniProbeResults: StateFlow<Map<String, SniProxyProbeStatus>> = sniProxyDelegate.probeResults
     val isProbingSniRules: StateFlow<Boolean> = sniProxyDelegate.isProbingAll
+    val showBuiltInSniDefaults: StateFlow<Boolean> = appPrefs.filter.storeUseDefaultFilters
+        .map { !BuildConfig.IS_STORE || it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), !BuildConfig.IS_STORE)
 
     val whitelistDomains: StateFlow<List<WhitelistDomain>> = whitelistDomainDao.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

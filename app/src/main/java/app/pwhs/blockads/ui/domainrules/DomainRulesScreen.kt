@@ -80,6 +80,7 @@ fun DomainRulesScreen(
     val isRefreshingSniRules by viewModel.isRefreshingSniRules.collectAsStateWithLifecycle()
     val sniProbeResults by viewModel.sniProbeResults.collectAsStateWithLifecycle()
     val isProbingSniRules by viewModel.isProbingSniRules.collectAsStateWithLifecycle()
+    val showBuiltInSniDefaults by viewModel.showBuiltInSniDefaults.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -103,12 +104,14 @@ fun DomainRulesScreen(
         isManageMode = false
     }
 
-    LaunchedEffect(pagerState.currentPage) {
+    LaunchedEffect(pagerState.currentPage, showBuiltInSniDefaults) {
         selectedRuleIds = emptySet()
         isManageMode = false
         if (pagerState.currentPage == 2) {
             viewModel.loadInstalledAppsIfNeeded()
-            viewModel.refreshBuiltInSniRules(force = false)
+            if (showBuiltInSniDefaults) {
+                viewModel.refreshBuiltInSniRules(force = false)
+            }
         }
     }
 
@@ -411,6 +414,7 @@ fun DomainRulesScreen(
                             probeResults = sniProbeResults,
                             isRefreshing = isRefreshingSniRules,
                             isProbingAll = isProbingSniRules,
+                            showBuiltInDefaults = showBuiltInSniDefaults,
                             onRefreshBuiltIns = { viewModel.refreshBuiltInSniRules(force = true) },
                             onProbeAll = { viewModel.probeAllSniProxyRules() },
                             onProbeRule = { viewModel.probeSniProxyRule(it) },
@@ -440,6 +444,7 @@ fun DomainRulesScreen(
         AddEditSniProxyRuleDialog(
             initialRule = editingSniProxyRule,
             presetYouTube = sniProxyPresetYouTube,
+            showPresets = showBuiltInSniDefaults,
             installedApps = installedApps,
             onDismiss = {
                 showSniProxyDialog = false

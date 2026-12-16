@@ -51,6 +51,7 @@ class FilterListSeeder(
                 builtIns.forEach { filterListDao.delete(it) }
                 Timber.d("Store flavor: deleted ${builtIns.size} built-in filters")
             }
+            clearBuiltInSniRules()
             return@withContext true
         }
         val existingBuiltIns = filterListDao.getAllSync().count { it.isBuiltIn }
@@ -199,6 +200,18 @@ class FilterListSeeder(
                 Timber.d("Removed obsolete built-in filter: ${o.name}")
             }
         }
+    }
+
+    private suspend fun clearBuiltInSniRules() {
+        val prefs = appPreferences ?: return
+        val current = SniProxyRuleCodec.fromJsonList(prefs.getSniProxyRulesJsonSnapshot())
+        val customOnly = current.filterNot { it.isBuiltIn }
+        if (customOnly.size == current.size) return
+        prefs.setSniProxyRulesJson(SniProxyRuleCodec.toJsonList(customOnly))
+        AdBlockVpnService.activeTunnelAdapter?.setSniProxyRules(
+            SniProxyRuleCodec.toEngineJson(customOnly, context.packageManager)
+        )
+        Timber.d("Store flavor: cleared ${current.size - customOnly.size} built-in SNI proxy presets")
     }
 
     private suspend fun syncBuiltInSniRules(

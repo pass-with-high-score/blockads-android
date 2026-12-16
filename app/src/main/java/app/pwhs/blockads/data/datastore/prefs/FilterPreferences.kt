@@ -225,6 +225,14 @@ class FilterPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    suspend fun setStarredFilterUrls(urls: Set<String>) {
+        dataStore.edit { prefs -> prefs[KEY_STARRED_FILTER_URLS] = urls }
+    }
+
+    suspend fun setCustomFilterTags(tags: Set<String>) {
+        dataStore.edit { prefs -> prefs[KEY_CUSTOM_FILTER_TAGS] = tags }
+    }
+
     suspend fun reset() {
         dataStore.edit { reset(it) }
     }

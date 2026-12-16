@@ -170,7 +170,8 @@ val appModule = module {
             customDnsRuleDao = get(),
             firewallRuleDao = get(),
             configDao = get(),
-            filterRepo = get()
+            filterRepo = get(),
+            elementRuleDao = get()
         )
     }
     viewModel {
