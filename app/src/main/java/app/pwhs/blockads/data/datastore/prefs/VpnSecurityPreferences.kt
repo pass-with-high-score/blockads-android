@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -60,6 +61,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
         val KEY_RATE_PROMPT_LAST_DISMISSED = longPreferencesKey("rate_prompt_last_dismissed")
         val KEY_SNI_PROXY_RULES = stringPreferencesKey("sni_proxy_rules")
         val KEY_AI_DOMAIN_SHIELD_ENABLED = booleanPreferencesKey("ai_domain_shield_enabled")
+        val KEY_AI_DOMAIN_SHIELD_THRESHOLD = floatPreferencesKey("ai_domain_shield_threshold")
 
         const val PREFERRED_IP_AUTO = "auto"
         const val PREFERRED_IP_IPV4 = "ipv4"
@@ -498,6 +500,18 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setRatePromptLastDismissed(timestamp: Long) {
         dataStore.edit { prefs -> prefs[KEY_RATE_PROMPT_LAST_DISMISSED] = timestamp }
+    }
+
+    val aiDomainShieldThreshold: Flow<Float> = dataStore.data.map { prefs ->
+        prefs[KEY_AI_DOMAIN_SHIELD_THRESHOLD] ?: 0.70f
+    }
+
+    suspend fun getAiDomainShieldThresholdSnapshot(): Float = aiDomainShieldThreshold.first()
+
+    suspend fun setAiDomainShieldThreshold(threshold: Float) {
+        dataStore.edit { prefs ->
+            prefs[KEY_AI_DOMAIN_SHIELD_THRESHOLD] = threshold.coerceIn(0.50f, 0.95f)
+        }
     }
 
     suspend fun reset() {

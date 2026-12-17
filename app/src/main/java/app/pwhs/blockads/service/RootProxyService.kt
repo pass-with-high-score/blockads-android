@@ -245,6 +245,12 @@ class RootProxyService : Service() {
                 // 1. Load filters (same as VPN mode)
                 filterRepo.loadWhitelist()
                 filterRepo.loadCustomRules()
+                filterRepo.aiDomainShieldEnabled = runCatching {
+                    appPrefs.getAiDomainShieldEnabledSnapshot()
+                }.getOrDefault(false)
+                filterRepo.aiDomainShieldThreshold = runCatching {
+                    appPrefs.getAiDomainShieldThresholdSnapshot()
+                }.getOrDefault(app.pwhs.blockads.utils.AiDomainClassifier.DEFAULT_THRESHOLD)
                 filterRepo.seedDefaultsIfNeeded()
                 filterRepo.fetchAndSyncRemoteFilterLists()
                 val result = filterRepo.loadAllEnabledFilters()

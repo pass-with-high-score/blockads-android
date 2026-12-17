@@ -2,6 +2,7 @@ package app.pwhs.blockads.utils
 
 import android.content.Context
 import android.util.LruCache
+import java.io.File
 import java.io.InputStream
 import java.net.IDN
 import java.nio.ByteBuffer
@@ -26,8 +27,8 @@ data class AiDomainVerdict(
 
 /**
  * Zero-dependency on-device domain classifier executing the BTRE v1 binary tree ensemble
- * exported from pass-with-high-score/blockads-ai (HistGradientBoostingClassifier v5,
- * 220 trees, 24 lexical/ad/telemetry/threat features).
+ * downloaded on demand from pass-with-high-score/blockads-ai (HistGradientBoostingClassifier,
+ * 24 lexical/ad/telemetry/threat features with dynamic `model_meta.json` config).
  */
 class AiDomainClassifier private constructor(
     private val nFeatures: Int,
@@ -39,19 +40,20 @@ class AiDomainClassifier private constructor(
     private val trueChildren: IntArray,
     private val falseChildren: IntArray,
     private val values: FloatArray,
-    val threshold: Float = DEFAULT_THRESHOLD
+    val config: AiModelConfig = AiModelConfig.DEFAULT,
+    val threshold: Float = config.decisionThreshold
 ) {
     private val cache = LruCache<String, AiDomainVerdict>(4096)
 
     fun classify(rawDomain: String): AiDomainVerdict {
         val domain = normalizeDomain(rawDomain)
-        if (domain.isEmpty() || !domain.contains('.')) {
+        if (domain.isEmpty() || !domain.contains('.') || isIpAddress(domain) || isLocalDomain(domain)) {
             return AiDomainVerdict(domain, 0f, false, emptyList())
         }
         cache.get(domain)?.let { return it }
 
-        val features = FloatArray(nFeatures)
-        val signals = extractFeatures(domain, features)
+        val features = DoubleArray(nFeatures)
+        val signals = extractFeatures(domain, features, config)
         val prob = evaluateTrees(features)
         val verdict = AiDomainVerdict(
             domain = domain,
@@ -63,7 +65,7 @@ class AiDomainClassifier private constructor(
         return verdict
     }
 
-    internal fun evaluateTrees(features: FloatArray): Float {
+    internal fun evaluateTrees(features: DoubleArray): Float {
         var rawScore = baseValue.toDouble()
         for (t in 0 until nTrees) {
             val baseIdx = treeOffsets[t]
@@ -78,7 +80,7 @@ class AiDomainClassifier private constructor(
                 val fv = features[fid]
                 rel = if (fv.isNaN()) {
                     if ((flags[idx].toInt() and 1) != 0) trueChildren[idx] else falseChildren[idx]
-                } else if (fv <= values[idx]) {
+                } else if (fv <= values[idx].toDouble()) {
                     trueChildren[idx]
                 } else {
                     falseChildren[idx]
@@ -89,23 +91,54 @@ class AiDomainClassifier private constructor(
     }
 
     companion object {
-        const val DEFAULT_THRESHOLD = 0.70f
-        const val ASSET_PATH = "ai/adblock_trees.bin"
+        const val DEFAULT_THRESHOLD = AiModelConfig.DEFAULT_THRESHOLD
+        const val MODEL_DIR = "ai"
+        const val MODEL_FILENAME = "adblock_trees.bin"
+        const val META_FILENAME = "model_meta.json"
         const val BLOCK_REASON_AI_SHIELD = "ai_shield"
 
         @Volatile
         private var instance: AiDomainClassifier? = null
 
+        fun modelFile(context: Context): File = File(File(context.filesDir, MODEL_DIR), MODEL_FILENAME)
+
+        fun metaFile(context: Context): File = File(File(context.filesDir, MODEL_DIR), META_FILENAME)
+
+        fun isModelDownloaded(context: Context): Boolean {
+            val f = modelFile(context)
+            return f.isFile && f.length() >= 20
+        }
+
         fun getOrLoad(context: Context): AiDomainClassifier? {
             instance?.let { return it }
+            if (!isModelDownloaded(context)) return null
             return synchronized(this) {
-                instance ?: runCatching {
-                    context.assets.open(ASSET_PATH).use { fromStream(it) }
-                }.getOrNull()?.also { instance = it }
+                instance ?: loadFromStorage(context)?.also { instance = it }
             }
         }
 
-        fun fromStream(input: InputStream, threshold: Float = DEFAULT_THRESHOLD): AiDomainClassifier {
+        fun reload(context: Context): AiDomainClassifier? = synchronized(this) {
+            instance = loadFromStorage(context)
+            instance
+        }
+
+        private fun loadFromStorage(context: Context): AiDomainClassifier? {
+            val bin = modelFile(context)
+            if (!bin.isFile || bin.length() < 20) return null
+            val config = runCatching {
+                val meta = metaFile(context)
+                if (meta.isFile) AiModelConfig.fromJson(meta.readText()) else AiModelConfig.DEFAULT
+            }.getOrDefault(AiModelConfig.DEFAULT)
+            return runCatching {
+                bin.inputStream().use { fromStream(it, config) }
+            }.getOrNull()
+        }
+
+        fun fromStream(
+            input: InputStream,
+            config: AiModelConfig = AiModelConfig.DEFAULT,
+            threshold: Float = config.decisionThreshold
+        ): AiDomainClassifier {
             val bytes = input.readBytes()
             val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             require(bytes.size >= 20) { "BTRE file too small" }
@@ -119,12 +152,15 @@ class AiDomainClassifier private constructor(
             val version = buf.short.toInt() and 0xFFFF
             require(version == 1) { "Unsupported BTRE version: $version" }
             val nFeatures = buf.short.toInt() and 0xFFFF
+            require(nFeatures == 16 || nFeatures == 24) { "Unsupported feature count: $nFeatures" }
             val nTrees = buf.short.toInt() and 0xFFFF
+            require(nTrees > 0) { "BTRE contains no trees" }
             buf.short // reserved
             val baseValue = buf.float
 
             val treeOffsets = IntArray(nTrees) { buf.int }
             val nNodes = buf.int
+            require(nNodes > 0) { "BTRE contains no nodes" }
             val featureIds = ByteArray(nNodes)
             val flags = ByteArray(nNodes)
             val trueChildren = IntArray(nNodes)
@@ -148,6 +184,7 @@ class AiDomainClassifier private constructor(
                 trueChildren = trueChildren,
                 falseChildren = falseChildren,
                 values = values,
+                config = config,
                 threshold = threshold
             )
         }
@@ -158,8 +195,27 @@ class AiDomainClassifier private constructor(
             return d
         }
 
-        internal fun extractFeatures(domain: String, out: FloatArray): List<AiSignal> {
-            val (normDomain, isIdnSpoof) = decodePunycodeAndHomoglyphs(domain)
+        fun isIpAddress(host: String): Boolean {
+            if (host.isEmpty()) return false
+            if (':' in host) return true // IPv6 literal
+            var dots = 0
+            for (ch in host) {
+                if (ch == '.') dots++
+                else if (ch !in '0'..'9') return false
+            }
+            return dots == 3
+        }
+
+        private fun isLocalDomain(domain: String): Boolean =
+            domain.endsWith(".local") || domain.endsWith(".lan") || domain.endsWith(".arpa") ||
+                domain.endsWith(".internal") || domain.endsWith(".home")
+
+        internal fun extractFeatures(
+            domain: String,
+            out: DoubleArray,
+            config: AiModelConfig = AiModelConfig.DEFAULT
+        ): List<AiSignal> {
+            val (normDomain, isIdnSpoof) = decodePunycodeAndHomoglyphs(domain, config.brandNames)
             val (subdomains, sld) = splitDomainParts(domain)
             val (_, normSld) = splitDomainParts(normDomain)
 
@@ -172,7 +228,7 @@ class AiDomainClassifier private constructor(
                 if (ch in '0'..'9') digits++
                 if (ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u') vowels++
             }
-            val safeLen = length.coerceAtLeast(1).toFloat()
+            val safeLen = length.coerceAtLeast(1).toDouble()
             val digitRatio = digits / safeLen
             val vowelRatio = vowels / safeLen
             val entropy = shannonEntropy(domain)
@@ -183,67 +239,68 @@ class AiDomainClassifier private constructor(
             val sldTokens = splitTokens(sld)
 
             val sldCollapsed = sld.replace("-", "")
-            val subAdHits = subTokens.sumOf { matchAdRoot(it, isSubdomain = true) }
-            var sldAdHits = sldTokens.sumOf { matchAdRoot(it, isSubdomain = false) }
+            val subAdHits = subTokens.sumOf { matchAdRoot(it, isSubdomain = true, config) }
+            var sldAdHits = sldTokens.sumOf { matchAdRoot(it, isSubdomain = false, config) }
             if (sldAdHits == 0 && sldCollapsed != sld) {
-                sldAdHits = matchAdRoot(sldCollapsed, isSubdomain = false)
+                sldAdHits = matchAdRoot(sldCollapsed, isSubdomain = false, config)
             }
             val adHits = subAdHits + sldAdHits
 
             val subBenignHits = subdomains.count { sub ->
-                sub in BENIGN_SUB_PREFIXES || splitTokens(sub).any { it in BENIGN_SUB_PREFIXES }
+                sub in config.benignSubPrefixes ||
+                    splitTokens(sub).any { it in config.benignSubPrefixes }
             }
             val effectiveBenign = if (sldAdHits > 0) 0 else subBenignHits
-            val isSafeService = if (effectiveBenign > 0) 1f else 0f
-            val adIntentDelta = (adHits - effectiveBenign).toFloat()
-            val isSuspiciousTld = if (SUSPICIOUS_TLDS.any { domain.endsWith(it) }) 1f else 0f
+            val isSafeService = if (effectiveBenign > 0) 1.0 else 0.0
+            val adIntentDelta = (adHits - effectiveBenign).toDouble()
+            val isSuspiciousTld = if (config.suspiciousTlds.any { domain.endsWith(it) }) 1.0 else 0.0
 
-            out[0] = length.toFloat()
-            out[1] = hyphens.toFloat()
+            out[0] = length.toDouble()
+            out[1] = hyphens.toDouble()
             out[2] = digitRatio
             out[3] = entropy
-            out[4] = if (adHits > 0) 1f else 0f
-            out[5] = if (subAdHits > 0) 1f else 0f
-            out[6] = if (sldAdHits > 0) 1f else 0f
-            out[7] = adHits.toFloat()
-            out[8] = subAdHits.toFloat()
-            out[9] = sldAdHits.toFloat()
-            out[10] = subBenignHits.toFloat()
+            out[4] = if (adHits > 0) 1.0 else 0.0
+            out[5] = if (subAdHits > 0) 1.0 else 0.0
+            out[6] = if (sldAdHits > 0) 1.0 else 0.0
+            out[7] = adHits.toDouble()
+            out[8] = subAdHits.toDouble()
+            out[9] = sldAdHits.toDouble()
+            out[10] = subBenignHits.toDouble()
             out[11] = isSafeService
             out[12] = adIntentDelta
-            out[13] = sld.length.toFloat()
+            out[13] = sld.length.toDouble()
             out[14] = isSuspiciousTld
             out[15] = vowelRatio
 
             if (out.size >= 24) {
-                var hasBrandCombo = 0f
+                var hasBrandCombo = 0.0
                 if (sld !in OFFICIAL_BRAND_SLDS) {
-                    if (isTyposquatting(sld) || isTyposquatting(normSld)) {
-                        hasBrandCombo = 1f
+                    if (isTyposquatting(sld, config.brandNames) || isTyposquatting(normSld, config.brandNames)) {
+                        hasBrandCombo = 1.0
                     } else {
-                        for (brand in BRAND_NAMES) {
+                        for (brand in config.brandNames) {
                             if ((brand in domain && sld != brand) ||
                                 (brand in normDomain && (sld != brand || isIdnSpoof > 0f))
                             ) {
-                                hasBrandCombo = 1f
+                                hasBrandCombo = 1.0
                                 break
                             }
                         }
                     }
                 }
-                val phishHits = tokens.count { it in PHISHING_KEYWORDS } +
-                    normTokens.count { it in PHISHING_KEYWORDS }
-                val subPhishHits = subTokens.count { it in PHISHING_KEYWORDS }
-                val isIdnPunycode = if (isIdnSpoof > 0f || "xn--" in domain) 1f else 0f
-                val isFreeHosting = if (FREE_HOSTING_SUFFIXES.any { domain.endsWith(it) }) 1f else 0f
-                val isDdnsTunnel = if (DDNS_TUNNEL_PATTERNS.any { it in domain }) 1f else 0f
-                val hasCrypto = if (CRYPTO_KEYWORDS.any { it in domain }) 1f else 0f
+                val phishHits = tokens.count { it in config.phishingKeywords } +
+                    normTokens.count { it in config.phishingKeywords }
+                val subPhishHits = subTokens.count { it in config.phishingKeywords }
+                val isIdnPunycode = if (isIdnSpoof > 0f || "xn--" in domain) 1.0 else 0.0
+                val isFreeHosting = if (FREE_HOSTING_SUFFIXES.any { domain.endsWith(it) }) 1.0 else 0.0
+                val isDdnsTunnel = if (DDNS_TUNNEL_PATTERNS.any { it in domain }) 1.0 else 0.0
+                val hasCrypto = if (CRYPTO_KEYWORDS.any { it in domain }) 1.0 else 0.0
                 val sldEntropy = shannonEntropy(sld)
 
                 out[16] = isIdnPunycode
                 out[17] = hasBrandCombo
-                out[18] = phishHits.toFloat()
-                out[19] = subPhishHits.toFloat()
+                out[18] = phishHits.toDouble()
+                out[19] = subPhishHits.toDouble()
                 out[20] = isFreeHosting
                 out[21] = isDdnsTunnel
                 out[22] = hasCrypto
@@ -253,13 +310,13 @@ class AiDomainClassifier private constructor(
             return buildList(5) {
                 if (adHits > 0) add(AiSignal.AD_KEYWORD)
                 if (subAdHits > 0) add(AiSignal.SUBDOMAIN_AD)
-                if (isSuspiciousTld > 0f) add(AiSignal.SUSPICIOUS_TLD)
-                if (entropy >= 3.8f) add(AiSignal.HIGH_ENTROPY)
+                if (isSuspiciousTld > 0.0) add(AiSignal.SUSPICIOUS_TLD)
+                if (entropy >= 3.8) add(AiSignal.HIGH_ENTROPY)
                 if (effectiveBenign > 0 && adHits == 0) add(AiSignal.SAFE_SERVICE_PREFIX)
             }
         }
 
-        private fun decodePunycodeAndHomoglyphs(domain: String): Pair<String, Float> {
+        private fun decodePunycodeAndHomoglyphs(domain: String, brandNames: Set<String>): Pair<String, Float> {
             var isSpoofed = 0f
             val decoded = if ("xn--" in domain) {
                 isSpoofed = 1f
@@ -280,7 +337,7 @@ class AiDomainClassifier private constructor(
                 }
             }
             var norm = sb.toString()
-            if (hasCyrillic && ("xn--" in domain || BRAND_NAMES.any { it in norm })) {
+            if (hasCyrillic && ("xn--" in domain || brandNames.any { it in norm })) {
                 isSpoofed = 1f
             }
 
@@ -289,7 +346,7 @@ class AiDomainClassifier private constructor(
                 val sldLeet = buildString(sld.length) {
                     for (ch in sld) append(LEET_MAP[ch] ?: ch)
                 }
-                if (sldLeet != sld && BRAND_NAMES.any { it in sldLeet }) {
+                if (sldLeet != sld && brandNames.any { it in sldLeet }) {
                     isSpoofed = 1f
                     norm = norm.replaceFirst(sld, sldLeet)
                 }
@@ -297,8 +354,8 @@ class AiDomainClassifier private constructor(
             return norm to isSpoofed
         }
 
-        private fun isTyposquatting(sld: String): Boolean {
-            for (brand in BRAND_NAMES) {
+        private fun isTyposquatting(sld: String, brandNames: Set<String>): Boolean {
+            for (brand in brandNames) {
                 if (sld == brand) return false
                 val maxDist = if (brand.length >= 9) 2 else 1
                 if (kotlin.math.abs(sld.length - brand.length) > maxDist) continue
@@ -336,23 +393,23 @@ class AiDomainClassifier private constructor(
         private fun splitTokens(s: String): List<String> =
             TOKEN_REGEX.split(s).filter { it.isNotEmpty() }
 
-        private fun matchAdRoot(token: String, isSubdomain: Boolean): Int {
+        private fun matchAdRoot(token: String, isSubdomain: Boolean, config: AiModelConfig): Int {
             if (token.isEmpty()) return 0
             if (token == "ad" || token == "ads") return 1
-            if (isSubdomain && token in SUB_AD_TOKENS) return 1
+            if (isSubdomain && token in config.subAdTokens) return 1
             if ((token.startsWith("ad") || token.startsWith("ads")) && token.length > 2) {
-                if (token !in BENIGN_AD_WORDS && BENIGN_AD_WORDS.none { token.startsWith(it) }) {
+                if (token !in config.benignAdWords && config.benignAdWords.none { token.startsWith(it) }) {
                     return 1
                 }
             }
-            for (root in AD_ROOTS) {
+            for (root in config.adRoots) {
                 if (root in token) return 1
             }
             return 0
         }
 
-        private fun shannonEntropy(s: String): Float {
-            if (s.isEmpty()) return 0f
+        private fun shannonEntropy(s: String): Double {
+            if (s.isEmpty()) return 0.0
             val counts = HashMap<Char, Int>(16)
             for (ch in s) counts[ch] = (counts[ch] ?: 0) + 1
             val len = s.length.toDouble()
@@ -362,65 +419,11 @@ class AiDomainClassifier private constructor(
                 val p = c / len
                 sum -= p * ln(p) * invLn2
             }
-            return sum.toFloat()
+            return sum
         }
 
         private val TOKEN_REGEX = Regex("[-._0-9]+")
         private val SECOND_LEVEL_TLDS = setOf("com", "edu", "gov", "org", "net", "co", "ac")
-
-        private val BENIGN_SUB_PREFIXES = setOf(
-            "account", "api", "app", "assets", "auth", "blog", "cdn", "cloud",
-            "dev", "direct", "docs", "download", "en", "forum", "help", "img",
-            "login", "m", "mail", "media", "my", "news", "pay", "portal",
-            "s3", "secure", "shop", "static", "store", "support", "upload",
-            "vi", "web", "www"
-        )
-
-        private val AD_ROOTS = listOf(
-            "adservice", "adserver", "pagead", "doubleclick", "syndicat", "telemetry",
-            "adnxs", "pixel", "pxl", "track", "trck", "analytic", "metric", "banner",
-            "popunder", "popup", "affiliat", "adzerk", "outbrain", "taboola", "criteo",
-            "adjust", "appsflyer", "kochava", "singular", "clevertap", "mixpanel",
-            "hotjar", "amplitude", "scorecardresearch", "moatads",
-            "applovin", "pangle", "tiktokpangle", "pglstatp", "mintegral", "mtgglobals",
-            "rayjump", "unityads", "moloco", "vungle", "inmobi", "ironsource",
-            "inneractive", "adcolony", "chartboost", "tapjoy", "startapp", "fyber",
-            "liftoff", "bidmachine", "pubmatic", "openx", "rubicon", "appnexus",
-            "bidswitch", "smartadserver", "smaato", "admob", "mopub", "mediation",
-            "mediate", "fundingchoices",
-            "appcenter", "crashlytics", "firebaselogging", "appmeasurement",
-            "flurry", "tenjin", "bugsnag", "fullstory", "quantserve", "chartbeat"
-        )
-
-        private val SUB_AD_TOKENS = setOf(
-            "ad", "ads", "adn", "adq", "adx", "dsp", "ssp", "rtb", "trk", "trck",
-            "pxl", "hb", "events", "event", "logging", "observe", "aria", "sdkapi",
-            "sdkopmetrics", "beacon", "telemetry", "metrics", "analytics",
-            "mediation", "mediate", "mtg"
-        )
-
-        private val BENIGN_AD_WORDS = setOf(
-            "admin", "address", "adult", "advice", "adventure", "admission",
-            "advance", "adopt", "admit", "adobe", "add", "addition", "adapt",
-            "adjacent", "adjuster", "adequate", "admire", "advocate"
-        )
-
-        private val SUSPICIOUS_TLDS = listOf(
-            ".work", ".fit", ".surf", ".review", ".asia", ".tokyo", ".cn",
-            ".monster", ".info", ".xn--czru2d", ".xyz", ".top", ".click",
-            ".link", ".loan", ".buzz", ".gq", ".cf", ".ga", ".ml", ".tk",
-            ".men", ".stream", ".date", ".zip", ".mov", ".cam", ".site",
-            ".live", ".online", ".icu", ".cyou", ".party", ".trade", ".racing",
-            ".win", ".bid", ".vip", ".uno", ".rest", ".sbs", ".cfd", ".quest",
-            ".beauty", ".hair", ".skin", ".mom", ".bar", ".degree", ".best", ".casa"
-        )
-
-        private val BRAND_NAMES = setOf(
-            "google", "apple", "paypal", "microsoft", "facebook", "amazon",
-            "netflix", "instagram", "twitter", "telegram", "binance", "coinbase",
-            "vietcombank", "techcombank", "mbbank", "vpbank", "bidv", "agribank",
-            "shopee", "lazada", "tiki", "zalo", "metamask", "whatsapp"
-        )
 
         private val OFFICIAL_BRAND_SLDS = setOf(
             "google", "googleapis", "googleusercontent", "googlevideo", "googlemail",
@@ -431,12 +434,6 @@ class AiDomainClassifier private constructor(
             "binance", "coinbase", "vietcombank", "techcombank", "mbbank", "vpbank",
             "bidv", "agribank", "shopee", "shopeemobile", "lazada", "tiki", "tikicdn",
             "zalo", "zalocdn", "metamask"
-        )
-
-        private val PHISHING_KEYWORDS = setOf(
-            "login", "verify", "account", "security", "signin", "auth", "update",
-            "banking", "wallet", "recover", "confirm", "support", "alert", "secure",
-            "billing", "invoice", "validate", "customer", "portal"
         )
 
         private val FREE_HOSTING_SUFFIXES = listOf(

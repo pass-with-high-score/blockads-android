@@ -49,6 +49,9 @@ class FilterListRepository(
     var aiDomainShieldEnabled: Boolean = false
 
     @Volatile
+    var aiDomainShieldThreshold: Float = AiDomainClassifier.DEFAULT_THRESHOLD
+
+    @Volatile
     private var aiClassifierLoaded: Boolean = false
 
     @Volatile
@@ -60,7 +63,13 @@ class FilterListRepository(
             aiClassifierLoaded = true
             aiClassifier = AiDomainClassifier.getOrLoad(context)
         }
-        return aiClassifier?.classify(domain)?.isAd == true
+        val verdict = aiClassifier?.classify(domain) ?: return false
+        return verdict.score >= aiDomainShieldThreshold
+    }
+
+    fun reloadAiClassifier() {
+        aiClassifier = AiDomainClassifier.reload(context)
+        aiClassifierLoaded = aiClassifier != null
     }
 
     // Paths to pre-compiled binary files for Go Native Engine (CSV strings)

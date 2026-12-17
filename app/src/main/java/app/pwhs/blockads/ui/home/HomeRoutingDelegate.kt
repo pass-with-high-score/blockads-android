@@ -224,6 +224,7 @@ internal fun buildActiveFeatureBadges(
     tailscaleEnabled: Boolean,
     mode: String,
     rulesCount: Int,
+    aiShieldEnabled: Boolean = false,
 ): List<ActiveFeatureBadge> = buildList {
     val dnsLabel = when (protocol) {
         DnsProtocol.DOH -> "DoH"
@@ -232,6 +233,7 @@ internal fun buildActiveFeatureBadges(
         else -> "DNS"
     }
     add(ActiveFeatureBadge(FeatureBadgeKind.DNS_PROTOCOL, dnsLabel))
+    if (aiShieldEnabled) add(ActiveFeatureBadge(FeatureBadgeKind.AI_SHIELD, "AI Shield"))
     if (httpsEnabled) add(ActiveFeatureBadge(FeatureBadgeKind.HTTPS_FILTER, "HTTPS"))
     if (firewallEnabled) add(ActiveFeatureBadge(FeatureBadgeKind.FIREWALL, "Firewall"))
     if (tailscaleEnabled) add(ActiveFeatureBadge(FeatureBadgeKind.TAILSCALE, "Tailscale"))

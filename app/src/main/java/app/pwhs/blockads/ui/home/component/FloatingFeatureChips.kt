@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Https
@@ -63,7 +64,8 @@ enum class FeatureBadgeKind {
     FIREWALL,
     TAILSCALE,
     TUNNEL_MODE,
-    FILTER_RULES
+    FILTER_RULES,
+    AI_SHIELD
 }
 
 data class ActiveFeatureBadge(
@@ -285,5 +287,10 @@ private fun badgePalette(kind: FeatureBadgeKind): BadgePalette = when (kind) {
         icon = Icons.Default.Shield,
         startColor = Color(0xFF16A34A),
         endColor = Color(0xFF22C55E)
+    )
+    FeatureBadgeKind.AI_SHIELD -> BadgePalette(
+        icon = Icons.Default.AutoAwesome,
+        startColor = Color(0xFF7C3AED),
+        endColor = Color(0xFFC026D3)
     )
 }

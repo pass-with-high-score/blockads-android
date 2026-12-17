@@ -23,12 +23,14 @@ fun ProtectionSection(
     safeSearchEnabled: Boolean,
     youtubeRestrictedMode: Boolean,
     aiDomainShieldEnabled: Boolean,
+    aiModelVersion: String? = null,
+    isDownloadingAiModel: Boolean = false,
     dnsResponseType: String,
     upstreamDNS: String,
     onSetAutoReconnect: (Boolean) -> Unit,
     onSetSafeSearchEnabled: (Boolean) -> Unit,
     onSetYoutubeRestrictedMode: (Boolean) -> Unit,
-    onSetAiDomainShieldEnabled: (Boolean) -> Unit,
+    onNavigateToAiShield: () -> Unit,
     onShowDnsResponseTypeDialog: () -> Unit,
     onNavigateToDNSProvider: () -> Unit,
     modifier: Modifier = Modifier
@@ -106,14 +108,19 @@ fun ProtectionSection(
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
 
-                // 6. On-Device AI Domain Shield (Beta)
-                SettingsToggleItem(
+                // 6. On-Device AI Domain Shield (Beta) -> Dedicated Management Screen
+                val aiStatus = when {
+                    isDownloadingAiModel -> "..."
+                    aiDomainShieldEnabled -> aiModelVersion ?: "ON"
+                    else -> null
+                }
+                SettingItem(
                     icon = Icons.Rounded.AutoAwesome,
                     iconTint = Color(0xFF7C3AED),
                     title = stringResource(R.string.settings_ai_domain_shield),
-                    subtitle = stringResource(R.string.settings_ai_domain_shield_desc),
-                    isChecked = aiDomainShieldEnabled,
-                    onCheckedChange = onSetAiDomainShieldEnabled
+                    desc = stringResource(R.string.settings_ai_domain_shield_desc),
+                    statusValue = aiStatus,
+                    onClick = onNavigateToAiShield
                 )
             }
         }

@@ -57,7 +57,7 @@ fun DomainAiAnalysisCard(
 ) {
     val context = LocalContext.current
     val verdict = remember(domain) {
-        if (domain.isBlank() || !domain.contains('.')) null
+        if (domain.isBlank() || !domain.contains('.') || AiDomainClassifier.isIpAddress(domain)) null
         else AiDomainClassifier.getOrLoad(context)?.classify(domain)
     } ?: return
 

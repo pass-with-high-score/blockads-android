@@ -489,5 +489,29 @@
     <string name="about_rate_app">Rate on Google Play</string>
     <string name="settings_ai_domain_shield">AI Domain Shield (Beta)</string>
     <string name="settings_ai_domain_shield_desc">Use on-device AI to detect and block zero-day ad &amp; tracker domains offline</string>
+    <string name="settings_ai_downloading">Downloading AI model (~270 KB)…</string>
+    <string name="settings_ai_download_failed">Failed to download AI model. Check your connection.</string>
+    <string name="ai_shield_status_ready">Model Ready (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Model not downloaded</string>
+    <string name="ai_shield_section_protection">Protection</string>
+    <string name="ai_shield_section_protection_desc">Works across VPN, Root Proxy, and HTTPS Filtering</string>
+    <string name="ai_shield_sensitivity_title">Detection Sensitivity</string>
+    <string name="ai_shield_sensitivity_safe">Safe</string>
+    <string name="ai_shield_sensitivity_balanced">Balanced</string>
+    <string name="ai_shield_sensitivity_strict">Strict</string>
+    <string name="ai_shield_section_model">Model Management</string>
+    <string name="ai_shield_section_model_desc">OTA updates from pass-with-high-score/blockads-ai</string>
+    <string name="ai_shield_action_update">Download / Update Model</string>
+    <string name="ai_shield_action_update_desc">Fetch latest BTRE model (~270 KB) from GitHub Releases</string>
+    <string name="ai_shield_action_import">Import Local Model (.bin)</string>
+    <string name="ai_shield_action_import_desc">Load a custom BTRE v1 binary model from storage</string>
+    <string name="ai_shield_action_delete">Delete Model</string>
+    <string name="ai_shield_action_delete_desc">Remove downloaded AI files and turn off AI Shield</string>
+    <string name="ai_shield_tester_title">Quick Domain Tester</string>
+    <string name="ai_shield_tester_desc">Test how the on-device AI scores any domain</string>
+    <string name="ai_shield_update_success">AI model updated (%1$s)</string>
+    <string name="ai_shield_import_success">Custom AI model imported successfully</string>
+    <string name="ai_shield_import_failed">Invalid BTRE model file</string>
+    <string name="ai_shield_deleted">AI model deleted</string>
 </resources>
 

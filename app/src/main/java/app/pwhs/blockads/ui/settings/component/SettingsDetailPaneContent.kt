@@ -17,6 +17,7 @@ import app.pwhs.blockads.ui.httpsfiltering.HttpsFilteringSettingsScreen
 import app.pwhs.blockads.ui.httpsfiltering.HttpsSkippedDomainsScreen
 import app.pwhs.blockads.ui.settings.SettingsDetailPane
 import app.pwhs.blockads.ui.settings.SettingsViewModel
+import app.pwhs.blockads.ui.settings.aishield.AiShieldScreen
 import app.pwhs.blockads.ui.settings.geoip.GeoIpScreen
 import app.pwhs.blockads.ui.tailscale.TailscaleScreen
 import app.pwhs.blockads.ui.trustednetworks.TrustedNetworksScreen
@@ -129,6 +130,7 @@ fun SettingsDetailPaneContent(
             onNavigateBack = { onChangeDetailPane(SettingsDetailPane.HTTPS_SETTINGS) }
         )
         SettingsDetailPane.GEO_IP -> GeoIpScreen(onNavigateBack = {})
+        SettingsDetailPane.AI_SHIELD -> AiShieldScreen(onNavigateBack = {})
         SettingsDetailPane.APPEARANCE_THEME -> AppearanceThemeScreen(
             showBackButton = false,
             onNavigateBack = {}

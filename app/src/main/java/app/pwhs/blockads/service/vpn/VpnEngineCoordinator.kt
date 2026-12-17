@@ -245,6 +245,9 @@ class VpnEngineCoordinator(
         filterRepo.aiDomainShieldEnabled = runCatching {
             appPrefs.getAiDomainShieldEnabledSnapshot()
         }.getOrDefault(false)
+        filterRepo.aiDomainShieldThreshold = runCatching {
+            appPrefs.getAiDomainShieldThresholdSnapshot()
+        }.getOrDefault(app.pwhs.blockads.utils.AiDomainClassifier.DEFAULT_THRESHOLD)
         val sniProxyRules = app.pwhs.blockads.data.model.SniProxyRuleCodec.fromJsonList(
             appPrefs.getSniProxyRulesJsonSnapshot()
         )

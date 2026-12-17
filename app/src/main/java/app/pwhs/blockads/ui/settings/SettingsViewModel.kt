@@ -59,6 +59,7 @@ class SettingsViewModel(
     private val customDnsRuleDao: CustomDnsRuleDao,
     private val firewallRuleDao: FirewallRuleDao,
     private val backupManager: app.pwhs.blockads.utils.SettingsBackupManager? = null,
+    private val aiModelDownloadManager: app.pwhs.blockads.data.remote.AiModelDownloadManager? = null,
     application: Application,
 ) : AndroidViewModel(application) {
 
@@ -117,6 +118,12 @@ class SettingsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
     val aiDomainShieldEnabled: StateFlow<Boolean> = appPrefs.aiDomainShieldEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    private val _aiModelVersion = MutableStateFlow(aiModelDownloadManager?.getInstalledVersion())
+    val aiModelVersion: StateFlow<String?> = _aiModelVersion.asStateFlow()
+
+    private val _isDownloadingAiModel = MutableStateFlow(false)
+    val isDownloadingAiModel: StateFlow<Boolean> = _isDownloadingAiModel.asStateFlow()
 
     val dailySummaryEnabled: StateFlow<Boolean> = appPrefs.dailySummaryEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -177,8 +184,41 @@ class SettingsViewModel(
 
     fun setAiDomainShieldEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            appPrefs.setAiDomainShieldEnabled(enabled)
-            filterRepo.aiDomainShieldEnabled = enabled
+            if (!enabled) {
+                appPrefs.setAiDomainShieldEnabled(false)
+                filterRepo.aiDomainShieldEnabled = false
+                return@launch
+            }
+            val manager = aiModelDownloadManager
+            if (manager == null || manager.isModelDownloaded()) {
+                appPrefs.setAiDomainShieldEnabled(true)
+                filterRepo.aiDomainShieldEnabled = true
+                filterRepo.reloadAiClassifier()
+                // Silently check for OTA model updates in background
+                if (manager != null) {
+                    launch(Dispatchers.IO) {
+                        manager.downloadOrUpdate().onSuccess { ver ->
+                            _aiModelVersion.value = ver
+                            filterRepo.reloadAiClassifier()
+                        }
+                    }
+                }
+                return@launch
+            }
+            if (_isDownloadingAiModel.value) return@launch
+            _isDownloadingAiModel.value = true
+            val result = manager.downloadOrUpdate(force = true)
+            _isDownloadingAiModel.value = false
+            result.onSuccess { ver ->
+                _aiModelVersion.value = ver
+                appPrefs.setAiDomainShieldEnabled(true)
+                filterRepo.aiDomainShieldEnabled = true
+                filterRepo.reloadAiClassifier()
+            }.onFailure {
+                appPrefs.setAiDomainShieldEnabled(false)
+                filterRepo.aiDomainShieldEnabled = false
+                _events.toast(R.string.settings_ai_download_failed)
+            }
         }
     }
 

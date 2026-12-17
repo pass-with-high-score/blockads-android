@@ -102,6 +102,7 @@ fun SettingsScreen(
     onNavigateToCertWizard: () -> Unit = { },
     onNavigateToDNSProvider: () -> Unit = { },
     onNavigateToGeoIp: () -> Unit = { },
+    onNavigateToAiShield: () -> Unit = { },
     onNavigateToFilterSetup: () -> Unit = { },
     hasVpnInBottomBar: Boolean = false,
     hasFilterInBottomBar: Boolean = false,
@@ -123,6 +124,8 @@ fun SettingsScreen(
     val safeSearchEnabled by viewModel.safeSearchEnabled.collectAsStateWithLifecycle()
     val youtubeRestrictedMode by viewModel.youtubeRestrictedMode.collectAsStateWithLifecycle()
     val aiDomainShieldEnabled by viewModel.aiDomainShieldEnabled.collectAsStateWithLifecycle()
+    val aiModelVersion by viewModel.aiModelVersion.collectAsStateWithLifecycle()
+    val isDownloadingAiModel by viewModel.isDownloadingAiModel.collectAsStateWithLifecycle()
     val dailySummaryEnabled by viewModel.dailySummaryEnabled.collectAsStateWithLifecycle()
     val milestoneNotificationsEnabled by viewModel.milestoneNotificationsEnabled.collectAsStateWithLifecycle()
     val homeTipsEnabled by viewModel.homeTipsEnabled.collectAsStateWithLifecycle()
@@ -193,12 +196,17 @@ fun SettingsScreen(
                         safeSearchEnabled = safeSearchEnabled,
                         youtubeRestrictedMode = youtubeRestrictedMode,
                         aiDomainShieldEnabled = aiDomainShieldEnabled,
+                        aiModelVersion = aiModelVersion,
+                        isDownloadingAiModel = isDownloadingAiModel,
                         dnsResponseType = dnsResponseType,
                         upstreamDNS = upstreamDNS,
                         onSetAutoReconnect = { viewModel.setAutoReconnect(it) },
                         onSetSafeSearchEnabled = { viewModel.setSafeSearchEnabled(it) },
                         onSetYoutubeRestrictedMode = { viewModel.setYoutubeRestrictedMode(it) },
-                        onSetAiDomainShieldEnabled = { viewModel.setAiDomainShieldEnabled(it) },
+                        onNavigateToAiShield = {
+                            if (isListDetail) activeDetailPane = SettingsDetailPane.AI_SHIELD
+                            else onNavigateToAiShield()
+                        },
                         onShowDnsResponseTypeDialog = {
                             if (isListDetail) activeDetailPane = SettingsDetailPane.DNS_RESPONSE_TYPE
                             else showDnsResponseTypeDialog = true
