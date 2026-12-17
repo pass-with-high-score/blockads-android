@@ -122,4 +122,20 @@
     <string name="update_action_install">安装</string>
     <string name="update_action_restart">重启以更新</string>
     <string name="update_error_prefix">更新错误: %1$s</string>
+    <string name="settings_ai_domain_shield">AI 域名防护（测试版）</string>
+    <string name="settings_ai_domain_shield_desc">使用本地 AI 离线检测并拦截未知的广告与追踪域名</string>
+    <string name="settings_ai_downloading">正在下载 AI 模型（约 270 KB）…</string>
+    <string name="settings_ai_download_failed">AI 模型下载失败，请检查网络连接。</string>
+    <string name="ai_shield_status_ready">模型已就绪 (%1$s)</string>
+    <string name="ai_shield_not_downloaded">尚未下载模型</string>
+    <string name="ai_shield_sensitivity_title">检测灵敏度</string>
+    <string name="ai_shield_sensitivity_safe">保守</string>
+    <string name="ai_shield_sensitivity_balanced">均衡</string>
+    <string name="ai_shield_sensitivity_strict">严格</string>
+    <string name="ai_shield_action_update">下载 / 更新模型</string>
+    <string name="ai_shield_action_update_desc">从 GitHub Releases 获取最新 BTRE 模型（约 270 KB）</string>
+    <string name="ai_shield_action_delete">删除模型</string>
+    <string name="ai_shield_action_delete_desc">删除已下载的 AI 文件并关闭 AI 防护</string>
+    <string name="ai_shield_update_success">AI 模型已更新 (%1$s)</string>
+    <string name="ai_shield_deleted">AI 模型已删除</string>
 </resources>

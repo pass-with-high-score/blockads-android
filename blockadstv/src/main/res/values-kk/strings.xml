@@ -122,4 +122,20 @@
     <string name="update_action_install">Орнату</string>
     <string name="update_action_restart">Жаңарту үшін қайта іске қосу</string>
     <string name="update_error_prefix">Жаңарту қатесі: %1$s</string>
+    <string name="settings_ai_domain_shield">AI домен қалқаны (Бета)</string>
+    <string name="settings_ai_domain_shield_desc">Жаңа жарнама және трекер домендерін офлайн анықтау және бұғаттау үшін құрылғыдағы AI қолдану</string>
+    <string name="settings_ai_downloading">AI моделі жүктелуде (~270 KB)…</string>
+    <string name="settings_ai_download_failed">AI моделін жүктеу сәтсіз аяқталды. Байланысты тексеріңіз.</string>
+    <string name="ai_shield_status_ready">Модель дайын (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Модель жүктелмеген</string>
+    <string name="ai_shield_sensitivity_title">Анықтау сезімталдығы</string>
+    <string name="ai_shield_sensitivity_safe">Қауіпсіз</string>
+    <string name="ai_shield_sensitivity_balanced">Теңдестірілген</string>
+    <string name="ai_shield_sensitivity_strict">Қатаң</string>
+    <string name="ai_shield_action_update">Модельді жүктеу / жаңарту</string>
+    <string name="ai_shield_action_update_desc">GitHub Releases-тен соңғы BTRE моделін (~270 KB) жүктеу</string>
+    <string name="ai_shield_action_delete">Модельді жою</string>
+    <string name="ai_shield_action_delete_desc">Жүктелген AI файлдарын жойып, AI Shield-ті өшіру</string>
+    <string name="ai_shield_update_success">AI моделі жаңартылды (%1$s)</string>
+    <string name="ai_shield_deleted">AI моделі жойылды</string>
 </resources>

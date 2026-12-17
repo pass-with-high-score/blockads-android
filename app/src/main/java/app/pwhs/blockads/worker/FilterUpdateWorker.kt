@@ -26,7 +26,6 @@ class FilterUpdateWorker(
     private val appPreferences: AppPreferences by inject()
     private val filterListDao: FilterListDao by inject()
     private val customFilterManager: CustomFilterManager by inject()
-    private val aiModelDownloadManager: app.pwhs.blockads.data.remote.AiModelDownloadManager by inject()
 
     companion object {
         const val WORK_NAME = "filter_update_work"
@@ -90,9 +89,11 @@ class FilterUpdateWorker(
             filterListRepository.loadAllEnabledFilters()
 
             // 3. Silently check & update on-device AI model if user opted into AI Domain Shield
-            if (appPreferences.getAiDomainShieldEnabledSnapshot()) {
-                aiModelDownloadManager.downloadOrUpdate().onSuccess {
-                    filterListRepository.reloadAiClassifier()
+            runCatching {
+                if (appPreferences.getAiDomainShieldEnabledSnapshot()) {
+                    getKoin().getOrNull<app.pwhs.blockads.data.remote.AiModelDownloadManager>()
+                        ?.downloadOrUpdate()
+                        ?.onSuccess { filterListRepository.reloadAiClassifier() }
                 }
             }
 

@@ -154,6 +154,12 @@ class TvVpnService : VpnService() {
                 }
 
                 Timber.d("Phase 1: Loading enabled filters...")
+                filterRepo.aiDomainShieldEnabled = runCatching {
+                    tvPrefs.getAiDomainShieldEnabledSnapshot()
+                }.getOrDefault(false)
+                filterRepo.aiDomainShieldThreshold = runCatching {
+                    tvPrefs.getAiDomainShieldThresholdSnapshot()
+                }.getOrDefault(app.pwhs.blockadstv.utils.AiDomainClassifier.DEFAULT_THRESHOLD)
                 val result = filterRepo.loadAllEnabledFilters()
                 val domainCount = result.getOrDefault(0)
                 Timber.d("Filters loaded: $domainCount domains")

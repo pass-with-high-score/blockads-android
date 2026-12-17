@@ -130,4 +130,20 @@
     <string name="update_action_install">Install</string>
     <string name="update_action_restart">Restart to Update</string>
     <string name="update_error_prefix">Update error: %1$s</string>
+    <string name="settings_ai_domain_shield">AI Domain Shield (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Use on-device AI to detect and block zero-day ad &amp; tracker domains offline</string>
+    <string name="settings_ai_downloading">Downloading AI model (~270 KB)…</string>
+    <string name="settings_ai_download_failed">Failed to download AI model. Check your connection.</string>
+    <string name="ai_shield_status_ready">Model Ready (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Model not downloaded</string>
+    <string name="ai_shield_sensitivity_title">Detection Sensitivity</string>
+    <string name="ai_shield_sensitivity_safe">Safe</string>
+    <string name="ai_shield_sensitivity_balanced">Balanced</string>
+    <string name="ai_shield_sensitivity_strict">Strict</string>
+    <string name="ai_shield_action_update">Download / Update Model</string>
+    <string name="ai_shield_action_update_desc">Fetch latest BTRE model (~270 KB) from GitHub Releases</string>
+    <string name="ai_shield_action_delete">Delete Model</string>
+    <string name="ai_shield_action_delete_desc">Remove downloaded AI files and turn off AI Shield</string>
+    <string name="ai_shield_update_success">AI model updated (%1$s)</string>
+    <string name="ai_shield_deleted">AI model deleted</string>
 </resources>

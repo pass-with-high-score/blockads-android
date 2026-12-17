@@ -5,6 +5,7 @@ import app.pwhs.blockadstv.data.dao.FilterListDao
 import app.pwhs.blockadstv.data.entities.FilterList
 import app.pwhs.blockadstv.data.remote.FilterDownloadManager
 import app.pwhs.blockadstv.data.remote.RemoteFilterList
+import app.pwhs.blockadstv.utils.AiDomainClassifier
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
@@ -63,10 +64,38 @@ class FilterListRepository(
 
     fun getCosmeticCssPath(): String? = null
 
+    @Volatile
+    var aiDomainShieldEnabled: Boolean = false
+
+    @Volatile
+    var aiDomainShieldThreshold: Float = AiDomainClassifier.DEFAULT_THRESHOLD
+
+    @Volatile
+    private var aiClassifierLoaded: Boolean = false
+
+    @Volatile
+    private var aiClassifier: AiDomainClassifier? = null
+
+    private fun isBlockedByAi(domain: String): Boolean {
+        if (!aiDomainShieldEnabled) return false
+        if (!aiClassifierLoaded) {
+            aiClassifierLoaded = true
+            aiClassifier = AiDomainClassifier.getOrLoad(context)
+        }
+        val verdict = aiClassifier?.classify(domain) ?: return false
+        return verdict.score >= aiDomainShieldThreshold
+    }
+
+    fun reloadAiClassifier() {
+        aiClassifier = AiDomainClassifier.reload(context)
+        aiClassifierLoaded = aiClassifier != null
+    }
+
     // Simplified blocking checks - Go engine handles most blocking via tries
-    fun isBlocked(domain: String): Boolean = false
-    fun hasCustomRule(domain: String): Long = -1L
-    fun getBlockReason(domain: String): String = ""
+    fun isBlocked(domain: String): Boolean = isBlockedByAi(domain)
+    fun hasCustomRule(domain: String): Long = if (isBlockedByAi(domain)) 1L else -1L
+    fun getBlockReason(domain: String): String =
+        if (isBlockedByAi(domain)) AiDomainClassifier.BLOCK_REASON_AI_SHIELD else ""
 
     suspend fun seedDefaultsIfNeeded() = withContext(Dispatchers.IO) {
         if (app.pwhs.blockadstv.BuildConfig.IS_STORE) {

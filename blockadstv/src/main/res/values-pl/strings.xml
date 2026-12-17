@@ -122,4 +122,20 @@
     <string name="update_action_install">Zainstaluj</string>
     <string name="update_action_restart">Uruchom ponownie, aby zaktualizować</string>
     <string name="update_error_prefix">Błąd aktualizacji: %1$s</string>
+    <string name="settings_ai_domain_shield">Tarcza domen AI (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Używaj lokalnego AI na urządzeniu do wykrywania i blokowania nowych domen reklamowych i śledzących offline</string>
+    <string name="settings_ai_downloading">Pobieranie modelu AI (~270 KB)…</string>
+    <string name="settings_ai_download_failed">Nie udało się pobrać modelu AI. Sprawdź połączenie.</string>
+    <string name="ai_shield_status_ready">Model gotowy (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Model niepobrany</string>
+    <string name="ai_shield_sensitivity_title">Czułość wykrywania</string>
+    <string name="ai_shield_sensitivity_safe">Bezpieczna</string>
+    <string name="ai_shield_sensitivity_balanced">Zrównoważona</string>
+    <string name="ai_shield_sensitivity_strict">Rygorystyczna</string>
+    <string name="ai_shield_action_update">Pobierz / Zaktualizuj model</string>
+    <string name="ai_shield_action_update_desc">Pobierz najnowszy model BTRE (~270 KB) z GitHub Releases</string>
+    <string name="ai_shield_action_delete">Usuń model</string>
+    <string name="ai_shield_action_delete_desc">Usuń pobrane pliki AI i wyłącz AI Shield</string>
+    <string name="ai_shield_update_success">Zaktualizowano model AI (%1$s)</string>
+    <string name="ai_shield_deleted">Usunięto model AI</string>
 </resources>

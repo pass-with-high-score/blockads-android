@@ -130,4 +130,20 @@
     <string name="update_action_install">Cài đặt</string>
     <string name="update_action_restart">Khởi động lại để cập nhật</string>
     <string name="update_error_prefix">Lỗi cập nhật: %1$s</string>
+    <string name="settings_ai_domain_shield">AI Domain Shield (Thử nghiệm)</string>
+    <string name="settings_ai_domain_shield_desc">Dùng AI chạy trực tiếp trên thiết bị để phát hiện và chặn tên miền quảng cáo mới ngoại tuyến</string>
+    <string name="settings_ai_downloading">Đang tải mô hình AI (~270 KB)…</string>
+    <string name="settings_ai_download_failed">Không thể tải mô hình AI. Vui lòng kiểm tra kết nối mạng.</string>
+    <string name="ai_shield_status_ready">Mô hình sẵn sàng (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Chưa tải mô hình AI</string>
+    <string name="ai_shield_sensitivity_title">Độ nhạy phát hiện</string>
+    <string name="ai_shield_sensitivity_safe">An toàn</string>
+    <string name="ai_shield_sensitivity_balanced">Cân bằng</string>
+    <string name="ai_shield_sensitivity_strict">Nghiêm ngặt</string>
+    <string name="ai_shield_action_update">Tải / Cập nhật mô hình</string>
+    <string name="ai_shield_action_update_desc">Tải bản BTRE mới nhất (~270 KB) từ GitHub Releases</string>
+    <string name="ai_shield_action_delete">Xóa mô hình</string>
+    <string name="ai_shield_action_delete_desc">Xóa tệp AI đã tải và tắt AI Domain Shield</string>
+    <string name="ai_shield_update_success">Đã cập nhật mô hình AI (%1$s)</string>
+    <string name="ai_shield_deleted">Đã xóa mô hình AI</string>
 </resources>

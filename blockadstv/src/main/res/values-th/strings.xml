@@ -122,4 +122,20 @@
     <string name="update_action_install">ติดตั้ง</string>
     <string name="update_action_restart">รีสตาร์ตเพื่ออัปเดต</string>
     <string name="update_error_prefix">ข้อผิดพลาดในการอัปเดต: %1$s</string>
+    <string name="settings_ai_domain_shield">เกราะโดเมน AI (เบต้า)</string>
+    <string name="settings_ai_domain_shield_desc">ใช้ AI บนอุปกรณ์เพื่อตรวจจับและบล็อกโดเมนโฆษณาและตัวติดตามใหม่แบบออฟไลน์</string>
+    <string name="settings_ai_downloading">กำลังดาวน์โหลดโมเดล AI (~270 KB)…</string>
+    <string name="settings_ai_download_failed">ดาวน์โหลดโมเดล AI ไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อ</string>
+    <string name="ai_shield_status_ready">โมเดลพร้อมใช้งาน (%1$s)</string>
+    <string name="ai_shield_not_downloaded">ยังไม่ได้ดาวน์โหลดโมเดล</string>
+    <string name="ai_shield_sensitivity_title">ความไวในการตรวจจับ</string>
+    <string name="ai_shield_sensitivity_safe">ปลอดภัย</string>
+    <string name="ai_shield_sensitivity_balanced">สมดุล</string>
+    <string name="ai_shield_sensitivity_strict">เข้มงวด</string>
+    <string name="ai_shield_action_update">ดาวน์โหลด / อัปเดตโมเดล</string>
+    <string name="ai_shield_action_update_desc">ดึงโมเดล BTRE ล่าสุด (~270 KB) จาก GitHub Releases</string>
+    <string name="ai_shield_action_delete">ลบโมเดล</string>
+    <string name="ai_shield_action_delete_desc">ลบไฟล์ AI ที่ดาวน์โหลดไว้และปิด AI Shield</string>
+    <string name="ai_shield_update_success">อัปเดตโมเดล AI แล้ว (%1$s)</string>
+    <string name="ai_shield_deleted">ลบโมเดล AI แล้ว</string>
 </resources>
