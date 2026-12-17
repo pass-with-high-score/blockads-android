@@ -102,8 +102,9 @@ type Engine struct {
 	domainChecker    DomainChecker
 	appDomainChecker AppDomainChecker
 	firewallChecker  FirewallChecker
-	appResolver     AppResolver
-	appUidResolver  AppUidResolver
+	appResolver               AppResolver
+	appUidResolver            AppUidResolver
+	foregroundDelegateChecker ForegroundDelegateChecker
 
 	adTries    []*MmapTrie
 	adTrieIDs  []string

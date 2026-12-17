@@ -144,6 +144,7 @@ class RootProxyService : Service() {
     private lateinit var dnsLogDao: DnsLogDao
     private lateinit var firewallRuleDao: FirewallRuleDao
     private lateinit var appNameResolver: AppNameResolver
+    private lateinit var foregroundDelegateResolver: RootForegroundDelegateResolver
     private lateinit var goTunnelAdapter: GoTunnelAdapter
     @Volatile
     private var firewallManager: FirewallManager? = null
@@ -221,6 +222,7 @@ class RootProxyService : Service() {
         }
 
         appNameResolver = AppNameResolver(this)
+        foregroundDelegateResolver = RootForegroundDelegateResolver(this)
         goTunnelAdapter = GoTunnelAdapter(
             context = this,
             filterRepo = filterRepo,
@@ -231,8 +233,12 @@ class RootProxyService : Service() {
             recordLogProvider = { isRecordDnsLogsEnabled },
         )
         activeTunnelAdapter = goTunnelAdapter
+        runCatching {
+            goTunnelAdapter.engine.setForegroundDelegateChecker(foregroundDelegateResolver)
+        }
         serviceScope.launch {
             appPrefs.whitelistedApps.collect { pkgs ->
+                foregroundDelegateResolver.updateWhitelistedPackages(pkgs)
                 val resolved = pkgs.mapNotNull { pkg ->
                     runCatching { packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
                 }.distinct()
@@ -366,12 +372,15 @@ class RootProxyService : Service() {
                             goTunnelAdapter.startTransparentMitm(port = 15354)
                         }
                         if (dnsOk && IptablesManager.shell === app.pwhs.blockads.utils.LibsuRootShell) {
-                            // Sync latest whitelist UIDs into the Go engine before opening listeners.
-                            val latestWlUids = appPrefs.getWhitelistedAppsSnapshot().mapNotNull { pkg ->
+                            // Sync latest whitelist packages & UIDs into the Go engine before opening listeners.
+                            val latestWlPkgs = appPrefs.getWhitelistedAppsSnapshot()
+                            foregroundDelegateResolver.updateWhitelistedPackages(latestWlPkgs)
+                            val latestWlUids = latestWlPkgs.mapNotNull { pkg ->
                                 runCatching { packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
                             }.distinct()
                             whitelistedUids = latestWlUids
                             runCatching {
+                                goTunnelAdapter.engine.setForegroundDelegateChecker(foregroundDelegateResolver)
                                 goTunnelAdapter.engine.setWhitelistedUIDs(latestWlUids.joinToString(","))
                             }
 
@@ -497,6 +506,7 @@ class RootProxyService : Service() {
                 iptablesTornDown = true
             }
             RootTproxyClient.stop(this@RootProxyService)
+            foregroundDelegateResolver.clearCache()
             isIpv4TproxyActive = false
             isIpv6TproxyActive = false
             isLiveWhitelistActive = false
@@ -558,6 +568,7 @@ class RootProxyService : Service() {
         serviceScope.launch(Dispatchers.IO) {
             // Stop IPv6 TPROXY relay & Go engine
             RootTproxyClient.stop(this@RootProxyService)
+            foregroundDelegateResolver.clearCache()
             isIpv4TproxyActive = false
             isIpv6TproxyActive = false
             isLiveWhitelistActive = false
@@ -823,6 +834,7 @@ class RootProxyService : Service() {
         lastSyncedBlockedUids = null
         missingBlockedPackages.clear()
         if (::appNameResolver.isInitialized) appNameResolver.stopSnapshotter()
+        if (::foregroundDelegateResolver.isInitialized) foregroundDelegateResolver.clearCache()
         RootTproxyClient.stop(this)
         isIpv4TproxyActive = false
         isIpv6TproxyActive = false

@@ -115,6 +115,7 @@ type Engine struct
 	method Engine.SetFilterHttp3(enabled bool)
 	method Engine.SetFirewallChecker(checker FirewallChecker)
 	method Engine.SetFirewallEnabled(enabled bool)
+	method Engine.SetForegroundDelegateChecker(checker ForegroundDelegateChecker)
 	method Engine.SetGeoIPDatabaseBytes(data []byte) error
 	method Engine.SetGeoIPDatabaseFromFd(fd int, offset int64, length int64) error
 	method Engine.SetIPBlocklistFromFiles(pathsNewlineSeparated string) error
@@ -163,6 +164,8 @@ type Engine struct
 	method Engine.TestWireGuardDelay(configJSON string, timeoutMs int) (int64, error)
 type FirewallChecker interface
 	method FirewallChecker.ShouldBlock(appName string) bool
+type ForegroundDelegateChecker interface
+	method ForegroundDelegateChecker.CheckDelegateBypass(uid int) string
 type GeoIPDatabase = internal/geoip.Database
 	method GeoIPDatabase.Lookup(ip net.IP) string
 	method GeoIPDatabase.RecordCount() int

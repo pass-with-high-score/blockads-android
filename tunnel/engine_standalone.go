@@ -44,6 +44,10 @@ func (e *Engine) standaloneBlock(w dns.ResponseWriter, r *dns.Msg, blockedBy, ap
 }
 
 func (e *Engine) standaloneForward(w dns.ResponseWriter, r *dns.Msg, appName string, startTime time.Time) {
+	e.standaloneForwardWithUID(w, r, appName, -1, startTime)
+}
+
+func (e *Engine) standaloneForwardWithUID(w dns.ResponseWriter, r *dns.Msg, appName string, uid int64, startTime time.Time) {
 	raw, err := r.Pack()
 	if err != nil {
 		dns.HandleFailed(w, r)
@@ -80,6 +84,9 @@ func (e *Engine) standaloneForward(w dns.ResponseWriter, r *dns.Msg, appName str
 		elapsed := time.Since(startTime).Milliseconds()
 		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), true, r.Question[0].Qtype, elapsed, appName, "", "upstream_dns")
 	} else if rMatcher := e.rulesetMatcher.Load(); rMatcher != nil && checkMsgAnswerRuleset(&respMsg, rMatcher) != "" {
+		if e.tryDelegateBypass(w, r, appName, uid) {
+			return
+		}
 		matchedRule := checkMsgAnswerRuleset(&respMsg, rMatcher)
 		e.standaloneBlock(w, r, "ruleset:"+matchedRule, appName, startTime)
 		return
@@ -290,12 +297,19 @@ func (e *Engine) serveBypassDNS(w dns.ResponseWriter, r *dns.Msg) {
 }
 
 func (e *Engine) serveBypassDNSWithApp(w dns.ResponseWriter, r *dns.Msg, appName string) {
+	e.serveBypassDNSWithReason(w, r, appName, "app_whitelist")
+}
+
+func (e *Engine) serveBypassDNSWithReason(w dns.ResponseWriter, r *dns.Msg, appName, reason string) {
 	startTime := time.Now()
 	if len(r.Question) == 0 {
 		return
 	}
 	if appName == "" {
 		appName = "Whitelisted"
+	}
+	if reason == "" {
+		reason = "app_whitelist"
 	}
 
 	raw, err := r.Pack()
@@ -317,7 +331,7 @@ func (e *Engine) serveBypassDNSWithApp(w dns.ResponseWriter, r *dns.Msg, appName
 		logf("DNS bypass resolve failed %s: %v", r.Question[0].Name, err)
 		dns.HandleFailed(w, r)
 		e.totalQueries.Add(1)
-		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), appName, "", "app_whitelist")
+		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), appName, "", reason)
 		return
 	}
 
@@ -348,7 +362,7 @@ func (e *Engine) serveBypassDNSWithApp(w dns.ResponseWriter, r *dns.Msg, appName
 	if e.logCallback != nil {
 		resolvedIP = extractResolvedIPs(&respMsg)
 	}
-	e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), appName, resolvedIP, "app_whitelist")
+	e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), appName, resolvedIP, reason)
 }
 
 // SetWhitelistedUIDs hot-reloads the comma-separated list of app UIDs whose
@@ -561,7 +575,7 @@ func (e *Engine) handleUidDNSMessage(uid uint32, rawDNS []byte, remote net.Addr)
 	if uid > 0 && e.isWhitelistedUID(uid) {
 		e.serveBypassDNSWithApp(w, &req, appOverride)
 	} else {
-		e.serveDNS(w, &req, appOverride)
+		e.serveDNSWithUID(w, &req, appOverride, int64(uid))
 	}
 	return w.resp
 }
