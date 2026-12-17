@@ -437,4 +437,6 @@ Veri toplama yok. İzleme yok.&quot;</string>
     <string name="trusted_networks_bg_location_title">Arka planda Wi-Fi algılamaya izin ver</string>
     <string name="trusted_networks_bg_location_desc">Uygulama kapalıyken BlockAds\'in ev Wi-Fi ağınızı algılayabilmesi için Android\'de Konum izninin \"Her zaman izin ver\" olarak ayarlanması gerekir.</string>
     <string name="trusted_networks_bg_location_action">İzin ver</string>
+    <string name="settings_ai_domain_shield">AI Alan Adı Kalkanı (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Yeni reklam ve izleyici alan adlarını çevrimdışı tespit edip engellemek için cihaz içi yapay zeka kullanın</string>
 </resources>

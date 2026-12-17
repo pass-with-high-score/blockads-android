@@ -32,6 +32,8 @@
     <string name="log_time_range_7d">7d</string>
     <string name="log_filter_all_apps">All Apps</string>
     <string name="log_bulk_selected">%d selected</string>
+    <string name="log_bulk_blocked">Blocked %1$d domain(s)</string>
+    <string name="log_bulk_whitelisted">Whitelisted %1$d domain(s)</string>
     <string name="log_wildcard_whitelist_domain">Whitelist all subdomains</string>
     <string name="log_wildcard_whitelisted">Domain %1$s and all subdomains whitelisted</string>
     <string name="log_action_unblock">Unblock</string>
@@ -85,4 +87,16 @@
     <string name="log_detail_section_app">App</string>
     <string name="log_action_remove_allow_for_app">Remove allow for %1$s</string>
     <string name="log_action_remove_block_for_app">Remove block for %1$s</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">On-Device AI Analysis</string>
+    <string name="log_ai_verdict_ad">Ad / Tracker</string>
+    <string name="log_ai_verdict_suspicious">Suspicious</string>
+    <string name="log_ai_verdict_safe">Likely Safe</string>
+    <string name="log_ai_signal_ad_keyword">Ad keyword</string>
+    <string name="log_ai_signal_subdomain_ad">Ad subdomain</string>
+    <string name="log_ai_signal_suspicious_tld">Suspicious TLD</string>
+    <string name="log_ai_signal_high_entropy">High entropy</string>
+    <string name="log_ai_signal_safe_prefix">Safe service prefix</string>
+    <string name="log_ai_suggest_block">Suggested: Block domain</string>
+    <string name="log_ai_suggest_whitelist">Likely safe · Whitelist domain</string>
 </resources>

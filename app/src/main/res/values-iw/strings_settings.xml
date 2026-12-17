@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">אפשר זיהוי Wi-Fi ברקע</string>
     <string name="trusted_networks_bg_location_desc">Android דורש שהמיקום יוגדר ל-\"אפשר תמיד\" כדי ש-BlockAds יזהה את ה-Wi-Fi הביתי כשהאפליקציה סגורה.</string>
     <string name="trusted_networks_bg_location_action">הענק הרשאה</string>
+    <string name="settings_ai_domain_shield">מגן דומיינים AI (בטא)</string>
+    <string name="settings_ai_domain_shield_desc">שימוש ב-AI במכשיר לזיהוי וחסימת דומיינים חדשים של פרסומות ומעקב במצב לא מקוון</string>
 </resources>

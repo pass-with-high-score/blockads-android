@@ -121,8 +121,8 @@ fun SettingsScreen(
     val excludeLan by viewModel.excludeLan.collectAsStateWithLifecycle()
     val dnsResponseType by viewModel.dnsResponseType.collectAsStateWithLifecycle()
     val safeSearchEnabled by viewModel.safeSearchEnabled.collectAsStateWithLifecycle()
-
     val youtubeRestrictedMode by viewModel.youtubeRestrictedMode.collectAsStateWithLifecycle()
+    val aiDomainShieldEnabled by viewModel.aiDomainShieldEnabled.collectAsStateWithLifecycle()
     val dailySummaryEnabled by viewModel.dailySummaryEnabled.collectAsStateWithLifecycle()
     val milestoneNotificationsEnabled by viewModel.milestoneNotificationsEnabled.collectAsStateWithLifecycle()
     val homeTipsEnabled by viewModel.homeTipsEnabled.collectAsStateWithLifecycle()
@@ -192,11 +192,13 @@ fun SettingsScreen(
                         autoReconnect = autoReconnect,
                         safeSearchEnabled = safeSearchEnabled,
                         youtubeRestrictedMode = youtubeRestrictedMode,
+                        aiDomainShieldEnabled = aiDomainShieldEnabled,
                         dnsResponseType = dnsResponseType,
                         upstreamDNS = upstreamDNS,
                         onSetAutoReconnect = { viewModel.setAutoReconnect(it) },
                         onSetSafeSearchEnabled = { viewModel.setSafeSearchEnabled(it) },
                         onSetYoutubeRestrictedMode = { viewModel.setYoutubeRestrictedMode(it) },
+                        onSetAiDomainShieldEnabled = { viewModel.setAiDomainShieldEnabled(it) },
                         onShowDnsResponseTypeDialog = {
                             if (isListDetail) activeDetailPane = SettingsDetailPane.DNS_RESPONSE_TYPE
                             else showDnsResponseTypeDialog = true

@@ -85,4 +85,18 @@
     <string name="log_detail_section_app">التطبيق</string>
     <string name="log_action_remove_allow_for_app">إزالة السماح لتطبيق %1$s</string>
     <string name="log_action_remove_block_for_app">إزالة الحظر لتطبيق %1$s</string>
+    <string name="log_bulk_blocked">تم حظر %1$d نطاق(ات)</string>
+    <string name="log_bulk_whitelisted">تمت إضافة %1$d نطاق(ات) إلى القائمة البيضاء</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">تحليل الذكاء الاصطناعي على الجهاز</string>
+    <string name="log_ai_verdict_ad">إعلان / متتبع</string>
+    <string name="log_ai_verdict_suspicious">مشبوه</string>
+    <string name="log_ai_verdict_safe">آمن على الأرجح</string>
+    <string name="log_ai_signal_ad_keyword">كلمة إعلانية</string>
+    <string name="log_ai_signal_subdomain_ad">نطاق فرعي إعلاني</string>
+    <string name="log_ai_signal_suspicious_tld">نطاق علوي مشبوه</string>
+    <string name="log_ai_signal_high_entropy">عشوائية عالية</string>
+    <string name="log_ai_signal_safe_prefix">بادئة خدمة آمنة</string>
+    <string name="log_ai_suggest_block">مقترح: حظر النطاق</string>
+    <string name="log_ai_suggest_whitelist">آمن على الأرجح · إضافة للقائمة البيضاء</string>
 </resources>

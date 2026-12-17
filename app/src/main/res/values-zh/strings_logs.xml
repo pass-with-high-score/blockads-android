@@ -85,4 +85,18 @@
     <string name="log_detail_section_app">应用</string>
     <string name="log_action_remove_allow_for_app">移除 %1$s 的允许规则</string>
     <string name="log_action_remove_block_for_app">移除 %1$s 的拦截规则</string>
+    <string name="log_bulk_blocked">已拦截 %1$d 个域名</string>
+    <string name="log_bulk_whitelisted">已将 %1$d 个域名加入白名单</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">本地 AI 分析</string>
+    <string name="log_ai_verdict_ad">广告 / 追踪器</string>
+    <string name="log_ai_verdict_suspicious">可疑</string>
+    <string name="log_ai_verdict_safe">可能安全</string>
+    <string name="log_ai_signal_ad_keyword">广告关键词</string>
+    <string name="log_ai_signal_subdomain_ad">广告子域名</string>
+    <string name="log_ai_signal_suspicious_tld">可疑顶级域名</string>
+    <string name="log_ai_signal_high_entropy">高随机度</string>
+    <string name="log_ai_signal_safe_prefix">安全服务前缀</string>
+    <string name="log_ai_suggest_block">建议：拦截此域名</string>
+    <string name="log_ai_suggest_whitelist">可能安全 · 加入白名单</string>
 </resources>

@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">バックグラウンドでの Wi-Fi 検出を許可</string>
     <string name="trusted_networks_bg_location_desc">アプリを閉じているときも BlockAds が自宅の Wi-Fi を検出できるよう、Android の位置情報を「常に許可」に設定する必要があります。</string>
     <string name="trusted_networks_bg_location_action">権限を許可</string>
+    <string name="settings_ai_domain_shield">AIドメインシールド（ベータ）</string>
+    <string name="settings_ai_domain_shield_desc">オンデバイスAIを使用して未知の広告・トラッカードメインをオフラインで検出・ブロックします</string>
 </resources>

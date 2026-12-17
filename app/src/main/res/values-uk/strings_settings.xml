@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">Дозволити виявлення Wi-Fi у фоні</string>
     <string name="trusted_networks_bg_location_desc">Android потребує доступу до геоданих «Дозволити завжди», щоб BlockAds розпізнавав домашній Wi-Fi, коли додаток закрито.</string>
     <string name="trusted_networks_bg_location_action">Надати дозвіл</string>
+    <string name="settings_ai_domain_shield">AI-щит доменів (Бета)</string>
+    <string name="settings_ai_domain_shield_desc">Використовувати локальний ШІ на пристрої для офлайн-виявлення та блокування нових рекламних доменів і трекерів</string>
 </resources>

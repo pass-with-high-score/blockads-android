@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">Consenti rilevamento Wi-Fi in background</string>
     <string name="trusted_networks_bg_location_desc">Android richiede la posizione impostata su «Consenti sempre» affinché BlockAds rilevi il Wi-Fi di casa quando l\'app è chiusa.</string>
     <string name="trusted_networks_bg_location_action">Concedi autorizzazione</string>
+    <string name="settings_ai_domain_shield">Scudo Domini IA (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Usa l\'IA sul dispositivo per rilevare e bloccare offline nuovi domini pubblicitari e di tracciamento</string>
 </resources>

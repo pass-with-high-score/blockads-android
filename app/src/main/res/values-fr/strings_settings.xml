@@ -486,4 +486,6 @@
     <string name="trusted_networks_bg_location_title">Autoriser la détection Wi-Fi en arrière-plan</string>
     <string name="trusted_networks_bg_location_desc">Android exige la localisation réglée sur « Toujours autoriser » afin que BlockAds détecte votre Wi-Fi domestique lorsque l\'app est fermée.</string>
     <string name="trusted_networks_bg_location_action">Accorder l\'autorisation</string>
+    <string name="settings_ai_domain_shield">Bouclier de domaines IA (Bêta)</string>
+    <string name="settings_ai_domain_shield_desc">Utiliser l\'IA sur l\'appareil pour détecter et bloquer hors ligne les nouveaux domaines publicitaires et traqueurs</string>
 </resources>

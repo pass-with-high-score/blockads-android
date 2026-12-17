@@ -85,4 +85,18 @@
     <string name="log_detail_section_app">Aplikasi</string>
     <string name="log_action_remove_allow_for_app">Hapus izin untuk %1$s</string>
     <string name="log_action_remove_block_for_app">Hapus blokir untuk %1$s</string>
+    <string name="log_bulk_blocked">%1$d domain diblokir</string>
+    <string name="log_bulk_whitelisted">%1$d domain ditambahkan ke daftar putih</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">Analisis AI di Perangkat</string>
+    <string name="log_ai_verdict_ad">Iklan / Pelacak</string>
+    <string name="log_ai_verdict_suspicious">Mencurigakan</string>
+    <string name="log_ai_verdict_safe">Kemungkinan Aman</string>
+    <string name="log_ai_signal_ad_keyword">Kata kunci iklan</string>
+    <string name="log_ai_signal_subdomain_ad">Subdomain iklan</string>
+    <string name="log_ai_signal_suspicious_tld">TLD mencurigakan</string>
+    <string name="log_ai_signal_high_entropy">Entropi tinggi</string>
+    <string name="log_ai_signal_safe_prefix">Awalan layanan aman</string>
+    <string name="log_ai_suggest_block">Disarankan: Blokir domain</string>
+    <string name="log_ai_suggest_whitelist">Kemungkinan aman · Masukkan daftar putih</string>
 </resources>

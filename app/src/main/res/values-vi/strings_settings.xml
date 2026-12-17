@@ -457,5 +457,7 @@
     <string name="trusted_networks_bg_location_title">Cho phép phát hiện Wi-Fi trong nền</string>
     <string name="trusted_networks_bg_location_desc">Android yêu cầu quyền Vị trí ở mức \"Luôn cho phép\" để BlockAds nhận diện Wi-Fi nhà của bạn khi đóng ứng dụng.</string>
     <string name="trusted_networks_bg_location_action">Cấp quyền</string>
+    <string name="settings_ai_domain_shield">AI Domain Shield (Thử nghiệm)</string>
+    <string name="settings_ai_domain_shield_desc">Dùng AI chạy trực tiếp trên thiết bị để phát hiện và chặn tên miền quảng cáo mới ngoại tuyến</string>
 </resources>
 

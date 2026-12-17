@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -20,11 +22,13 @@ fun ProtectionSection(
     autoReconnect: Boolean,
     safeSearchEnabled: Boolean,
     youtubeRestrictedMode: Boolean,
+    aiDomainShieldEnabled: Boolean,
     dnsResponseType: String,
     upstreamDNS: String,
     onSetAutoReconnect: (Boolean) -> Unit,
     onSetSafeSearchEnabled: (Boolean) -> Unit,
     onSetYoutubeRestrictedMode: (Boolean) -> Unit,
+    onSetAiDomainShieldEnabled: (Boolean) -> Unit,
     onShowDnsResponseTypeDialog: () -> Unit,
     onNavigateToDNSProvider: () -> Unit,
     modifier: Modifier = Modifier
@@ -98,6 +102,18 @@ fun ProtectionSection(
                     subtitle = stringResource(R.string.settings_youtube_restricted_desc),
                     isChecked = youtubeRestrictedMode,
                     onCheckedChange = onSetYoutubeRestrictedMode
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
+
+                // 6. On-Device AI Domain Shield (Beta)
+                SettingsToggleItem(
+                    icon = Icons.Rounded.AutoAwesome,
+                    iconTint = Color(0xFF7C3AED),
+                    title = stringResource(R.string.settings_ai_domain_shield),
+                    subtitle = stringResource(R.string.settings_ai_domain_shield_desc),
+                    isChecked = aiDomainShieldEnabled,
+                    onCheckedChange = onSetAiDomainShieldEnabled
                 )
             }
         }

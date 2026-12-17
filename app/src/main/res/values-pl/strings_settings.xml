@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">Zezwól na wykrywanie Wi-Fi w tle</string>
     <string name="trusted_networks_bg_location_desc">Android wymaga ustawienia lokalizacji na „Zezwalaj zawsze”, aby BlockAds wykrywał domowe Wi-Fi przy zamkniętej aplikacji.</string>
     <string name="trusted_networks_bg_location_action">Przyznaj uprawnienie</string>
+    <string name="settings_ai_domain_shield">Tarcza domen AI (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Używaj lokalnego AI na urządzeniu do wykrywania i blokowania nowych domen reklamowych i śledzących offline</string>
 </resources>

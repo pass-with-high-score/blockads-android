@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">Izinkan deteksi Wi-Fi di latar belakang</string>
     <string name="trusted_networks_bg_location_desc">Android memerlukan Lokasi disetel ke \"Izinkan sepanjang waktu\" agar BlockAds dapat mendeteksi Wi-Fi rumah saat aplikasi ditutup.</string>
     <string name="trusted_networks_bg_location_action">Berikan izin</string>
+    <string name="settings_ai_domain_shield">Perisai Domain AI (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Gunakan AI di perangkat untuk mendeteksi dan memblokir domain iklan &amp; pelacak baru secara offline</string>
 </resources>

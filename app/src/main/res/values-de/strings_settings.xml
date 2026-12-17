@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">WLAN-Erkennung im Hintergrund erlauben</string>
     <string name="trusted_networks_bg_location_desc">Android erfordert den Standortzugriff „Immer zulassen“, damit BlockAds das Heim-WLAN auch bei geschlossener App erkennt.</string>
     <string name="trusted_networks_bg_location_action">Berechtigung erteilen</string>
+    <string name="settings_ai_domain_shield">KI-Domain-Schutz (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">On-Device-KI verwenden, um neue Werbe- &amp; Tracker-Domains offline zu erkennen und zu blockieren</string>
 </resources>

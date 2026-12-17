@@ -113,9 +113,9 @@ class SettingsViewModel(
 
     val safeSearchEnabled: StateFlow<Boolean> = appPrefs.safeSearchEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
-
     val youtubeRestrictedMode: StateFlow<Boolean> = appPrefs.youtubeRestrictedMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val aiDomainShieldEnabled: StateFlow<Boolean> = appPrefs.aiDomainShieldEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val dailySummaryEnabled: StateFlow<Boolean> = appPrefs.dailySummaryEnabled
@@ -173,6 +173,13 @@ class SettingsViewModel(
 
     fun setAutoReconnect(enabled: Boolean) {
         viewModelScope.launch { appPrefs.setAutoReconnect(enabled) }
+    }
+
+    fun setAiDomainShieldEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            appPrefs.setAiDomainShieldEnabled(enabled)
+            filterRepo.aiDomainShieldEnabled = enabled
+        }
     }
 
     fun setCrashReportingEnabled(enabled: Boolean) {

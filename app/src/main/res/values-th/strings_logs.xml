@@ -85,4 +85,18 @@
     <string name="log_detail_section_app">แอป</string>
     <string name="log_action_remove_allow_for_app">ลบการอนุญาตสำหรับ %1$s</string>
     <string name="log_action_remove_block_for_app">ลบการบล็อกสำหรับ %1$s</string>
+    <string name="log_bulk_blocked">บล็อกแล้ว %1$d โดเมน</string>
+    <string name="log_bulk_whitelisted">เพิ่ม %1$d โดเมนในรายการที่อนุญาตแล้ว</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">การวิเคราะห์ AI บนอุปกรณ์</string>
+    <string name="log_ai_verdict_ad">โฆษณา / ตัวติดตาม</string>
+    <string name="log_ai_verdict_suspicious">น่าสงสัย</string>
+    <string name="log_ai_verdict_safe">น่าจะปลอดภัย</string>
+    <string name="log_ai_signal_ad_keyword">คำสำคัญโฆษณา</string>
+    <string name="log_ai_signal_subdomain_ad">ซับโดเมนโฆษณา</string>
+    <string name="log_ai_signal_suspicious_tld">TLD น่าสงสัย</string>
+    <string name="log_ai_signal_high_entropy">เอนโทรปีสูง</string>
+    <string name="log_ai_signal_safe_prefix">คำนำหน้าบริการที่ปลอดภัย</string>
+    <string name="log_ai_suggest_block">แนะนำ: บล็อกโดเมน</string>
+    <string name="log_ai_suggest_whitelist">น่าจะปลอดภัย · เพิ่มในรายการที่อนุญาต</string>
 </resources>

@@ -437,4 +437,6 @@
     <string name="trusted_networks_bg_location_title">السماح باكتشاف Wi-Fi في الخلفية</string>
     <string name="trusted_networks_bg_location_desc">يتطلب Android ضبط الموقع على \"السماح طوال الوقت\" حتى يتمكن BlockAds من اكتشاف شبكة Wi-Fi المنزلية عند إغلاق التطبيق.</string>
     <string name="trusted_networks_bg_location_action">منح الإذن</string>
+    <string name="settings_ai_domain_shield">درع النطاقات بالذكاء الاصطناعي (تجريبي)</string>
+    <string name="settings_ai_domain_shield_desc">استخدام الذكاء الاصطناعي على الجهاز لاكتشاف وحظر نطاقات الإعلانات والتتبع الجديدة دون إنترنت</string>
 </resources>

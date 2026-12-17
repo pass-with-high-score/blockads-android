@@ -85,4 +85,18 @@
     <string name="log_detail_section_app">Application</string>
     <string name="log_action_remove_allow_for_app">Retirer l\'autorisation pour %1$s</string>
     <string name="log_action_remove_block_for_app">Retirer le blocage pour %1$s</string>
+    <string name="log_bulk_blocked">%1$d domaine(s) bloqué(s)</string>
+    <string name="log_bulk_whitelisted">%1$d domaine(s) ajouté(s) à la liste blanche</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">Analyse IA sur l\'appareil</string>
+    <string name="log_ai_verdict_ad">Pub / Traqueur</string>
+    <string name="log_ai_verdict_suspicious">Suspect</string>
+    <string name="log_ai_verdict_safe">Probablement sûr</string>
+    <string name="log_ai_signal_ad_keyword">Mot-clé publicitaire</string>
+    <string name="log_ai_signal_subdomain_ad">Sous-domaine publicitaire</string>
+    <string name="log_ai_signal_suspicious_tld">TLD suspect</string>
+    <string name="log_ai_signal_high_entropy">Haute entropie</string>
+    <string name="log_ai_signal_safe_prefix">Préfixe de service sûr</string>
+    <string name="log_ai_suggest_block">Suggéré : Bloquer le domaine</string>
+    <string name="log_ai_suggest_whitelist">Probablement sûr · Autoriser le domaine</string>
 </resources>

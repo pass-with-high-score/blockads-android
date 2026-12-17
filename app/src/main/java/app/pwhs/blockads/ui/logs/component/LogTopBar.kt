@@ -14,13 +14,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoDelete
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,6 +63,9 @@ fun LogTopBar(
     onExportLogs: () -> Unit,
     onClearLogs: () -> Unit,
     modifier: Modifier = Modifier,
+    onSelectAll: () -> Unit = {},
+    onBulkWhitelist: () -> Unit = {},
+    onBulkBlock: () -> Unit = {},
     logRetentionDays: Int = 0,
     onOpenRetentionSettings: () -> Unit = {},
     grouping: LogGrouping = LogGrouping.NONE,
@@ -73,7 +79,7 @@ fun LogTopBar(
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = if (selectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.accessibility_navigate_back)
                 )
             }
@@ -163,86 +169,117 @@ fun LogTopBar(
             }
         },
         actions = {
-            // Search toggle
-            IconButton(onClick = onToggleSearch) {
-                Icon(
-                    imageVector = if (isSearchVisible) Icons.Default.Close else Icons.Default.Search,
-                    contentDescription = stringResource(R.string.log_search_hint),
-                    tint = if (isSearchVisible) MaterialTheme.colorScheme.primary else TextSecondary
-                )
-            }
-
-            // Pause/Resume recording logs toggle
-            IconButton(onClick = onToggleRecordDnsLogs) {
-                Icon(
-                    imageVector = if (recordDnsLogs) Icons.Default.PauseCircle else Icons.Default.PlayCircle,
-                    contentDescription = stringResource(
-                        if (recordDnsLogs) R.string.log_pause_recording else R.string.log_resume_recording
-                    ),
-                    tint = if (recordDnsLogs) MaterialTheme.colorScheme.onSurfaceVariant else DangerRed
-                )
-            }
-
-            // Overflow menu for secondary log actions
-            Box {
-                IconButton(onClick = { showOverflowMenu = true }) {
+            if (selectionMode) {
+                IconButton(onClick = onSelectAll) {
                     Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = null,
-                        tint = TextSecondary
+                        imageVector = Icons.Default.SelectAll,
+                        contentDescription = stringResource(R.string.backup_select_all),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                DropdownMenu(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    expanded = showOverflowMenu,
-                    onDismissRequest = { showOverflowMenu = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.log_action_export)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.UploadFile,
-                                contentDescription = null
-                            )
-                        },
-                        onClick = {
-                            showOverflowMenu = false
-                            onExportLogs()
-                        }
+                IconButton(onClick = onBulkWhitelist, enabled = selectedCount > 0) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = stringResource(R.string.log_action_whitelist),
+                        tint = MaterialTheme.colorScheme.primary
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.log_retention_title)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.AutoDelete,
-                                contentDescription = null,
-                                tint = if (logRetentionDays > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        onClick = {
-                            showOverflowMenu = false
-                            onOpenRetentionSettings()
-                        }
+                }
+                IconButton(onClick = onBulkBlock, enabled = selectedCount > 0) {
+                    Icon(
+                        imageVector = Icons.Default.Block,
+                        contentDescription = stringResource(R.string.log_action_block),
+                        tint = DangerRed
                     )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.log_action_clear),
-                                color = DangerRed
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.DeleteSweep,
-                                contentDescription = null,
-                                tint = DangerRed
-                            )
-                        },
-                        onClick = {
-                            showOverflowMenu = false
-                            onClearLogs()
-                        }
+                }
+                IconButton(onClick = onExportLogs, enabled = selectedCount > 0) {
+                    Icon(
+                        imageVector = Icons.Default.UploadFile,
+                        contentDescription = stringResource(R.string.log_action_export),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            } else {
+                // Search toggle
+                IconButton(onClick = onToggleSearch) {
+                    Icon(
+                        imageVector = if (isSearchVisible) Icons.Default.Close else Icons.Default.Search,
+                        contentDescription = stringResource(R.string.log_search_hint),
+                        tint = if (isSearchVisible) MaterialTheme.colorScheme.primary else TextSecondary
+                    )
+                }
+
+                // Pause/Resume recording logs toggle
+                IconButton(onClick = onToggleRecordDnsLogs) {
+                    Icon(
+                        imageVector = if (recordDnsLogs) Icons.Default.PauseCircle else Icons.Default.PlayCircle,
+                        contentDescription = stringResource(
+                            if (recordDnsLogs) R.string.log_pause_recording else R.string.log_resume_recording
+                        ),
+                        tint = if (recordDnsLogs) MaterialTheme.colorScheme.onSurfaceVariant else DangerRed
+                    )
+                }
+
+                // Overflow menu for secondary log actions
+                Box {
+                    IconButton(onClick = { showOverflowMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = null,
+                            tint = TextSecondary
+                        )
+                    }
+                    DropdownMenu(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        expanded = showOverflowMenu,
+                        onDismissRequest = { showOverflowMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.log_action_export)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.UploadFile,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                onExportLogs()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.log_retention_title)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.AutoDelete,
+                                    contentDescription = null,
+                                    tint = if (logRetentionDays > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                onOpenRetentionSettings()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.log_action_clear),
+                                    color = DangerRed
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.DeleteSweep,
+                                    contentDescription = null,
+                                    tint = DangerRed
+                                )
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                onClearLogs()
+                            }
+                        )
+                    }
                 }
             }
         },

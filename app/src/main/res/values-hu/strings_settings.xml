@@ -458,4 +458,6 @@
     <string name="trusted_networks_bg_location_title">Wi-Fi észlelés engedélyezése a háttérben</string>
     <string name="trusted_networks_bg_location_desc">Az Android a helyadatoknál az „Engedélyezés mindig” beállítást igényli, hogy a BlockAds zárt alkalmazásnál is felismerje az otthoni Wi-Fi-t.</string>
     <string name="trusted_networks_bg_location_action">Engedély megadása</string>
+    <string name="settings_ai_domain_shield">AI Domain Pajzs (Béta)</string>
+    <string name="settings_ai_domain_shield_desc">Eszközön futó AI használata új hirdetési és követő domainek offline észleléséhez és blokkolásához</string>
 </resources>

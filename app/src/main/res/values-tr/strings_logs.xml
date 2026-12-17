@@ -85,4 +85,18 @@
     <string name="log_detail_section_app">Uygulama</string>
     <string name="log_action_remove_allow_for_app">%1$s için izni kaldır</string>
     <string name="log_action_remove_block_for_app">%1$s için engeli kaldır</string>
+    <string name="log_bulk_blocked">%1$d alan adı engellendi</string>
+    <string name="log_bulk_whitelisted">%1$d alan adı beyaz listeye eklendi</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">Cihaz İçi Yapay Zeka Analizi</string>
+    <string name="log_ai_verdict_ad">Reklam / İzleyici</string>
+    <string name="log_ai_verdict_suspicious">Şüpheli</string>
+    <string name="log_ai_verdict_safe">Muhtemelen Güvenli</string>
+    <string name="log_ai_signal_ad_keyword">Reklam anahtar kelimesi</string>
+    <string name="log_ai_signal_subdomain_ad">Reklam alt alan adı</string>
+    <string name="log_ai_signal_suspicious_tld">Şüpheli TLD</string>
+    <string name="log_ai_signal_high_entropy">Yüksek entropi</string>
+    <string name="log_ai_signal_safe_prefix">Güvenli hizmet ön eki</string>
+    <string name="log_ai_suggest_block">Önerilen: Alan adını engelle</string>
+    <string name="log_ai_suggest_whitelist">Muhtemelen güvenli · Beyaz listeye ekle</string>
 </resources>

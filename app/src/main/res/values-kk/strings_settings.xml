@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">Фондық Wi-Fi анықтауына рұқсат беру</string>
     <string name="trusted_networks_bg_location_desc">Қолданба жабық кезде BlockAds үй Wi-Fi желісін тануы үшін Android жүйесінде Орын рұқсатын «Әрдайым рұқсат ету» күйіне қою қажет.</string>
     <string name="trusted_networks_bg_location_action">Рұқсат беру</string>
+    <string name="settings_ai_domain_shield">AI домен қалқаны (Бета)</string>
+    <string name="settings_ai_domain_shield_desc">Жаңа жарнама және трекер домендерін офлайн анықтау және бұғаттау үшін құрылғыдағы AI қолдану</string>
 </resources>

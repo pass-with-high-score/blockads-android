@@ -59,6 +59,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
         val KEY_HAS_RATED_APP = booleanPreferencesKey("has_rated_app")
         val KEY_RATE_PROMPT_LAST_DISMISSED = longPreferencesKey("rate_prompt_last_dismissed")
         val KEY_SNI_PROXY_RULES = stringPreferencesKey("sni_proxy_rules")
+        val KEY_AI_DOMAIN_SHIELD_ENABLED = booleanPreferencesKey("ai_domain_shield_enabled")
 
         const val PREFERRED_IP_AUTO = "auto"
         const val PREFERRED_IP_IPV4 = "ipv4"
@@ -274,6 +275,16 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setSniProxyRulesJson(json: String) {
         dataStore.edit { prefs -> prefs[KEY_SNI_PROXY_RULES] = json }
+    }
+
+    val aiDomainShieldEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_AI_DOMAIN_SHIELD_ENABLED] ?: false
+    }
+
+    suspend fun getAiDomainShieldEnabledSnapshot(): Boolean = aiDomainShieldEnabled.first()
+
+    suspend fun setAiDomainShieldEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_AI_DOMAIN_SHIELD_ENABLED] = enabled }
     }
 
     suspend fun setLastMilestoneBlocked(count: Long) {

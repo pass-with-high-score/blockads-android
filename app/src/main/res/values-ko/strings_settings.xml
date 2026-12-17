@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">백그라운드 Wi-Fi 감지 허용</string>
     <string name="trusted_networks_bg_location_desc">앱이 닫혀 있어도 BlockAds가 집 Wi-Fi를 감지할 수 있도록 Android 위치 권한을 \'항상 허용\'으로 설정해야 합니다.</string>
     <string name="trusted_networks_bg_location_action">권한 허용</string>
+    <string name="settings_ai_domain_shield">AI 도메인 실드 (베타)</string>
+    <string name="settings_ai_domain_shield_desc">온디바이스 AI로 새로운 광고 및 추적 도메인을 오프라인에서 탐지하고 차단합니다</string>
 </resources>

@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">อนุญาตการตรวจจับ Wi-Fi ในพื้นหลัง</string>
     <string name="trusted_networks_bg_location_desc">Android ต้องตั้งค่าตำแหน่งเป็น \"อนุญาตตลอดเวลา\" เพื่อให้ BlockAds ตรวจจับ Wi-Fi ที่บ้านได้แม้ปิดแอปอยู่</string>
     <string name="trusted_networks_bg_location_action">ให้สิทธิ์</string>
+    <string name="settings_ai_domain_shield">เกราะโดเมน AI (เบต้า)</string>
+    <string name="settings_ai_domain_shield_desc">ใช้ AI บนอุปกรณ์เพื่อตรวจจับและบล็อกโดเมนโฆษณาและตัวติดตามใหม่แบบออฟไลน์</string>
 </resources>

@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">Permitir detecção de Wi-Fi em segundo plano</string>
     <string name="trusted_networks_bg_location_desc">O Android exige a localização definida como \"Permitir o tempo todo\" para que o BlockAds detecte seu Wi-Fi doméstico com o app fechado.</string>
     <string name="trusted_networks_bg_location_action">Conceder permissão</string>
+    <string name="settings_ai_domain_shield">Escudo de Domínios IA (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Usar IA no dispositivo para detectar e bloquear offline novos domínios de anúncios e rastreadores</string>
 </resources>

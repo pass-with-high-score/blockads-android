@@ -352,6 +352,16 @@ fun DomainDetailContent(
             }
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        DomainAiAnalysisCard(
+            domain = entry.domain,
+            isBlocked = entry.isBlocked,
+            isWhitelisted = isWhitelisted,
+            onBlockDomain = onAddToCustomBlockRules,
+            onWhitelistDomain = onAddToWhiteList
+        )
+
         if (domainActions.isNotEmpty()) {
             Spacer(modifier = Modifier.height(14.dp))
             DetailActionGroup(
@@ -390,6 +400,7 @@ private fun resolveBlockedByText(
     FilterListRepository.BLOCK_REASON_SECURITY -> stringResource(R.string.block_reason_security)
     FilterListRepository.BLOCK_REASON_FIREWALL -> stringResource(R.string.block_reason_firewall)
     FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() -> stringResource(R.string.block_reason_upstream_dns)
+    FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() -> stringResource(R.string.block_reason_ai_shield)
     else -> {
         val names = blockedBy.split(",").mapNotNull { filterNames[it] }
         if (names.isNotEmpty()) names.joinToString(", ") else blockedBy

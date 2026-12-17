@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">Разрешить обнаружение Wi-Fi в фоне</string>
     <string name="trusted_networks_bg_location_desc">Android требует доступ к геолокации «Разрешить в любом режиме», чтобы BlockAds определял домашний Wi-Fi при закрытом приложении.</string>
     <string name="trusted_networks_bg_location_action">Выдать разрешение</string>
+    <string name="settings_ai_domain_shield">AI-щит доменов (Бета)</string>
+    <string name="settings_ai_domain_shield_desc">Использовать локальный ИИ на устройстве для офлайн-обнаружения и блокировки новых рекламных доменов и трекеров</string>
 </resources>

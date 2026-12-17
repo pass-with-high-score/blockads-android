@@ -85,4 +85,18 @@
     <string name="log_detail_section_app">Додаток</string>
     <string name="log_action_remove_allow_for_app">Видалити дозвіл для %1$s</string>
     <string name="log_action_remove_block_for_app">Видалити блокування для %1$s</string>
+    <string name="log_bulk_blocked">Заблоковано доменів: %1$d</string>
+    <string name="log_bulk_whitelisted">Додано до білого списку: %1$d</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">Локальний ШІ-аналіз</string>
+    <string name="log_ai_verdict_ad">Реклама / Трекер</string>
+    <string name="log_ai_verdict_suspicious">Підозрілий</string>
+    <string name="log_ai_verdict_safe">Ймовірно безпечний</string>
+    <string name="log_ai_signal_ad_keyword">Рекламне ключове слово</string>
+    <string name="log_ai_signal_subdomain_ad">Рекламний піддомен</string>
+    <string name="log_ai_signal_suspicious_tld">Підозрілий TLD</string>
+    <string name="log_ai_signal_high_entropy">Висока ентропія</string>
+    <string name="log_ai_signal_safe_prefix">Безпечний префікс сервісу</string>
+    <string name="log_ai_suggest_block">Рекомендовано: заблокувати домен</string>
+    <string name="log_ai_suggest_whitelist">Ймовірно безпечний · До білого списку</string>
 </resources>

@@ -436,4 +436,6 @@
     <string name="trusted_networks_bg_location_title">允许后台检测 Wi-Fi</string>
     <string name="trusted_networks_bg_location_desc">Android 需要将位置权限设为「始终允许」，以便 BlockAds 在应用关闭时也能检测到你的家庭 Wi-Fi。</string>
     <string name="trusted_networks_bg_location_action">授予权限</string>
+    <string name="settings_ai_domain_shield">AI 域名防护（测试版）</string>
+    <string name="settings_ai_domain_shield_desc">使用本地 AI 离线检测并拦截未知的广告与追踪域名</string>
 </resources>
