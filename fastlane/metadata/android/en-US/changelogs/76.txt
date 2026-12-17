@@ -1,0 +1,3 @@
+• On-Device AI Domain Shield (Beta): opt-in offline AI classifier with OTA model updates, sensitivity presets (Safe/Balanced/Strict), local model import, and live domain tester
+• Floating AI Shield badge on Home screen and AI analysis card with 1-tap Block/Whitelist suggestions in Logs
+• Bulk Select All, Block, and Whitelist actions on the Logs screen
