@@ -79,4 +79,24 @@
     <string name="log_retention_1d">1 күннен кейін</string>
     <string name="log_retention_3d">3 күннен кейін</string>
     <string name="log_retention_7d">7 күннен кейін</string>
+    <string name="log_action_export">Журналдарды экспорттау</string>
+    <string name="log_action_clear">Журналдарды тазалау</string>
+    <string name="log_detail_section_domain">Домен</string>
+    <string name="log_detail_section_app">Қолданба</string>
+    <string name="log_action_remove_allow_for_app">%1$s үшін рұқсатты алып тастау</string>
+    <string name="log_action_remove_block_for_app">%1$s үшін бұғаттауды алып тастау</string>
+    <string name="log_bulk_blocked">%1$d домен бұғатталды</string>
+    <string name="log_bulk_whitelisted">%1$d домен ақ тізімге қосылды</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">Құрылғыдағы AI талдауы</string>
+    <string name="log_ai_verdict_ad">Жарнама / Трекер</string>
+    <string name="log_ai_verdict_suspicious">Күдікті</string>
+    <string name="log_ai_verdict_safe">Қауіпсіз болуы мүмкін</string>
+    <string name="log_ai_signal_ad_keyword">Жарнама кілт сөзі</string>
+    <string name="log_ai_signal_subdomain_ad">Жарнама қосалқы домені</string>
+    <string name="log_ai_signal_suspicious_tld">Күдікті TLD</string>
+    <string name="log_ai_signal_high_entropy">Жоғары энтропия</string>
+    <string name="log_ai_signal_safe_prefix">Қауіпсіз қызмет префиксі</string>
+    <string name="log_ai_suggest_block">Ұсыныс: Доменді бұғаттау</string>
+    <string name="log_ai_suggest_whitelist">Қауіпсіз болуы мүмкін · Ақ тізімге қосу</string>
 </resources>

@@ -118,8 +118,13 @@ fun LogActionDialog(
                 }
 
                 if (!entry.blockedBy.isNullOrEmpty()) {
+                    val reasonLabel = if (entry.blockedBy.equals("ai_shield", ignoreCase = true)) {
+                        "AI Shield"
+                    } else {
+                        entry.blockedBy
+                    }
                     Text(
-                        text = "Blocked by: ${entry.blockedBy}",
+                        text = "Blocked by: $reasonLabel",
                         style = MaterialTheme.typography.bodyMedium,
                         color = DangerRed,
                     )

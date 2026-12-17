@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Кейінірек</string>
     <string name="firewall_prompt_pending_banner">%1$d қолданба рұқсат күтіп тұр</string>
     <string name="firewall_prompt_reopen">Қарау</string>
+    <string name="firewall_settings_title">Брандмауэр баптаулары</string>
+    <string name="firewall_settings_section_general">Жалпы</string>
+    <string name="firewall_settings_section_behavior">Әдепкі әрекет</string>
+    <string name="firewall_settings_enable_desc">Wi-Fi және мобильді деректер арқылы әр қолданбаның интернетке кіруін басқару</string>
+    <string name="firewall_block_roaming">Роумингте бұғаттау</string>
+    <string name="firewall_network_roaming">Роуминг</string>
+    <string name="firewall_block_lan">Жергілікті желіні (LAN) бұғаттау</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Күн сайын</string>
+    <string name="firewall_schedule_preset_weekdays">Жұмыс күндері</string>
+    <string name="firewall_schedule_preset_weekends">Демалыс күндері</string>
+    <string name="firewall_config_tab_general">Жалпы</string>
+    <string name="firewall_block_new_apps_title">Жаңа қолданбаларды әдепкі бойынша бұғаттау</string>
+    <string name="firewall_block_new_apps_desc">Жаңадан орнатылған қолданбалардың интернетке кіруін автоматты түрде бұғаттау</string>
 </resources>

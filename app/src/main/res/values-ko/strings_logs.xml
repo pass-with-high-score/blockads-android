@@ -79,4 +79,24 @@
     <string name="log_retention_1d">1일 후</string>
     <string name="log_retention_3d">3일 후</string>
     <string name="log_retention_7d">7일 후</string>
+    <string name="log_action_export">로그 내보내기</string>
+    <string name="log_action_clear">로그 지우기</string>
+    <string name="log_detail_section_domain">도메인</string>
+    <string name="log_detail_section_app">앱</string>
+    <string name="log_action_remove_allow_for_app">%1$s 허용 제거</string>
+    <string name="log_action_remove_block_for_app">%1$s 차단 제거</string>
+    <string name="log_bulk_blocked">도메인 %1$d개 차단됨</string>
+    <string name="log_bulk_whitelisted">도메인 %1$d개 허용 목록에 추가됨</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">온디바이스 AI 분석</string>
+    <string name="log_ai_verdict_ad">광고 / 트래커</string>
+    <string name="log_ai_verdict_suspicious">의심됨</string>
+    <string name="log_ai_verdict_safe">안전할 가능성 높음</string>
+    <string name="log_ai_signal_ad_keyword">광고 키워드</string>
+    <string name="log_ai_signal_subdomain_ad">광고 서브도메인</string>
+    <string name="log_ai_signal_suspicious_tld">의심스러운 TLD</string>
+    <string name="log_ai_signal_high_entropy">높은 엔트로피</string>
+    <string name="log_ai_signal_safe_prefix">안전한 서비스 접두사</string>
+    <string name="log_ai_suggest_block">추천: 도메인 차단</string>
+    <string name="log_ai_suggest_whitelist">안전할 가능성 높음 · 허용 목록에 추가</string>
 </resources>

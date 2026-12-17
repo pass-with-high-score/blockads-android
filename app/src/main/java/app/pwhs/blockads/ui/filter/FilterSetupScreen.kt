@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -93,6 +94,8 @@ fun FilterSetupScreen(
     val customFilterTags by viewModel.customFilterTags.collectAsStateWithLifecycle()
     val selectedTag by viewModel.selectedTag.collectAsStateWithLifecycle()
     val useDefaultFilters by viewModel.useDefaultFiltersInStore.collectAsStateWithLifecycle()
+    val isSeedingDefaultFilters by viewModel.isSeedingDefaultFilters.collectAsStateWithLifecycle()
+    val defaultFiltersLoadFailed by viewModel.defaultFiltersLoadFailed.collectAsStateWithLifecycle()
 
     var showAddDialog by remember { mutableStateOf(false) }
     var filterToEdit by remember { mutableStateOf<FilterListEntity?>(null) }
@@ -382,6 +385,52 @@ fun FilterSetupScreen(
                     }
                 } else if (currentTab == FilterCategoryTab.STARRED && displayFilters.isEmpty() && !isSearching) {
                     EmptyStarredFilter()
+                } else if (displayFilters.isEmpty() && !isSearching && isSeedingDefaultFilters) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(24.dp)
+                        ) {
+                            CircularProgressIndicator()
+                            Text(
+                                text = stringResource(R.string.filter_loading_defaults),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else if (displayFilters.isEmpty() && !isSearching && (defaultFiltersLoadFailed || allLists.none { it.isBuiltIn })) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.FilterList,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.filter_load_defaults_failed),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            Button(onClick = { viewModel.retryLoadDefaultFilters() }) {
+                                Text(stringResource(R.string.filter_retry_load))
+                            }
+                        }
+                    }
                 } else {
                     if (isSearching && displayFilters.isEmpty()) {
                         EmptyCategorySearch(searchQuery)

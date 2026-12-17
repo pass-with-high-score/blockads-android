@@ -122,4 +122,20 @@
     <string name="update_action_install">התקן</string>
     <string name="update_action_restart">הפעל מחדש לעדכון</string>
     <string name="update_error_prefix">שגיאת עדכון: %1$s</string>
+    <string name="settings_ai_domain_shield">מגן דומיינים AI (בטא)</string>
+    <string name="settings_ai_domain_shield_desc">שימוש ב-AI במכשיר לזיהוי וחסימת דומיינים חדשים של פרסומות ומעקב במצב לא מקוון</string>
+    <string name="settings_ai_downloading">מוריד מודל AI (~270 KB)…</string>
+    <string name="settings_ai_download_failed">הורדת מודל ה-AI נכשלה. בדוק את החיבור.</string>
+    <string name="ai_shield_status_ready">המודל מוכן (%1$s)</string>
+    <string name="ai_shield_not_downloaded">המודל לא הורד</string>
+    <string name="ai_shield_sensitivity_title">רגישות זיהוי</string>
+    <string name="ai_shield_sensitivity_safe">בטוח</string>
+    <string name="ai_shield_sensitivity_balanced">מאוזן</string>
+    <string name="ai_shield_sensitivity_strict">מחמיר</string>
+    <string name="ai_shield_action_update">הורד / עדכן מודל</string>
+    <string name="ai_shield_action_update_desc">הורד את מודל ה-BTRE העדכני (~270 KB) מ-GitHub Releases</string>
+    <string name="ai_shield_action_delete">מחק מודל</string>
+    <string name="ai_shield_action_delete_desc">הסר קבצי AI שהורדו וכבה את AI Shield</string>
+    <string name="ai_shield_update_success">מודל ה-AI עודכן (%1$s)</string>
+    <string name="ai_shield_deleted">מודל ה-AI נמחק</string>
 </resources>

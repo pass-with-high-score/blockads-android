@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Más tarde</string>
     <string name="firewall_prompt_pending_banner">%1$d aplicación(es) esperando permiso</string>
     <string name="firewall_prompt_reopen">Revisar</string>
+    <string name="firewall_settings_title">Ajustes del firewall</string>
+    <string name="firewall_settings_section_general">General</string>
+    <string name="firewall_settings_section_behavior">Comportamiento predeterminado</string>
+    <string name="firewall_settings_enable_desc">Controla el acceso a internet por app mediante Wi-Fi y datos móviles</string>
+    <string name="firewall_block_roaming">Bloquear en itinerancia</string>
+    <string name="firewall_network_roaming">Itinerancia</string>
+    <string name="firewall_block_lan">Bloquear red local (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Todos los días</string>
+    <string name="firewall_schedule_preset_weekdays">Días laborables</string>
+    <string name="firewall_schedule_preset_weekends">Fines de semana</string>
+    <string name="firewall_config_tab_general">General</string>
+    <string name="firewall_block_new_apps_title">Bloquear apps nuevas por defecto</string>
+    <string name="firewall_block_new_apps_desc">Bloquear automáticamente el acceso a internet de las apps recién instaladas</string>
 </resources>

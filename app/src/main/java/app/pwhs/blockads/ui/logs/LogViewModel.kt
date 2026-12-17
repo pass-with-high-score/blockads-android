@@ -300,6 +300,78 @@ class LogViewModel(
         _selectionMode.value = false
     }
 
+    fun selectAllVisible() {
+        val visibleIds = logs.value.map { it.id }.toSet()
+        if (visibleIds.isEmpty()) return
+        val current = _selectedIds.value
+        if (current.containsAll(visibleIds)) {
+            clearSelection()
+        } else {
+            _selectedIds.value = visibleIds
+            _selectionMode.value = true
+        }
+    }
+
+    fun bulkBlockSelected() {
+        val selected = _selectedIds.value
+        if (selected.isEmpty()) return
+        val domains = logs.value
+            .asSequence()
+            .filter { it.id in selected }
+            .map { it.domain.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .toList()
+        clearSelection()
+        if (domains.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            var added = 0
+            for (domain in domains) {
+                val ruleText = CustomRuleParser.formatBlockRule(domain)
+                val rule = CustomRuleParser.parseRule(ruleText) ?: continue
+                if (customDnsRuleDao.exists(rule.rule) == 0) {
+                    customDnsRuleDao.insert(rule)
+                    added++
+                }
+            }
+            if (added > 0) {
+                filterListRepository.loadCustomRules()
+                _events.toast(R.string.log_bulk_blocked, listOf(added))
+            } else {
+                _events.toast(R.string.rule_added)
+            }
+        }
+    }
+
+    fun bulkWhitelistSelected() {
+        val selected = _selectedIds.value
+        if (selected.isEmpty()) return
+        val domains = logs.value
+            .asSequence()
+            .filter { it.id in selected }
+            .map { it.domain.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .toList()
+        clearSelection()
+        if (domains.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            var added = 0
+            for (domain in domains) {
+                if (whitelistDomainDao.exists(domain) == 0) {
+                    whitelistDomainDao.insert(WhitelistDomain(domain = domain))
+                    added++
+                }
+            }
+            if (added > 0) {
+                filterListRepository.loadWhitelist()
+                _events.toast(R.string.log_bulk_whitelisted, listOf(added))
+            } else {
+                _events.toast(R.string.log_already_whitelisted)
+            }
+        }
+    }
+
     fun clearLogs() {
         viewModelScope.launch {
             dnsLogDao.clearAll()

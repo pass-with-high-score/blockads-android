@@ -9,10 +9,12 @@ data class SniProxyRule(
     val id: String = UUID.randomUUID().toString(),
     val name: String = "",
     val targetIp: String,
+    val targetIps: List<String> = emptyList(),
     val targetPort: Int = 443,
     val packageNames: List<String> = emptyList(),
     val domains: List<String> = emptyList(),
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val isBuiltIn: Boolean = false
 ) {
     val targetAddress: String
         get() = if (targetIp.contains(":")) "[$targetIp]:$targetPort" else "$targetIp:$targetPort"
@@ -42,15 +44,18 @@ object SniProxyRuleCodec {
                     val obj = arr.getJSONObject(i)
                     val pkgs = obj.optJSONArray("packageNames").toStringList()
                     val doms = obj.optJSONArray("domains").toStringList()
+                    val ips = obj.optJSONArray("targetIps").toStringList()
                     add(
                         SniProxyRule(
                             id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
                             name = obj.optString("name", ""),
                             targetIp = obj.optString("targetIp", ""),
+                            targetIps = ips,
                             targetPort = obj.optInt("targetPort", 443).coerceIn(1, 65535),
                             packageNames = pkgs,
                             domains = doms,
-                            enabled = obj.optBoolean("enabled", true)
+                            enabled = obj.optBoolean("enabled", true),
+                            isBuiltIn = obj.optBoolean("isBuiltIn", false)
                         )
                     )
                 }
@@ -66,10 +71,12 @@ object SniProxyRuleCodec {
                     put("id", rule.id)
                     put("name", rule.name)
                     put("targetIp", rule.targetIp)
+                    put("targetIps", JSONArray(rule.targetIps))
                     put("targetPort", rule.targetPort)
                     put("packageNames", JSONArray(rule.packageNames))
                     put("domains", JSONArray(rule.domains))
                     put("enabled", rule.enabled)
+                    put("isBuiltIn", rule.isBuiltIn)
                 }
             )
         }

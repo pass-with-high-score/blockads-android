@@ -122,4 +122,20 @@
     <string name="update_action_install">Встановити</string>
     <string name="update_action_restart">Перезапустити для оновлення</string>
     <string name="update_error_prefix">Помилка оновлення: %1$s</string>
+    <string name="settings_ai_domain_shield">AI-щит доменів (Бета)</string>
+    <string name="settings_ai_domain_shield_desc">Використовувати локальний ШІ на пристрої для офлайн-виявлення та блокування нових рекламних доменів і трекерів</string>
+    <string name="settings_ai_downloading">Завантаження ШІ-моделі (~270 КБ)…</string>
+    <string name="settings_ai_download_failed">Не вдалося завантажити ШІ-модель. Перевірте підключення.</string>
+    <string name="ai_shield_status_ready">Модель готова (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Модель не завантажена</string>
+    <string name="ai_shield_sensitivity_title">Чутливість виявлення</string>
+    <string name="ai_shield_sensitivity_safe">Безпечна</string>
+    <string name="ai_shield_sensitivity_balanced">Збалансована</string>
+    <string name="ai_shield_sensitivity_strict">Сувора</string>
+    <string name="ai_shield_action_update">Завантажити / Оновити модель</string>
+    <string name="ai_shield_action_update_desc">Отримати останню модель BTRE (~270 КБ) з GitHub Releases</string>
+    <string name="ai_shield_action_delete">Видалити модель</string>
+    <string name="ai_shield_action_delete_desc">Видалити завантажені файли ШІ та вимкнути AI Shield</string>
+    <string name="ai_shield_update_success">ШІ-модель оновлено (%1$s)</string>
+    <string name="ai_shield_deleted">ШІ-модель видалено</string>
 </resources>

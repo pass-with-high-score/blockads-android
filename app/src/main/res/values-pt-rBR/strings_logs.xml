@@ -79,4 +79,24 @@
     <string name="log_retention_1d">Após 1 dia</string>
     <string name="log_retention_3d">Após 3 dias</string>
     <string name="log_retention_7d">Após 7 dias</string>
+    <string name="log_action_export">Exportar registros</string>
+    <string name="log_action_clear">Limpar registros</string>
+    <string name="log_detail_section_domain">Domínio</string>
+    <string name="log_detail_section_app">App</string>
+    <string name="log_action_remove_allow_for_app">Remover permissão para %1$s</string>
+    <string name="log_action_remove_block_for_app">Remover bloqueio para %1$s</string>
+    <string name="log_bulk_blocked">%1$d domínio(s) bloqueado(s)</string>
+    <string name="log_bulk_whitelisted">%1$d domínio(s) adicionado(s) à lista de permissões</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">Análise de IA no dispositivo</string>
+    <string name="log_ai_verdict_ad">Anúncio / Rastreador</string>
+    <string name="log_ai_verdict_suspicious">Suspeito</string>
+    <string name="log_ai_verdict_safe">Provavelmente seguro</string>
+    <string name="log_ai_signal_ad_keyword">Palavra-chave de anúncio</string>
+    <string name="log_ai_signal_subdomain_ad">Subdomínio de anúncio</string>
+    <string name="log_ai_signal_suspicious_tld">TLD suspeito</string>
+    <string name="log_ai_signal_high_entropy">Alta entropia</string>
+    <string name="log_ai_signal_safe_prefix">Prefixo de serviço seguro</string>
+    <string name="log_ai_suggest_block">Sugerido: Bloquear domínio</string>
+    <string name="log_ai_suggest_whitelist">Provavelmente seguro · Permitir domínio</string>
 </resources>

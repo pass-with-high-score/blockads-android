@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.utils.AnalyticsTracker
 import app.pwhs.blockads.ui.httpsfiltering.CertStatus
 import app.pwhs.blockads.utils.CaCertHelper
 import app.pwhs.blockads.utils.DeviceManager
@@ -125,6 +126,7 @@ class CertInstallationWizardViewModel(
                     CaCertHelper.saveCertToDownloads(context, pem, _uiState.value.fileName)
                 }
                 _uiState.update { it.copy(isCertExported = true) }
+                AnalyticsTracker.trackHttpsWizard(AnalyticsTracker.HttpsWizardStep.CERT_SAVED)
                 _uiEffect.emit(
                     CertInstallationWizardUiEffect.ShowSnackbar(
                         context.getString(R.string.https_filtering_cert_saved_downloads, _uiState.value.fileName)
@@ -151,6 +153,7 @@ class CertInstallationWizardViewModel(
                     CaCertHelper.saveCertToUri(context, pem, uri)
                 }
                 _uiState.update { it.copy(isCertExported = true) }
+                AnalyticsTracker.trackHttpsWizard(AnalyticsTracker.HttpsWizardStep.CERT_SAVED)
                 _uiEffect.emit(
                     CertInstallationWizardUiEffect.ShowSnackbar(
                         context.getString(R.string.https_filtering_cert_saved_downloads, _uiState.value.fileName)
@@ -177,6 +180,9 @@ class CertInstallationWizardViewModel(
             val installed = withContext(Dispatchers.IO) { CaCertHelper.checkCertInTrustStore(caPem) }
             _uiState.update {
                 it.copy(certStatus = if (installed) CertStatus.INSTALLED else CertStatus.NOT_INSTALLED)
+            }
+            if (installed) {
+                AnalyticsTracker.trackHttpsWizard(AnalyticsTracker.HttpsWizardStep.VERIFIED)
             }
         }
     }

@@ -68,6 +68,7 @@ import java.net.InetAddress
 fun AddEditSniProxyRuleDialog(
     initialRule: SniProxyRule? = null,
     presetYouTube: Boolean = false,
+    showPresets: Boolean = true,
     installedApps: List<InstalledAppOption>,
     onDismiss: () -> Unit,
     onSave: (SniProxyRule) -> Unit
@@ -291,22 +292,24 @@ fun AddEditSniProxyRuleDialog(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    SniProxyPresetButtons(
-                        onSelectYouTube = {
-                            domainsInput = SniProxyRuleCodec.YOUTUBE_PRESET_DOMAINS.joinToString("\n")
-                            if (name.isBlank()) name = "YouTube SNI Proxy"
-                            if (selectedPackages.isEmpty() && hasYouTubeInstalled) {
-                                selectedPackages = setOf(SniProxyRuleCodec.YOUTUBE_PACKAGE)
-                            }
-                        },
-                        onSelectReddit = {
-                            domainsInput = SniProxyRuleCodec.REDDIT_PRESET_DOMAINS.joinToString("\n")
-                            if (name.isBlank()) name = "Reddit SNI Proxy"
-                            if (selectedPackages.isEmpty() && hasRedditInstalled) {
-                                selectedPackages = setOf(SniProxyRuleCodec.REDDIT_PACKAGE)
-                            }
-                        },
-                    )
+                    if (showPresets) {
+                        SniProxyPresetButtons(
+                            onSelectYouTube = {
+                                domainsInput = SniProxyRuleCodec.YOUTUBE_PRESET_DOMAINS.joinToString("\n")
+                                if (name.isBlank()) name = "YouTube SNI Proxy"
+                                if (selectedPackages.isEmpty() && hasYouTubeInstalled) {
+                                    selectedPackages = setOf(SniProxyRuleCodec.YOUTUBE_PACKAGE)
+                                }
+                            },
+                            onSelectReddit = {
+                                domainsInput = SniProxyRuleCodec.REDDIT_PRESET_DOMAINS.joinToString("\n")
+                                if (name.isBlank()) name = "Reddit SNI Proxy"
+                                if (selectedPackages.isEmpty() && hasRedditInstalled) {
+                                    selectedPackages = setOf(SniProxyRuleCodec.REDDIT_PACKAGE)
+                                }
+                            },
+                        )
+                    }
                     OutlinedTextField(
                         value = domainsInput,
                         onValueChange = { domainsInput = it },

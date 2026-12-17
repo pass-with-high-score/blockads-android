@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -46,6 +47,8 @@ class TvPreferences(private val context: Context) : UpdatePreferencesStore {
         private val KEY_UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         private val KEY_LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
         private val KEY_SKIPPED_UPDATE_VERSION = stringPreferencesKey("skipped_update_version")
+        private val KEY_AI_DOMAIN_SHIELD_ENABLED = booleanPreferencesKey("ai_domain_shield_enabled")
+        private val KEY_AI_DOMAIN_SHIELD_THRESHOLD = floatPreferencesKey("ai_domain_shield_threshold")
 
         const val ROUTING_MODE_DIRECT = "direct"
         const val ROUTING_MODE_PROXY_VPN = "proxy_vpn"
@@ -390,5 +393,27 @@ class TvPreferences(private val context: Context) : UpdatePreferencesStore {
     override suspend fun getSkippedUpdateVersion(): String = context.dataStore.data.map { it[KEY_SKIPPED_UPDATE_VERSION] ?: "" }.first()
     override suspend fun setSkippedUpdateVersion(version: String) {
         context.dataStore.edit { prefs -> prefs[KEY_SKIPPED_UPDATE_VERSION] = version }
+    }
+
+    val aiDomainShieldEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[KEY_AI_DOMAIN_SHIELD_ENABLED] ?: false
+    }
+
+    suspend fun getAiDomainShieldEnabledSnapshot(): Boolean = aiDomainShieldEnabled.first()
+
+    suspend fun setAiDomainShieldEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs -> prefs[KEY_AI_DOMAIN_SHIELD_ENABLED] = enabled }
+    }
+
+    val aiDomainShieldThreshold: Flow<Float> = context.dataStore.data.map { prefs ->
+        prefs[KEY_AI_DOMAIN_SHIELD_THRESHOLD] ?: 0.70f
+    }
+
+    suspend fun getAiDomainShieldThresholdSnapshot(): Float = aiDomainShieldThreshold.first()
+
+    suspend fun setAiDomainShieldThreshold(threshold: Float) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_AI_DOMAIN_SHIELD_THRESHOLD] = threshold.coerceIn(0.50f, 0.95f)
+        }
     }
 }

@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Később</string>
     <string name="firewall_prompt_pending_banner">%1$d alkalmazás vár engedélyre</string>
     <string name="firewall_prompt_reopen">Áttekintés</string>
+    <string name="firewall_settings_title">Tűzfal beállításai</string>
+    <string name="firewall_settings_section_general">Általános</string>
+    <string name="firewall_settings_section_behavior">Alapértelmezett működés</string>
+    <string name="firewall_settings_enable_desc">Alkalmazásonkénti internet-hozzáférés szabályozása Wi-Fi-n és mobilneten</string>
+    <string name="firewall_block_roaming">Tiltás barangoláskor</string>
+    <string name="firewall_network_roaming">Barangolás</string>
+    <string name="firewall_block_lan">Helyi hálózat (LAN) tiltása</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Minden nap</string>
+    <string name="firewall_schedule_preset_weekdays">Hétköznap</string>
+    <string name="firewall_schedule_preset_weekends">Hétvégén</string>
+    <string name="firewall_config_tab_general">Általános</string>
+    <string name="firewall_block_new_apps_title">Új alkalmazások tiltása alapértelmezetten</string>
+    <string name="firewall_block_new_apps_desc">Az újonnan telepített alkalmazások internet-hozzáférésének automatikus tiltása</string>
 </resources>

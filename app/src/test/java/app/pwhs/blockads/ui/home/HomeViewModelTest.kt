@@ -333,9 +333,8 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `securityShieldInfo reflects enabled security filters and protections`() {
+    fun `securityShieldInfo reflects enabled protections`() {
         keepHot(vm.securityShieldInfo)
-        assertEquals(1, vm.securityShieldInfo.value.enabledSecurityFilters)
         assertFalse(vm.securityShieldInfo.value.httpsFilteringEnabled)
         assertFalse(vm.securityShieldInfo.value.firewallEnabled)
         assertFalse(vm.securityShieldInfo.value.privateDnsWarning)

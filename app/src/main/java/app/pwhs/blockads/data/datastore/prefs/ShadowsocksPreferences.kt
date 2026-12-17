@@ -350,6 +350,46 @@ class ShadowsocksPreferences(private val dataStore: DataStore<Preferences>) {
     suspend fun getProxyProfile(id: String): ProxyProfile? =
         proxyProfiles.first().firstOrNull { it.id == id }
 
+    suspend fun getProxyProfilesJsonSnapshot(): String =
+        dataStore.data.map { it[KEY_PROXY_PROFILES_JSON] ?: "" }.first()
+
+    suspend fun setProxyProfilesJson(json: String) {
+        dataStore.edit { prefs ->
+            if (json.isBlank()) prefs.remove(KEY_PROXY_PROFILES_JSON)
+            else prefs[KEY_PROXY_PROFILES_JSON] = json
+        }
+    }
+
+    suspend fun getSubscriptionsJsonSnapshot(): String =
+        dataStore.data.map { it[KEY_SUBSCRIPTIONS_JSON] ?: "" }.first()
+
+    suspend fun setSubscriptionsJson(json: String) {
+        dataStore.edit { prefs ->
+            if (json.isBlank()) prefs.remove(KEY_SUBSCRIPTIONS_JSON)
+            else prefs[KEY_SUBSCRIPTIONS_JSON] = json
+        }
+    }
+
+    suspend fun getLegacySsProfilesJsonSnapshot(): String =
+        dataStore.data.map { it[KEY_SS_PROFILES_JSON] ?: "" }.first()
+
+    suspend fun setLegacySsProfilesJson(json: String) {
+        dataStore.edit { prefs ->
+            if (json.isBlank()) prefs.remove(KEY_SS_PROFILES_JSON)
+            else prefs[KEY_SS_PROFILES_JSON] = json
+        }
+    }
+
+    suspend fun getLegacySsActiveProfileIdSnapshot(): String? =
+        dataStore.data.map { it[KEY_SS_ACTIVE_PROFILE_ID] }.first()
+
+    suspend fun setLegacySsActiveProfileId(id: String?) {
+        dataStore.edit { prefs ->
+            if (id.isNullOrBlank()) prefs.remove(KEY_SS_ACTIVE_PROFILE_ID)
+            else prefs[KEY_SS_ACTIVE_PROFILE_ID] = id
+        }
+    }
+
     // Legacy method delegates
     suspend fun setActiveProfileId(id: String) = setActiveProxyProfileId(id)
 

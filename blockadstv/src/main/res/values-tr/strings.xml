@@ -122,4 +122,20 @@
     <string name="update_action_install">Yükle</string>
     <string name="update_action_restart">Güncellemek için Yeniden Başlat</string>
     <string name="update_error_prefix">Güncelleme hatası: %1$s</string>
+    <string name="settings_ai_domain_shield">AI Alan Adı Kalkanı (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Yeni reklam ve izleyici alan adlarını çevrimdışı tespit edip engellemek için cihaz içi yapay zeka kullanın</string>
+    <string name="settings_ai_downloading">AI modeli indiriliyor (~270 KB)…</string>
+    <string name="settings_ai_download_failed">AI modeli indirilemedi. Bağlantınızı kontrol edin.</string>
+    <string name="ai_shield_status_ready">Model Hazır (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Model indirilmedi</string>
+    <string name="ai_shield_sensitivity_title">Algılama Hassasiyeti</string>
+    <string name="ai_shield_sensitivity_safe">Güvenli</string>
+    <string name="ai_shield_sensitivity_balanced">Dengeli</string>
+    <string name="ai_shield_sensitivity_strict">Sıkı</string>
+    <string name="ai_shield_action_update">Modeli İndir / Güncelle</string>
+    <string name="ai_shield_action_update_desc">GitHub Releases üzerinden en son BTRE modelini (~270 KB) indir</string>
+    <string name="ai_shield_action_delete">Modeli Sil</string>
+    <string name="ai_shield_action_delete_desc">İndirilen AI dosyalarını kaldır ve AI Shield\'ı kapat</string>
+    <string name="ai_shield_update_success">AI modeli güncellendi (%1$s)</string>
+    <string name="ai_shield_deleted">AI modeli silindi</string>
 </resources>

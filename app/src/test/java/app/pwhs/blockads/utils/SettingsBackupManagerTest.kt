@@ -14,6 +14,10 @@ import app.pwhs.blockads.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.ConfigProfile
 import app.pwhs.blockads.data.entities.ConfigProfileBackup
+import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.blockads.data.entities.FullAppConfigBackup
+import app.pwhs.blockads.data.entities.HttpsBackupConfig
+import app.pwhs.blockads.data.entities.RoutingBackupConfig
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.entities.SettingsBackup
 import app.pwhs.blockads.data.repository.FilterListRepository
@@ -236,7 +240,7 @@ class SettingsBackupManagerTest {
         val exported = tempFile.readText()
         assertTrue(exported.length < 5_000)
         val decoded = Json { ignoreUnknownKeys = true }.decodeFromString<SettingsBackup>(exported)
-        assertEquals(2, decoded.version)
+        assertEquals(3, decoded.version)
         assertEquals(1, decoded.configProfiles.size)
     }
 
@@ -299,6 +303,82 @@ class SettingsBackupManagerTest {
         coVerify(exactly = 1) { filterListDao.setEnabled(7L, true) }
         coVerify(exactly = 1) { filterListDao.setEnabled(1L, false) }
         coVerify(exactly = 0) { filterListDao.insert(any()) }
+    }
+
+    @Test
+    fun testV3ExportAndImportRoundTripsFullConfig() = runTest {
+        coEvery { appPrefs.getSniProxyRulesJsonSnapshot() } returns "[{\"id\":\"sni_youtube\",\"targetIp\":\"199.244.183.211\"}]"
+        coEvery { appPrefs.dnsProtocol } returns flowOf(DnsProtocol.DOH)
+        coEvery { appPrefs.dohUrl } returns flowOf("https://dns.quad9.net/dns-query")
+        coEvery { appPrefs.blockDohBypass } returns flowOf(true)
+        coEvery { appPrefs.httpsFilteringEnabled } returns flowOf(true)
+        coEvery { appPrefs.trustedSsids } returns flowOf(setOf("HomeWiFi"))
+        coEvery { appPrefs.accentColor } returns flowOf(AppPreferences.ACCENT_BLUE)
+        coEvery { appPrefs.homeWidgets } returns flowOf("stats,recent")
+        coEvery { configDao.getAll() } returns emptyList()
+
+        val tempFile = File(app.cacheDir, "v3_full_backup.json")
+        val uri = Uri.fromFile(tempFile)
+        manager.exportBackup(uri)
+
+        val decoded = Json { ignoreUnknownKeys = true }.decodeFromString<SettingsBackup>(tempFile.readText())
+        assertEquals(3, decoded.version)
+        val full = decoded.fullConfig
+        assertTrue(full != null)
+        assertEquals("[{\"id\":\"sni_youtube\",\"targetIp\":\"199.244.183.211\"}]", full!!.sniProxyRulesJson)
+        assertEquals("DOH", full.dns.dnsProtocol)
+        assertEquals("https://dns.quad9.net/dns-query", full.dns.dohUrl)
+        assertEquals(true, full.dns.blockDohBypass)
+        assertEquals(true, full.https.enabled)
+        assertEquals(listOf("HomeWiFi"), full.trustedNetworks.trustedSsids)
+        assertEquals(AppPreferences.ACCENT_BLUE, full.appearance.accentColor)
+        assertEquals("stats,recent", full.appearance.homeWidgets)
+
+        coEvery { configDao.insert(any()) } returns 1L
+        manager.importBackup(uri)
+
+        coVerify { appPrefs.setSniProxyRulesJson("[{\"id\":\"sni_youtube\",\"targetIp\":\"199.244.183.211\"}]") }
+        coVerify { appPrefs.setDnsProtocol(DnsProtocol.DOH) }
+        coVerify { appPrefs.setDohUrl("https://dns.quad9.net/dns-query") }
+        coVerify { appPrefs.setBlockDohBypass(true) }
+        // No CA cert is installed in test env, so HTTPS filtering stays safely disabled on import.
+        coVerify { appPrefs.setHttpsFilteringEnabled(false) }
+        coVerify { appPrefs.setTrustedSsids(setOf("HomeWiFi")) }
+        coVerify { appPrefs.setAccentColor(AppPreferences.ACCENT_BLUE) }
+        coVerify { appPrefs.setHomeWidgets("stats,recent") }
+    }
+
+    @Test
+    fun testRestoreGuardsRootHttpsAndTailscaleWhenPrerequisitesMissing() = runTest {
+        val config = FullAppConfigBackup(
+            https = HttpsBackupConfig(
+                enabled = true,
+                filterHttp3 = false,
+                useBuiltInRules = false
+            ),
+            routing = RoutingBackupConfig(
+                routingMode = AppPreferences.ROUTING_MODE_ROOT,
+                tailscaleEnabled = true
+            )
+        )
+        coEvery { appPrefs.tailscale.getStateJsonSnapshot() } returns ""
+
+        SettingsBackupFullConfigHelper.restoreFullConfig(
+            config = config,
+            context = app,
+            appPrefs = appPrefs,
+            filterListDao = filterListDao,
+            firewallRuleDao = firewallRuleDao,
+            elementRuleDao = null,
+            isRootAvailable = { false },
+            isHttpsCaInstalled = { false }
+        )
+
+        coVerify { appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT) }
+        coVerify { appPrefs.setHttpsFilteringEnabled(false) }
+        coVerify { appPrefs.setFilterHttp3(false) }
+        coVerify { appPrefs.setUseBuiltInHttpsRules(false) }
+        coVerify { appPrefs.tailscale.setEnabled(false) }
     }
 
     @After

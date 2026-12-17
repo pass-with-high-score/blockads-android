@@ -200,9 +200,10 @@ class HomeViewModel(
             appPrefs.dnsProtocol,
             appPrefs.httpsFilteringEnabled,
             appPrefs.firewallEnabled,
-            appPrefs.tailscale.enabled
-        ) { protocol, httpsEnabled, firewallEnabled, tailscaleEnabled ->
-            listOf(protocol, httpsEnabled, firewallEnabled, tailscaleEnabled)
+            appPrefs.tailscale.enabled,
+            appPrefs.aiDomainShieldEnabled
+        ) { protocol, httpsEnabled, firewallEnabled, tailscaleEnabled, aiShieldEnabled ->
+            listOf(protocol, httpsEnabled, firewallEnabled, tailscaleEnabled, aiShieldEnabled)
         },
         appPrefs.routingMode,
         filterRepo.domainCountFlow
@@ -214,6 +215,7 @@ class HomeViewModel(
             tailscaleEnabled = core[3] as Boolean,
             mode = mode,
             rulesCount = rulesCount,
+            aiShieldEnabled = core[4] as Boolean,
         )
     }.homeState(emptyList())
 
@@ -301,13 +303,11 @@ class HomeViewModel(
     }.homeState(false)
 
     val securityShieldInfo: StateFlow<SecurityShieldInfo> = combine(
-        allFiltersFlow,
         appPrefs.httpsFilteringEnabled,
         appPrefs.firewallEnabled,
         privateDnsWarning,
-    ) { filters, httpsEnabled, firewallEnabled, dnsWarning ->
+    ) { httpsEnabled, firewallEnabled, dnsWarning ->
         SecurityShieldInfo(
-            enabledSecurityFilters = filters.count { it.isEnabled && it.category == FilterList.CATEGORY_SECURITY },
             httpsFilteringEnabled = httpsEnabled,
             firewallEnabled = firewallEnabled,
             privateDnsWarning = dnsWarning,

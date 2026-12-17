@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">Später</string>
     <string name="firewall_prompt_pending_banner">%1$d App(s) warten auf Erlaubnis</string>
     <string name="firewall_prompt_reopen">Prüfen</string>
+    <string name="firewall_settings_title">Firewall-Einstellungen</string>
+    <string name="firewall_settings_section_general">Allgemein</string>
+    <string name="firewall_settings_section_behavior">Standardverhalten</string>
+    <string name="firewall_settings_enable_desc">Internetzugang pro App über WLAN und mobile Daten steuern</string>
+    <string name="firewall_block_roaming">Bei Roaming blockieren</string>
+    <string name="firewall_network_roaming">Roaming</string>
+    <string name="firewall_block_lan">Lokales Netzwerk (LAN) blockieren</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">Jeden Tag</string>
+    <string name="firewall_schedule_preset_weekdays">Wochentags</string>
+    <string name="firewall_schedule_preset_weekends">Wochenenden</string>
+    <string name="firewall_config_tab_general">Allgemein</string>
+    <string name="firewall_block_new_apps_title">Neue Apps standardmäßig blockieren</string>
+    <string name="firewall_block_new_apps_desc">Internetzugang für neu installierte Apps automatisch blockieren</string>
 </resources>

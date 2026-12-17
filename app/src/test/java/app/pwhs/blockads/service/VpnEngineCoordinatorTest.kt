@@ -188,9 +188,10 @@ class VpnEngineCoordinatorTest {
 
         providerId = "system"
         coordinator.handleLinkPropertiesChanged(adapter, linkProps(listOf("10.0.0.1")))
-        verify { adapter.configureDns("PLAIN", "10.0.0.1", "9.9.9.9", "https://dns.test/q", "") }
+        // Physical network DNS (192.168.1.1 from setUp) takes precedence over callback LinkProperties.
+        verify(exactly = 1) { adapter.configureDns("PLAIN", "192.168.1.1", "9.9.9.9", "https://dns.test/q", "") }
         coordinator.handleLinkPropertiesChanged(adapter, null)
-        verify { adapter.configureDns("PLAIN", "8.8.8.8", "9.9.9.9", "https://dns.test/q", "") }
+        verify(exactly = 2) { adapter.configureDns("PLAIN", "192.168.1.1", "9.9.9.9", "https://dns.test/q", "") }
     }
 
     @Test

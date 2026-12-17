@@ -122,4 +122,20 @@
     <string name="update_action_install">Установить</string>
     <string name="update_action_restart">Перезапустить для обновления</string>
     <string name="update_error_prefix">Ошибка обновления: %1$s</string>
+    <string name="settings_ai_domain_shield">AI-щит доменов (Бета)</string>
+    <string name="settings_ai_domain_shield_desc">Использовать локальный ИИ на устройстве для офлайн-обнаружения и блокировки новых рекламных доменов и трекеров</string>
+    <string name="settings_ai_downloading">Загрузка ИИ-модели (~270 КБ)…</string>
+    <string name="settings_ai_download_failed">Не удалось загрузить ИИ-модель. Проверьте подключение.</string>
+    <string name="ai_shield_status_ready">Модель готова (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Модель не загружена</string>
+    <string name="ai_shield_sensitivity_title">Чувствительность обнаружения</string>
+    <string name="ai_shield_sensitivity_safe">Безопасная</string>
+    <string name="ai_shield_sensitivity_balanced">Сбалансированная</string>
+    <string name="ai_shield_sensitivity_strict">Строгая</string>
+    <string name="ai_shield_action_update">Загрузить / Обновить модель</string>
+    <string name="ai_shield_action_update_desc">Получить последнюю модель BTRE (~270 КБ) с GitHub Releases</string>
+    <string name="ai_shield_action_delete">Удалить модель</string>
+    <string name="ai_shield_action_delete_desc">Удалить загруженные файлы ИИ и отключить AI Shield</string>
+    <string name="ai_shield_update_success">ИИ-модель обновлена (%1$s)</string>
+    <string name="ai_shield_deleted">ИИ-модель удалена</string>
 </resources>

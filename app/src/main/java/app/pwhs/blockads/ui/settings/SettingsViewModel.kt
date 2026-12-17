@@ -13,6 +13,7 @@ import app.pwhs.blockads.data.dao.FilterListDao
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.data.entities.BackupCategory
 import app.pwhs.blockads.data.entities.CustomDnsRule
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.entities.FilterListBackup
@@ -31,16 +32,19 @@ import app.pwhs.blockads.worker.DailySummaryScheduler
 import app.pwhs.blockads.worker.FilterUpdateScheduler
 import app.pwhs.blockads.service.IptablesManager
 import app.pwhs.blockads.service.RootProxyService
+import app.pwhs.blockads.utils.BackupInspectionResult
 import app.pwhs.blockads.utils.CrashReportingManager
 import app.pwhs.blockads.utils.ExportHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -55,6 +59,7 @@ class SettingsViewModel(
     private val customDnsRuleDao: CustomDnsRuleDao,
     private val firewallRuleDao: FirewallRuleDao,
     private val backupManager: app.pwhs.blockads.utils.SettingsBackupManager? = null,
+    private val aiModelDownloadManager: app.pwhs.blockads.data.remote.AiModelDownloadManager? = null,
     application: Application,
 ) : AndroidViewModel(application) {
 
@@ -109,10 +114,16 @@ class SettingsViewModel(
 
     val safeSearchEnabled: StateFlow<Boolean> = appPrefs.safeSearchEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
-
     val youtubeRestrictedMode: StateFlow<Boolean> = appPrefs.youtubeRestrictedMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val aiDomainShieldEnabled: StateFlow<Boolean> = appPrefs.aiDomainShieldEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    private val _aiModelVersion = MutableStateFlow(aiModelDownloadManager?.getInstalledVersion())
+    val aiModelVersion: StateFlow<String?> = _aiModelVersion.asStateFlow()
+
+    private val _isDownloadingAiModel = MutableStateFlow(false)
+    val isDownloadingAiModel: StateFlow<Boolean> = _isDownloadingAiModel.asStateFlow()
 
     val dailySummaryEnabled: StateFlow<Boolean> = appPrefs.dailySummaryEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -169,6 +180,46 @@ class SettingsViewModel(
 
     fun setAutoReconnect(enabled: Boolean) {
         viewModelScope.launch { appPrefs.setAutoReconnect(enabled) }
+    }
+
+    fun setAiDomainShieldEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            if (!enabled) {
+                appPrefs.setAiDomainShieldEnabled(false)
+                filterRepo.aiDomainShieldEnabled = false
+                return@launch
+            }
+            val manager = aiModelDownloadManager
+            if (manager == null || manager.isModelDownloaded()) {
+                appPrefs.setAiDomainShieldEnabled(true)
+                filterRepo.aiDomainShieldEnabled = true
+                filterRepo.reloadAiClassifier()
+                // Silently check for OTA model updates in background
+                if (manager != null) {
+                    launch(Dispatchers.IO) {
+                        manager.downloadOrUpdate().onSuccess { ver ->
+                            _aiModelVersion.value = ver
+                            filterRepo.reloadAiClassifier()
+                        }
+                    }
+                }
+                return@launch
+            }
+            if (_isDownloadingAiModel.value) return@launch
+            _isDownloadingAiModel.value = true
+            val result = manager.downloadOrUpdate(force = true)
+            _isDownloadingAiModel.value = false
+            result.onSuccess { ver ->
+                _aiModelVersion.value = ver
+                appPrefs.setAiDomainShieldEnabled(true)
+                filterRepo.aiDomainShieldEnabled = true
+                filterRepo.reloadAiClassifier()
+            }.onFailure {
+                appPrefs.setAiDomainShieldEnabled(false)
+                filterRepo.aiDomainShieldEnabled = false
+                _events.toast(R.string.settings_ai_download_failed)
+            }
+        }
     }
 
     fun setCrashReportingEnabled(enabled: Boolean) {
@@ -388,8 +439,14 @@ class SettingsViewModel(
         }
     }
 
+    private val _pendingImportBackup = MutableStateFlow<BackupInspectionResult?>(null)
+    val pendingImportBackup: StateFlow<BackupInspectionResult?> = _pendingImportBackup.asStateFlow()
+
     // ── Export Settings ──────────────────────────────────────────────
-    fun exportSettings(uri: Uri? = null) {
+    fun exportSettings(
+        uri: Uri? = null,
+        categories: Set<BackupCategory> = BackupCategory.entries.toSet()
+    ) {
         viewModelScope.launch {
             try {
                 val targetUri = withContext(Dispatchers.IO) {
@@ -401,7 +458,7 @@ class SettingsViewModel(
                     )
                 }
                 val mgr = backupManager ?: createFallbackBackupManager()
-                mgr.exportBackup(targetUri)
+                mgr.exportBackup(targetUri, categories)
                 _events.toast(R.string.filter_settings_export)
             } catch (e: Exception) {
                 timber.log.Timber.e(e, "Export settings failed, attempting Downloads fallback")
@@ -415,7 +472,7 @@ class SettingsViewModel(
                             )
                         }
                         val mgr = backupManager ?: createFallbackBackupManager()
-                        mgr.exportBackup(fallbackUri)
+                        mgr.exportBackup(fallbackUri, categories)
                         _events.toast(R.string.filter_settings_export)
                         return@launch
                     } catch (e2: Exception) {
@@ -428,11 +485,30 @@ class SettingsViewModel(
     }
 
     // ── Import Settings ──────────────────────────────────────────────
-    fun importSettings(uri: Uri) {
+    fun inspectBackupForImport(uri: Uri) {
         viewModelScope.launch {
             try {
                 val mgr = backupManager ?: createFallbackBackupManager()
-                mgr.importBackup(uri)
+                _pendingImportBackup.value = mgr.inspectBackup(uri)
+            } catch (e: Exception) {
+                timber.log.Timber.e(e, "Inspect backup failed for URI: %s", uri)
+                _events.toast(R.string.filter_import_failed, listOf("${e.message}"))
+            }
+        }
+    }
+
+    fun dismissPendingImport() {
+        _pendingImportBackup.value = null
+    }
+
+    fun importSettings(
+        uri: Uri,
+        categories: Set<BackupCategory> = BackupCategory.entries.toSet()
+    ) {
+        viewModelScope.launch {
+            try {
+                val mgr = backupManager ?: createFallbackBackupManager()
+                mgr.importBackup(uri, categories)
                 _events.toast(R.string.filter_settings_imported)
                 requestVpnRestart()
             } catch (e: Exception) {
@@ -443,10 +519,11 @@ class SettingsViewModel(
     }
 
     private fun createFallbackBackupManager(): app.pwhs.blockads.utils.SettingsBackupManager {
+        val db = app.pwhs.blockads.data.AppDatabase.getInstance(getApplication())
         val configDao = try {
             org.koin.java.KoinJavaComponent.get<app.pwhs.blockads.data.dao.ConfigDao>(app.pwhs.blockads.data.dao.ConfigDao::class.java)
         } catch (_: Exception) {
-            app.pwhs.blockads.data.AppDatabase.getInstance(getApplication()).configDao()
+            db.configDao()
         }
         return app.pwhs.blockads.utils.SettingsBackupManager(
             context = getApplication(),
@@ -456,7 +533,8 @@ class SettingsViewModel(
             customDnsRuleDao = customDnsRuleDao,
             firewallRuleDao = firewallRuleDao,
             configDao = configDao,
-            filterRepo = filterRepo
+            filterRepo = filterRepo,
+            elementRuleDao = db.elementRuleDao()
         )
     }
 

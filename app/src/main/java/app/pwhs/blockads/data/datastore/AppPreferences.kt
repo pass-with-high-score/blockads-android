@@ -145,6 +145,12 @@ class AppPreferences internal constructor(
     val sniProxyRulesJson: Flow<String> get() = vpnSecurity.sniProxyRulesJson
     suspend fun getSniProxyRulesJsonSnapshot(): String = vpnSecurity.getSniProxyRulesJsonSnapshot()
     suspend fun setSniProxyRulesJson(json: String) = vpnSecurity.setSniProxyRulesJson(json)
+    val aiDomainShieldEnabled: Flow<Boolean> get() = vpnSecurity.aiDomainShieldEnabled
+    suspend fun getAiDomainShieldEnabledSnapshot(): Boolean = vpnSecurity.getAiDomainShieldEnabledSnapshot()
+    suspend fun setAiDomainShieldEnabled(enabled: Boolean) = vpnSecurity.setAiDomainShieldEnabled(enabled)
+    val aiDomainShieldThreshold: Flow<Float> get() = vpnSecurity.aiDomainShieldThreshold
+    suspend fun getAiDomainShieldThresholdSnapshot(): Float = vpnSecurity.getAiDomainShieldThresholdSnapshot()
+    suspend fun setAiDomainShieldThreshold(threshold: Float) = vpnSecurity.setAiDomainShieldThreshold(threshold)
     val lastMilestoneBlocked: Flow<Long> get() = vpnSecurity.lastMilestoneBlocked
     val lastSeenMilestoneDialog: Flow<Long> get() = vpnSecurity.lastSeenMilestoneDialog
     val activeProfileId: Flow<Long> get() = vpnSecurity.activeProfileId

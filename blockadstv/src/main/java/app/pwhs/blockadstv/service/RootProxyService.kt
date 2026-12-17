@@ -153,6 +153,12 @@ class RootProxyService : Service() {
                 }
 
                 // 1. Load filters
+                filterRepo.aiDomainShieldEnabled = runCatching {
+                    tvPrefs.getAiDomainShieldEnabledSnapshot()
+                }.getOrDefault(false)
+                filterRepo.aiDomainShieldThreshold = runCatching {
+                    tvPrefs.getAiDomainShieldThresholdSnapshot()
+                }.getOrDefault(app.pwhs.blockadstv.utils.AiDomainClassifier.DEFAULT_THRESHOLD)
                 filterRepo.seedDefaultsIfNeeded()
                 val result = filterRepo.loadAllEnabledFilters()
                 val domainCount = result.getOrDefault(0)

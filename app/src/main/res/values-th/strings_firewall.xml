@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">ภายหลัง</string>
     <string name="firewall_prompt_pending_banner">%1$d แอปกำลังรอการอนุญาต</string>
     <string name="firewall_prompt_reopen">ตรวจสอบ</string>
+    <string name="firewall_settings_title">การตั้งค่าไฟร์วอลล์</string>
+    <string name="firewall_settings_section_general">ทั่วไป</string>
+    <string name="firewall_settings_section_behavior">พฤติกรรมเริ่มต้น</string>
+    <string name="firewall_settings_enable_desc">ควบคุมการเข้าถึงอินเทอร์เน็ตของแต่ละแอปผ่าน Wi-Fi และข้อมูลมือถือ</string>
+    <string name="firewall_block_roaming">บล็อกเมื่อโรมมิ่ง</string>
+    <string name="firewall_network_roaming">โรมมิ่ง</string>
+    <string name="firewall_block_lan">บล็อกเครือข่ายท้องถิ่น (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">ทุกวัน</string>
+    <string name="firewall_schedule_preset_weekdays">วันธรรมดา</string>
+    <string name="firewall_schedule_preset_weekends">สุดสัปดาห์</string>
+    <string name="firewall_config_tab_general">ทั่วไป</string>
+    <string name="firewall_block_new_apps_title">บล็อกแอปใหม่โดยค่าเริ่มต้น</string>
+    <string name="firewall_block_new_apps_desc">บล็อกการเข้าถึงอินเทอร์เน็ตโดยอัตโนมัติสำหรับแอปที่เพิ่งติดตั้งใหม่</string>
 </resources>

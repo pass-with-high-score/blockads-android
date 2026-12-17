@@ -104,6 +104,9 @@ data object CertInstallationWizardKey : NavKey
 data object GeoIpKey : NavKey
 
 @Serializable
+data object AiShieldKey : NavKey
+
+@Serializable
 data object VpnSettingsKey : NavKey
 
 @Serializable

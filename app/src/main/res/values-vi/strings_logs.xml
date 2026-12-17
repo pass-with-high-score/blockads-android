@@ -30,6 +30,8 @@
     <string name="log_time_range_7d">7d</string>
     <string name="log_filter_all_apps">Tất cả ứng dụng</string>
     <string name="log_bulk_selected">Đã chọn %d</string>
+    <string name="log_bulk_blocked">Đã chặn %1$d tên miền</string>
+    <string name="log_bulk_whitelisted">Đã cho phép %1$d tên miền</string>
     <string name="log_wildcard_whitelist_domain">Cho phép tất cả tên miền con</string>
     <string name="log_wildcard_whitelisted">Tên miền %1$s và tất cả tên miền con đã được cho phép</string>
     <string name="log_action_unblock">Bỏ chặn</string>
@@ -79,4 +81,22 @@
     <string name="log_retention_7d">Sau 7 ngày</string>
     <string name="log_blocked_named">Đã chặn: %s</string>
     <string name="log_action_undone">Đã hoàn tác hành động</string>
+    <string name="log_action_export">Xuất nhật ký</string>
+    <string name="log_action_clear">Xóa nhật ký</string>
+    <string name="log_detail_section_domain">Tên miền</string>
+    <string name="log_detail_section_app">Ứng dụng</string>
+    <string name="log_action_remove_allow_for_app">Xóa quy tắc cho phép với %1$s</string>
+    <string name="log_action_remove_block_for_app">Xóa quy tắc chặn với %1$s</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">Phân tích AI trên thiết bị</string>
+    <string name="log_ai_verdict_ad">Quảng cáo / Theo dõi</string>
+    <string name="log_ai_verdict_suspicious">Đáng ngờ</string>
+    <string name="log_ai_verdict_safe">Có vẻ an toàn</string>
+    <string name="log_ai_signal_ad_keyword">Từ khóa quảng cáo</string>
+    <string name="log_ai_signal_subdomain_ad">Tên miền phụ quảng cáo</string>
+    <string name="log_ai_signal_suspicious_tld">Đuôi tên miền đáng ngờ</string>
+    <string name="log_ai_signal_high_entropy">Độ ngẫu nhiên cao</string>
+    <string name="log_ai_signal_safe_prefix">Tiền tố dịch vụ an toàn</string>
+    <string name="log_ai_suggest_block">Gợi ý: Chặn tên miền này</string>
+    <string name="log_ai_suggest_whitelist">Có vẻ an toàn · Thêm vào danh sách trắng</string>
 </resources>

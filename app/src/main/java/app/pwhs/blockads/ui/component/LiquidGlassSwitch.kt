@@ -307,6 +307,7 @@ fun LiquidGlassSwitch(
             val slop = viewConfiguration.touchSlop
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
                 val startFrac = if (checked) 1f else 0f
                 var dragFrac = startFrac
                 var dragging = false
@@ -317,6 +318,7 @@ fun LiquidGlassSwitch(
                     val ev = awaitPointerEvent()
                     val ch = ev.changes.firstOrNull { it.id == down.id } ?: ev.changes.firstOrNull()
                     if (ch == null || !ch.pressed) {
+                        if (!cancelled) ch?.consume()
                         val commit = when {
                             cancelled -> checked
                             dragging -> dragFrac >= 0.5f

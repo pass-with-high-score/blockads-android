@@ -6,6 +6,7 @@ import app.pwhs.blockads.data.dao.FilterListDao
 import app.pwhs.blockads.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.remote.FilterDownloadManager
+import app.pwhs.blockads.utils.AiDomainClassifier
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
@@ -41,6 +42,34 @@ class FilterListRepository(
         const val BLOCK_REASON_SECURITY = "SECURITY"
         const val BLOCK_REASON_FIREWALL = "FIREWALL"
         const val BLOCK_REASON_UPSTREAM_DNS = "upstream_dns"
+        const val BLOCK_REASON_AI_SHIELD = AiDomainClassifier.BLOCK_REASON_AI_SHIELD
+    }
+
+    @Volatile
+    var aiDomainShieldEnabled: Boolean = false
+
+    @Volatile
+    var aiDomainShieldThreshold: Float = AiDomainClassifier.DEFAULT_THRESHOLD
+
+    @Volatile
+    private var aiClassifierLoaded: Boolean = false
+
+    @Volatile
+    private var aiClassifier: AiDomainClassifier? = null
+
+    private fun isBlockedByAi(domain: String): Boolean {
+        if (!aiDomainShieldEnabled) return false
+        if (!aiClassifierLoaded) {
+            aiClassifierLoaded = true
+            aiClassifier = AiDomainClassifier.getOrLoad(context)
+        }
+        val verdict = aiClassifier?.classify(domain) ?: return false
+        return verdict.score >= aiDomainShieldThreshold
+    }
+
+    fun reloadAiClassifier() {
+        aiClassifier = AiDomainClassifier.reload(context)
+        aiClassifierLoaded = aiClassifier != null
     }
 
     // Paths to pre-compiled binary files for Go Native Engine (CSV strings)
@@ -136,7 +165,7 @@ class FilterListRepository(
             CustomRuleMatcher.MATCH_BLOCK -> true
             else -> {
                 if (checkDomainAndParents(domain) { whitelistedDomains.contains(it) }) return false
-                false
+                isBlockedByAi(domain)
             }
         }
     }
@@ -148,7 +177,13 @@ class FilterListRepository(
                 if (checkDomainAndParents(domain) { whitelistedDomains.contains(it) }) 0L else 1L
             }
             else -> {
-                if (checkDomainAndParents(domain) { whitelistedDomains.contains(it) }) 0L else -1L
+                if (checkDomainAndParents(domain) { whitelistedDomains.contains(it) }) {
+                    0L
+                } else if (isBlockedByAi(domain)) {
+                    1L
+                } else {
+                    -1L
+                }
             }
         }
     }
@@ -161,7 +196,15 @@ class FilterListRepository(
         return when (customRuleMatcher.matchGlobal(domain)) {
             CustomRuleMatcher.MATCH_ALLOW -> ""
             CustomRuleMatcher.MATCH_BLOCK -> BLOCK_REASON_CUSTOM_RULE
-            else -> ""
+            else -> {
+                if (checkDomainAndParents(domain) { whitelistedDomains.contains(it) }) {
+                    ""
+                } else if (isBlockedByAi(domain)) {
+                    BLOCK_REASON_AI_SHIELD
+                } else {
+                    ""
+                }
+            }
         }
     }
 
@@ -182,9 +225,9 @@ class FilterListRepository(
         Timber.d("Loaded ${whitelistedDomains.size} whitelisted domains")
     }
 
-    suspend fun seedDefaultsIfNeeded(allowInStore: Boolean = false) = seeder.seedDefaultsIfNeeded(allowInStore)
+    suspend fun seedDefaultsIfNeeded(allowInStore: Boolean = false): Boolean = seeder.seedDefaultsIfNeeded(allowInStore)
 
-    suspend fun fetchAndSyncRemoteFilterLists() = seeder.fetchAndSyncRemoteFilterLists()
+    suspend fun fetchAndSyncRemoteFilterLists(allowInStore: Boolean = false): Boolean = seeder.fetchAndSyncRemoteFilterLists(allowInStore)
 
     internal fun parseRemoteFilterJson(json: String): List<app.pwhs.blockads.data.remote.models.FilterList> =
         seeder.parseFilterJson(json)

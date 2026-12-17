@@ -64,7 +64,9 @@ import app.pwhs.blockads.ui.data.HttpsFilteringKey
 import app.pwhs.blockads.ui.data.HttpsSettingsKey
 import app.pwhs.blockads.ui.data.HttpsSkippedDomainsKey
 import app.pwhs.blockads.ui.data.CertInstallationWizardKey
+import app.pwhs.blockads.ui.data.AiShieldKey
 import app.pwhs.blockads.ui.data.GeoIpKey
+import app.pwhs.blockads.ui.settings.aishield.AiShieldScreen
 import app.pwhs.blockads.ui.httpsfiltering.wizard.CertInstallationWizardScreen
 import app.pwhs.blockads.ui.settings.geoip.GeoIpScreen
 import app.pwhs.blockads.ui.data.LogsKey
@@ -213,6 +215,7 @@ fun HomeApp(
                     is HttpsSkippedDomainsKey -> SettingsDetailPane.HTTPS_SKIPPED_DOMAINS
                     is DnsProviderKey -> SettingsDetailPane.DNS_PROVIDER
                     is GeoIpKey -> SettingsDetailPane.GEO_IP
+                    is AiShieldKey -> SettingsDetailPane.AI_SHIELD
                     else -> null
                 }
                 if (mappedPane != null) {
@@ -311,6 +314,10 @@ fun HomeApp(
                                 FeatureBadgeKind.FILTER_RULES -> {
                                     showBottomBar = true
                                     currentTab = BottomBarScreen.FilterSetup
+                                }
+                                FeatureBadgeKind.AI_SHIELD -> {
+                                    showBottomBar = false
+                                    homeStack.add(AiShieldKey)
                                 }
                                 FeatureBadgeKind.TUNNEL_MODE -> Unit
                             }
@@ -412,6 +419,10 @@ fun HomeApp(
                         onNavigateToGeoIp = {
                             showBottomBar = false
                             settingsStack.add(GeoIpKey)
+                        },
+                        onNavigateToAiShield = {
+                            showBottomBar = false
+                            settingsStack.add(AiShieldKey)
                         },
                         onNavigateToTailscale = {
                             showBottomBar = false
@@ -740,6 +751,13 @@ fun HomeApp(
                 }
                 entry<GeoIpKey> {
                     GeoIpScreen(
+                        onNavigateBack = {
+                            safePop(currentBackStack)
+                        }
+                    )
+                }
+                entry<AiShieldKey> {
+                    AiShieldScreen(
                         onNavigateBack = {
                             safePop(currentBackStack)
                         }

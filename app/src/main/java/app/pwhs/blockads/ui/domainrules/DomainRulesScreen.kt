@@ -77,6 +77,10 @@ fun DomainRulesScreen(
     val profileFilterRules by viewModel.profileFilterRules.collectAsStateWithLifecycle()
     val sniProxyRules by viewModel.sniProxyRules.collectAsStateWithLifecycle()
     val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
+    val isRefreshingSniRules by viewModel.isRefreshingSniRules.collectAsStateWithLifecycle()
+    val sniProbeResults by viewModel.sniProbeResults.collectAsStateWithLifecycle()
+    val isProbingSniRules by viewModel.isProbingSniRules.collectAsStateWithLifecycle()
+    val showBuiltInSniDefaults by viewModel.showBuiltInSniDefaults.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -88,22 +92,26 @@ fun DomainRulesScreen(
     var showPresetSheet by remember { mutableStateOf(false) }
     var editingRule by remember { mutableStateOf<ParsedFilterRule?>(null) }
     var selectedRuleIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var isReorderMode by remember { mutableStateOf(false) }
+    var isManageMode by remember { mutableStateOf(false) }
 
     val pagerState = rememberPagerState(initialPage = 0) { 3 }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
 
-    BackHandler(enabled = selectedRuleIds.isNotEmpty() || isReorderMode) {
-        if (selectedRuleIds.isNotEmpty()) selectedRuleIds = emptySet() else isReorderMode = false
+    BackHandler(enabled = isManageMode || selectedRuleIds.isNotEmpty()) {
+        selectedRuleIds = emptySet()
+        isManageMode = false
     }
 
-    LaunchedEffect(pagerState.currentPage) {
+    LaunchedEffect(pagerState.currentPage, showBuiltInSniDefaults) {
         selectedRuleIds = emptySet()
+        isManageMode = false
         if (pagerState.currentPage == 2) {
-            isReorderMode = false
             viewModel.loadInstalledAppsIfNeeded()
+            if (showBuiltInSniDefaults) {
+                viewModel.refreshBuiltInSniRules(force = false)
+            }
         }
     }
 
@@ -162,9 +170,15 @@ fun DomainRulesScreen(
             DomainRulesTopBar(
                 totalRules = displayableRules.size + sniProxyRules.size,
                 selectedCount = selectedRuleIds.size,
-                isReorderMode = isReorderMode,
+                isManageMode = isManageMode,
                 showRuleActions = pagerState.currentPage != 2,
-                onClearSelection = { selectedRuleIds = emptySet() },
+                onExitManageMode = {
+                    selectedRuleIds = emptySet()
+                    isManageMode = false
+                },
+                onEnterManageMode = {
+                    isManageMode = true
+                },
                 onSelectAll = {
                     val allIds = activeTabRules.map { it.id.ifEmpty { it.rawLine } }.toSet()
                     selectedRuleIds = if (selectedRuleIds.containsAll(allIds) && allIds.isNotEmpty()) {
@@ -173,52 +187,48 @@ fun DomainRulesScreen(
                         allIds
                     }
                 },
+                onBulkToggle = {
+                    val targets = activeTabRules.filter {
+                        it.id.ifEmpty { it.rawLine } in selectedRuleIds
+                    }
+                    val shouldEnable = targets.any { !it.isEnabled }
+                    viewModel.bulkSetRulesEnabled(targets, shouldEnable)
+                },
                 onBulkDelete = {
                     val targets = activeTabRules.filter {
                         it.id.ifEmpty { it.rawLine } in selectedRuleIds
                     }
                     viewModel.bulkDeleteRules(targets)
                     selectedRuleIds = emptySet()
-                },
-                onToggleReorderMode = {
-                    selectedRuleIds = emptySet()
-                    isReorderMode = !isReorderMode
+                    isManageMode = false
                 },
                 onOpenPresets = { showPresetSheet = true },
                 onOpenDocs = { showRuleDocSheet = true },
-                onOpenImport = { showImportDialog = true },
-                onAddClick = {
-                    if (pagerState.currentPage == 2) {
-                        viewModel.loadInstalledAppsIfNeeded()
-                        editingSniProxyRule = null
-                        sniProxyPresetYouTube = false
-                        showSniProxyDialog = true
-                    } else {
-                        showAddDialog = true
-                    }
-                }
+                onOpenImport = { showImportDialog = true }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                modifier = Modifier.padding(bottom = LocalFloatingBottomBarPadding.current),
-                onClick = {
-                    if (pagerState.currentPage == 2) {
-                        viewModel.loadInstalledAppsIfNeeded()
-                        editingSniProxyRule = null
-                        sniProxyPresetYouTube = false
-                        showSniProxyDialog = true
-                    } else {
-                        showAddDialog = true
-                    }
-                },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = stringResource(R.string.whitelist_domains_add)
-                )
+            if (!isManageMode) {
+                FloatingActionButton(
+                    modifier = Modifier.padding(bottom = LocalFloatingBottomBarPadding.current),
+                    onClick = {
+                        if (pagerState.currentPage == 2) {
+                            viewModel.loadInstalledAppsIfNeeded()
+                            editingSniProxyRule = null
+                            sniProxyPresetYouTube = false
+                            showSniProxyDialog = true
+                        } else {
+                            showAddDialog = true
+                        }
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = stringResource(R.string.whitelist_domains_add)
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -353,11 +363,15 @@ fun DomainRulesScreen(
                         rules = whitelistRules,
                         appLabelMap = appLabelMap,
                         selectedIds = selectedRuleIds,
-                        isReorderMode = isReorderMode,
+                        isManageMode = isManageMode,
+                        onEnterManageWithItem = { id ->
+                            isManageMode = true
+                            selectedRuleIds = setOf(id)
+                        },
                         onToggleSelect = { id ->
                             selectedRuleIds = if (id in selectedRuleIds) selectedRuleIds - id else selectedRuleIds + id
                         },
-                        onSwapPriority = { a, b -> viewModel.swapRulePriority(a, b) },
+                        onReorder = { reordered -> viewModel.reorderCustomRules(reordered) },
                         onToggle = { viewModel.toggleProfileRule(it) },
                         onRemove = { viewModel.removeProfileRule(it) },
                         onEdit = {
@@ -369,11 +383,15 @@ fun DomainRulesScreen(
                         rules = blocklistRules,
                         appLabelMap = appLabelMap,
                         selectedIds = selectedRuleIds,
-                        isReorderMode = isReorderMode,
+                        isManageMode = isManageMode,
+                        onEnterManageWithItem = { id ->
+                            isManageMode = true
+                            selectedRuleIds = setOf(id)
+                        },
                         onToggleSelect = { id ->
                             selectedRuleIds = if (id in selectedRuleIds) selectedRuleIds - id else selectedRuleIds + id
                         },
-                        onSwapPriority = { a, b -> viewModel.swapRulePriority(a, b) },
+                        onReorder = { reordered -> viewModel.reorderCustomRules(reordered) },
                         onToggle = { viewModel.toggleProfileRule(it) },
                         onRemove = { viewModel.removeProfileRule(it) },
                         onEdit = {
@@ -393,6 +411,13 @@ fun DomainRulesScreen(
                         SniProxyTab(
                             rules = filteredSniRules,
                             installedApps = installedApps,
+                            probeResults = sniProbeResults,
+                            isRefreshing = isRefreshingSniRules,
+                            isProbingAll = isProbingSniRules,
+                            showBuiltInDefaults = showBuiltInSniDefaults,
+                            onRefreshBuiltIns = { viewModel.refreshBuiltInSniRules(force = true) },
+                            onProbeAll = { viewModel.probeAllSniProxyRules() },
+                            onProbeRule = { viewModel.probeSniProxyRule(it) },
                             onToggle = { viewModel.toggleSniProxyRule(it) },
                             onDelete = { viewModel.deleteSniProxyRule(it) },
                             onEdit = {
@@ -419,6 +444,7 @@ fun DomainRulesScreen(
         AddEditSniProxyRuleDialog(
             initialRule = editingSniProxyRule,
             presetYouTube = sniProxyPresetYouTube,
+            showPresets = showBuiltInSniDefaults,
             installedApps = installedApps,
             onDismiss = {
                 showSniProxyDialog = false

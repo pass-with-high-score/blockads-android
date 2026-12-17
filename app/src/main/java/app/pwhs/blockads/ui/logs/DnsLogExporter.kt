@@ -33,6 +33,7 @@ object DnsLogExporter {
             FilterListRepository.BLOCK_REASON_SECURITY -> "Security Protection"
             FilterListRepository.BLOCK_REASON_FIREWALL -> "Firewall"
             FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() -> "Upstream DNS"
+            FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() -> "AI Shield"
             FilterListRepository.BLOCK_REASON_FILTER_LIST -> "Filter List"
             else -> {
                 if (blockedBy.isBlank()) {

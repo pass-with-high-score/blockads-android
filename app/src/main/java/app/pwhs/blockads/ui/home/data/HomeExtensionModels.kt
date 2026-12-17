@@ -17,7 +17,6 @@ data class ActiveDnsInfo(
 
 @Immutable
 data class SecurityShieldInfo(
-    val enabledSecurityFilters: Int = 0,
     val httpsFilteringEnabled: Boolean = false,
     val firewallEnabled: Boolean = false,
     val privateDnsWarning: Boolean = false,

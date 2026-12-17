@@ -88,6 +88,15 @@ class FilterUpdateWorker(
             // Always reload engine in case any filters updated their binaries
             filterListRepository.loadAllEnabledFilters()
 
+            // 3. Silently check & update on-device AI model if user opted into AI Domain Shield
+            runCatching {
+                if (appPreferences.getAiDomainShieldEnabledSnapshot()) {
+                    getKoin().getOrNull<app.pwhs.blockads.data.remote.AiModelDownloadManager>()
+                        ?.downloadOrUpdate()
+                        ?.onSuccess { filterListRepository.reloadAiClassifier() }
+                }
+            }
+
             if (isAnySuccess) {
                 // Show notification based on preference
                 when (notificationType) {

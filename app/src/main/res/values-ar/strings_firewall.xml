@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">لاحقًا</string>
     <string name="firewall_prompt_pending_banner">%1$d تطبيق(ات) بانتظار الإذن</string>
     <string name="firewall_prompt_reopen">مراجعة</string>
+    <string name="firewall_settings_title">إعدادات جدار الحماية</string>
+    <string name="firewall_settings_section_general">عام</string>
+    <string name="firewall_settings_section_behavior">السلوك الافتراضي</string>
+    <string name="firewall_settings_enable_desc">التحكم في وصول كل تطبيق إلى الإنترنت عبر Wi-Fi وبيانات الجوال</string>
+    <string name="firewall_block_roaming">الحظر أثناء التجوال</string>
+    <string name="firewall_network_roaming">التجوال</string>
+    <string name="firewall_block_lan">حظر الشبكة المحلية (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">كل يوم</string>
+    <string name="firewall_schedule_preset_weekdays">أيام الأسبوع</string>
+    <string name="firewall_schedule_preset_weekends">عطلة نهاية الأسبوع</string>
+    <string name="firewall_config_tab_general">عام</string>
+    <string name="firewall_block_new_apps_title">حظر التطبيقات الجديدة افتراضياً</string>
+    <string name="firewall_block_new_apps_desc">حظر الوصول إلى الإنترنت تلقائياً للتطبيقات المثبتة حديثاً</string>
 </resources>

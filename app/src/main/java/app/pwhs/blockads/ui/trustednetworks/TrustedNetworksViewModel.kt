@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.TrustedNetworkManager
+import app.pwhs.blockads.utils.AnalyticsTracker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +44,7 @@ class TrustedNetworksViewModel(
     fun setPauseOnTrustedEnabled(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.setPauseOnTrustedEnabled(enabled)
+            AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.TRUSTED_WIFI_PAUSE, enabled)
             if (enabled) {
                 appPrefs.setUseSystemDnsOnTrustedEnabled(false)
             }
@@ -52,6 +54,7 @@ class TrustedNetworksViewModel(
     fun setUseSystemDnsOnTrustedEnabled(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.setUseSystemDnsOnTrustedEnabled(enabled)
+            AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.TRUSTED_WIFI_DNS, enabled)
             if (enabled) {
                 appPrefs.setPauseOnTrustedEnabled(false)
             }

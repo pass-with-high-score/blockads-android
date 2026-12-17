@@ -296,6 +296,8 @@ fun LogEntryItem(
                             Triple(stringResource(R.string.block_reason_firewall), MaterialTheme.colorScheme.primary, BlockSource.FIREWALL)
                         app.pwhs.blockads.data.repository.FilterListRepository.BLOCK_REASON_UPSTREAM_DNS, "UPSTREAM_DNS" -> 
                             Triple(stringResource(R.string.block_reason_upstream_dns), app.pwhs.blockads.ui.theme.UpstreamDnsPurple, BlockSource.UPSTREAM_DNS)
+                        app.pwhs.blockads.data.repository.FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() ->
+                            Triple(stringResource(R.string.block_reason_ai_shield), BlockSource.AI_SHIELD.color, BlockSource.AI_SHIELD)
                         else -> {
                             val firstId = entry.blockedBy.split(",").first()
                             Triple(

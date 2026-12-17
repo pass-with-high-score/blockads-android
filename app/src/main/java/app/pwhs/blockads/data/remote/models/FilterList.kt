@@ -15,6 +15,16 @@ data class FilterStats(
     val removeParams: Int = 0,
 )
 
+@Serializable
+data class RemoteSniProxyConfig(
+    val targetIp: String = "",
+    val targetIps: List<String> = emptyList(),
+    val targetPort: Int = 443,
+    val packageNames: List<String> = emptyList(),
+    val domains: List<String> = emptyList(),
+    val updatedAt: String = "",
+)
+
 /**
  * Data class representing a filter list from the remote or bundled filter_lists.json.
  * Used for syncing pre-compiled filter URLs from the server.
@@ -35,4 +45,6 @@ data class FilterList(
     val originalUrl: String? = null,
     val downloadUrl: String? = null,
     val stats: FilterStats? = null,
+    val sniDomains: List<String>? = null,
+    val sniProxy: RemoteSniProxyConfig? = null,
 )

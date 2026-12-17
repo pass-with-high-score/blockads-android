@@ -242,6 +242,12 @@ class VpnEngineCoordinator(
         val filterHttp3 = httpsFilteringEnabled && appPrefs.getFilterHttp3Snapshot()
         val blockDohBypass = appPrefs.getBlockDohBypassSnapshot()
         val blockWebRtc = appPrefs.getBlockWebRtcLeakSnapshot()
+        filterRepo.aiDomainShieldEnabled = runCatching {
+            appPrefs.getAiDomainShieldEnabledSnapshot()
+        }.getOrDefault(false)
+        filterRepo.aiDomainShieldThreshold = runCatching {
+            appPrefs.getAiDomainShieldThresholdSnapshot()
+        }.getOrDefault(app.pwhs.blockads.utils.AiDomainClassifier.DEFAULT_THRESHOLD)
         val sniProxyRules = app.pwhs.blockads.data.model.SniProxyRuleCodec.fromJsonList(
             appPrefs.getSniProxyRulesJsonSnapshot()
         )

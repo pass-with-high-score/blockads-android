@@ -17,4 +17,18 @@
     <string name="firewall_prompt_later">나중에</string>
     <string name="firewall_prompt_pending_banner">%1$d개 앱이 권한을 기다리는 중</string>
     <string name="firewall_prompt_reopen">검토</string>
+    <string name="firewall_settings_title">방화벽 설정</string>
+    <string name="firewall_settings_section_general">일반</string>
+    <string name="firewall_settings_section_behavior">기본 동작</string>
+    <string name="firewall_settings_enable_desc">Wi-Fi 및 모바일 데이터에서 앱별 인터넷 액세스 제어</string>
+    <string name="firewall_block_roaming">로밍 시 차단</string>
+    <string name="firewall_network_roaming">로밍</string>
+    <string name="firewall_block_lan">로컬 네트워크(LAN) 차단</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">매일</string>
+    <string name="firewall_schedule_preset_weekdays">평일</string>
+    <string name="firewall_schedule_preset_weekends">주말</string>
+    <string name="firewall_config_tab_general">일반</string>
+    <string name="firewall_block_new_apps_title">새 앱 기본 차단</string>
+    <string name="firewall_block_new_apps_desc">새로 설치된 앱의 인터넷 액세스를 자동으로 차단합니다</string>
 </resources>

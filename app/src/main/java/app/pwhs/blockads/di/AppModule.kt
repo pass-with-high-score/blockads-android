@@ -93,6 +93,7 @@ val appModule = module {
 
     // Repository
     single { FilterDownloadManager(androidContext(), get()) }
+    single { app.pwhs.blockads.data.remote.AiModelDownloadManager(androidContext(), get()) }
     single {
         FilterListRepository(
             context = androidContext(),
@@ -170,7 +171,8 @@ val appModule = module {
             customDnsRuleDao = get(),
             firewallRuleDao = get(),
             configDao = get(),
-            filterRepo = get()
+            filterRepo = get(),
+            elementRuleDao = get()
         )
     }
     viewModel {
@@ -183,6 +185,15 @@ val appModule = module {
             customDnsRuleDao = get(),
             firewallRuleDao = get(),
             backupManager = get(),
+            aiModelDownloadManager = get(),
+            application = androidApplication()
+        )
+    }
+    viewModel {
+        app.pwhs.blockads.ui.settings.aishield.AiShieldViewModel(
+            appPrefs = get(),
+            filterRepo = get(),
+            downloadManager = get(),
             application = androidApplication()
         )
     }

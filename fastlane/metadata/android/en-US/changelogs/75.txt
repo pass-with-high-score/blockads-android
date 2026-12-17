@@ -1,0 +1,6 @@
+- Full config backup v3 with selective Export/Import categories
+- Built-in SNI Proxy presets with live health check and latency test
+- Unified Domain Rules manage mode with drag-to-reorder and bulk toggle
+- Per-day Firewall schedules, LAN & roaming block, and block new apps by default
+- GeoIP country detail sheet with map and resolved IP logging
+- Improved WebRTC STUN blocking, ProtonVPN session stability, and UI fixes

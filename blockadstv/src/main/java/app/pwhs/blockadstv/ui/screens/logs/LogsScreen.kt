@@ -315,8 +315,13 @@ private fun LogEntryRow(
                 }
                 if (entry.isBlocked && !entry.blockedBy.isNullOrEmpty()) {
                     Spacer(modifier = Modifier.width(8.dp))
+                    val reasonLabel = if (entry.blockedBy.equals("ai_shield", ignoreCase = true)) {
+                        "AI Shield"
+                    } else {
+                        entry.blockedBy
+                    }
                     Text(
-                        text = "[${entry.blockedBy}]",
+                        text = "[$reasonLabel]",
                         style = MaterialTheme.typography.labelSmall,
                         color = DangerRed,
                     )

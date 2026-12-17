@@ -4,10 +4,12 @@ import android.content.Context
 import android.net.Uri
 import app.pwhs.blockads.data.dao.ConfigDao
 import app.pwhs.blockads.data.dao.CustomDnsRuleDao
+import app.pwhs.blockads.data.dao.ElementRuleDao
 import app.pwhs.blockads.data.dao.FilterListDao
 import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.data.entities.BackupCategory
 import app.pwhs.blockads.data.entities.ConfigProfile
 import app.pwhs.blockads.data.entities.ConfigProfileBackup
 import app.pwhs.blockads.data.entities.CustomDnsRule
@@ -28,6 +30,12 @@ import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.io.File
 
+data class BackupInspectionResult(
+    val uri: Uri,
+    val version: Int,
+    val availableCategories: Set<BackupCategory>
+)
+
 class SettingsBackupManager(
     private val context: Context,
     private val appPrefs: AppPreferences,
@@ -37,6 +45,7 @@ class SettingsBackupManager(
     private val firewallRuleDao: FirewallRuleDao,
     private val configDao: ConfigDao,
     private val filterRepo: FilterListRepository,
+    private val elementRuleDao: ElementRuleDao? = null,
 ) {
 
     private val jsonPretty = Json {
@@ -49,70 +58,88 @@ class SettingsBackupManager(
         coerceInputValues = true
     }
 
-    suspend fun exportBackup(uri: Uri) = withContext(Dispatchers.IO) {
-        val currentDnsId = appPrefs.dnsProviderId.first()
-        val currentUpstream = appPrefs.upstreamDns.first()
-        val currentFallback = appPrefs.fallbackDns.first()
-        val customRules = customDnsRuleDao.getAll()
-        val whitelistDomains = whitelistDomainDao.getAll().first()
-        val filterLists = filterListDao.getEnabled()
-        val whitelistedApps = appPrefs.getWhitelistedAppsSnapshot()
-        val firewallRules = firewallRuleDao.getEnabledRules()
-        val autoReconnect = appPrefs.autoReconnect.first()
-        val safeSearch = appPrefs.safeSearchEnabled.first()
-        val youtubeRestricted = appPrefs.youtubeRestrictedMode.first()
-        val firewallEnabled = appPrefs.firewallEnabled.first()
-        val dailySummary = appPrefs.dailySummaryEnabled.first()
-        val milestoneNotifs = appPrefs.milestoneNotificationsEnabled.first()
-        val themeMode = appPrefs.themeMode.first()
-        val appLanguage = appPrefs.appLanguage.first()
+    suspend fun exportBackup(
+        uri: Uri,
+        categories: Set<BackupCategory> = BackupCategory.entries.toSet()
+    ) = withContext(Dispatchers.IO) {
+        val selected = categories.ifEmpty { BackupCategory.entries.toSet() }
+        val configProfiles = if (BackupCategory.RULES_AND_FILTERS in selected) {
+            val currentDnsId = appPrefs.dnsProviderId.first()
+            val currentUpstream = appPrefs.upstreamDns.first()
+            val currentFallback = appPrefs.fallbackDns.first()
+            val customRules = customDnsRuleDao.getAll()
+            val whitelistDomains = whitelistDomainDao.getAll().first()
+            val filterLists = filterListDao.getEnabled()
+            val whitelistedApps = appPrefs.getWhitelistedAppsSnapshot()
+            val firewallRules = firewallRuleDao.getEnabledRules()
+            val autoReconnect = appPrefs.autoReconnect.first()
+            val safeSearch = appPrefs.safeSearchEnabled.first()
+            val youtubeRestricted = appPrefs.youtubeRestrictedMode.first()
+            val firewallEnabled = appPrefs.firewallEnabled.first()
+            val dailySummary = appPrefs.dailySummaryEnabled.first()
+            val milestoneNotifs = appPrefs.milestoneNotificationsEnabled.first()
+            val themeMode = appPrefs.themeMode.first()
+            val appLanguage = appPrefs.appLanguage.first()
 
-        val fullActiveContent = ProfileUnifiedConfigHelper.generateFullProfile(
-            selectedDnsProviderId = currentDnsId,
-            customDnsIps = listOf(currentUpstream, currentFallback),
-            customRules = customRules,
-            whitelistDomains = whitelistDomains,
-            enabledFilterLists = filterLists,
-            whitelistedApps = whitelistedApps,
-            firewallRules = firewallRules,
-            autoReconnect = autoReconnect,
-            safeSearchEnabled = safeSearch,
-            youtubeRestrictedMode = youtubeRestricted,
-            firewallEnabled = firewallEnabled,
-            dailySummaryEnabled = dailySummary,
-            milestoneNotificationsEnabled = milestoneNotifs,
-            themeMode = themeMode,
-            appLanguage = appLanguage
-        )
-
-        val existingProfiles = configDao.getAll()
-        val configProfiles = if (existingProfiles.isEmpty()) {
-            listOf(
-                ConfigProfileBackup(
-                    name = ConfigProfile.DEFAULT_NAME,
-                    content = fullActiveContent,
-                    isActive = true,
-                    isBuiltIn = true
-                )
+            val fullActiveContent = ProfileUnifiedConfigHelper.generateFullProfile(
+                selectedDnsProviderId = currentDnsId,
+                customDnsIps = listOf(currentUpstream, currentFallback),
+                customRules = customRules,
+                whitelistDomains = whitelistDomains,
+                enabledFilterLists = filterLists,
+                whitelistedApps = whitelistedApps,
+                firewallRules = firewallRules,
+                autoReconnect = autoReconnect,
+                safeSearchEnabled = safeSearch,
+                youtubeRestrictedMode = youtubeRestricted,
+                firewallEnabled = firewallEnabled,
+                dailySummaryEnabled = dailySummary,
+                milestoneNotificationsEnabled = milestoneNotifs,
+                themeMode = themeMode,
+                appLanguage = appLanguage
             )
-        } else {
-            val active = configDao.getActive() ?: existingProfiles.first()
-            existingProfiles.map { c ->
-                ConfigProfileBackup(
-                    name = c.name,
-                    content = if (c.id == active.id) fullActiveContent else c.content,
-                    remoteUrl = c.remoteUrl,
-                    autoUpdate = c.autoUpdate,
-                    isActive = c.isActive,
-                    isBuiltIn = c.isBuiltIn,
-                    icon = c.icon
+
+            val existingProfiles = configDao.getAll()
+            if (existingProfiles.isEmpty()) {
+                listOf(
+                    ConfigProfileBackup(
+                        name = ConfigProfile.DEFAULT_NAME,
+                        content = fullActiveContent,
+                        isActive = true,
+                        isBuiltIn = true
+                    )
                 )
+            } else {
+                val active = configDao.getActive() ?: existingProfiles.first()
+                existingProfiles.map { c ->
+                    ConfigProfileBackup(
+                        name = c.name,
+                        content = if (c.id == active.id) fullActiveContent else c.content,
+                        remoteUrl = c.remoteUrl,
+                        autoUpdate = c.autoUpdate,
+                        isActive = c.isActive,
+                        isBuiltIn = c.isBuiltIn,
+                        icon = c.icon
+                    )
+                }
             }
+        } else {
+            emptyList()
         }
 
+        val fullConfig = SettingsBackupFullConfigHelper.captureFullConfig(
+            appPrefs = appPrefs,
+            filterListDao = filterListDao,
+            firewallRuleDao = firewallRuleDao,
+            elementRuleDao = elementRuleDao,
+            categories = selected
+        )
+
         val backup = SettingsBackup(
-            version = 2,
-            configProfiles = configProfiles
+            version = 3,
+            configProfiles = configProfiles,
+            includedCategories = selected.map { it.name },
+            fullConfig = fullConfig
         )
 
         ExportHelper.openOutputStream(context, uri)?.use { out ->
@@ -120,19 +147,40 @@ class SettingsBackupManager(
         } ?: throw IllegalStateException("Cannot open output stream for URI: $uri")
     }
 
-    suspend fun importBackup(uri: Uri) = withContext(Dispatchers.IO) {
-        val rawJson = if (uri.scheme == "file") {
-            uri.path?.let { File(it).readText(Charsets.UTF_8) }
+    suspend fun inspectBackup(uri: Uri): BackupInspectionResult = withContext(Dispatchers.IO) {
+        val rawJson = readUriText(uri)
+        val backup = decodeBackupJson(rawJson)
+        val available = if (backup.includedCategories.isNotEmpty()) {
+            backup.includedCategories.mapNotNull { name ->
+                runCatching { BackupCategory.valueOf(name) }.getOrNull()
+            }.toSet()
+        } else if (backup.fullConfig != null) {
+            BackupCategory.entries.toSet()
         } else {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                input.bufferedReader(Charsets.UTF_8).readText()
-            }
-        } ?: throw IllegalStateException("Cannot read file from URI: $uri")
+            setOf(
+                BackupCategory.RULES_AND_FILTERS,
+                BackupCategory.DNS,
+                BackupCategory.FIREWALL,
+                BackupCategory.APPEARANCE_AND_APP
+            )
+        }
+        BackupInspectionResult(
+            uri = uri,
+            version = backup.version,
+            availableCategories = available.ifEmpty { BackupCategory.entries.toSet() }
+        )
+    }
 
+    suspend fun importBackup(
+        uri: Uri,
+        categories: Set<BackupCategory> = BackupCategory.entries.toSet()
+    ) = withContext(Dispatchers.IO) {
+        val selected = categories.ifEmpty { BackupCategory.entries.toSet() }
+        val rawJson = readUriText(uri)
         val backup = decodeBackupJson(rawJson)
 
-        // 1. Config profiles — restore all profiles and apply active profile's .conf
-        if (backup.configProfiles.isNotEmpty()) {
+        // 1. Config profiles — restore profiles and apply active profile's .conf when rules/filters are selected
+        if (backup.configProfiles.isNotEmpty() && BackupCategory.RULES_AND_FILTERS in selected) {
             val existingProfiles = configDao.getAll()
             var activeProfileIdToSet: Long? = null
             var activeProfileContent: String? = null
@@ -195,8 +243,21 @@ class SettingsBackupManager(
             }
         }
 
-        // 2. Backward-compatible fallback for legacy v1 backups
-        if (backup.version == 1 || backup.configProfiles.isEmpty()) {
+        // 2. Restore full v3 app configuration for selected categories
+        backup.fullConfig?.let { fullConfig ->
+            SettingsBackupFullConfigHelper.restoreFullConfig(
+                config = fullConfig,
+                context = context,
+                appPrefs = appPrefs,
+                filterListDao = filterListDao,
+                firewallRuleDao = firewallRuleDao,
+                elementRuleDao = elementRuleDao,
+                categories = selected
+            )
+        }
+
+        // 3. Backward-compatible fallback for legacy v1 backups
+        if (backup.version == 1 || (backup.configProfiles.isEmpty() && backup.fullConfig == null)) {
             restoreLegacySettings(backup)
             if (backup.configProfiles.isEmpty()) {
                 val active = configDao.getActive() ?: configDao.getAll().firstOrNull()
@@ -218,6 +279,16 @@ class SettingsBackupManager(
         // 3. Reload repository in-memory caches
         filterRepo.loadWhitelist()
         filterRepo.loadCustomRules()
+    }
+
+    private fun readUriText(uri: Uri): String {
+        return if (uri.scheme == "file") {
+            uri.path?.let { File(it).readText(Charsets.UTF_8) }
+        } else {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                input.bufferedReader(Charsets.UTF_8).readText()
+            }
+        } ?: throw IllegalStateException("Cannot read file from URI: $uri")
     }
 
     private suspend fun restoreLegacySettings(backup: SettingsBackup) {

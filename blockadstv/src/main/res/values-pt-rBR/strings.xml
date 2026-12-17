@@ -122,4 +122,20 @@
     <string name="update_action_install">Instalar</string>
     <string name="update_action_restart">Reiniciar para atualizar</string>
     <string name="update_error_prefix">Erro de atualização: %1$s</string>
+    <string name="settings_ai_domain_shield">Escudo de Domínios IA (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">Usar IA no dispositivo para detectar e bloquear offline novos domínios de anúncios e rastreadores</string>
+    <string name="settings_ai_downloading">Baixando modelo de IA (~270 KB)…</string>
+    <string name="settings_ai_download_failed">Falha ao baixar o modelo de IA. Verifique sua conexão.</string>
+    <string name="ai_shield_status_ready">Modelo pronto (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Modelo não baixado</string>
+    <string name="ai_shield_sensitivity_title">Sensibilidade de detecção</string>
+    <string name="ai_shield_sensitivity_safe">Seguro</string>
+    <string name="ai_shield_sensitivity_balanced">Equilibrado</string>
+    <string name="ai_shield_sensitivity_strict">Rigoroso</string>
+    <string name="ai_shield_action_update">Baixar / Atualizar modelo</string>
+    <string name="ai_shield_action_update_desc">Obter o modelo BTRE mais recente (~270 KB) do GitHub Releases</string>
+    <string name="ai_shield_action_delete">Excluir modelo</string>
+    <string name="ai_shield_action_delete_desc">Remover arquivos de IA baixados e desativar o AI Shield</string>
+    <string name="ai_shield_update_success">Modelo de IA atualizado (%1$s)</string>
+    <string name="ai_shield_deleted">Modelo de IA excluído</string>
 </resources>

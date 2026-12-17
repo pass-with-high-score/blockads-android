@@ -15,6 +15,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,7 +28,9 @@ class OnboardingViewModelTest {
     @get:Rule
     val mainRule = MainDispatcherRule()
 
-    private val appPrefs: AppPreferences = mockk(relaxed = true)
+    private val appPrefs: AppPreferences = mockk(relaxed = true) {
+        every { crashReportingEnabled } returns flowOf(false)
+    }
     private val vm by lazy { OnboardingViewModel(appPrefs, mockk<Application>(relaxed = true)) }
 
     @After

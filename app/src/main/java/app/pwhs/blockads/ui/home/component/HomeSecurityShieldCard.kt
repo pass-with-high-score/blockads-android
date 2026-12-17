@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Https
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,7 +42,6 @@ import app.pwhs.blockads.ui.theme.TextSecondary
 @Composable
 fun HomeSecurityShieldCard(
     info: SecurityShieldInfo,
-    onFiltersClick: () -> Unit,
     onHttpsClick: () -> Unit,
     onFirewallClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -100,14 +98,6 @@ fun HomeSecurityShieldCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SecurityLayerTile(
-                    icon = Icons.Default.Shield,
-                    title = stringResource(R.string.home_security_filters_label),
-                    status = stringResource(R.string.home_security_filters_count, info.enabledSecurityFilters),
-                    accentColor = if (info.enabledSecurityFilters > 0) SecurityOrange else TextSecondary,
-                    onClick = onFiltersClick,
-                    modifier = Modifier.weight(1f),
-                )
                 SecurityLayerTile(
                     icon = Icons.Default.Https,
                     title = stringResource(R.string.home_security_https_label),

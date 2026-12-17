@@ -122,4 +122,20 @@
     <string name="update_action_install">Installieren</string>
     <string name="update_action_restart">Zum Aktualisieren neu starten</string>
     <string name="update_error_prefix">Update-Fehler: %1$s</string>
+    <string name="settings_ai_domain_shield">KI-Domain-Schutz (Beta)</string>
+    <string name="settings_ai_domain_shield_desc">On-Device-KI verwenden, um neue Werbe- &amp; Tracker-Domains offline zu erkennen und zu blockieren</string>
+    <string name="settings_ai_downloading">KI-Modell wird heruntergeladen (~270 KB)…</string>
+    <string name="settings_ai_download_failed">KI-Modell konnte nicht heruntergeladen werden. Verbindung prüfen.</string>
+    <string name="ai_shield_status_ready">Modell bereit (%1$s)</string>
+    <string name="ai_shield_not_downloaded">Modell nicht heruntergeladen</string>
+    <string name="ai_shield_sensitivity_title">Erkennungsempfindlichkeit</string>
+    <string name="ai_shield_sensitivity_safe">Sicher</string>
+    <string name="ai_shield_sensitivity_balanced">Ausgewogen</string>
+    <string name="ai_shield_sensitivity_strict">Streng</string>
+    <string name="ai_shield_action_update">Modell herunterladen / aktualisieren</string>
+    <string name="ai_shield_action_update_desc">Neuestes BTRE-Modell (~270 KB) von GitHub Releases laden</string>
+    <string name="ai_shield_action_delete">Modell löschen</string>
+    <string name="ai_shield_action_delete_desc">Heruntergeladene KI-Dateien entfernen und AI Shield deaktivieren</string>
+    <string name="ai_shield_update_success">KI-Modell aktualisiert (%1$s)</string>
+    <string name="ai_shield_deleted">KI-Modell gelöscht</string>
 </resources>

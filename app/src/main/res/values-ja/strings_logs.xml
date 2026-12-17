@@ -79,4 +79,24 @@
     <string name="log_retention_1d">1日後</string>
     <string name="log_retention_3d">3日後</string>
     <string name="log_retention_7d">7日後</string>
+    <string name="log_action_export">ログをエクスポート</string>
+    <string name="log_action_clear">ログをクリア</string>
+    <string name="log_detail_section_domain">ドメイン</string>
+    <string name="log_detail_section_app">アプリ</string>
+    <string name="log_action_remove_allow_for_app">%1$s の許可を削除</string>
+    <string name="log_action_remove_block_for_app">%1$s のブロックを削除</string>
+    <string name="log_bulk_blocked">%1$d件のドメインをブロックしました</string>
+    <string name="log_bulk_whitelisted">%1$d件のドメインをホワイトリストに追加しました</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">オンデバイスAI分析</string>
+    <string name="log_ai_verdict_ad">広告 / トラッカー</string>
+    <string name="log_ai_verdict_suspicious">不審</string>
+    <string name="log_ai_verdict_safe">安全の可能性が高い</string>
+    <string name="log_ai_signal_ad_keyword">広告キーワード</string>
+    <string name="log_ai_signal_subdomain_ad">広告サブドメイン</string>
+    <string name="log_ai_signal_suspicious_tld">不審なTLD</string>
+    <string name="log_ai_signal_high_entropy">高エントロピー</string>
+    <string name="log_ai_signal_safe_prefix">安全なサービス接頭辞</string>
+    <string name="log_ai_suggest_block">推奨: ドメインをブロック</string>
+    <string name="log_ai_suggest_whitelist">安全の可能性が高い · ホワイトリストに追加</string>
 </resources>

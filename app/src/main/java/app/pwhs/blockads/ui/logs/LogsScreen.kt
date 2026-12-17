@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -106,6 +107,10 @@ fun LogsScreen(
 
     UiEventEffect(viewModel.events)
 
+    BackHandler(enabled = selectionMode) {
+        viewModel.clearSelection()
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.undoEvents.collect { event ->
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -164,6 +169,9 @@ fun LogsScreen(
                 onToggleRecordDnsLogs = { viewModel.setRecordDnsLogs(!recordDnsLogs) },
                 onExportLogs = { viewModel.exportLogs() },
                 onClearLogs = { showClearConfirm = true },
+                onSelectAll = { viewModel.selectAllVisible() },
+                onBulkWhitelist = { viewModel.bulkWhitelistSelected() },
+                onBulkBlock = { viewModel.bulkBlockSelected() },
                 logRetentionDays = logRetentionDays,
                 onOpenRetentionSettings = { showRetentionDialog = true },
                 grouping = grouping,

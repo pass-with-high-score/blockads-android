@@ -73,6 +73,9 @@ fun SettingsScreen(
     val routingMode by tvPrefs.routingMode.collectAsStateWithLifecycle(
         initialValue = TvPreferences.ROUTING_MODE_DIRECT
     )
+    val aiShieldEnabled by tvPrefs.aiDomainShieldEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val aiShieldThreshold by tvPrefs.aiDomainShieldThreshold.collectAsStateWithLifecycle(initialValue = 0.70f)
+    val aiDownloadManager: app.pwhs.blockadstv.data.remote.AiModelDownloadManager = koinInject()
 
     var isUpdatingFilters by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<String?>(null) }
@@ -80,6 +83,7 @@ fun SettingsScreen(
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showModeDialog by remember { mutableStateOf(false) }
+    var showAiShieldDialog by remember { mutableStateOf(false) }
     var showUpdateChannelDialog by remember { mutableStateOf(false) }
     val updateController: TvUpdateController = koinInject()
     val updateState by updateController.state.collectAsStateWithLifecycle()
@@ -114,6 +118,17 @@ fun SettingsScreen(
                 }
                 showModeDialog = false
             },
+        )
+    }
+
+    if (showAiShieldDialog) {
+        AiShieldSettingsDialog(
+            isEnabled = aiShieldEnabled,
+            threshold = aiShieldThreshold,
+            tvPrefs = tvPrefs,
+            filterRepo = filterRepo,
+            downloadManager = aiDownloadManager,
+            onDismiss = { showAiShieldDialog = false }
         )
     }
 
@@ -199,6 +214,23 @@ fun SettingsScreen(
                     onClick = {
                         scope.launch { tvPrefs.setStartOnBoot(!startOnBoot) }
                     },
+                )
+            }
+
+            // AI Domain Shield (Beta)
+            item {
+                val aiSub = if (aiShieldEnabled) {
+                    "${stringResource(R.string.ai_shield_status_ready, aiDownloadManager.getInstalledVersion() ?: "v7")} · ${(aiShieldThreshold * 100).toInt()}%"
+                } else {
+                    stringResource(R.string.settings_ai_domain_shield_desc)
+                }
+                SettingListItem(
+                    iconRes = R.drawable.ic_settings_block_mode,
+                    title = stringResource(R.string.settings_ai_domain_shield),
+                    subtitle = aiSub,
+                    isToggle = false,
+                    isEnabled = aiShieldEnabled,
+                    onClick = { showAiShieldDialog = true },
                 )
             }
 

@@ -79,4 +79,24 @@
     <string name="log_retention_1d">לאחר יום אחד</string>
     <string name="log_retention_3d">לאחר 3 ימים</string>
     <string name="log_retention_7d">לאחר 7 ימים</string>
+    <string name="log_action_export">ייצא יומנים</string>
+    <string name="log_action_clear">נקה יומנים</string>
+    <string name="log_detail_section_domain">דומיין</string>
+    <string name="log_detail_section_app">אפליקציה</string>
+    <string name="log_action_remove_allow_for_app">הסר היתר עבור %1$s</string>
+    <string name="log_action_remove_block_for_app">הסר חסימה עבור %1$s</string>
+    <string name="log_bulk_blocked">נחסמו %1$d דומיינים</string>
+    <string name="log_bulk_whitelisted">נוספו %1$d דומיינים לרשימה הלבנה</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">ניתוח AI במכשיר</string>
+    <string name="log_ai_verdict_ad">פרסומת / מעקב</string>
+    <string name="log_ai_verdict_suspicious">חשוד</string>
+    <string name="log_ai_verdict_safe">סביר שבטוח</string>
+    <string name="log_ai_signal_ad_keyword">מילת מפתח פרסומית</string>
+    <string name="log_ai_signal_subdomain_ad">תת-דומיין פרסומי</string>
+    <string name="log_ai_signal_suspicious_tld">סיומת חשודה</string>
+    <string name="log_ai_signal_high_entropy">אנטרופיה גבוהה</string>
+    <string name="log_ai_signal_safe_prefix">קידומת שירות בטוחה</string>
+    <string name="log_ai_suggest_block">מומלץ: חסום דומיין</string>
+    <string name="log_ai_suggest_whitelist">סביר שבטוח · הוסף לרשימה הלבנה</string>
 </resources>

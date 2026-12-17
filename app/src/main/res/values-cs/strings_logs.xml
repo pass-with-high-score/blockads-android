@@ -79,4 +79,24 @@
     <string name="log_retention_1d">Po 1 dni</string>
     <string name="log_retention_3d">Po 3 dnech</string>
     <string name="log_retention_7d">Po 7 dnech</string>
+    <string name="log_action_export">Exportovat protokoly</string>
+    <string name="log_action_clear">Vymazat protokoly</string>
+    <string name="log_detail_section_domain">Doména</string>
+    <string name="log_detail_section_app">Aplikace</string>
+    <string name="log_action_remove_allow_for_app">Odebrat povolení pro %1$s</string>
+    <string name="log_action_remove_block_for_app">Odebrat blokování pro %1$s</string>
+    <string name="log_bulk_blocked">Zablokováno %1$d domén</string>
+    <string name="log_bulk_whitelisted">Na seznam povolených přidáno %1$d domén</string>
+    <string name="block_reason_ai_shield">AI Shield</string>
+    <string name="log_ai_analysis_title">AI analýza v zařízení</string>
+    <string name="log_ai_verdict_ad">Reklama / Tracker</string>
+    <string name="log_ai_verdict_suspicious">Podezřelé</string>
+    <string name="log_ai_verdict_safe">Pravděpodobně bezpečné</string>
+    <string name="log_ai_signal_ad_keyword">Reklamní klíčové slovo</string>
+    <string name="log_ai_signal_subdomain_ad">Reklamní subdoména</string>
+    <string name="log_ai_signal_suspicious_tld">Podezřelá TLD</string>
+    <string name="log_ai_signal_high_entropy">Vysoká entropie</string>
+    <string name="log_ai_signal_safe_prefix">Bezpečná předpona služby</string>
+    <string name="log_ai_suggest_block">Doporučeno: Zablokovat doménu</string>
+    <string name="log_ai_suggest_whitelist">Pravděpodobně bezpečné · Povolit doménu</string>
 </resources>

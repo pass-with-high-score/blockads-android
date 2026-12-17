@@ -390,7 +390,6 @@ fun HomeEditableStatsList(
 
                                 HomeWidgetId.SECURITY_SHIELD -> HomeSecurityShieldCard(
                                     info = securityShieldInfo,
-                                    onFiltersClick = onNavigateToFilters,
                                     onHttpsClick = onNavigateToHttpsFiltering,
                                     onFirewallClick = onNavigateToFirewall,
                                 )
