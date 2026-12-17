@@ -106,7 +106,8 @@ jobs:
       - name: Build Phone release APKs and Store AAB
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleFdroidRelease :app:assembleGithubRelease :app:bundleStoreRelease
+          ./gradlew :app:assembleFdroidRelease :app:assembleGithubRelease
+          ./gradlew :app:bundleStoreRelease
 
       - name: Verify Room AppDatabase_Impl in release APKs
         run: |
@@ -177,7 +178,8 @@ jobs:
       - name: Build TV release APKs and Store AAB
         run: |
           chmod +x gradlew
-          ./gradlew :blockadstv:assembleFdroidRelease :blockadstv:assembleGithubRelease :blockadstv:bundleStoreRelease
+          ./gradlew :blockadstv:assembleFdroidRelease :blockadstv:assembleGithubRelease
+          ./gradlew :blockadstv:bundleStoreRelease
 
       - name: Upload TV build outputs
         uses: actions/upload-artifact@v4
