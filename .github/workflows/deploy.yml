@@ -12,30 +12,24 @@ concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
-jobs:
-  deploy:
-    name: Build & Deploy to Github Release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      # Forks set a repository variable TUNNEL_REPO pointing at their own
-      # releases; unset resolves from upstream (see settings.gradle.kts).
-      TUNNEL_REPO: ${{ vars.TUNNEL_REPO }}
-      PLAY_STORE_KEY_BASE64: ${{ secrets.PLAY_STORE_KEY_BASE64 }}
+env:
+  # Forks set a repository variable TUNNEL_REPO pointing at their own
+  # releases; unset resolves from upstream (see settings.gradle.kts).
+  TUNNEL_REPO: ${{ vars.TUNNEL_REPO }}
 
+jobs:
+  test:
+    name: Unit Tests (${{ matrix.flavor }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [Fdroid, Store, Github]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Set Version Name
-        run: |
-          echo "VERSION_NAME=${{ github.ref_name }}" >> $GITHUB_ENV
-          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> $GITHUB_ENV
-
-      - name: Set up JDK 17
+      - name: Set up JDK 17 & 21
         uses: actions/setup-java@v4
         with:
           # 21 for the unit-test toolchain (Robolectric's SDK 36 runtime); 17, listed last, stays the default.
@@ -44,56 +38,75 @@ jobs:
             17
           distribution: 'temurin'
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run ${{ matrix.flavor }} unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:test${{ matrix.flavor }}DebugUnitTest
+
+  lint:
+    name: Lint (${{ matrix.flavor }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [Fdroid, Store, Github]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          ruby-version: '3.2'
-          bundler-cache: true
+          java-version: '17'
+          distribution: 'temurin'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Signing
-      - name: Decode keystore
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > blockads-release.jks
-
-      - name: Create key.properties
+      - name: Run ${{ matrix.flavor }} release lint
         run: |
+          chmod +x gradlew
+          ./gradlew :app:lint${{ matrix.flavor }}Release
+
+  build-app:
+    name: Build Phone (APKs + Store AAB)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set reproducible build timestamp
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> $GITHUB_ENV
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure signing & Sentry
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > blockads-release.jks
           cat > key.properties <<EOF
           storeFile=blockads-release.jks
           storePassword=${{ secrets.STORE_PASSWORD }}
           keyAlias=${{ secrets.KEY_ALIAS }}
           keyPassword=${{ secrets.KEY_PASSWORD }}
           EOF
+          echo "auth.token=${{ secrets.SENTRY_AUTH_TOKEN }}" > sentry.properties
 
-      - name: Create Sentry properties file
+      - name: Build Phone release APKs and Store AAB
         run: |
-          echo "auth.token=${{ secrets.SENTRY_AUTH_TOKEN }}" > sentry.properties    
-
-      - name: Decode Play Store key
-        if: env.PLAY_STORE_KEY_BASE64 != '' && startsWith(github.ref_name, 'v')
-        run: echo "$PLAY_STORE_KEY_BASE64" | base64 --decode > fastlane/play-store-key.json    
-
-      # Build & Deploy
-      - name: Grant execute permission
-        run: chmod +x gradlew
-
-      - name: Unit tests
-        run: |
-          ./gradlew :app:testFdroidDebugUnitTest
-          ./gradlew :app:testStoreDebugUnitTest
-          ./gradlew :app:testGithubDebugUnitTest
-          ./gradlew --stop
-
-      - name: Lint
-        run: |
-          ./gradlew --max-workers=2 :app:lintFdroidRelease
-          ./gradlew --max-workers=2 :app:lintStoreRelease
-          ./gradlew --max-workers=2 :app:lintGithubRelease
-          ./gradlew --stop
-
-      - name: Build APK
-        run: bundle exec fastlane build_release
+          chmod +x gradlew
+          ./gradlew :app:assembleFdroidRelease :app:assembleGithubRelease :app:bundleStoreRelease
 
       - name: Verify Room AppDatabase_Impl in release APKs
         run: |
@@ -119,19 +132,117 @@ jobs:
               sys.exit(f"ERROR: AppDatabase_Impl missing from: {missing}")
           EOF
 
-      - name: Build Store AAB
-        run: ./gradlew :app:bundleStoreRelease :blockadstv:bundleStoreRelease
+      - name: Upload Phone build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-outputs
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/github/release/*.apk
+            app/build/outputs/bundle/storeRelease/*.aab
+          retention-days: 1
 
-      - name: Deploy to Play Store
-        if: env.PLAY_STORE_KEY_BASE64 != '' && startsWith(github.ref_name, 'v')
+  build-tv:
+    name: Build TV (APKs + Store AAB)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set reproducible build timestamp
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> $GITHUB_ENV
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure signing & Sentry
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > blockads-release.jks
+          cat > key.properties <<EOF
+          storeFile=blockads-release.jks
+          storePassword=${{ secrets.STORE_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          EOF
+          echo "auth.token=${{ secrets.SENTRY_AUTH_TOKEN }}" > sentry.properties
+
+      - name: Build TV release APKs and Store AAB
+        run: |
+          chmod +x gradlew
+          ./gradlew :blockadstv:assembleFdroidRelease :blockadstv:assembleGithubRelease :blockadstv:bundleStoreRelease
+
+      - name: Upload TV build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: tv-outputs
+          path: |
+            blockadstv/build/outputs/apk/release/*.apk
+            blockadstv/build/outputs/apk/github/release/*.apk
+            blockadstv/build/outputs/bundle/storeRelease/*.aab
+          retention-days: 1
+
+  release:
+    name: Publish GitHub Release & Play Store
+    needs: [test, lint, build-app, build-tv]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PLAY_STORE_KEY_BASE64: ${{ secrets.PLAY_STORE_KEY_BASE64 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set Version Name
+        run: echo "VERSION_NAME=${{ github.ref_name }}" >> $GITHUB_ENV
+
+      - name: Download Phone build outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: phone-outputs
+          path: app/build/outputs
+
+      - name: Download TV build outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: tv-outputs
+          path: blockadstv/build/outputs
+
+      - name: Set up Ruby for Fastlane
+        if: env.PLAY_STORE_KEY_BASE64 != '' && (startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'pre-'))
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+
+      - name: Decode Play Store key
+        if: env.PLAY_STORE_KEY_BASE64 != '' && (startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'pre-'))
+        run: echo "$PLAY_STORE_KEY_BASE64" | base64 --decode > fastlane/play-store-key.json
+
+      - name: Deploy to Play Store (Production for v*, Internal for beta/pre)
+        if: env.PLAY_STORE_KEY_BASE64 != '' && (startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'pre-'))
         id: play_store_deploy
         continue-on-error: true
         run: |
-          echo "Deploying to production track..."
-          bundle exec fastlane production
+          if [[ "${{ github.ref_name }}" == v* ]]; then
+            echo "Deploying to Google Play production track..."
+            bundle exec fastlane production
+          else
+            echo "Deploying beta/pre-release to Google Play internal track..."
+            bundle exec fastlane internal
+          fi
 
-      # Artifacts
-      - name: Upload release artifacts
+      - name: Upload combined release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-build
