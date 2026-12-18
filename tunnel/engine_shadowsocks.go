@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nqmgaming/blockads-tunnel/internal/openvpn"
 	"github.com/nqmgaming/blockads-tunnel/internal/proxy"
 	"github.com/nqmgaming/blockads-tunnel/internal/proxy/httpproxy"
 	"github.com/nqmgaming/blockads-tunnel/internal/proxy/hysteria2"
@@ -182,6 +183,20 @@ func (e *Engine) SetProxyNodeConfig(protocol string, configJSON string) error {
 		logf("Proxy node (%s) configured for %s (tag: %s)", client.Protocol(), client.ServerAddress(), client.Tag())
 		return nil
 
+	case "openvpn":
+		cfg, err := openvpn.FromJSON(configJSON)
+		if err != nil {
+			return err
+		}
+		client, err := openvpn.NewClient(cfg, e.protectFn)
+		if err != nil {
+			return err
+		}
+		e.ssClient.Store(nil)
+		e.storeProxyClient(client)
+		logf("Proxy node (openvpn) configured for %s (tag: %s)", client.ServerAddress(), client.Tag())
+		return nil
+
 	case "ssh":
 		cfg, err := ssh.FromJSON(configJSON)
 		if err != nil {
@@ -296,5 +311,3 @@ func (e *Engine) DialProxy(targetIP net.IP, targetPort int) (net.Conn, bool, err
 	}
 	return nil, false, nil
 }
-
-

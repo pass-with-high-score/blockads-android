@@ -1,4 +1,7 @@
 package app.pwhs.blockads.data.entities
+import app.pwhs.shared.data.entities.RuleType
+
+import app.pwhs.shared.data.entities.CustomDnsRule
 
 import kotlinx.serialization.Serializable
 

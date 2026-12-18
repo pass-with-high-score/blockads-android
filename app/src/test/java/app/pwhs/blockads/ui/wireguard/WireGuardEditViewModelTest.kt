@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.wireguard
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.cash.turbine.test
 import app.pwhs.blockads.data.datastore.AppPreferences
@@ -55,7 +57,7 @@ class WireGuardEditViewModelTest {
     private fun start(prefs: FakeWireGuardPrefs = FakeWireGuardPrefs(listOf(wgProfile("a", "Alpha")), activeId = "a")) {
         fake = prefs
         startKoin { modules(module { single { prefs.prefs } }) }
-        vm = WireGuardEditViewModel(mockk<Application>(relaxed = true))
+        vm = WireGuardEditViewModel(PlatformRepository(mockk<Application>(relaxed = true)))
     }
 
     @Test

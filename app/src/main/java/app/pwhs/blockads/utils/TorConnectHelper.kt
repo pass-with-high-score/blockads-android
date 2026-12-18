@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import app.pwhs.blockads.data.entities.ProxyProfile
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProtocol
 import app.pwhs.blockads.service.AdBlockVpnService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

@@ -1,6 +1,6 @@
 package app.pwhs.blockads.data.logging
 
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import timber.log.Timber
 
 /**

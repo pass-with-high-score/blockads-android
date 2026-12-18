@@ -1,30 +1,29 @@
 package app.pwhs.blockads.ui.home
 
-import android.content.Context
-import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.AppStat
-import app.pwhs.blockads.data.entities.BlockReasonStat
-import app.pwhs.blockads.data.entities.CountryStat
-import app.pwhs.blockads.data.entities.DailyStat
-import app.pwhs.blockads.data.entities.DnsLogEntry
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.AppStat
+import app.pwhs.shared.data.entities.BlockReasonStat
+import app.pwhs.shared.data.entities.CountryStat
+import app.pwhs.shared.data.entities.DailyStat
+import app.pwhs.shared.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProviders
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.entities.HourlyStat
-import app.pwhs.blockads.data.entities.ProxyProfile
-import app.pwhs.blockads.data.entities.ShadowsocksProfile
-import app.pwhs.blockads.data.entities.TopBlockedDomain
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.HourlyStat
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ShadowsocksProfile
+import app.pwhs.shared.data.entities.TopBlockedDomain
 import app.pwhs.blockads.data.entities.WireGuardProfile
 import app.pwhs.blockads.data.network.NetworkSpeed
 import app.pwhs.blockads.data.network.NetworkSpeedMonitor
 import app.pwhs.blockads.data.repository.FilterListRepository
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.IptablesManager
 import app.pwhs.blockads.service.NotificationHelper
@@ -58,7 +57,7 @@ import timber.log.Timber
 import java.util.concurrent.atomic.AtomicInteger
 
 class HomeViewModel(
-    context: Context,
+    private val platform: PlatformRepository,
     private val appPrefs: AppPreferences,
     dnsLogDao: DnsLogDao,
     private val filterRepo: FilterListRepository,
@@ -78,7 +77,7 @@ class HomeViewModel(
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     private val routingDelegate = HomeRoutingDelegate(
-        context = context,
+        platform = platform,
         scope = viewModelScope,
         appPrefs = appPrefs,
         filterRepo = filterRepo,
@@ -481,29 +480,9 @@ class HomeViewModel(
         }
     }
 
-    fun stopVpn(context: Context) {
-        if (RootProxyService.isRunning) RootProxyService.stop(context)
-        if (AdBlockVpnService.isRunning) {
-            val intent = Intent(context, AdBlockVpnService::class.java).apply {
-                action = AdBlockVpnService.ACTION_STOP
-            }
-            context.startService(intent)
-        }
-    }
+    fun stopVpn() = platform.stopVpn()
 
-    fun pauseVpn(context: Context) {
-        if (RootProxyService.isRunning) {
-            val intent = Intent(context, RootProxyService::class.java).apply {
-                action = RootProxyService.ACTION_PAUSE_1H
-            }
-            context.startService(intent)
-        } else if (AdBlockVpnService.isRunning) {
-            val intent = Intent(context, AdBlockVpnService::class.java).apply {
-                action = AdBlockVpnService.ACTION_PAUSE_1H
-            }
-            context.startService(intent)
-        }
-    }
+    fun pauseVpn() = platform.pauseVpn()
 
     fun preloadFilter() {
         if (_isLoading.value || filterRepo.domainCount > 0) return
@@ -535,4 +514,27 @@ class HomeViewModel(
     fun addToCustomBlockRules(domain: String) = routingDelegate.addToCustomBlockRules(domain)
     fun setRoutingMode(mode: String) = routingDelegate.setRoutingMode(mode)
     fun saveShadowsocksUri(uri: String): Result<ShadowsocksProfile> = routingDelegate.saveShadowsocksUri(uri)
+
+    fun onIntent(intent: HomeUiIntent) {
+        when (intent) {
+            is HomeUiIntent.SetRecentFilter -> setRecentFilter(intent.filter)
+            is HomeUiIntent.DismissMilestoneDialog -> dismissMilestoneDialog(intent.milestone)
+            HomeUiIntent.ToggleEditHome -> toggleEditHome()
+            is HomeUiIntent.SetEditingHome -> setEditingHome(intent.editing)
+            is HomeUiIntent.MoveHomeWidget -> moveHomeWidget(intent.fromIndex, intent.toIndex)
+            is HomeUiIntent.RemoveHomeWidget -> removeHomeWidget(intent.widget)
+            is HomeUiIntent.AddHomeWidget -> addHomeWidget(intent.widget)
+            HomeUiIntent.ResetHomeWidgets -> resetHomeWidgets()
+            HomeUiIntent.PreloadFilter -> preloadFilter()
+            HomeUiIntent.RetryLoadFilter -> retryLoadFilter()
+            is HomeUiIntent.AddToWhitelist -> addToWhitelist(intent.domain)
+            is HomeUiIntent.RemoveFromWhitelist -> removeFromWhitelist(intent.domain)
+            is HomeUiIntent.AddWildcardWhitelist -> addWildcardWhitelist(intent.domain)
+            is HomeUiIntent.AddToCustomBlockRules -> addToCustomBlockRules(intent.domain)
+            is HomeUiIntent.SetRoutingMode -> setRoutingMode(intent.mode)
+            is HomeUiIntent.SaveShadowsocksUri -> saveShadowsocksUri(intent.uri)
+            HomeUiIntent.DismissVpnRevokedWarning -> dismissVpnRevokedWarning()
+        }
+    }
+
 }

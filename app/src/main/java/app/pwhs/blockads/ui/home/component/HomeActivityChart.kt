@@ -25,8 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.DailyStat
-import app.pwhs.blockads.data.entities.HourlyStat
+import app.pwhs.shared.data.entities.DailyStat
+import app.pwhs.shared.data.entities.HourlyStat
 import app.pwhs.blockads.ui.theme.AccentBlue
 import app.pwhs.blockads.ui.theme.TextSecondary
 

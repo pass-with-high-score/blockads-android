@@ -1,18 +1,17 @@
 package app.pwhs.blockads.ui.domainrules
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.RuleType
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.RuleType
+import app.pwhs.shared.data.entities.WhitelistDomain
 import app.pwhs.blockads.data.model.SniProxyRule
 import app.pwhs.blockads.data.repository.FilterListRepository
-import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.domainrules.DomainRuleFormatters.formatRuleLine
 import app.pwhs.blockads.ui.domainrules.DomainRuleFormatters.normalizePackageNames
 import app.pwhs.blockads.ui.domainrules.DomainRuleFormatters.sanitizeDomain
@@ -39,10 +38,10 @@ class DomainRulesViewModel(
     private val customDnsRuleDao: CustomDnsRuleDao,
     private val filterRepo: FilterListRepository,
     appPrefs: AppPreferences,
-    application: Application
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository
+) : ViewModel() {
 
-    private val sniProxyDelegate = SniProxyRulesDelegate(appPrefs, application, viewModelScope)
+    private val sniProxyDelegate = SniProxyRulesDelegate(appPrefs, platform, viewModelScope)
     val sniProxyRules: StateFlow<List<SniProxyRule>> = sniProxyDelegate.rules
     val installedApps: StateFlow<List<InstalledAppOption>> = sniProxyDelegate.installedApps
 
@@ -544,6 +543,33 @@ class DomainRulesViewModel(
     }
 
     private fun requestVpnRestart() {
-        ServiceController.requestRestart(getApplication<Application>().applicationContext)
+        platform.requestRestart()
     }
+
+    fun onIntent(intent: DomainRulesUiIntent) {
+        when (intent) {
+            is DomainRulesUiIntent.AddWhitelistDomain -> addWhitelistDomain(intent.domain)
+            is DomainRulesUiIntent.UpdateWhitelistDomain -> updateWhitelistDomain(intent.oldDomain, intent.newDomain)
+            is DomainRulesUiIntent.ToggleWhitelistDomain -> toggleWhitelistDomain(intent.domain)
+            is DomainRulesUiIntent.RemoveWhitelistDomain -> removeWhitelistDomain(intent.domain)
+            is DomainRulesUiIntent.AddBlocklistDomain -> addBlocklistDomain(intent.domain)
+            is DomainRulesUiIntent.UpdateBlocklistDomain -> updateBlocklistDomain(intent.oldRule, intent.newDomain)
+            is DomainRulesUiIntent.ToggleBlocklistDomain -> toggleBlocklistDomain(intent.rule)
+            is DomainRulesUiIntent.RemoveBlocklistDomain -> removeBlocklistDomain(intent.rule)
+            is DomainRulesUiIntent.ImportDomains -> importDomains(intent.domains, intent.isAllow)
+            is DomainRulesUiIntent.AddProfileRule -> addProfileRule(intent.type, intent.param, intent.policy, intent.packageName)
+            is DomainRulesUiIntent.UpdateProfileRule -> updateProfileRule(intent.oldRawLine, intent.oldDomain, intent.type, intent.param, intent.policy, intent.packageName)
+            is DomainRulesUiIntent.ToggleProfileRule -> toggleProfileRule(intent.rule)
+            is DomainRulesUiIntent.RemoveProfileRule -> removeProfileRule(intent.rule)
+            is DomainRulesUiIntent.RestoreProfileRule -> restoreProfileRule(intent.rule)
+            is DomainRulesUiIntent.AddPresetRules -> addPresetRules(intent.presets)
+            is DomainRulesUiIntent.BulkDeleteRules -> bulkDeleteRules(intent.rules)
+            is DomainRulesUiIntent.SwapRulePriority -> swapRulePriority(intent.first, intent.second)
+            DomainRulesUiIntent.LoadInstalledApps -> loadInstalledAppsIfNeeded()
+            is DomainRulesUiIntent.SaveSniProxyRule -> saveSniProxyRule(intent.rule)
+            is DomainRulesUiIntent.ToggleSniProxyRule -> toggleSniProxyRule(intent.ruleId)
+            is DomainRulesUiIntent.DeleteSniProxyRule -> deleteSniProxyRule(intent.ruleId)
+        }
+    }
+
 }

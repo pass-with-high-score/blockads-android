@@ -1,20 +1,18 @@
 package app.pwhs.blockads.ui.settings
 
-import android.app.Application
 import android.net.Uri
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.AppDatabase
 import app.pwhs.blockads.data.dao.ConfigDao
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.event.toast
 import app.pwhs.blockads.utils.EncryptedBackupPassphraseRequiredException
-import app.pwhs.blockads.utils.ExportHelper
 import app.pwhs.blockads.utils.SettingsBackupManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,7 +23,7 @@ import javax.crypto.AEADBadTagException
 
 /** Handles settings export/import with optional AES-GCM encryption and fallback storage resolution. */
 internal class SettingsBackupCoordinator(
-    private val application: Application,
+    private val platform: PlatformRepository,
     private val appPrefs: AppPreferences,
     private val filterRepo: FilterListRepository,
     private val whitelistDomainDao: WhitelistDomainDao,
@@ -41,8 +39,7 @@ internal class SettingsBackupCoordinator(
     ) {
         try {
             val targetUri = withContext(Dispatchers.IO) {
-                ExportHelper.resolveTargetUri(
-                    context = application,
+                platform.resolveExportTargetUri(
                     uri = uri,
                     defaultFileName = "blockads_settings.json",
                     mimeType = "application/json"
@@ -55,8 +52,7 @@ internal class SettingsBackupCoordinator(
             if (uri != null) {
                 try {
                     val fallbackUri = withContext(Dispatchers.IO) {
-                        ExportHelper.resolveDownloadsUri(
-                            context = application,
+                        platform.resolveDownloadsUri(
                             fileName = "blockads_settings.json",
                             mimeType = "application/json"
                         )
@@ -100,10 +96,9 @@ internal class SettingsBackupCoordinator(
         val configDao = try {
             KoinJavaComponent.get<ConfigDao>(ConfigDao::class.java)
         } catch (_: Exception) {
-            AppDatabase.getInstance(application).configDao()
+            platform.configDao()
         }
-        return SettingsBackupManager(
-            context = application,
+        return platform.createBackupManager(
             appPrefs = appPrefs,
             filterListDao = filterListDao,
             whitelistDomainDao = whitelistDomainDao,

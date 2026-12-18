@@ -14,7 +14,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.FilterList
 
 enum class FilterCategoryTab(
     @StringRes val titleRes: Int,

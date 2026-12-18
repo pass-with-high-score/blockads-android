@@ -47,7 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

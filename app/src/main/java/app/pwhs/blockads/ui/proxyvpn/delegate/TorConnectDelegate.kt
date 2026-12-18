@@ -1,8 +1,7 @@
 package app.pwhs.blockads.ui.proxyvpn.delegate
 
-import android.app.Application
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.ui.proxyvpn.ProxyVpnUiEvent
 import app.pwhs.blockads.utils.TorConnectHelper
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +14,7 @@ import kotlinx.coroutines.launch
  * Coordinates Tor SOCKS5 proxy detection, profile setup, and connection switching.
  */
 class TorConnectDelegate(
-    private val app: Application,
+    private val platform: PlatformRepository,
     private val appPrefs: AppPreferences,
     private val scope: CoroutineScope,
     private val onDisableHttpsFiltering: suspend () -> Unit,
@@ -70,7 +69,7 @@ class TorConnectDelegate(
             appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_SHADOWSOCKS)
             appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
             emitEvent(ProxyVpnUiEvent.ProfileActivated(torProfile.displayName))
-            ServiceController.requestRestart(app)
+            platform.requestRestart()
         }
     }
 
@@ -78,11 +77,11 @@ class TorConnectDelegate(
         scope.launch {
             appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
             emitEvent(ProxyVpnUiEvent.ProxyVpnToggled(false))
-            ServiceController.requestRestart(app)
+            platform.requestRestart()
         }
     }
 
     fun openOrInstallOrbot() {
-        TorConnectHelper.launchOrInstallOrbot(app)
+        platform.launchOrInstallOrbot()
     }
 }

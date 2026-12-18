@@ -1,9 +1,8 @@
 package app.pwhs.blockads.ui.proxyvpn.delegate
 
-import android.app.Application
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.ProxyProfile
-import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.data.repository.PlatformRepository
+import app.pwhs.shared.data.entities.ProxyProfile
 import app.pwhs.blockads.ui.proxyvpn.ProxyVpnUiEvent
 import app.pwhs.blockads.utils.NodePingResult
 import app.pwhs.blockads.utils.ProxyPingTester
@@ -18,7 +17,7 @@ import kotlinx.coroutines.launch
  * Handles ping latency checks, renaming, and deletion for Proxy nodes.
  */
 class ProxyNodesDelegate(
-    private val app: Application,
+    private val platform: PlatformRepository,
     private val appPrefs: AppPreferences,
     private val scope: CoroutineScope,
     private val profilesFlow: StateFlow<List<ProxyProfile>>,
@@ -80,7 +79,7 @@ class ProxyNodesDelegate(
                     appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
                     emitEvent(ProxyVpnUiEvent.ProxyVpnToggled(false))
                 }
-                ServiceController.requestRestart(app)
+                platform.requestRestart()
             }
         }
     }

@@ -2,12 +2,12 @@ package app.pwhs.blockads.utils
 
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.ConfigProfileBackup
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.entities.FirewallRule
-import app.pwhs.blockads.data.entities.RuleType
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.RuleType
 import app.pwhs.blockads.data.entities.SettingsBackup
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.WhitelistDomain
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

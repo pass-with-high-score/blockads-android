@@ -3,7 +3,7 @@ package app.pwhs.blockadstv.ui.screens.proxy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pwhs.blockadstv.data.datastore.TvPreferences
-import app.pwhs.blockadstv.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProfile
 import app.pwhs.blockadstv.service.IptablesManager
 import app.pwhs.blockadstv.utils.NodePingResult
 import app.pwhs.blockadstv.utils.ProxyLinkParser

@@ -1,7 +1,7 @@
 package app.pwhs.blockads.utils
 
-import app.pwhs.blockads.data.entities.ProxyProfile
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

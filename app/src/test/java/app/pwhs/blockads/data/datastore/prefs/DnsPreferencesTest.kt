@@ -1,7 +1,7 @@
 package app.pwhs.blockads.data.datastore.prefs
 
 import androidx.datastore.preferences.core.edit
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

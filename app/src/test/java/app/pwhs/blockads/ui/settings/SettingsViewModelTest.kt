@@ -1,14 +1,16 @@
 package app.pwhs.blockads.ui.settings
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.AdBlockVpnService
@@ -81,7 +83,7 @@ class SettingsViewModelTest {
         filterListDao = mockk<FilterListDao>(relaxed = true),
         customDnsRuleDao = mockk<CustomDnsRuleDao>(relaxed = true),
         firewallRuleDao = mockk<FirewallRuleDao>(relaxed = true),
-        application = app,
+        platform = PlatformRepository(app),
     )
 
     @Test

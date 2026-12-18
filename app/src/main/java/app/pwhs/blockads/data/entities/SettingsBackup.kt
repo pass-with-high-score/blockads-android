@@ -1,4 +1,6 @@
 package app.pwhs.blockads.data.entities
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.FirewallRule
 
 import app.pwhs.blockads.data.datastore.AppPreferences
 import kotlinx.serialization.Serializable

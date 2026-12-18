@@ -1,13 +1,12 @@
 package app.pwhs.blockads.ui.firewall.ports
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.PortRuleDao
+import app.pwhs.shared.data.dao.PortRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.PortRule
-import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.data.repository.PlatformRepository
+import app.pwhs.shared.data.entities.PortRule
 import app.pwhs.blockads.service.portrules.FirewallPlatform
 import app.pwhs.blockads.service.portrules.PortFirewallManager
 import app.pwhs.blockads.ui.common.AppInfoData
@@ -28,8 +27,8 @@ class PortRulesViewModel(
     private val appPrefs: AppPreferences,
     private val portRuleDao: PortRuleDao,
     private val portFirewall: PortFirewallManager,
-    application: Application
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository
+) : ViewModel() {
 
     private val _apps = MutableStateFlow<List<AppInfoData>>(emptyList())
     private val _platform = MutableStateFlow(FirewallPlatform.ANDROID)
@@ -78,8 +77,8 @@ class PortRulesViewModel(
         viewModelScope.launch {
             appPrefs.portFirewall.setEnabled(enabled)
             // Turning the blocklist off must drop already-installed rules from the engine.
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
-            notify(getApplication<Application>().getString(R.string.port_rules_saved))
+            platform.requestRestart()
+            notify(platform.getString(R.string.port_rules_saved))
         }
     }
 
@@ -127,7 +126,7 @@ class PortRulesViewModel(
         viewModelScope.launch {
             val count = portFirewall.applyDefaults()
             portFirewall.refresh()
-            notify(getApplication<Application>().getString(R.string.port_rules_defaults_restored, count))
+            notify(platform.getString(R.string.port_rules_defaults_restored, count))
         }
     }
 
@@ -138,19 +137,14 @@ class PortRulesViewModel(
     private fun loadApps() {
         viewModelScope.launch {
             _apps.value = withContext(Dispatchers.IO) {
-                val pm = getApplication<Application>().packageManager
-                val self = getApplication<Application>().packageName
-                pm.getInstalledApplications(0)
-                    .filter { it.packageName != self }
-                    .map { info ->
-                        AppInfoData(
-                            packageName = info.packageName,
-                            label = info.loadLabel(pm).toString(),
-                            icon = info.loadIcon(pm),
-                            isSystemApp = (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
-                        )
-                    }
-                    .sortedBy { it.label.lowercase() }
+                platform.loadInstalledApps(includeUninstalled = false).map { info ->
+                    AppInfoData(
+                        packageName = info.packageName,
+                        label = info.label,
+                        icon = info.icon,
+                        isSystemApp = info.isSystemApp
+                    )
+                }
             }
         }
     }

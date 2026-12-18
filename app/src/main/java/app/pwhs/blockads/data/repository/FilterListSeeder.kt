@@ -1,9 +1,9 @@
 package app.pwhs.blockads.data.repository
 
 import android.content.Context
-import app.pwhs.blockads.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FilterListDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.FilterList
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel

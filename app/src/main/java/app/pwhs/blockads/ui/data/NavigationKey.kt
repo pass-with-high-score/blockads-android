@@ -74,6 +74,9 @@ data object WireGuardImportKey : NavKey
 data object ProxyVpnKey : NavKey
 
 @Serializable
+data object VpnCatalogKey : NavKey
+
+@Serializable
 data object ProtonVpnKey : NavKey
 
 @Serializable

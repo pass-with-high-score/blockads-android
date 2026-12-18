@@ -6,28 +6,30 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
 import app.pwhs.blockads.data.dao.DnsErrorDao
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockads.data.dao.ElementRuleDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.dao.PortRuleDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.PortRuleDao
 import app.pwhs.blockads.data.dao.ConfigDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.VpnServerDao
 import app.pwhs.blockads.data.entities.ConfigProfile
-import app.pwhs.blockads.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.CustomDnsRule
 import app.pwhs.blockads.data.entities.DnsErrorEntry
-import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.DnsLogEntry
 import app.pwhs.blockads.data.entities.ElementRule
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.entities.FirewallRule
-import app.pwhs.blockads.data.entities.PortRule
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.PortRule
+import app.pwhs.shared.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.VpnServerEntry
 
 @Database(
-    entities = [DnsLogEntry::class, FilterList::class, WhitelistDomain::class, DnsErrorEntry::class, CustomDnsRule::class, FirewallRule::class, ConfigProfile::class, ElementRule::class, PortRule::class],
-    version = 20,
+    entities = [DnsLogEntry::class, FilterList::class, WhitelistDomain::class, DnsErrorEntry::class, CustomDnsRule::class, FirewallRule::class, ConfigProfile::class, ElementRule::class, PortRule::class, VpnServerEntry::class],
+    version = 23,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -41,6 +43,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun firewallRuleDao(): FirewallRuleDao
     abstract fun elementRuleDao(): ElementRuleDao
     abstract fun portRuleDao(): PortRuleDao
+    abstract fun vpnServerDao(): VpnServerDao
 
     companion object {
         @Volatile
@@ -282,10 +285,59 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `vpn_servers` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `provider` TEXT NOT NULL,
+                        `application` TEXT NOT NULL,
+                        `country` TEXT NOT NULL,
+                        `countryCode` TEXT NOT NULL,
+                        `host` TEXT NOT NULL,
+                        `port` INTEGER NOT NULL,
+                        `protocol` TEXT NOT NULL,
+                        `requiresAuth` INTEGER NOT NULL,
+                        `zeroLogging` INTEGER NOT NULL,
+                        `auditUrl` TEXT NOT NULL,
+                        `latencyMs` INTEGER,
+                        `availabilityPercent` INTEGER,
+                        `activeSessions` INTEGER NOT NULL,
+                        `isOnline` INTEGER,
+                        `lastCheckedMs` INTEGER NOT NULL,
+                        `source` TEXT NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        `usernameEnc` TEXT NOT NULL,
+                        `passwordEnc` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )"""
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_vpn_servers_provider` ON `vpn_servers` (`provider`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_vpn_servers_application` ON `vpn_servers` (`application`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_vpn_servers_countryCode` ON `vpn_servers` (`countryCode`)")
+            }
+        }
+
+        private val MIGRATION_21_22 = object : Migration(21, 22) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `vpn_servers` ADD COLUMN `openVpnConfig` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        private val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `vpn_servers` ADD COLUMN `wireGuardConfig` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         internal val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
             MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
-            MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20
+            MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
+            MIGRATION_21_22, MIGRATION_22_23
         )
 
         fun getInstance(context: Context): AppDatabase {

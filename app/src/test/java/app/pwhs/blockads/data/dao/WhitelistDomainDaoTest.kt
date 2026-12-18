@@ -1,8 +1,10 @@
 package app.pwhs.blockads.data.dao
 
+import app.pwhs.shared.data.dao.WhitelistDomainDao
+
 import app.cash.turbine.test
 import app.pwhs.blockads.data.AppDatabase
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.WhitelistDomain
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals

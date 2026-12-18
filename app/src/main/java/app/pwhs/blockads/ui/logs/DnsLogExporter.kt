@@ -1,6 +1,6 @@
 package app.pwhs.blockads.ui.logs
 
-import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.DnsLogEntry
 import app.pwhs.blockads.data.repository.FilterListRepository
 import java.io.Writer
 import java.text.SimpleDateFormat

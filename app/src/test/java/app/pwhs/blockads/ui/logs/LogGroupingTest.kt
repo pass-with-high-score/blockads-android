@@ -1,6 +1,6 @@
 package app.pwhs.blockads.ui.logs
 
-import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.DnsLogEntry
 import app.pwhs.blockads.ui.logs.data.LogGrouping
 import app.pwhs.blockads.ui.logs.data.groupLogs
 import org.junit.Assert.assertEquals

@@ -7,10 +7,10 @@ import android.net.Uri
 import io.mockk.verify
 import androidx.test.core.app.ApplicationProvider
 import app.pwhs.blockads.data.dao.ConfigDao
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.ConfigProfile
 import app.pwhs.blockads.data.entities.ConfigProfileBackup

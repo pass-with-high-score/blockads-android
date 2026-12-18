@@ -37,9 +37,9 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
-import app.pwhs.blockadstv.data.entities.PortAction
-import app.pwhs.blockadstv.data.entities.PortProtocol
-import app.pwhs.blockadstv.data.entities.PortRule
+import app.pwhs.shared.data.entities.PortAction
+import app.pwhs.shared.data.entities.PortProtocol
+import app.pwhs.shared.data.entities.PortRule
 import app.pwhs.blockadstv.ui.components.TvSwitch
 import app.pwhs.blockadstv.ui.components.TvTextInput
 import app.pwhs.blockadstv.ui.theme.NeonGreen

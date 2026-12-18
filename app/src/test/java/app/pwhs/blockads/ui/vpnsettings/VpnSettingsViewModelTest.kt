@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.vpnsettings
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.cash.turbine.test
 import app.pwhs.blockads.data.datastore.AppPreferences
@@ -56,7 +58,7 @@ class VpnSettingsViewModelTest {
     fun setUp() {
         mockkObject(ServiceController)
         every { ServiceController.requestRestart(any()) } just Runs
-        viewModel = VpnSettingsViewModel(application, appPrefs)
+        viewModel = VpnSettingsViewModel(PlatformRepository(application), appPrefs)
     }
 
     @After

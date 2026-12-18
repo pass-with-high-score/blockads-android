@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.TopBlockedDomain
+import app.pwhs.shared.data.entities.TopBlockedDomain
 import app.pwhs.blockads.ui.theme.DangerRed
 import androidx.compose.foundation.clickable
 import app.pwhs.blockads.ui.theme.TextSecondary

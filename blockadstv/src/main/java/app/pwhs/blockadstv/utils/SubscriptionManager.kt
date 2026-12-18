@@ -2,7 +2,7 @@ package app.pwhs.blockadstv.utils
 
 import android.util.Base64
 import app.pwhs.blockadstv.data.datastore.TvPreferences
-import app.pwhs.blockadstv.data.entities.ProxySubscription
+import app.pwhs.shared.data.entities.ProxySubscription
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText

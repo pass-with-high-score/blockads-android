@@ -214,6 +214,13 @@ func (e *Engine) Stop() {
 	}
 	e.secBlooms = nil
 
+	var closeOpenVPN func()
+	if pc := e.proxyClient.Load(); pc != nil && *pc != nil && (*pc).Protocol() == "openvpn" {
+		if closer, ok := (*pc).(interface{ Close() error }); ok {
+			closeOpenVPN = func() { _ = closer.Close() }
+		}
+	}
+
 	oldUdp := e.standaloneUdp
 	e.standaloneUdp = nil
 
@@ -228,6 +235,9 @@ func (e *Engine) Stop() {
 
 	e.mu.Unlock()
 
+	if closeOpenVPN != nil {
+		closeOpenVPN()
+	}
 	if oldUdp != nil {
 		oldUdp.Shutdown()
 	}

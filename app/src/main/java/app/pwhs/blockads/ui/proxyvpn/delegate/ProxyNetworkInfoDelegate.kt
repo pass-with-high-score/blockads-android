@@ -1,11 +1,6 @@
 package app.pwhs.blockads.ui.proxyvpn.delegate
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import android.os.Build
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.utils.CurrentNetworkType
 import app.pwhs.blockads.utils.NetworkInfoHelper
 import io.ktor.client.HttpClient
@@ -23,11 +18,10 @@ import timber.log.Timber
  * Delegate to observe current network type/name and resolve public or local IP.
  */
 class ProxyNetworkInfoDelegate(
-    private val context: Context,
+    private val platform: PlatformRepository,
     private val httpClient: HttpClient,
     private val scope: CoroutineScope
 ) {
-    private val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
 
     private val _networkName = MutableStateFlow("")
     val networkName: StateFlow<String> = _networkName.asStateFlow()
@@ -43,42 +37,31 @@ class ProxyNetworkInfoDelegate(
 
     private var fetchJob: Job? = null
 
-    private val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) {
+    private val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: android.net.Network) {
             updateNetworkState()
             refreshPublicIp(delayMs = 800)
         }
 
-        override fun onLost(network: Network) {
+        override fun onLost(network: android.net.Network) {
             updateNetworkState()
         }
 
-        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+        override fun onCapabilitiesChanged(network: android.net.Network, capabilities: android.net.NetworkCapabilities) {
             updateNetworkState()
         }
     }
 
     init {
         updateNetworkState()
-        _currentIp.value = NetworkInfoHelper.getLocalIpAddress()
+        _currentIp.value = platform.getLocalIpAddress()
         refreshPublicIp()
 
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                cm?.registerDefaultNetworkCallback(callback)
-            } else {
-                val request = NetworkRequest.Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .build()
-                cm?.registerNetworkCallback(request, callback)
-            }
-        } catch (e: Exception) {
-            Timber.w(e, "ProxyNetworkInfoDelegate: failed to register callback")
-        }
+        platform.registerNetworkObserver(callback)
     }
 
     fun updateNetworkState() {
-        val (name, type) = NetworkInfoHelper.getNetworkNameAndType(context)
+        val (name, type) = platform.getNetworkNameAndType()
         _networkName.value = name
         _networkType.value = type
     }
@@ -95,7 +78,7 @@ class ProxyNetworkInfoDelegate(
                 if (!publicIp.isNullOrBlank()) {
                     _currentIp.value = publicIp
                 } else if (_currentIp.value.isNullOrBlank()) {
-                    _currentIp.value = NetworkInfoHelper.getLocalIpAddress()
+                    _currentIp.value = platform.getLocalIpAddress()
                 }
             } catch (e: Exception) {
                 Timber.w(e, "refreshPublicIp failed")
@@ -134,9 +117,6 @@ class ProxyNetworkInfoDelegate(
     }
 
     fun cleanUp() {
-        try {
-            cm?.unregisterNetworkCallback(callback)
-        } catch (_: Exception) {
-        }
+        platform.unregisterNetworkObserver(callback)
     }
 }

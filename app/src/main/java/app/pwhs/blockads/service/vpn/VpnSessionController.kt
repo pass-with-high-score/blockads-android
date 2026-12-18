@@ -3,7 +3,7 @@ package app.pwhs.blockads.service.vpn
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.FirewallManager
 import app.pwhs.blockads.service.VpnRetryManager

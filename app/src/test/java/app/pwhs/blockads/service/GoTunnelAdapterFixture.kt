@@ -5,8 +5,8 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.entities.DnsLogEntry
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.utils.AppNameResolver
 import io.mockk.coEvery

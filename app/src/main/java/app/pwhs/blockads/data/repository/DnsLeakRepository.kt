@@ -1,7 +1,7 @@
 package app.pwhs.blockads.data.repository
 
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.remote.dnsleak.DnsLeakAnalyzeRequest
 import app.pwhs.blockads.data.remote.dnsleak.DnsLeakAnalyzeResponse
 import app.pwhs.blockads.data.remote.dnsleak.DnsLeakInitResponse

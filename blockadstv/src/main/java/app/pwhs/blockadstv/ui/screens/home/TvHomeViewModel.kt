@@ -2,9 +2,9 @@ package app.pwhs.blockadstv.ui.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.pwhs.blockadstv.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockadstv.data.datastore.TvPreferences
-import app.pwhs.blockadstv.data.entities.TopBlockedDomain
+import app.pwhs.shared.data.entities.TopBlockedDomain
 import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.service.RootProxyService
 import app.pwhs.blockadstv.service.ServiceController
@@ -83,4 +83,11 @@ class TvHomeViewModel(
             delay(1000)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+
+    fun onIntent(intent: TvHomeUiIntent) {
+        when (intent) {
+            TvHomeUiIntent.Refresh -> Unit
+        }
+    }
+
 }

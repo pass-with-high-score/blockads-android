@@ -1,8 +1,8 @@
 package app.pwhs.blockads.ui.firewall.prompt
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.service.FirewallPromptDecision
 import app.pwhs.blockads.service.FirewallPromptManager
 import app.pwhs.blockads.service.PendingFirewallPrompt
@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.stateIn
 
 class FirewallPromptViewModel(
     private val promptManager: FirewallPromptManager,
-    application: Application
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository
+) : ViewModel() {
 
     val uiState: StateFlow<FirewallPromptUiState> = combine(
         promptManager.pendingPrompts,
@@ -47,8 +47,7 @@ class FirewallPromptViewModel(
     }
 
     private fun PendingFirewallPrompt.toItem(): FirewallPromptItem {
-        val pm = getApplication<Application>().packageManager
-        val icon = runCatching { pm.getApplicationIcon(packageName) }.getOrNull()
+        val icon = platform.getAppIcon(packageName)
         return FirewallPromptItem(
             packageName = packageName,
             appLabel = appLabel,

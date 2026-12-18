@@ -6,7 +6,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.logging.DnsLogRetention
 import kotlinx.coroutines.flow.first

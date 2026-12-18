@@ -45,12 +45,12 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
-import app.pwhs.blockadstv.data.dao.CustomDnsRuleDao
-import app.pwhs.blockadstv.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockadstv.data.datastore.TvPreferences
-import app.pwhs.blockadstv.data.entities.CustomDnsRule
-import app.pwhs.blockadstv.data.entities.RuleType
-import app.pwhs.blockadstv.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.RuleType
+import app.pwhs.shared.data.entities.WhitelistDomain
 import app.pwhs.blockadstv.ui.components.TvTextInput
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen

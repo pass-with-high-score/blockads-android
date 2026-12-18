@@ -2,12 +2,12 @@ package app.pwhs.blockads.service.portrules
 
 import android.content.Context
 import android.content.pm.PackageManager
-import app.pwhs.blockads.data.dao.PortRuleDao
+import app.pwhs.shared.data.dao.PortRuleDao
 import app.pwhs.blockads.data.datastore.prefs.PortFirewallPreferences
-import app.pwhs.blockads.data.entities.PortAction
-import app.pwhs.blockads.data.entities.PortDirection
-import app.pwhs.blockads.data.entities.PortProtocol
-import app.pwhs.blockads.data.entities.PortRule
+import app.pwhs.shared.data.entities.PortAction
+import app.pwhs.shared.data.entities.PortDirection
+import app.pwhs.shared.data.entities.PortProtocol
+import app.pwhs.shared.data.entities.PortRule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import timber.log.Timber

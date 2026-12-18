@@ -10,8 +10,8 @@ import androidx.work.Data
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.ServiceController
 import io.ktor.client.HttpClient

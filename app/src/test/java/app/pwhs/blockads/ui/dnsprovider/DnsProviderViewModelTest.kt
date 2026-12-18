@@ -1,11 +1,13 @@
 package app.pwhs.blockads.ui.dnsprovider
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.cash.turbine.test
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.DnsCategory
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProviders
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.MainDispatcherRule
@@ -63,7 +65,7 @@ class DnsProviderViewModelTest {
         coEvery { setBlockDohBypass(any()) } coAnswers { blockDoh.value = firstArg() }
         coEvery { setBlockWebRtcLeak(any()) } coAnswers { blockWebRtc.value = firstArg() }
     }
-    private val vm by lazy { DnsProviderViewModel(appPrefs, mockk<Application>(relaxed = true)) }
+    private val vm by lazy { DnsProviderViewModel(appPrefs, PlatformRepository(mockk<Application>(relaxed = true))) }
 
     @Before
     fun setUp() {

@@ -1,7 +1,7 @@
 package app.pwhs.blockads.ui.domainrules
 
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.RuleType
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.RuleType
 import app.pwhs.blockads.utils.ParsedFilterRule
 
 internal object DomainRuleFormatters {

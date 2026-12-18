@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -26,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.ui.theme.TextSecondary
 
 @Composable
@@ -40,7 +41,8 @@ fun CustomTabContent(
     modifier: Modifier = Modifier,
     starredUrls: Set<String> = emptySet(),
     onToggleStar: ((FilterList) -> Unit)? = null,
-    emptyText: String? = null
+    emptyText: String? = null,
+    onBrowseCatalog: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -102,6 +104,23 @@ fun CustomTabContent(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.settings_add_custom_filter))
+                }
+
+                if (onBrowseCatalog != null) {
+                    TextButton(
+                        onClick = onBrowseCatalog,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Public,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.filter_catalog_open))
+                    }
                 }
             }
         }

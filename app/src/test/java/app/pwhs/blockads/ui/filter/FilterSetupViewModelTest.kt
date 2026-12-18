@@ -1,13 +1,15 @@
 package app.pwhs.blockads.ui.filter
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.cash.turbine.test
 import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.datastore.prefs.FilterPreferences
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.repository.CustomFilterManager
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.ServiceController
@@ -50,7 +52,7 @@ class FilterSetupViewModelTest {
     private val repo: FilterListRepository = mockk(relaxed = true)
     private val dao: FilterListDao = mockk(relaxed = true) { every { getAll() } returns lists }
     private val customFilters: CustomFilterManager = mockk(relaxed = true)
-    private val vm by lazy { FilterSetupViewModel(repo, dao, customFilters, mockk<Application>(relaxed = true)) }
+    private val vm by lazy { FilterSetupViewModel(repo, dao, customFilters, PlatformRepository(mockk<Application>(relaxed = true))) }
 
     @Before
     fun setUp() {
@@ -241,7 +243,7 @@ class FilterSetupViewModelTest {
             every { filter } returns filterPrefs
             every { filterBuildMode } returns flowOf(AppPreferences.BUILD_MODE_ONLINE)
         }
-        val testVm = FilterSetupViewModel(repo, dao, customFilters, mockk<Application>(relaxed = true), appPrefs)
+        val testVm = FilterSetupViewModel(repo, dao, customFilters, PlatformRepository(mockk<Application>(relaxed = true)), appPrefs)
         val filter = FilterList(id = 1, name = "Test", url = "https://example.com/filter.txt")
         testVm.toggleStarredFilter(filter)
         coVerify(exactly = 1) { filterPrefs.toggleStarredFilter("https://example.com/filter.txt") }
@@ -254,7 +256,7 @@ class FilterSetupViewModelTest {
             every { filter } returns filterPrefs
             every { filterBuildMode } returns flowOf(AppPreferences.BUILD_MODE_LOCAL)
         }
-        val testVm = FilterSetupViewModel(repo, dao, customFilters, mockk<Application>(relaxed = true), appPrefs)
+        val testVm = FilterSetupViewModel(repo, dao, customFilters, PlatformRepository(mockk<Application>(relaxed = true)), appPrefs)
         keepHot(testVm.filterBuildMode)
         assertEquals(AppPreferences.BUILD_MODE_LOCAL, testVm.filterBuildMode.value)
     }
@@ -264,7 +266,7 @@ class FilterSetupViewModelTest {
         val appPrefs: AppPreferences = mockk(relaxed = true) {
             every { customFilterTags } returns flowOf(setOf("Ads", "Social"))
         }
-        val testVm = FilterSetupViewModel(repo, dao, customFilters, mockk<Application>(relaxed = true), appPrefs)
+        val testVm = FilterSetupViewModel(repo, dao, customFilters, PlatformRepository(mockk<Application>(relaxed = true)), appPrefs)
         keepHot(testVm.customFilterTags)
 
         // Select tag

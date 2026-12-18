@@ -1,8 +1,8 @@
 package app.pwhs.blockadstv.ui.screens.firewall
 
-import app.pwhs.blockadstv.data.entities.PortAction
-import app.pwhs.blockadstv.data.entities.PortProtocol
-import app.pwhs.blockadstv.data.entities.PortRule
+import app.pwhs.shared.data.entities.PortAction
+import app.pwhs.shared.data.entities.PortProtocol
+import app.pwhs.shared.data.entities.PortRule
 
 data class PortRulesUiState(
     val isEnabled: Boolean = false,

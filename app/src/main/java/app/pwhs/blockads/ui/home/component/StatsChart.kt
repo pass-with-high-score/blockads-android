@@ -9,10 +9,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.pwhs.blockads.data.entities.DailyStat
-import app.pwhs.blockads.data.entities.HourlyStat
-import app.pwhs.blockads.data.entities.MonthlyStat
-import app.pwhs.blockads.data.entities.WeeklyStat
+import app.pwhs.shared.data.entities.DailyStat
+import app.pwhs.shared.data.entities.HourlyStat
+import app.pwhs.shared.data.entities.MonthlyStat
+import app.pwhs.shared.data.entities.WeeklyStat
 import app.pwhs.blockads.ui.theme.AccentBlue
 import app.pwhs.blockads.ui.theme.DangerRed
 import app.pwhs.blockads.ui.theme.TextSecondary

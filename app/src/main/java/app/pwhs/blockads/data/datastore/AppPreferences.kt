@@ -15,10 +15,10 @@ import app.pwhs.blockads.data.datastore.prefs.ShadowsocksPreferences
 import app.pwhs.blockads.data.datastore.prefs.TailscalePreferences
 import app.pwhs.blockads.data.datastore.prefs.VpnSecurityPreferences
 import app.pwhs.blockads.data.datastore.prefs.WireGuardPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
-import app.pwhs.blockads.data.entities.ProxyProfile
-import app.pwhs.blockads.data.entities.ProxySubscription
-import app.pwhs.blockads.data.entities.ShadowsocksProfile
+import app.pwhs.shared.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxySubscription
+import app.pwhs.shared.data.entities.ShadowsocksProfile
 import app.pwhs.blockads.data.entities.WireGuardProfile
 import app.pwhs.blockads.update.UpdatePreferencesStore
 import kotlinx.coroutines.flow.Flow

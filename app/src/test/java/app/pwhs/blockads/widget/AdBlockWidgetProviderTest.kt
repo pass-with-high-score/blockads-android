@@ -7,7 +7,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import io.mockk.coEvery
 import io.mockk.mockk
 import org.junit.After

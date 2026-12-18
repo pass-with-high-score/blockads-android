@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.remote.api.CustomFilterApi
 import app.pwhs.blockads.data.remote.api.CustomFilterException
 import app.pwhs.blockads.utils.ZipUtils

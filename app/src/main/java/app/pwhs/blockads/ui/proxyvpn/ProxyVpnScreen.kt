@@ -1,8 +1,9 @@
 package app.pwhs.blockads.ui.proxyvpn
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -10,47 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import kotlinx.coroutines.launch
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VpnKey
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,19 +27,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
-import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.ProxyProfile
+import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.ui.proxyvpn.component.AddProxyNodeDialog
-import app.pwhs.blockads.ui.proxyvpn.component.CountryFlagRegistry
-import app.pwhs.blockads.ui.proxyvpn.component.UnifiedProxyNodesContent
 import app.pwhs.blockads.ui.proxyvpn.component.ProxyHeroCard
+import app.pwhs.blockads.ui.proxyvpn.component.ProxyVpnTopBar
+import app.pwhs.blockads.ui.proxyvpn.component.UnifiedProxyNodesContent
 import app.pwhs.blockads.utils.NodePingResult
 import app.pwhs.blockads.utils.WireGuardGeoIpHelper
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,6 +49,7 @@ fun ProxyVpnScreen(
     onEditProfile: (String) -> Unit,
     onEditProxyProfile: (String) -> Unit = {},
     onAddCustomProxy: () -> Unit = {},
+    onOpenVpnCatalog: () -> Unit = {},
     onOpenProtonVpn: (() -> Unit)? = null,
     onNavigateToVpnSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -238,106 +204,26 @@ fun ProxyVpnScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            if (isSearchActive) {
-                val focusRequester = remember { FocusRequester() }
-                LaunchedEffect(Unit) {
-                    focusRequester.requestFocus()
-                }
-                TopAppBar(
-                    title = {
-                        TextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = {
-                                Text(
-                                    stringResource(R.string.proxy_search_hint),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                )
-                            },
-                            singleLine = true,
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = {
-                            isSearchActive = false
-                            searchQuery = ""
-                        }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.accessibility_navigate_back)
-                            )
-                        }
-                    },
-                    actions = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = null
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
-                )
-            } else {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.proxy_vpn_title)) },
-                    navigationIcon = {
-                        if (canNavigateBack) {
-                            IconButton(onClick = onNavigateBack) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.accessibility_navigate_back)
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = {
-                            viewModel.checkTorStatus()
-                            showTorSheet = true
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Security,
-                                contentDescription = stringResource(R.string.tor_card_title),
-                                tint = if (isProxyActive && activeProxy?.id == app.pwhs.blockads.utils.TorConnectHelper.TOR_PROFILE_ID) {
-                                    Color(0xFF7C3AED)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        IconButton(onClick = { isSearchActive = true }) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = stringResource(R.string.proxy_search_hint)
-                            )
-                        }
-                        IconButton(onClick = onNavigateToVpnSettings) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = stringResource(R.string.vpn_settings_title)
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
-                )
-            }
+            ProxyVpnTopBar(
+                isSearchActive = isSearchActive,
+                searchQuery = searchQuery,
+                onSearchQueryChange = { searchQuery = it },
+                onCloseSearch = {
+                    isSearchActive = false
+                    searchQuery = ""
+                },
+                onClearSearch = { searchQuery = "" },
+                canNavigateBack = canNavigateBack,
+                onNavigateBack = onNavigateBack,
+                isTorActive = isProxyActive && activeProxy?.id == app.pwhs.blockads.utils.TorConnectHelper.TOR_PROFILE_ID,
+                onOpenTor = {
+                    viewModel.checkTorStatus()
+                    showTorSheet = true
+                },
+                onOpenVpnCatalog = onOpenVpnCatalog,
+                onOpenSearch = { isSearchActive = true },
+                onOpenSettings = onNavigateToVpnSettings
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->

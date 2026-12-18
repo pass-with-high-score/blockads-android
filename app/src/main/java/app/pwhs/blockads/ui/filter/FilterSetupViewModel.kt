@@ -1,17 +1,18 @@
 package app.pwhs.blockads.ui.filter
 
-import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.datastore.prefs.FilterPreferences
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.dao.FilterListDao
 import app.pwhs.blockads.data.repository.CustomFilterManager
+import app.pwhs.blockads.data.repository.FilterCatalogEntry
+import app.pwhs.blockads.data.repository.FilterCatalogRepository
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.AdBlockVpnService
-import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.event.toast
 import app.pwhs.blockads.BuildConfig
@@ -32,8 +33,9 @@ class FilterSetupViewModel(
     private val filterRepo: FilterListRepository,
     private val filterListDao: FilterListDao,
     private val customFilterManager: CustomFilterManager,
-    private val application: Application,
-    private val appPreferences: AppPreferences? = null
+    private val platform: PlatformRepository,
+    private val appPreferences: AppPreferences? = null,
+    private val filterCatalog: FilterCatalogRepository? = null
 ) : ViewModel() {
 
     val useDefaultFiltersInStore: StateFlow<Boolean> = appPreferences?.filter?.storeUseDefaultFilters
@@ -139,6 +141,26 @@ class FilterSetupViewModel(
         _supportErrorInfo.value = info
     }
 
+    private val catalogDelegate = FilterCatalogDelegate(
+        repository = filterCatalog,
+        scope = viewModelScope,
+        onAddFilter = { name, urls, category ->
+            addFilterInternal(name, urls.joinToString("\n"), category, false)
+        }
+    )
+    val catalogSourceUrl: StateFlow<String> = catalogDelegate.sourceUrl
+    val catalogQuery: StateFlow<String> = catalogDelegate.query
+    val catalogEntries: StateFlow<List<FilterCatalogEntry>> = catalogDelegate.entries
+    val isCatalogLoading: StateFlow<Boolean> = catalogDelegate.isLoading
+    val catalogError: StateFlow<String?> = catalogDelegate.error
+    val addingCatalogEntryId: StateFlow<String?> = catalogDelegate.addingId
+
+    fun setCatalogSourceUrl(url: String) = catalogDelegate.setSourceUrl(url)
+    fun setCatalogQuery(query: String) = catalogDelegate.setQuery(query)
+    fun fetchFilterCatalog() = catalogDelegate.fetch()
+    fun addCatalogEntry(entry: FilterCatalogEntry) = catalogDelegate.addEntry(entry)
+    fun clearCatalogError() = catalogDelegate.clearError()
+
     init {
         viewModelScope.launch {
             val allowInStore = appPreferences?.filter?.storeUseDefaultFilters?.firstOrNull() == true
@@ -151,7 +173,7 @@ class FilterSetupViewModel(
             appPreferences?.filter?.setStoreUseDefaultFilters(enabled)
             filterRepo.seedDefaultsIfNeeded(allowInStore = enabled)
             filterRepo.loadAllEnabledFilters()
-            ServiceController.requestRestart(application.applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -164,7 +186,7 @@ class FilterSetupViewModel(
             filterListDao.setEnabled(filter.id, !filter.isEnabled)
             // Recalculate the active domain count immediately even if VPN is stopped
             filterRepo.loadAllEnabledFilters()
-            ServiceController.requestRestart(application.applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -180,11 +202,20 @@ class FilterSetupViewModel(
         category: String = FilterList.CATEGORY_AD,
         buildLocally: Boolean = false
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch { addFilterInternal(name, url, category, buildLocally) }
+    }
+
+    private suspend fun addFilterInternal(
+        name: String,
+        url: String,
+        category: String,
+        buildLocally: Boolean
+    ) {
+        run {
             val rawUrls = url.lines().map { it.trim() }.filter { it.isNotBlank() }
             if (rawUrls.isEmpty()) {
                 _events.toast(R.string.filter_error_invalid_url)
-                return@launch
+                return
             }
             val combinedUrl = rawUrls.joinToString("\n")
 
@@ -192,7 +223,7 @@ class FilterSetupViewModel(
             val existing = filterListDao.getByUrl(combinedUrl) ?: filterListDao.getByOriginalUrl(combinedUrl)
             if (existing != null) {
                 _events.toast(R.string.filter_error_duplicate_url)
-                return@launch
+                return
             }
 
             if (buildLocally) {
@@ -224,14 +255,14 @@ class FilterSetupViewModel(
 
                         // Reload all filters so the new custom filter is active
                         filterRepo.loadAllEnabledFilters()
-                        ServiceController.requestRestart(application.applicationContext)
+                        platform.requestRestart()
                     },
                     onFailure = { error ->
                         _events.toast(R.string.filter_update_failed)
                         val rawError = error.message.orEmpty()
                         _supportErrorInfo.value = app.pwhs.blockads.ui.common.SupportErrorInfo(
-                            title = application.getString(R.string.support_error_filter_title),
-                            message = application.getString(R.string.support_error_filter_desc),
+                            title = platform.getString(R.string.support_error_filter_title),
+                            message = platform.getString(R.string.support_error_filter_desc),
                             details = "Filter: $name\nURLs: $combinedUrl\nError: $rawError",
                             errorType = "CUSTOM_FILTER_ADD"
                         )
@@ -301,14 +332,14 @@ class FilterSetupViewModel(
                         _events.toast(R.string.filter_updated, listOf(updated.ruleCount))
                         _filterAddedEvent.tryEmit(Unit)
                         filterRepo.loadAllEnabledFilters()
-                        ServiceController.requestRestart(application.applicationContext)
+                        platform.requestRestart()
                     },
                     onFailure = { error ->
                         _events.toast(R.string.filter_update_failed)
                         val rawError = error.message.orEmpty()
                         _supportErrorInfo.value = app.pwhs.blockads.ui.common.SupportErrorInfo(
-                            title = application.getString(R.string.support_error_filter_title),
-                            message = application.getString(R.string.support_error_filter_desc),
+                            title = platform.getString(R.string.support_error_filter_title),
+                            message = platform.getString(R.string.support_error_filter_desc),
                             details = "Filter: $nameTrimmed\nURLs: $urlTrimmed\nError: $rawError",
                             errorType = "CUSTOM_FILTER_EDIT"
                         )
@@ -341,7 +372,7 @@ class FilterSetupViewModel(
             customFilterManager.deleteCustomFilter(filter)
             // Reload the filter engine without this filter
             filterRepo.loadAllEnabledFilters()
-            ServiceController.requestRestart(application.applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -406,4 +437,30 @@ class FilterSetupViewModel(
             }
         }
     }
+
+    fun onIntent(intent: FilterSetupUiIntent) {
+        when (intent) {
+            is FilterSetupUiIntent.SelectTag -> selectTag(intent.tag)
+            is FilterSetupUiIntent.CreateTag -> createTag(intent.tag)
+            is FilterSetupUiIntent.DeleteTag -> deleteTag(intent.tag)
+            is FilterSetupUiIntent.SetStoreUseDefaultFilters -> setStoreUseDefaultFilters(intent.enabled)
+            is FilterSetupUiIntent.SetSearchQuery -> setSearchQuery(intent.query)
+            is FilterSetupUiIntent.ToggleFilterList -> toggleFilterList(intent.filter)
+            is FilterSetupUiIntent.ToggleStarredFilter -> toggleStarredFilter(intent.filter)
+            is FilterSetupUiIntent.AddFilterList -> addFilterList(intent.name, intent.url, intent.category)
+            is FilterSetupUiIntent.EditFilterList -> editFilterList(intent.filter, intent.name, intent.url, intent.category, intent.buildLocally)
+            is FilterSetupUiIntent.RequestDeleteFilterList -> requestDeleteFilterList(intent.filter)
+            is FilterSetupUiIntent.CancelDeleteFilterList -> cancelDeleteFilterList(intent.filter)
+            is FilterSetupUiIntent.CommitDeleteFilterList -> commitDeleteFilterList(intent.filter)
+            is FilterSetupUiIntent.DeleteFilterList -> deleteFilterList(intent.filter)
+            FilterSetupUiIntent.UpdateAllFilters -> updateAllFilters()
+            FilterSetupUiIntent.DismissSupportError -> dismissSupportError()
+            is FilterSetupUiIntent.SetCatalogSourceUrl -> setCatalogSourceUrl(intent.url)
+            is FilterSetupUiIntent.SetCatalogQuery -> setCatalogQuery(intent.query)
+            FilterSetupUiIntent.FetchFilterCatalog -> fetchFilterCatalog()
+            is FilterSetupUiIntent.AddCatalogEntry -> addCatalogEntry(intent.entry)
+            FilterSetupUiIntent.ClearCatalogError -> clearCatalogError()
+        }
+    }
+
 }

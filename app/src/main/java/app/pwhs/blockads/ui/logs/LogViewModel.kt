@@ -1,18 +1,16 @@
 package app.pwhs.blockads.ui.logs
 
-import android.app.Application
-import androidx.core.content.FileProvider.getUriForFile
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.DnsLogEntry
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.repository.FilterListRepository
-import app.pwhs.blockads.data.entities.WhitelistDomain
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.entities.WhitelistDomain
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.logging.DnsLogRetention
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.event.toast
@@ -38,10 +36,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
-import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.FirewallRule
-import app.pwhs.blockads.service.ServiceController
+import app.pwhs.shared.data.entities.FirewallRule
+import app.pwhs.blockads.data.repository.PlatformRepository
 
 sealed interface LogUndoEvent {
     data class Whitelisted(val domain: String) : LogUndoEvent
@@ -55,10 +53,10 @@ class LogViewModel(
     private val customDnsRuleDao: CustomDnsRuleDao,
     private val filterListRepository: FilterListRepository,
     private val appPrefs: AppPreferences,
-    private val application: Application,
+    private val platform: PlatformRepository,
     private val firewallRuleDao: FirewallRuleDao? = null,
     private val clock: () -> Long = System::currentTimeMillis,
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _filterStatus = MutableStateFlow(LogFilterStatus.ALL)
     val filterStatus: StateFlow<LogFilterStatus> = _filterStatus.asStateFlow()
@@ -133,7 +131,7 @@ class LogViewModel(
         if (packageName.isBlank()) return
         viewModelScope.launch {
             appPrefs.toggleWhitelistedApp(packageName)
-            ServiceController.requestRestart(application.applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -146,7 +144,7 @@ class LogViewModel(
                 !existing.isEnabled -> firewallRuleDao.insert(existing.copy(isEnabled = true))
                 else -> firewallRuleDao.deleteByPackageName(packageName)
             }
-            ServiceController.requestRestart(application.applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -342,15 +340,15 @@ class LogViewModel(
             val cleanPackage = packageName.trim()
             if (cleanDomain.isBlank() || cleanPackage.isBlank()) return@launch
             val ruleType = if (isBlock) {
-                app.pwhs.blockads.data.entities.RuleType.BLOCK
+                app.pwhs.shared.data.entities.RuleType.BLOCK
             } else {
-                app.pwhs.blockads.data.entities.RuleType.ALLOW
+                app.pwhs.shared.data.entities.RuleType.ALLOW
             }
             val policy = if (isBlock) "reject" else "direct"
             val ruleText = "host-suffix, $cleanDomain, $policy"
             if (customDnsRuleDao.existsForApp(cleanDomain, ruleType.name, cleanPackage) == 0) {
                 customDnsRuleDao.insert(
-                    app.pwhs.blockads.data.entities.CustomDnsRule(
+                    app.pwhs.shared.data.entities.CustomDnsRule(
                         rule = ruleText,
                         ruleType = ruleType,
                         domain = cleanDomain,
@@ -409,7 +407,6 @@ class LogViewModel(
 
     fun exportLogs() {
         viewModelScope.launch(Dispatchers.IO) {
-            val context = getApplication<Application>().applicationContext
             try {
                 val currentLogs = if (_selectionMode.value && _selectedIds.value.isNotEmpty()) {
                     logs.value.filter { it.id in _selectedIds.value }
@@ -421,7 +418,7 @@ class LogViewModel(
                     return@launch
                 }
 
-                val logsDir = java.io.File(context.cacheDir, "logs")
+                val logsDir = java.io.File(platform.cacheDir(), "logs")
                 if (!logsDir.exists()) logsDir.mkdirs()
 
                 val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(java.util.Date(clock()))
@@ -436,8 +433,7 @@ class LogViewModel(
                     )
                 }
 
-                val authority = "${context.packageName}.fileprovider"
-                val uri = getUriForFile(context, authority, file)
+                val uri = platform.fileProviderUri(file)
 
                 _events.tryEmit(UiEvent.ShareFile(uri, "text/csv"))
             } catch (e: Exception) {
@@ -456,10 +452,7 @@ class LogViewModel(
     fun setLogRetentionDays(days: Int) {
         viewModelScope.launch {
             appPrefs.setLogRetentionDays(days)
-            app.pwhs.blockads.worker.LogCleanupWorker.syncSchedule(
-                application.applicationContext,
-                days
-            )
+            platform.syncLogCleanupSchedule(days)
             pruneExpiredLogs(days)
         }
     }
@@ -467,5 +460,35 @@ class LogViewModel(
     private suspend fun pruneExpiredLogs(days: Int) {
         DnsLogRetention.prune(dnsLogDao, days, source = "LogViewModel")
     }
-}
 
+    fun onIntent(intent: LogUiIntent) {
+        when (intent) {
+            is LogUiIntent.SetFilterStatus -> setFilterStatus(intent.status)
+            LogUiIntent.ToggleFilter -> toggleFilter()
+            is LogUiIntent.SetSearchQuery -> setSearchQuery(intent.query)
+            is LogUiIntent.SetTimeRange -> setTimeRange(intent.range)
+            is LogUiIntent.SetAppFilter -> setAppFilter(intent.app)
+            is LogUiIntent.SetQueryTypeFilter -> setQueryTypeFilter(intent.queryType)
+            is LogUiIntent.SetGrouping -> setGrouping(intent.grouping)
+            is LogUiIntent.FilterByBlockSourceOnly -> filterByBlockSourceOnly(intent.source)
+            is LogUiIntent.ToggleBlockSource -> toggleBlockSource(intent.source)
+            LogUiIntent.ResetBlockSources -> resetBlockSources()
+            LogUiIntent.ResetAllFilters -> resetAllFilters()
+            is LogUiIntent.ToggleSelection -> toggleSelection(intent.id)
+            LogUiIntent.ClearSelection -> clearSelection()
+            LogUiIntent.ClearLogs -> clearLogs()
+            is LogUiIntent.AddToWhitelist -> addToWhitelist(intent.domain)
+            is LogUiIntent.UndoWhitelist -> undoWhitelist(intent.domain)
+            is LogUiIntent.AddToCustomBlockRules -> addToCustomBlockRules(intent.domain)
+            is LogUiIntent.UndoBlock -> undoBlock(intent.domain)
+            is LogUiIntent.AddDomainRuleForApp -> addDomainRuleForApp(intent.domain, intent.packageName, intent.isBlock)
+            is LogUiIntent.AddWildcardWhitelist -> addWildcardWhitelist(intent.domain)
+            LogUiIntent.ExportLogs -> exportLogs()
+            is LogUiIntent.SetRecordDnsLogs -> setRecordDnsLogs(intent.enabled)
+            is LogUiIntent.SetLogRetentionDays -> setLogRetentionDays(intent.days)
+            is LogUiIntent.ToggleWhitelistApp -> toggleWhitelistApp(intent.packageName)
+            is LogUiIntent.ToggleAppFirewall -> toggleAppFirewall(intent.packageName)
+        }
+    }
+
+}

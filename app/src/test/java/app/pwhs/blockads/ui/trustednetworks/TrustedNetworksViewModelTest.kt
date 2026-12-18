@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.trustednetworks
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
@@ -75,7 +77,7 @@ class TrustedNetworksViewModelTest {
     @Test
     fun `adding the current network keeps an already trusted SSID`() {
         runBlocking { security.setTrustedSsids(setOf("Home")) }
-        val vm = TrustedNetworksViewModel(appPrefs, mockk<Application>(relaxed = true))
+        val vm = TrustedNetworksViewModel(appPrefs, PlatformRepository(mockk<Application>(relaxed = true)))
 
         vm.runAndSettle { addCurrentNetwork() }
 
@@ -84,7 +86,7 @@ class TrustedNetworksViewModelTest {
 
     @Test
     fun `adding the current network trusts a new SSID`() {
-        val vm = TrustedNetworksViewModel(appPrefs, mockk<Application>(relaxed = true))
+        val vm = TrustedNetworksViewModel(appPrefs, PlatformRepository(mockk<Application>(relaxed = true)))
 
         vm.runAndSettle { addCurrentNetwork() }
 
@@ -93,7 +95,7 @@ class TrustedNetworksViewModelTest {
 
     @Test
     fun `enabling useSystemDns turns off pauseOnTrusted and vice versa`() {
-        val vm = TrustedNetworksViewModel(appPrefs, mockk<Application>(relaxed = true))
+        val vm = TrustedNetworksViewModel(appPrefs, PlatformRepository(mockk<Application>(relaxed = true)))
 
         vm.runAndSettle { setPauseOnTrustedEnabled(true) }
         org.junit.Assert.assertTrue(runBlocking { security.getPauseOnTrustedEnabledSnapshot() })

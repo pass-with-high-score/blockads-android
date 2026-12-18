@@ -1,6 +1,6 @@
 package app.pwhs.blockads.utils
 
-import app.pwhs.blockads.data.entities.RuleType
+import app.pwhs.shared.data.entities.RuleType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

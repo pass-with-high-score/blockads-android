@@ -1,16 +1,12 @@
 package app.pwhs.blockads.ui.firewall
 
-import android.app.Application
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.application
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.FirewallRule
-import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.blockads.data.repository.PlatformRepository
+import app.pwhs.shared.data.entities.FirewallRule
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockads.service.FirewallPromptManager
-import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.common.AppInfoData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,8 +27,8 @@ class FirewallViewModel(
     private val appPrefs: AppPreferences,
     private val firewallRuleDao: FirewallRuleDao,
     private val promptManager: FirewallPromptManager,
-    application: Application
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository
+) : ViewModel() {
 
     val firewallEnabled: StateFlow<Boolean> = appPrefs.firewallEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -135,42 +131,24 @@ class FirewallViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             val apps = withContext(Dispatchers.IO) {
-                val pm = application.applicationContext.packageManager
                 val existingBlockedPackages = runCatching {
                     firewallRuleDao.getAll().first().map { it.packageName }.toSet()
                 }.getOrDefault(emptySet())
 
-                pm.getInstalledApplications(PackageManager.GET_META_DATA)
-                    .filter { appInfo ->
-                        val isSelf = appInfo.packageName == application.applicationContext.packageName
-                        if (isSelf) return@filter false
-                        val hasInternet = hasInternetPermission(pm, appInfo.packageName)
-                        (appInfo.enabled && hasInternet) || existingBlockedPackages.contains(appInfo.packageName)
-                    }
-                    .map { appInfo ->
-                        val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                        AppInfoData(
-                            packageName = appInfo.packageName,
-                            label = appInfo.loadLabel(pm).toString(),
-                            icon = appInfo.loadIcon(pm),
-                            isSystemApp = isSystem
-                        )
-                    }
-                    .sortedBy { it.label.lowercase() }
+                platform.loadFirewallApps(existingBlockedPackages).map { info ->
+                    AppInfoData(
+                        packageName = info.packageName,
+                        label = info.label,
+                        icon = info.icon,
+                        isSystemApp = info.isSystemApp
+                    )
+                }
             }
             _installedApps.value = apps
             _isLoading.value = false
         }
     }
 
-    private fun hasInternetPermission(pm: PackageManager, packageName: String): Boolean {
-        return try {
-            val pkgInfo = pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            pkgInfo.requestedPermissions?.contains(android.Manifest.permission.INTERNET) == true
-        } catch (_: Exception) {
-            false
-        }
-    }
 
     fun processIntent(intent: FirewallUiIntent) {
         when (intent) {
@@ -216,7 +194,7 @@ class FirewallViewModel(
     fun setFirewallEnabled(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.setFirewallEnabled(enabled)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -224,7 +202,7 @@ class FirewallViewModel(
         viewModelScope.launch {
             appPrefs.setFirewallPromptEnabled(enabled)
             if (enabled) appPrefs.setFirewallEnabled(true) else promptManager.clearAll()
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -238,21 +216,21 @@ class FirewallViewModel(
                 promptEnabled.value -> firewallRuleDao.insert(existing.copy(isEnabled = false))
                 else -> firewallRuleDao.deleteByPackageName(packageName)
             }
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 
     fun saveRule(rule: FirewallRule) {
         viewModelScope.launch {
             firewallRuleDao.insert(rule)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 
     fun deleteRule(packageName: String) {
         viewModelScope.launch {
             firewallRuleDao.deleteByPackageName(packageName)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -263,7 +241,7 @@ class FirewallViewModel(
                 .map { FirewallRule(packageName = it.packageName) }
             firewallRuleDao.insertAll(userPackages)
             blockExplicitlyAllowed(userPackages)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -273,7 +251,7 @@ class FirewallViewModel(
                 .filter { !it.isSystemApp }
                 .map { it.packageName }
             firewallRuleDao.deleteByPackageNames(userPackages)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -284,7 +262,7 @@ class FirewallViewModel(
                 .map { FirewallRule(packageName = it.packageName) }
             firewallRuleDao.insertAll(systemPackages)
             blockExplicitlyAllowed(systemPackages)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -294,7 +272,7 @@ class FirewallViewModel(
                 .filter { it.isSystemApp }
                 .map { it.packageName }
             firewallRuleDao.deleteByPackageNames(systemPackages)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 

@@ -1,15 +1,13 @@
 package app.pwhs.blockads.ui.wireguard
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.WireGuardConfig
 import app.pwhs.blockads.data.entities.WireGuardInterface
 import app.pwhs.blockads.data.entities.WireGuardPeer
 import app.pwhs.blockads.data.entities.WireGuardProfile
-import app.pwhs.blockads.service.ServiceController
-import app.pwhs.blockads.service.vpn.VpnNotificationManager
 import app.pwhs.blockads.utils.WireGuardValidators
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,8 +59,8 @@ data class WireGuardEditErrors(val map: Map<String, String> = emptyMap()) {
 }
 
 class WireGuardEditViewModel(
-    application: Application,
-) : AndroidViewModel(application), KoinComponent {
+    private val platform: PlatformRepository,
+) : ViewModel(), KoinComponent {
 
     private val appPrefs: AppPreferences by inject()
 
@@ -137,13 +135,13 @@ class WireGuardEditViewModel(
             val active = appPrefs.getActiveWgProfileSnapshot()
             appPrefs.addOrUpdateWgProfile(updated)
             _events.emit(EditEvent.Saved(updated.name))
-            if (active?.id == updated.id) VpnNotificationManager.cancelWireGuardConfigIssue(getApplication())
+            if (active?.id == updated.id) platform.cancelWireGuardConfigIssueNotification()
 
             // Restart VPN only if this profile is the active one and WG is on.
             val isWgOn =
                 appPrefs.getRoutingModeSnapshot() == AppPreferences.ROUTING_MODE_WIREGUARD
             if (isWgOn && active?.id == updated.id) {
-                ServiceController.requestRestart(getApplication())
+                platform.requestRestart()
             }
         }
     }
@@ -247,4 +245,20 @@ class WireGuardEditViewModel(
         const val FIELD_DNS = "dns"
         const val FIELD_PEERS = "peers"
     }
+
+    fun onIntent(intent: WireGuardEditUiIntent) {
+        when (intent) {
+            is WireGuardEditUiIntent.Load -> load(intent.profileId)
+            is WireGuardEditUiIntent.SetName -> setName(intent.value)
+            is WireGuardEditUiIntent.SetPrivateKey -> setPrivateKey(intent.value)
+            is WireGuardEditUiIntent.SetAddresses -> setAddresses(intent.value)
+            is WireGuardEditUiIntent.SetListenPort -> setListenPort(intent.value)
+            is WireGuardEditUiIntent.SetDns -> setDns(intent.value)
+            is WireGuardEditUiIntent.UpdatePeer -> updatePeer(intent.rowId, intent.transform)
+            WireGuardEditUiIntent.AddPeer -> addPeer()
+            is WireGuardEditUiIntent.RemovePeer -> removePeer(intent.rowId)
+            WireGuardEditUiIntent.Save -> save()
+        }
+    }
+
 }

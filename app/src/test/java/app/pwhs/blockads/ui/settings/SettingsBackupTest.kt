@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.settings
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import android.net.Uri
 import androidx.room.Room
@@ -7,8 +9,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.pwhs.blockads.data.AppDatabase
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.FirewallRule
 import app.pwhs.blockads.ui.event.UiEvent
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -67,7 +69,7 @@ class SettingsBackupTest {
             filterListDao = db.filterListDao(),
             customDnsRuleDao = db.customDnsRuleDao(),
             firewallRuleDao = db.firewallRuleDao(),
-            application = app,
+            platform = PlatformRepository(app),
         )
 
     @After

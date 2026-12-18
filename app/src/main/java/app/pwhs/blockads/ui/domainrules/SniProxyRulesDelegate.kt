@@ -1,9 +1,9 @@
 package app.pwhs.blockads.ui.domainrules
 
-import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.data.model.SniProxyRule
 import app.pwhs.blockads.data.model.SniProxyRuleCodec
 import app.pwhs.blockads.service.AdBlockVpnService
@@ -47,7 +47,7 @@ suspend fun loadInstalledAppOptions(context: Context): List<InstalledAppOption> 
 
 class SniProxyRulesDelegate(
     private val appPrefs: AppPreferences,
-    private val application: Application,
+    private val platform: PlatformRepository,
     private val scope: CoroutineScope
 ) {
     val rules: StateFlow<List<SniProxyRule>> = appPrefs.sniProxyRulesJson
@@ -60,7 +60,16 @@ class SniProxyRulesDelegate(
     fun loadInstalledAppsIfNeeded() {
         if (_installedApps.value.isNotEmpty()) return
         scope.launch {
-            _installedApps.value = loadInstalledAppOptions(application)
+            _installedApps.value = withContext(Dispatchers.IO) {
+                platform.loadLaunchableApps()
+                    .map { (packageName, label) -> InstalledAppOption(packageName, label) }
+                    .sortedWith(
+                        compareBy(
+                            { it.packageName != SniProxyRuleCodec.YOUTUBE_PACKAGE },
+                            { it.label.lowercase() }
+                        )
+                    )
+            }
         }
     }
 
@@ -90,7 +99,7 @@ class SniProxyRulesDelegate(
     private suspend fun persistAndApply(updated: List<SniProxyRule>) {
         appPrefs.setSniProxyRulesJson(SniProxyRuleCodec.toJsonList(updated))
         AdBlockVpnService.activeTunnelAdapter?.setSniProxyRules(
-            SniProxyRuleCodec.toEngineJson(updated, application.packageManager)
+            platform.sniProxyEngineJson(updated)
         )
     }
 }

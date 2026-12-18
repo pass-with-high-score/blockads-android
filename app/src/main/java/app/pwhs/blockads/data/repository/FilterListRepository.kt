@@ -1,10 +1,10 @@
 package app.pwhs.blockads.data.repository
 
 import android.content.Context
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.remote.FilterDownloadManager
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get

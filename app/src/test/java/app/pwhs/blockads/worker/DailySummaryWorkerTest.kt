@@ -3,7 +3,7 @@ package app.pwhs.blockads.worker
 import androidx.core.app.NotificationCompat
 import androidx.work.ListenableWorker.Result
 import androidx.work.WorkInfo
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import io.mockk.coEvery
 import io.mockk.coVerify

@@ -1,16 +1,15 @@
 package app.pwhs.blockads.ui.filter.detail
 
-import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
 import app.pwhs.blockads.data.repository.CustomFilterManager
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.AdBlockVpnService
-import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.event.toast
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,7 +27,7 @@ class FilterDetailViewModel(
     private val filterListDao: FilterListDao,
     private val dnsLogDao: DnsLogDao,
     private val filterRepo: FilterListRepository,
-    private val application: Application,
+    private val platform: PlatformRepository,
     private val customFilterManager: CustomFilterManager
 ) : ViewModel() {
 
@@ -75,7 +74,7 @@ class FilterDetailViewModel(
         viewModelScope.launch {
             filter.collect { current ->
                 if (current != null) {
-                    val breakdown = FilterRuleBreakdownLoader.load(application, current)
+                    val breakdown = platform.loadFilterBreakdown(current)
                     _ruleBreakdown.value = breakdown
                     if (breakdown.hasAuthoritativeStats && breakdown.totalRules > 0 && breakdown.totalRules != current.domainCount) {
                         filterListDao.updateStats(
@@ -92,7 +91,7 @@ class FilterDetailViewModel(
     private fun refreshRuleBreakdown() {
         val current = filter.value ?: return
         viewModelScope.launch {
-            val breakdown = FilterRuleBreakdownLoader.load(application, current)
+            val breakdown = platform.loadFilterBreakdown(current)
             _ruleBreakdown.value = breakdown
             if (breakdown.hasAuthoritativeStats && breakdown.totalRules > 0 && breakdown.totalRules != current.domainCount) {
                 filterListDao.updateStats(
@@ -124,7 +123,7 @@ class FilterDetailViewModel(
         viewModelScope.launch {
             val f = filter.value ?: return@launch
             filterListDao.setEnabled(f.id, !f.isEnabled)
-            ServiceController.requestRestart(application.applicationContext)
+            platform.requestRestart()
         }
     }
 
@@ -177,7 +176,7 @@ class FilterDetailViewModel(
                     onSuccess = { updated ->
                         _events.toast(R.string.filter_updated, listOf(updated.ruleCount))
                         filterRepo.loadAllEnabledFilters()
-                        ServiceController.requestRestart(application.applicationContext)
+                        platform.requestRestart()
                     },
                     onFailure = {
                         _events.toast(R.string.filter_update_failed)
@@ -196,7 +195,7 @@ class FilterDetailViewModel(
             val f = filter.value ?: return@launch
             if (!f.isBuiltIn) {
                 filterListDao.delete(f)
-                ServiceController.requestRestart(application.applicationContext)
+                platform.requestRestart()
             }
         }
     }
@@ -252,7 +251,7 @@ class FilterDetailViewModel(
                     // Reload the filter engine if the URL changed (binaries re-downloaded/re-compiled)
                     if (url != f.originalUrl && url != f.url) {
                         filterRepo.loadAllEnabledFilters()
-                        ServiceController.requestRestart(application.applicationContext)
+                        platform.requestRestart()
                     }
                 },
                 onFailure = { error ->
@@ -261,4 +260,21 @@ class FilterDetailViewModel(
             )
         }
     }
+
+    fun onIntent(intent: FilterDetailUiIntent) {
+        when (intent) {
+            is FilterDetailUiIntent.SetTestDomainQuery -> setTestDomainQuery(intent.query)
+            FilterDetailUiIntent.TestDomain -> testDomain()
+            FilterDetailUiIntent.ToggleFilter -> toggleFilter()
+            FilterDetailUiIntent.UpdateFilter -> updateFilter()
+            FilterDetailUiIntent.SwitchBuildMode -> switchBuildMode()
+            FilterDetailUiIntent.DeleteFilter -> deleteFilter()
+            FilterDetailUiIntent.OpenEditDialog -> openEditDialog()
+            FilterDetailUiIntent.CloseEditDialog -> closeEditDialog()
+            is FilterDetailUiIntent.SetEditName -> setEditName(intent.name)
+            is FilterDetailUiIntent.SetEditUrl -> setEditUrl(intent.url)
+            FilterDetailUiIntent.SaveEdit -> saveEdit()
+        }
+    }
+
 }

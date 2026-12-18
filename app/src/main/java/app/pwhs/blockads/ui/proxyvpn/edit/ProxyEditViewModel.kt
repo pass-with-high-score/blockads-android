@@ -1,12 +1,12 @@
 package app.pwhs.blockads.ui.proxyvpn.edit
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.ProxyProfile
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProtocol
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,9 +18,9 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 class ProxyEditViewModel(
-    application: Application,
+    private val platform: PlatformRepository,
     private val appPrefs: AppPreferences
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProxyEditUiState())
     val uiState: StateFlow<ProxyEditUiState> = _uiState.asStateFlow()
@@ -62,6 +62,7 @@ class ProxyEditViewModel(
             is ProxyEditIntent.SetUsername -> _uiState.update { it.copy(username = intent.username, errors = it.errors - KEY_USERNAME) }
             is ProxyEditIntent.SetPrivateKey -> _uiState.update { it.copy(privateKey = intent.privateKey, errors = it.errors - KEY_PASSWORD) }
             is ProxyEditIntent.SetPassphrase -> _uiState.update { it.copy(passphrase = intent.passphrase) }
+            is ProxyEditIntent.SetOpenVpnConfig -> _uiState.update { it.copy(openVpnConfig = intent.config, errors = it.errors - KEY_CONFIG) }
             is ProxyEditIntent.ToggleRawJsonMode -> toggleRawJsonMode(intent.isRaw)
             is ProxyEditIntent.SetRawJson -> _uiState.update { it.copy(rawJson = intent.json, errors = it.errors - KEY_JSON) }
             is ProxyEditIntent.Save -> save()
@@ -117,6 +118,7 @@ class ProxyEditViewModel(
                     username = profile.username,
                     privateKey = profile.privateKey,
                     passphrase = profile.passphrase,
+                    openVpnConfig = profile.openVpnConfig,
                     rawJson = profile.toEngineJson(),
                     shareLink = profile.toShareLink(),
                     isLoading = false
@@ -135,12 +137,13 @@ class ProxyEditViewModel(
                 ProxyProtocol.SOCKS5, ProxyProtocol.SOCKS4 -> "1080"
                 ProxyProtocol.HTTP -> "8080"
                 ProxyProtocol.SSH -> "22"
+                ProxyProtocol.OPENVPN -> "1194"
                 else -> "443"
             }
             val defaultSecurity = when (protocol) {
                 ProxyProtocol.VLESS -> "reality"
                 ProxyProtocol.VMESS -> "auto"
-                ProxyProtocol.SOCKS5, ProxyProtocol.SOCKS4, ProxyProtocol.HTTP, ProxyProtocol.SSH -> "none"
+                ProxyProtocol.SOCKS5, ProxyProtocol.SOCKS4, ProxyProtocol.HTTP, ProxyProtocol.SSH, ProxyProtocol.OPENVPN -> "none"
                 else -> "tls"
             }
             val defaultUuid = if (current.uuid.isEmpty() && (protocol == ProxyProtocol.VLESS || protocol == ProxyProtocol.VMESS || protocol == ProxyProtocol.TUIC)) {
@@ -193,7 +196,8 @@ class ProxyEditViewModel(
                         alpn = parsed.alpn,
                         username = parsed.username,
                         privateKey = parsed.privateKey,
-                        passphrase = parsed.passphrase
+                        passphrase = parsed.passphrase,
+                        openVpnConfig = parsed.openVpnConfig
                     )
                 }
             } catch (_: Exception) {
@@ -235,13 +239,14 @@ class ProxyEditViewModel(
             masquePath = state.masquePath.trim(),
             username = state.username.trim(),
             privateKey = state.privateKey.trim(),
-            passphrase = state.passphrase.trim()
+            passphrase = state.passphrase.trim(),
+            openVpnConfig = state.openVpnConfig.trim()
         )
     }
 
     private fun validate(state: ProxyEditUiState): Map<String, String> {
         val errors = mutableMapOf<String, String>()
-        val context = getApplication<Application>()
+        val context = platform
 
         if (state.isRawJsonMode) {
             try {
@@ -292,6 +297,11 @@ class ProxyEditViewModel(
                     errors[KEY_PASSWORD] = context.getString(R.string.proxy_err_password_required)
                 }
             }
+            ProxyProtocol.OPENVPN -> {
+                if (state.openVpnConfig.isBlank()) {
+                    errors[KEY_CONFIG] = "OpenVPN config is required"
+                }
+            }
         }
 
         return errors
@@ -338,5 +348,6 @@ class ProxyEditViewModel(
         const val KEY_USERNAME = "username"
         const val KEY_UUID = "uuid"
         const val KEY_JSON = "json"
+        const val KEY_CONFIG = "config"
     }
 }

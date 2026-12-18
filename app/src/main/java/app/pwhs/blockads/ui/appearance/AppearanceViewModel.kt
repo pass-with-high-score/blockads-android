@@ -1,11 +1,9 @@
 package app.pwhs.blockads.ui.appearance
 
-import android.app.Activity
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.utils.LocaleHelper
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -13,8 +11,8 @@ import kotlinx.coroutines.launch
 
 class AppearanceViewModel(
     private val appPrefs: AppPreferences,
-    application: Application,
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository,
+) : ViewModel() {
 
     val themeMode: StateFlow<String> = appPrefs.themeMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppPreferences.THEME_SYSTEM)
@@ -78,14 +76,25 @@ class AppearanceViewModel(
     fun setAppLanguage(language: String) {
         viewModelScope.launch {
             appPrefs.setAppLanguage(language)
-            LocaleHelper.setLocale(getApplication<Application>().applicationContext, language)
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-                (getApplication<Application>().applicationContext as? Activity)?.recreate()
-            }
+            platform.applyAppLanguage(language)
         }
     }
 
     fun setAccentColor(color: String) {
         viewModelScope.launch { appPrefs.setAccentColor(color) }
+    }
+
+    fun onIntent(intent: AppearanceUiIntent) {
+        when (intent) {
+            is AppearanceUiIntent.SetThemeMode -> setThemeMode(intent.mode)
+            is AppearanceUiIntent.SetAccentColor -> setAccentColor(intent.color)
+            is AppearanceUiIntent.SetAppLanguage -> setAppLanguage(intent.language)
+            is AppearanceUiIntent.SetShowBottomNavLabels -> setShowBottomNavLabels(intent.show)
+            is AppearanceUiIntent.SetBottomNavSecondaryTab -> setBottomNavSecondaryTab(intent.tab)
+            is AppearanceUiIntent.SetNavRailPosition -> setNavRailPosition(intent.position)
+            is AppearanceUiIntent.SetFloatingCapsuleNav -> setFloatingCapsuleNav(intent.enabled)
+            is AppearanceUiIntent.SetLiquidGlassPreset -> setLiquidGlassPreset(intent.preset)
+            is AppearanceUiIntent.SetReduceMotion -> setReduceMotion(intent.enabled)
+        }
     }
 }

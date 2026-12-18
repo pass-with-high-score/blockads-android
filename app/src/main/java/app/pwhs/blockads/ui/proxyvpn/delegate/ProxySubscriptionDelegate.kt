@@ -1,7 +1,7 @@
 package app.pwhs.blockads.ui.proxyvpn.delegate
 
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.ProxySubscription
+import app.pwhs.shared.data.entities.ProxySubscription
 import app.pwhs.blockads.ui.proxyvpn.ProxyVpnUiEvent
 import app.pwhs.blockads.utils.SubscriptionManager
 import io.ktor.client.HttpClient

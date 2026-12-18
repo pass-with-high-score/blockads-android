@@ -1,7 +1,7 @@
 package app.pwhs.blockads.utils
 
 import android.os.ParcelFileDescriptor
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.service.AdBlockVpnService
 import kotlinx.coroutines.Dispatchers

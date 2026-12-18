@@ -1,12 +1,14 @@
 package app.pwhs.blockads.ui.firewall
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
-import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.FirewallRule
 import app.pwhs.blockads.service.FirewallPromptManager
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.MainDispatcherRule
@@ -67,7 +69,7 @@ class FirewallViewModelTest {
     fun tearDown() = unmockkAll()
 
     private fun loadedVm(): FirewallViewModel {
-        val vm = FirewallViewModel(appPrefs, dao, promptManager, app)
+        val vm = FirewallViewModel(appPrefs, dao, promptManager, PlatformRepository(app))
         awaitUntil(message = "apps loaded") { !vm.isLoading.value }
         return vm
     }
@@ -146,7 +148,7 @@ class FirewallViewModelTest {
         }
         val ctx = mockk<Context>(relaxed = true) { every { packageManager } returns pm }
         val failingApp = mockk<Application>(relaxed = true) { every { applicationContext } returns ctx }
-        val vm = FirewallViewModel(appPrefs, dao, promptManager, failingApp)
+        val vm = FirewallViewModel(appPrefs, dao, promptManager, PlatformRepository(failingApp))
         awaitUntil(timeoutMs = 2_000, message = "loading cleared") { !vm.isLoading.value }
     }
 }

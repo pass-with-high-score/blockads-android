@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.appearance
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.ui.MainDispatcherRule
@@ -38,7 +40,7 @@ class AppearanceViewModelTest {
         every { accentColor } returns accent
         every { showBottomNavLabels } returns labels
     }
-    private val vm by lazy { AppearanceViewModel(appPrefs, mockk<Application>(relaxed = true)) }
+    private val vm by lazy { AppearanceViewModel(appPrefs, PlatformRepository(mockk<Application>(relaxed = true))) }
 
     @Before
     fun setUp() {

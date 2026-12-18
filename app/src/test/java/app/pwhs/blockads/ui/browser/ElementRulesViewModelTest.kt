@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.browser
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
@@ -44,7 +46,7 @@ class ElementRulesViewModelTest {
 
     @Test
     fun `loads all rules grouped by domain`() {
-        val vm = ElementRulesViewModel(application, dao)
+        val vm = ElementRulesViewModel(PlatformRepository(application), dao)
         val state = vm.uiState.value
         assertFalse(state.isLoading)
         assertEquals(3, state.totalCount)
@@ -54,7 +56,7 @@ class ElementRulesViewModelTest {
 
     @Test
     fun `search filters by domain or selector, case-insensitively`() {
-        val vm = ElementRulesViewModel(application, dao)
+        val vm = ElementRulesViewModel(PlatformRepository(application), dao)
 
         vm.processIntent(ElementRulesUiIntent.SearchQueryChanged("VIDEO"))
         assertEquals(listOf(3), vm.uiState.value.rules.map { it.id })
@@ -70,7 +72,7 @@ class ElementRulesViewModelTest {
 
     @Test
     fun `delete removes one rule and toasts`() = runTest {
-        val vm = ElementRulesViewModel(application, dao)
+        val vm = ElementRulesViewModel(PlatformRepository(application), dao)
         vm.uiEffect.test {
             vm.processIntent(ElementRulesUiIntent.DeleteRule(2))
             assertTrue(awaitItem() is ElementRulesUiEffect.ShowToast)
@@ -80,7 +82,7 @@ class ElementRulesViewModelTest {
 
     @Test
     fun `delete all for a domain toasts with the domain`() = runTest {
-        val vm = ElementRulesViewModel(application, dao)
+        val vm = ElementRulesViewModel(PlatformRepository(application), dao)
         vm.uiEffect.test {
             vm.processIntent(ElementRulesUiIntent.DeleteAllForDomain("news.test"))
             val toast = awaitItem() as ElementRulesUiEffect.ShowToast

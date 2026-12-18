@@ -1,6 +1,6 @@
 package app.pwhs.blockads.ui.logs.data
 
-import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.DnsLogEntry
 
 enum class LogGrouping {
     NONE,

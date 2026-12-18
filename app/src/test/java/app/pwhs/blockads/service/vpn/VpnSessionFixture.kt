@@ -1,9 +1,9 @@
 package app.pwhs.blockads.service.vpn
 
 import android.os.ParcelFileDescriptor
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.service.VpnState
 import io.mockk.coEvery
 import io.mockk.every

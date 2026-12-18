@@ -1,11 +1,13 @@
 package app.pwhs.blockads.ui.statistics
 
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.AppStat
-import app.pwhs.blockads.data.entities.BlockReasonRawStat
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.entities.TopBlockedDomain
+import app.pwhs.shared.data.entities.CountryTopDomain
+
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.AppStat
+import app.pwhs.shared.data.entities.BlockReasonRawStat
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.TopBlockedDomain
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.ui.MainDispatcherRule
 import app.pwhs.blockads.ui.keepHot
@@ -68,12 +70,12 @@ class StatisticsViewModelTest {
 
     @Test
     fun `countryTopDomains emits empty when no country selected and queries DAO when selected`() = runTest {
-        val topList = listOf(app.pwhs.blockads.data.entities.CountryTopDomain("google.com", 20, 2))
+        val topList = listOf(app.pwhs.shared.data.entities.CountryTopDomain("google.com", 20, 2))
         every { dao.getCountryTopDomainsSince("US", any()) } returns flowOf(topList)
         val vm = StatisticsViewModel(dao, filterListDao) { now }
         keepHot(vm.countryTopDomains, vm.selectedCountryIso)
 
-        assertEquals(emptyList<app.pwhs.blockads.data.entities.CountryTopDomain>(), vm.countryTopDomains.value)
+        assertEquals(emptyList<app.pwhs.shared.data.entities.CountryTopDomain>(), vm.countryTopDomains.value)
         assertEquals(null, vm.selectedCountryIso.value)
 
         vm.selectCountry("US")

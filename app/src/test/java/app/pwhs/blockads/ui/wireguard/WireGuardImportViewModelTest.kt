@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.wireguard
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
@@ -59,7 +61,7 @@ class WireGuardImportViewModelTest {
     private fun newVm(prefs: FakeWireGuardPrefs = fake): WireGuardImportViewModel {
         fake = prefs
         startKoin { modules(module { single { prefs.prefs } }) }
-        return WireGuardImportViewModel(app)
+        return WireGuardImportViewModel(PlatformRepository(app))
     }
 
     private val validConf = """

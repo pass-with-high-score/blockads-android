@@ -1,6 +1,6 @@
 package app.pwhs.blockadstv.service
 
-import app.pwhs.blockadstv.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
 

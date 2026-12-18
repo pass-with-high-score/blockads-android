@@ -3,7 +3,7 @@ package app.pwhs.blockads.data.datastore
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.pwhs.blockads.data.datastore.prefs.newPreferencesDataStore
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.WireGuardConfig
 import app.pwhs.blockads.data.entities.WireGuardInterface
 import app.pwhs.blockads.data.entities.WireGuardProfile

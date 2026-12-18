@@ -1,8 +1,10 @@
 package app.pwhs.blockads.data.dao
 
+import app.pwhs.shared.data.dao.FirewallRuleDao
+
 import app.cash.turbine.test
 import app.pwhs.blockads.data.AppDatabase
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.FirewallRule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After

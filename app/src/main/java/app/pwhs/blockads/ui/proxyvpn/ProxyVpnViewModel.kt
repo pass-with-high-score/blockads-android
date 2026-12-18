@@ -1,17 +1,15 @@
 package app.pwhs.blockads.ui.proxyvpn
 
-import android.app.Application
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.ProxyProfile
-import app.pwhs.blockads.data.entities.ShadowsocksProfile
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ShadowsocksProfile
 import app.pwhs.blockads.data.entities.WireGuardProfile
-import app.pwhs.blockads.utils.ProxyLinkParser
-import app.pwhs.blockads.service.ServiceController
-import app.pwhs.blockads.service.vpn.VpnNotificationManager
+import app.pwhs.shared.utils.ProxyLinkParser
 import app.pwhs.blockads.utils.WgConfigIssue
 import app.pwhs.blockads.utils.WireGuardConfigParser
 import app.pwhs.blockads.utils.configIssue
@@ -29,7 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import app.pwhs.blockads.utils.NodePingResult
 import app.pwhs.blockads.utils.ProxyPingTester
-import app.pwhs.blockads.data.entities.ProxySubscription
+import app.pwhs.shared.data.entities.ProxySubscription
 import app.pwhs.blockads.ui.proxyvpn.delegate.ProxySubscriptionDelegate
 import app.pwhs.blockads.utils.WireGuardPingTester
 import io.ktor.client.HttpClient
@@ -43,8 +41,8 @@ import org.koin.core.component.inject
 import timber.log.Timber
 
 class ProxyVpnViewModel(
-    application: Application,
-) : AndroidViewModel(application), KoinComponent {
+    private val platform: PlatformRepository,
+) : ViewModel(), KoinComponent {
 
     private val appPrefs: AppPreferences by inject()
     private val httpClient: HttpClient by inject()
@@ -55,7 +53,7 @@ class ProxyVpnViewModel(
         scope = viewModelScope,
         emitEvent = { _events.emit(it) },
         onError = { _error.value = it },
-        onRequestRestart = { ServiceController.requestRestart(getApplication()) }
+        onRequestRestart = { platform.requestRestart() }
     )
 
     val preferredIPType: StateFlow<String> = appPrefs.preferredIPType.stateIn(
@@ -65,7 +63,7 @@ class ProxyVpnViewModel(
     )
 
     private val torDelegate = app.pwhs.blockads.ui.proxyvpn.delegate.TorConnectDelegate(
-        app = application,
+        platform = platform,
         appPrefs = appPrefs,
         scope = viewModelScope,
         onDisableHttpsFiltering = { disableHttpsFilteringIfNeeded() },
@@ -83,7 +81,7 @@ class ProxyVpnViewModel(
     fun openOrInstallOrbot() = torDelegate.openOrInstallOrbot()
 
     private val networkInfoDelegate = app.pwhs.blockads.ui.proxyvpn.delegate.ProxyNetworkInfoDelegate(
-        context = application,
+        platform = platform,
         httpClient = httpClient,
         scope = viewModelScope
     )
@@ -187,7 +185,7 @@ class ProxyVpnViewModel(
 
     private val proxyNodesDelegate by lazy {
         app.pwhs.blockads.ui.proxyvpn.delegate.ProxyNodesDelegate(
-            app = application,
+            platform = platform,
             appPrefs = appPrefs,
             scope = viewModelScope,
             profilesFlow = _proxyProfiles,
@@ -268,7 +266,7 @@ class ProxyVpnViewModel(
                 appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
                 _events.emit(ProxyVpnUiEvent.ProxyVpnToggled(true))
             }
-            ServiceController.requestRestart(getApplication())
+            platform.requestRestart()
         }
     }
 
@@ -292,7 +290,7 @@ class ProxyVpnViewModel(
             appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_WIREGUARD)
             appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
             _events.emit(ProxyVpnUiEvent.ProfileActivated(profile.name))
-            ServiceController.requestRestart(getApplication())
+            platform.requestRestart()
         }
     }
 
@@ -302,11 +300,11 @@ class ProxyVpnViewModel(
             _error.value = null
             try {
                 val content = withContext(Dispatchers.IO) {
-                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
+                    platform.openInputStream(uri)?.use { stream ->
                         stream.bufferedReader().readText()
                     } ?: throw IllegalArgumentException("Could not read file")
                 }
-                val displayName = ProxyVpnHelpers.deriveNameFromUri(getApplication(), uri)
+                val displayName = platform.deriveProxyNameFromUri(uri)
                     ?: ProxyVpnHelpers.defaultUniqueName(_wgProfiles.value)
                 val parsed = WireGuardConfigParser.parse(content)
                 val profile = WireGuardProfile(
@@ -318,7 +316,7 @@ class ProxyVpnViewModel(
                 appPrefs.addOrUpdateWgProfile(profile, makeActive = makeActive)
                 _events.emit(ProxyVpnUiEvent.ProfileImported(displayName))
                 if (makeActive && _isProxyActive.value) {
-                    ServiceController.requestRestart(getApplication())
+                    platform.requestRestart()
                 }
             } catch (e: Exception) {
                 _error.value = e.message ?: "Failed to import configuration"
@@ -343,13 +341,13 @@ class ProxyVpnViewModel(
             val wasActive = _activeWgProfileId.value == id
             appPrefs.removeWgProfile(id)
             _events.emit(ProxyVpnUiEvent.ProfileDeleted(target.name))
-            if (wasActive) VpnNotificationManager.cancelWireGuardConfigIssue(getApplication())
+            if (wasActive) platform.cancelWireGuardConfigIssueNotification()
             if (wasActive && _isProxyActive.value && _activeProxyType.value == AppPreferences.PROXY_TYPE_WIREGUARD) {
                 if (appPrefs.getActiveWgProfileSnapshot() == null) {
                     appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
                     _events.emit(ProxyVpnUiEvent.ProxyVpnToggled(false))
                 }
-                ServiceController.requestRestart(getApplication())
+                platform.requestRestart()
             }
         }
     }
@@ -358,7 +356,7 @@ class ProxyVpnViewModel(
         _splitDnsZones.value = zones
         viewModelScope.launch {
             appPrefs.setSplitDnsZones(zones)
-            if (_isProxyActive.value) ServiceController.requestRestart(getApplication())
+            if (_isProxyActive.value) platform.requestRestart()
         }
     }
 
@@ -366,7 +364,7 @@ class ProxyVpnViewModel(
         _excludeLan.value = enabled
         viewModelScope.launch {
             appPrefs.setExcludeLan(enabled)
-            if (_isProxyActive.value) ServiceController.requestRestart(getApplication())
+            if (_isProxyActive.value) platform.requestRestart()
         }
     }
 
@@ -374,7 +372,7 @@ class ProxyVpnViewModel(
         _allowAppBypass.value = enabled
         viewModelScope.launch {
             appPrefs.setAllowAppBypass(enabled)
-            if (_isProxyActive.value) ServiceController.requestRestart(getApplication())
+            if (_isProxyActive.value) platform.requestRestart()
         }
     }
 
@@ -388,7 +386,7 @@ class ProxyVpnViewModel(
             appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_SHADOWSOCKS)
             appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
             _events.emit(ProxyVpnUiEvent.ProfileActivated(profile.displayName))
-            ServiceController.requestRestart(getApplication())
+            platform.requestRestart()
         }
     }
 
@@ -405,7 +403,7 @@ class ProxyVpnViewModel(
                 onSuccess = { (sub, res) ->
                     disableHttpsFilteringIfNeeded()
                     _events.emit(ProxyVpnUiEvent.ProfileImported("${res.totalParsed} profiles (${sub.name})"))
-                    ServiceController.requestRestart(getApplication())
+                    platform.requestRestart()
                     true
                 },
                 onFailure = { err ->
@@ -430,7 +428,7 @@ class ProxyVpnViewModel(
                 appPrefs.removeDuplicateWgProfiles()
                 _events.emit(ProxyVpnUiEvent.ProfileImported(wgProfile.name))
                 if (makeActive && _isProxyActive.value) {
-                    ServiceController.requestRestart(getApplication())
+                    platform.requestRestart()
                 }
                 true
             } catch (e: Exception) {
@@ -449,7 +447,7 @@ class ProxyVpnViewModel(
                 appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_SHADOWSOCKS)
                 appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
                 _events.emit(ProxyVpnUiEvent.ProfileImported(profile.displayName))
-                ServiceController.requestRestart(getApplication())
+                platform.requestRestart()
                 true
             },
             onFailure = { err ->
@@ -460,12 +458,41 @@ class ProxyVpnViewModel(
     }
 
     private fun fixFirstMessage(profile: WireGuardProfile, issue: WgConfigIssue): String {
-        val res = getApplication<Application>().resources
-        return res.getString(R.string.wireguard_issue_fix_first, profile.name, issue.describe(res))
+        return platform.getString(R.string.wireguard_issue_fix_first, profile.name, platform.describeWgIssue(issue))
     }
 
     override fun onCleared() {
         super.onCleared()
         networkInfoDelegate.cleanUp()
     }
+
+    fun onIntent(intent: ProxyVpnUiIntent) {
+        when (intent) {
+            is ProxyVpnUiIntent.SelectTab -> selectTab(intent.index)
+            ProxyVpnUiIntent.ToggleProxyVpn -> toggleProxyVpn()
+            is ProxyVpnUiIntent.SetPreferredIPType -> setPreferredIPType(intent.type)
+            ProxyVpnUiIntent.RefreshNetworkAndIp -> refreshNetworkAndIp()
+            ProxyVpnUiIntent.ClearError -> clearError()
+            is ProxyVpnUiIntent.SetActiveWireGuardProfile -> setActiveWireGuardProfile(intent.id)
+            is ProxyVpnUiIntent.ImportWireGuardFromUri -> importWireGuardFromUri(intent.uri)
+            is ProxyVpnUiIntent.RenameWireGuardProfile -> renameWireGuardProfile(intent.id, intent.newName)
+            is ProxyVpnUiIntent.DeleteWireGuardProfile -> deleteWireGuardProfile(intent.id)
+            is ProxyVpnUiIntent.SetActiveProxyProfile -> setActiveProxyProfile(intent.id)
+            is ProxyVpnUiIntent.RenameProxyProfile -> renameProxyProfile(intent.id, intent.newName)
+            is ProxyVpnUiIntent.DeleteProxyProfile -> deleteProxyProfile(intent.id)
+            is ProxyVpnUiIntent.SaveProxyNodeLink -> viewModelScope.launch { saveProxyNodeLink(intent.rawUri) }
+            is ProxyVpnUiIntent.UpdateSubscription -> updateSubscription(intent.subscription)
+            ProxyVpnUiIntent.UpdateAllSubscriptions -> updateAllSubscriptions()
+            is ProxyVpnUiIntent.DeleteSubscription -> deleteSubscription(intent.id, intent.deleteNodes)
+            ProxyVpnUiIntent.RemoveDuplicates -> removeDuplicates()
+            is ProxyVpnUiIntent.SetExcludeLan -> setExcludeLan(intent.enabled)
+            is ProxyVpnUiIntent.SetAllowAppBypass -> setAllowAppBypass(intent.enabled)
+            is ProxyVpnUiIntent.SetSplitDnsZones -> setSplitDnsZones(intent.zones)
+            ProxyVpnUiIntent.PingAll -> pingAll()
+            is ProxyVpnUiIntent.ConnectTor -> connectTor(intent.host, intent.port)
+            ProxyVpnUiIntent.DisconnectTor -> disconnectTor()
+            ProxyVpnUiIntent.OpenOrInstallOrbot -> openOrInstallOrbot()
+        }
+    }
+
 }

@@ -1,6 +1,6 @@
 package app.pwhs.blockads.ui.firewall
 
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.FirewallRule
 import app.pwhs.blockads.ui.common.AppInfoData
 
 enum class FirewallFilterType {

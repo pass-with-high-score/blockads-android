@@ -56,7 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.ProxySubscription
+import app.pwhs.shared.data.entities.ProxySubscription
 import java.net.URI
 import java.text.SimpleDateFormat
 import java.util.Date

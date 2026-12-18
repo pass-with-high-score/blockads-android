@@ -3,8 +3,8 @@ package app.pwhs.blockads.service
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.repository.CustomFilterLocalCompiler
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

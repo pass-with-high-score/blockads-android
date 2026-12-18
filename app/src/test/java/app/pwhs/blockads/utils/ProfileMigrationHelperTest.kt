@@ -1,9 +1,9 @@
 package app.pwhs.blockads.utils
 
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.entities.RuleType
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.RuleType
+import app.pwhs.shared.data.entities.WhitelistDomain
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

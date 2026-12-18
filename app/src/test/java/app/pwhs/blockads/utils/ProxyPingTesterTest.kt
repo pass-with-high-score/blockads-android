@@ -1,6 +1,8 @@
 package app.pwhs.blockads.utils
 
-import app.pwhs.blockads.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProtocol
+
+import app.pwhs.shared.data.entities.ProxyProfile
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -60,7 +62,7 @@ class ProxyPingTesterTest {
         try {
             val profile = ProxyProfile(
                 id = "p1",
-                protocol = app.pwhs.blockads.data.entities.ProxyProtocol.SHADOWSOCKS,
+                protocol = app.pwhs.shared.data.entities.ProxyProtocol.SHADOWSOCKS,
                 server = "127.0.0.1",
                 port = port
             )
@@ -75,7 +77,7 @@ class ProxyPingTesterTest {
     fun pingNode_hysteria2_closedPort_returnsErrorOrTimeout() = runBlocking {
         val profile = ProxyProfile(
             id = "hy1",
-            protocol = app.pwhs.blockads.data.entities.ProxyProtocol.HYSTERIA2,
+            protocol = app.pwhs.shared.data.entities.ProxyProtocol.HYSTERIA2,
             server = "127.0.0.1",
             port = 59999
         )

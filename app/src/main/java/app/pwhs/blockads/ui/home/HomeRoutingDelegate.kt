@@ -4,13 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
-import app.pwhs.blockads.data.entities.ShadowsocksProfile
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.ShadowsocksProfile
+import app.pwhs.shared.data.entities.WhitelistDomain
 import app.pwhs.blockads.data.repository.FilterListRepository
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.IptablesManager
 import app.pwhs.blockads.service.RootProxyService
@@ -34,7 +35,7 @@ import timber.log.Timber
  * so the ViewModel stays focused on UI state and under the file-size ceiling.
  */
 internal class HomeRoutingDelegate(
-    private val context: Context,
+    private val platform: PlatformRepository,
     private val scope: CoroutineScope,
     private val appPrefs: AppPreferences,
     private val filterRepo: FilterListRepository,
@@ -174,28 +175,18 @@ internal class HomeRoutingDelegate(
         val oldWasRoot = oldMode == AppPreferences.ROUTING_MODE_ROOT
         val newIsRoot = newMode == AppPreferences.ROUTING_MODE_ROOT
         if (oldWasRoot == newIsRoot) {
-            ServiceController.requestRestart(context)
+            platform.requestRestart()
             return
         }
 
         if (newIsRoot) {
-            val stopIntent = Intent(context, AdBlockVpnService::class.java).apply {
-                action = AdBlockVpnService.ACTION_STOP
-            }
-            context.startService(stopIntent)
+            platform.stopVpnService()
             delay(800)
-            RootProxyService.start(context)
+            platform.startRootProxy()
         } else {
-            RootProxyService.stop(context)
+            platform.stopRootProxy()
             delay(800)
-            val startIntent = Intent(context, AdBlockVpnService::class.java).apply {
-                action = AdBlockVpnService.ACTION_START
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(startIntent)
-            } else {
-                context.startService(startIntent)
-            }
+            platform.startVpnService()
         }
     }
 
@@ -207,7 +198,7 @@ internal class HomeRoutingDelegate(
                 disableHttpsFilteringWithNotice()
                 appPrefs.setSsProfile(profile)
                 appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_SHADOWSOCKS)
-                ServiceController.requestRestart(context)
+                platform.requestRestart()
             }
             Result.success(profile)
         } catch (e: Exception) {

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.InetAddress
 
 sealed interface TunnelResult {
@@ -307,11 +308,13 @@ class VpnTunnelBuilder(
     private fun resolveWireGuardEndpoints(config: WireGuardConfig): WireGuardConfig {
         val resolvedPeers = config.peers.map { peer ->
             val endpoint = peer.endpoint ?: return@map peer
-            val parts = endpoint.split(":")
-            if (parts.size != 2) return@map peer
+            val lastColon = endpoint.lastIndexOf(':')
+            if (lastColon <= 0) return@map peer
 
-            val host = parts[0]
-            val port = parts[1]
+            val rawHost = endpoint.substring(0, lastColon).trim()
+            val host = rawHost.removeSurrounding("[", "]")
+            val port = endpoint.substring(lastColon + 1).trim()
+            if (port.toIntOrNull() == null) return@map peer
 
             try {
                 InetAddress.getByName(host).also {
@@ -325,7 +328,8 @@ class VpnTunnelBuilder(
                     ?: addresses.firstOrNull()
 
                 if (resolved != null) {
-                    val resolvedEndpoint = "${resolved.hostAddress}:$port"
+                    val hostPart = if (resolved is Inet6Address) "[${resolved.hostAddress}]" else resolved.hostAddress
+                    val resolvedEndpoint = "$hostPart:$port"
                     Timber.d("WireGuard: resolved endpoint $endpoint -> $resolvedEndpoint")
                     peer.copy(endpoint = resolvedEndpoint)
                 } else {

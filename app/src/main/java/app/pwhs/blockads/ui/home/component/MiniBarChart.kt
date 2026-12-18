@@ -13,7 +13,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.pwhs.blockads.data.entities.HourlyStat
+import app.pwhs.shared.data.entities.HourlyStat
 
 object MiniBarChartDefaults {
     val TotalQueriesSample = listOf(0.22f, 0.35f, 0.28f, 0.45f, 0.65f, 0.90f, 0.55f, 0.35f, 0.50f, 0.30f)

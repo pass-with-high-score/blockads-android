@@ -1,72 +1,45 @@
 package app.pwhs.blockads.ui.filter
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.R
-import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
-import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.FilterList as FilterListEntity
 import app.pwhs.blockads.ui.component.UndoSnackbarHost
 import app.pwhs.blockads.ui.event.UiEventEffect
 import app.pwhs.blockads.ui.filter.component.AddFilterBottomSheet
-import app.pwhs.blockads.ui.filter.component.CustomTabContent
-import app.pwhs.blockads.ui.filter.component.filterListItems
-import app.pwhs.blockads.ui.filter.detail.FilterDetailScreen
+import app.pwhs.blockads.ui.filter.component.FilterCatalogDialog
+import app.pwhs.blockads.ui.filter.component.FilterCategoryPager
 import app.pwhs.blockads.ui.filter.component.FilterSearchBar
 import app.pwhs.blockads.ui.filter.component.FilterTabRow
-import app.pwhs.blockads.ui.filter.component.FilterTagChipRow
 import app.pwhs.blockads.ui.filter.component.FilterTopBar
 import app.pwhs.blockads.ui.filter.component.TAG_STARRED
-import app.pwhs.blockads.ui.filter.dialog.CreateFilterTagDialog
 import app.pwhs.blockads.ui.filter.data.FilterCategoryTab
-import app.pwhs.blockads.ui.filter.data.matchesCategory
 import app.pwhs.blockads.ui.filter.data.resolvedCategory
-import app.pwhs.blockads.ui.theme.TextSecondary
+import app.pwhs.blockads.ui.filter.dialog.CreateFilterTagDialog
+import app.pwhs.shared.data.entities.FilterList as FilterListEntity
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -93,7 +66,14 @@ fun FilterSetupScreen(
     val customFilterTags by viewModel.customFilterTags.collectAsStateWithLifecycle()
     val selectedTag by viewModel.selectedTag.collectAsStateWithLifecycle()
     val useDefaultFilters by viewModel.useDefaultFiltersInStore.collectAsStateWithLifecycle()
+    val catalogEntries by viewModel.catalogEntries.collectAsStateWithLifecycle()
+    val catalogQuery by viewModel.catalogQuery.collectAsStateWithLifecycle()
+    val catalogSourceUrl by viewModel.catalogSourceUrl.collectAsStateWithLifecycle()
+    val isCatalogLoading by viewModel.isCatalogLoading.collectAsStateWithLifecycle()
+    val catalogError by viewModel.catalogError.collectAsStateWithLifecycle()
+    val addingCatalogEntryId by viewModel.addingCatalogEntryId.collectAsStateWithLifecycle()
 
+    var showCatalogDialog by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
     var filterToEdit by remember { mutableStateOf<FilterListEntity?>(null) }
     var showCreateTagDialog by remember { mutableStateOf(false) }
@@ -233,239 +213,59 @@ fun FilterSetupScreen(
                 )
             }
 
-            val isSearching = searchQuery.isNotBlank()
-
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize()
-            ) { page ->
-                val currentTab = categories[page]
-                val displayFilters = remember(filterLists, currentTab, starredUrls, isStore, selectedTag) {
-                    if (isStore) {
-                        val storeFilters = when (selectedTag) {
-                            null -> filterLists
-                            TAG_STARRED -> filterLists.filter { starredUrls.contains(it.url) }
-                            else -> filterLists.filter { it.category.equals(selectedTag, ignoreCase = true) }
-                        }
-                        storeFilters.sortedWith(compareByDescending<FilterListEntity> { it.isEnabled }.thenBy { it.name })
-                    } else {
-                        val tabFilters = filterLists.filter { it.matchesCategory(currentTab, starredUrls) }
-                        if (currentTab == FilterCategoryTab.ALL) {
-                            tabFilters.sortedWith(compareByDescending<FilterListEntity> { it.isEnabled }.thenBy { it.name })
-                        } else {
-                            tabFilters
-                        }
-                    }
-                }
-
-                if (currentTab == FilterCategoryTab.CUSTOM) {
-                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        val isExpanded = rememberIsExpandedLayout(maxWidth)
-                        if (isExpanded) {
-                            var selectedFilterId by rememberSaveable { mutableStateOf<Long?>(null) }
-                            LaunchedEffect(externalFilterId) {
-                                if (externalFilterId != null) {
-                                    selectedFilterId = externalFilterId
-                                    onExternalFilterIdConsumed()
-                                }
-                            }
-                            val activeFilterId = selectedFilterId
-                                ?.takeIf { id -> displayFilters.any { it.id == id } }
-                                ?: displayFilters.firstOrNull()?.id
-
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(0.46f)
-                                        .fillMaxHeight()
-                                ) {
-                                    if (isStore) {
-                                        FilterTagChipRow(
-                                            tags = customFilterTags,
-                                            selectedTag = selectedTag,
-                                            onSelectTag = { viewModel.selectTag(it) },
-                                            onCreateTagClick = { showCreateTagDialog = true },
-                                            activeCounts = tagActiveCounts,
-                                            onDeleteTag = { tagToDelete = it }
-                                        )
-                                    }
-                                    if (isSearching && displayFilters.isEmpty()) {
-                                        EmptyCategorySearch(searchQuery)
-                                    } else if (isStore && selectedTag == TAG_STARRED && displayFilters.isEmpty()) {
-                                        EmptyStarredFilter()
-                                    } else {
-                                        LazyColumn(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentPadding = PaddingValues(
-                                                start = 16.dp,
-                                                end = 12.dp,
-                                                top = 12.dp,
-                                                bottom = 24.dp + LocalFloatingBottomBarPadding.current
-                                            )
-                                        ) {
-                                            item {
-                                                CustomTabContent(
-                                                    customFilters = displayFilters,
-                                                    onToggle = { viewModel.toggleFilterList(it) },
-                                                    onDelete = { viewModel.requestDeleteFilterList(it) },
-                                                    onEdit = { filterToEdit = it },
-                                                    onFilterClick = { id -> selectedFilterId = id },
-                                                    onShowAddDialog = { showAddDialog = true },
-                                                    starredUrls = starredUrls,
-                                                    onToggleStar = { viewModel.toggleStarredFilter(it) },
-                                                    emptyText = if (selectedTag != null) stringResource(R.string.filter_tag_empty) else null
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                VerticalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .weight(0.54f)
-                                        .fillMaxHeight()
-                                ) {
-                                    if (activeFilterId != null) {
-                                        FilterDetailScreen(
-                                            filterId = activeFilterId,
-                                            showBackButton = false,
-                                            onNavigateBack = { selectedFilterId = null }
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                if (isStore) {
-                                    FilterTagChipRow(
-                                        tags = customFilterTags,
-                                        selectedTag = selectedTag,
-                                        onSelectTag = { viewModel.selectTag(it) },
-                                        onCreateTagClick = { showCreateTagDialog = true },
-                                        activeCounts = tagActiveCounts,
-                                        onDeleteTag = { tagToDelete = it }
-                                    )
-                                }
-                                if (isSearching && displayFilters.isEmpty()) {
-                                    EmptyCategorySearch(searchQuery)
-                                } else if (isStore && selectedTag == TAG_STARRED && displayFilters.isEmpty()) {
-                                    EmptyStarredFilter()
-                                } else {
-                                    LazyColumn(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(
-                                            start = 16.dp,
-                                            end = 16.dp,
-                                            top = 12.dp,
-                                            bottom = 24.dp + LocalFloatingBottomBarPadding.current
-                                        )
-                                    ) {
-                                        item {
-                                            CustomTabContent(
-                                                customFilters = displayFilters,
-                                                onToggle = { viewModel.toggleFilterList(it) },
-                                                onDelete = { viewModel.requestDeleteFilterList(it) },
-                                                onEdit = { filterToEdit = it },
-                                                onFilterClick = onNavigateToFilterDetail,
-                                                onShowAddDialog = { showAddDialog = true },
-                                                starredUrls = starredUrls,
-                                                onToggleStar = { viewModel.toggleStarredFilter(it) },
-                                                emptyText = if (selectedTag != null) stringResource(R.string.filter_tag_empty) else null
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else if (currentTab == FilterCategoryTab.STARRED && displayFilters.isEmpty() && !isSearching) {
-                    EmptyStarredFilter()
-                } else {
-                    if (isSearching && displayFilters.isEmpty()) {
-                        EmptyCategorySearch(searchQuery)
-                    } else {
-                        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                            if (rememberIsExpandedLayout(maxWidth)) {
-                                var selectedFilterId by rememberSaveable { mutableStateOf<Long?>(null) }
-                                LaunchedEffect(externalFilterId) {
-                                    if (externalFilterId != null) {
-                                        selectedFilterId = externalFilterId
-                                        onExternalFilterIdConsumed()
-                                    }
-                                }
-                                val activeFilterId = selectedFilterId
-                                    ?.takeIf { id -> displayFilters.any { it.id == id } }
-                                    ?: displayFilters.firstOrNull()?.id
-
-                                Row(modifier = Modifier.fillMaxSize()) {
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .weight(0.46f)
-                                            .fillMaxHeight(),
-                                        contentPadding = PaddingValues(
-                                            start = 16.dp,
-                                            end = 12.dp,
-                                            top = 16.dp,
-                                            bottom = 24.dp + LocalFloatingBottomBarPadding.current
-                                        )
-                                    ) {
-                                        filterListItems(
-                                            filters = displayFilters,
-                                            onToggle = { viewModel.toggleFilterList(it) },
-                                            onFilterClick = { id -> selectedFilterId = id },
-                                            starredUrls = starredUrls,
-                                            onToggleStar = { viewModel.toggleStarredFilter(it) }
-                                        )
-                                    }
-
-                                    VerticalDivider(
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                                    )
-
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(0.54f)
-                                            .fillMaxHeight()
-                                    ) {
-                                        if (activeFilterId != null) {
-                                            FilterDetailScreen(
-                                                filterId = activeFilterId,
-                                                showBackButton = false,
-                                                onNavigateBack = { selectedFilterId = null }
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                        top = 16.dp,
-                                        bottom = 24.dp + LocalFloatingBottomBarPadding.current
-                                    )
-                                ) {
-                                    filterListItems(
-                                        filters = displayFilters,
-                                        onToggle = { viewModel.toggleFilterList(it) },
-                                        onFilterClick = onNavigateToFilterDetail,
-                                        starredUrls = starredUrls,
-                                        onToggleStar = { viewModel.toggleStarredFilter(it) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            FilterCategoryPager(
+                pagerState = pagerState,
+                categories = categories,
+                filterLists = filterLists,
+                starredUrls = starredUrls,
+                isStore = isStore,
+                selectedTag = selectedTag,
+                isSearching = searchQuery.isNotBlank(),
+                searchQuery = searchQuery,
+                customFilterTags = customFilterTags,
+                tagActiveCounts = tagActiveCounts,
+                externalFilterId = externalFilterId,
+                onExternalFilterIdConsumed = onExternalFilterIdConsumed,
+                onNavigateToFilterDetail = onNavigateToFilterDetail,
+                onToggleFilter = { viewModel.toggleFilterList(it) },
+                onRequestDeleteFilter = { viewModel.requestDeleteFilterList(it) },
+                onEditFilter = { filterToEdit = it },
+                onToggleStar = { viewModel.toggleStarredFilter(it) },
+                onShowAddDialog = { showAddDialog = true },
+                onBrowseCatalog = { showCatalogDialog = true },
+                onSelectTag = { viewModel.selectTag(it) },
+                onCreateTagClick = { showCreateTagDialog = true },
+                onDeleteTag = { tagToDelete = it }
+            )
         }
 
         val isAddingCustomFilter by viewModel.isAddingCustomFilter.collectAsStateWithLifecycle()
         val addFilterProgress by viewModel.addFilterProgress.collectAsStateWithLifecycle()
         val addFilterProgressDetail by viewModel.addFilterProgressDetail.collectAsStateWithLifecycle()
+        LaunchedEffect(showCatalogDialog) {
+            if (showCatalogDialog && catalogEntries.isEmpty() && !isCatalogLoading) {
+                viewModel.fetchFilterCatalog()
+            }
+        }
+        if (showCatalogDialog) {
+            FilterCatalogDialog(
+                entries = catalogEntries,
+                query = catalogQuery,
+                sourceUrl = catalogSourceUrl,
+                isLoading = isCatalogLoading,
+                error = catalogError,
+                addingEntryId = addingCatalogEntryId,
+                onQueryChange = { viewModel.setCatalogQuery(it) },
+                onSourceUrlChange = { viewModel.setCatalogSourceUrl(it) },
+                onFetch = { viewModel.fetchFilterCatalog() },
+                onAdd = { viewModel.addCatalogEntry(it) },
+                onDismiss = {
+                    showCatalogDialog = false
+                    viewModel.clearCatalogError()
+                }
+            )
+        }
+
         if (showAddDialog || filterToEdit != null) {
             AddFilterBottomSheet(
                 onDismiss = {
@@ -534,61 +334,6 @@ fun FilterSetupScreen(
             app.pwhs.blockads.ui.component.ErrorSupportBottomSheet(
                 errorInfo = errorInfo,
                 onDismiss = viewModel::dismissSupportError
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyCategorySearch(
-    searchQuery: String,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Default.FilterList,
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-                tint = TextSecondary.copy(alpha = 0.5f)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.filter_search_no_results, searchQuery),
-                style = MaterialTheme.typography.bodyLarge,
-                color = TextSecondary,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyStarredFilter(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-                tint = TextSecondary.copy(alpha = 0.4f)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.filter_starred_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-                textAlign = TextAlign.Center
             )
         }
     }

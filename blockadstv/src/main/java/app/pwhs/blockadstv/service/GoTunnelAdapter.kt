@@ -5,8 +5,8 @@ import android.net.ConnectivityManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.system.OsConstants
-import app.pwhs.blockadstv.data.dao.DnsLogDao
-import app.pwhs.blockadstv.data.entities.DnsLogEntry
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.entities.DnsLogEntry
 import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.utils.AppNameResolver
 import java.io.File

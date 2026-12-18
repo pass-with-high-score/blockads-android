@@ -1,39 +1,30 @@
 package app.pwhs.blockads.ui.settings
 
-import android.app.Application
-import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.entities.FilterListBackup
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.FirewallRule
 import app.pwhs.blockads.data.entities.FirewallRuleBackup
-import app.pwhs.blockads.data.entities.RuleType
+import app.pwhs.shared.data.entities.RuleType
 import app.pwhs.blockads.data.entities.SettingsBackup
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.WhitelistDomain
 import app.pwhs.blockads.data.logging.DnsLogRetention
 import app.pwhs.blockads.data.repository.FilterListRepository
-import app.pwhs.blockads.service.AdBlockVpnService
-import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.event.toast
 import app.pwhs.blockads.utils.CustomRuleParser
-import app.pwhs.blockads.worker.DailySummaryScheduler
-import app.pwhs.blockads.worker.FilterUpdateScheduler
 import app.pwhs.blockads.service.IptablesManager
-import app.pwhs.blockads.service.RootProxyService
-import app.pwhs.blockads.utils.CrashReportingManager
-import app.pwhs.blockads.utils.ExportHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
@@ -58,8 +49,8 @@ class SettingsViewModel(
     private val customDnsRuleDao: CustomDnsRuleDao,
     private val firewallRuleDao: FirewallRuleDao,
     private val backupManager: app.pwhs.blockads.utils.SettingsBackupManager? = null,
-    application: Application,
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository,
+) : ViewModel() {
 
     val autoReconnect: StateFlow<Boolean> = appPrefs.autoReconnect
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -178,7 +169,7 @@ class SettingsViewModel(
 
     private val backupCoordinator by lazy {
         SettingsBackupCoordinator(
-            application = getApplication(),
+            platform = platform,
             appPrefs = appPrefs,
             filterRepo = filterRepo,
             whitelistDomainDao = whitelistDomainDao,
@@ -205,14 +196,14 @@ class SettingsViewModel(
     fun setCrashReportingEnabled(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.setCrashReportingEnabled(enabled)
-            CrashReportingManager.toggleSentry(getApplication(), enabled)
+            platform.setCrashReportingEnabled(enabled)
         }
     }
 
     fun setDiagnosticLoggingEnabled(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.setDiagnosticLoggingEnabled(enabled)
-            app.pwhs.blockads.utils.FileLoggingTree.setEnabled(getApplication(), enabled)
+            platform.setDiagnosticLoggingEnabled(enabled)
         }
     }
 
@@ -247,37 +238,24 @@ class SettingsViewModel(
         if (oldMode == mode) return
 
         appPrefs.setRoutingMode(mode)
-        val context = getApplication<Application>().applicationContext
 
         val isRoot = mode == AppPreferences.ROUTING_MODE_ROOT
 
-        if (AdBlockVpnService.isRunning || RootProxyService.isRunning) {
+        if (platform.isVpnRunning() || platform.isRootProxyRunning()) {
             if (isRoot) {
-                val stopIntent = Intent(context, AdBlockVpnService::class.java).apply {
-                    action = AdBlockVpnService.ACTION_STOP
-                }
-                context.startService(stopIntent)
+                platform.stopVpnService()
                 delay(800)
-                RootProxyService.start(context)
+                platform.startRootProxy()
             } else {
-                RootProxyService.stop(context)
+                platform.stopRootProxy()
                 delay(800)
-                val startIntent = Intent(context, AdBlockVpnService::class.java).apply {
-                    action = AdBlockVpnService.ACTION_START
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(startIntent)
-                } else {
-                    context.startService(startIntent)
-                }
+                platform.startVpnService()
             }
         }
     }
 
     private suspend fun scheduleUpdates() {
-        val context = getApplication<Application>().applicationContext
-        FilterUpdateScheduler.scheduleFilterUpdate(context, appPrefs)
-        app.pwhs.blockads.worker.ConfigUpdateScheduler.scheduleConfigUpdate(context, appPrefs)
+        platform.scheduleUpdates(appPrefs)
     }
 
     fun setAutoUpdateEnabled(enabled: Boolean) {
@@ -345,15 +323,7 @@ class SettingsViewModel(
     fun setDailySummaryEnabled(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.setDailySummaryEnabled(enabled)
-            if (enabled) {
-                DailySummaryScheduler.scheduleDailySummary(
-                    getApplication<Application>().applicationContext
-                )
-            } else {
-                DailySummaryScheduler.cancelDailySummary(
-                    getApplication<Application>().applicationContext
-                )
-            }
+            if (enabled) platform.scheduleDailySummary() else platform.cancelDailySummary()
         }
     }
 
@@ -379,8 +349,7 @@ class SettingsViewModel(
     fun setLogRetentionDays(days: Int) {
         viewModelScope.launch {
             appPrefs.setLogRetentionDays(days)
-            val context = getApplication<Application>().applicationContext
-            app.pwhs.blockads.worker.LogCleanupWorker.syncSchedule(context, days)
+            platform.syncLogCleanupSchedule(days)
             DnsLogRetention.prune(dnsLogDao, days, source = "SettingsViewModel")
         }
     }
@@ -393,31 +362,23 @@ class SettingsViewModel(
 
     fun resetSettings() {
         viewModelScope.launch {
-            val context = getApplication<Application>().applicationContext
-            val wasRoot = RootProxyService.isRunning
+            val wasRoot = platform.isRootProxyRunning()
 
             appPrefs.resetSettings()
 
             if (wasRoot) {
-                RootProxyService.stop(context)
+                platform.stopRootProxy()
                 delay(800)
                 if (appPrefs.vpnEnabled.first()) {
-                    val startIntent = Intent(context, AdBlockVpnService::class.java).apply {
-                        action = AdBlockVpnService.ACTION_START
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        context.startForegroundService(startIntent)
-                    } else {
-                        context.startService(startIntent)
-                    }
+                    platform.startVpnService()
                 }
             } else {
                 requestVpnRestart()
             }
 
             scheduleUpdates()
-            DailySummaryScheduler.scheduleDailySummary(context)
-            CrashReportingManager.toggleSentry(getApplication(), false)
+            platform.scheduleDailySummary()
+            platform.setCrashReportingEnabled(false)
 
             _events.toast(R.string.settings_reset_success)
         }
@@ -474,6 +435,38 @@ class SettingsViewModel(
     }
 
     private fun requestVpnRestart() {
-        ServiceController.requestRestart(getApplication<Application>().applicationContext)
+        platform.requestRestart()
     }
+
+    fun onIntent(intent: SettingsUiIntent) {
+        when (intent) {
+            is SettingsUiIntent.SetAutoReconnect -> setAutoReconnect(intent.enabled)
+            is SettingsUiIntent.SetCrashReportingEnabled -> setCrashReportingEnabled(intent.enabled)
+            is SettingsUiIntent.SetDiagnosticLoggingEnabled -> setDiagnosticLoggingEnabled(intent.enabled)
+            is SettingsUiIntent.SetHideFromRecents -> setHideFromRecents(intent.enabled)
+            is SettingsUiIntent.SetExcludeLan -> setExcludeLan(intent.enabled)
+            is SettingsUiIntent.SetRoutingModeEnabled -> setRoutingModeEnabled(intent.enabled)
+            is SettingsUiIntent.SetAutoUpdateEnabled -> setAutoUpdateEnabled(intent.enabled)
+            is SettingsUiIntent.SetAutoUpdateFrequency -> setAutoUpdateFrequency(intent.frequency)
+            is SettingsUiIntent.SetAutoUpdateWifiOnly -> setAutoUpdateWifiOnly(intent.wifiOnly)
+            is SettingsUiIntent.SetAutoUpdateNotification -> setAutoUpdateNotification(intent.notificationType)
+            is SettingsUiIntent.SetFilterBuildMode -> setFilterBuildMode(intent.mode)
+            is SettingsUiIntent.SetDnsResponseType -> setDnsResponseType(intent.responseType)
+            is SettingsUiIntent.SetSafeSearchEnabled -> setSafeSearchEnabled(intent.enabled)
+            is SettingsUiIntent.SetLiteMode -> setLiteMode(intent.enabled)
+            is SettingsUiIntent.SetYoutubeRestrictedMode -> setYoutubeRestrictedMode(intent.enabled)
+            is SettingsUiIntent.SetDailySummaryEnabled -> setDailySummaryEnabled(intent.enabled)
+            is SettingsUiIntent.SetMilestoneNotificationsEnabled -> setMilestoneNotificationsEnabled(intent.enabled)
+            is SettingsUiIntent.SetHomeTipsEnabled -> setHomeTipsEnabled(intent.enabled)
+            SettingsUiIntent.ClearLogs -> clearLogs()
+            is SettingsUiIntent.SetLogRetentionDays -> setLogRetentionDays(intent.days)
+            is SettingsUiIntent.SetUpdateChannel -> setUpdateChannel(intent.channel)
+            SettingsUiIntent.ResetSettings -> resetSettings()
+            is SettingsUiIntent.SetAutomationEnabled -> setAutomationEnabled(intent.enabled)
+            SettingsUiIntent.RegenerateAutomationToken -> regenerateAutomationToken()
+            is SettingsUiIntent.SubmitEncryptedImportPassphrase -> submitEncryptedImportPassphrase(intent.passphrase)
+            SettingsUiIntent.DismissEncryptedImportDialog -> dismissEncryptedImportDialog()
+        }
+    }
+
 }

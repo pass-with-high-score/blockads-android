@@ -1,13 +1,11 @@
 package app.pwhs.blockads.ui.filter.overlap
 
-import android.app.Application
 import android.net.Uri
-import androidx.core.content.FileProvider
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.utils.ExportHelper
+import app.pwhs.shared.data.dao.FilterListDao
 import app.pwhs.blockads.utils.FilterOverlapAnalyzer
 import app.pwhs.blockads.utils.FilterRuleSource
 import kotlinx.coroutines.Dispatchers
@@ -28,8 +26,8 @@ import java.text.NumberFormat
 
 class FilterOverlapViewModel(
     private val filterListDao: FilterListDao,
-    private val application: Application
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FilterOverlapUiState())
     val uiState: StateFlow<FilterOverlapUiState> = _uiState.asStateFlow()
@@ -79,7 +77,7 @@ class FilterOverlapViewModel(
     }
 
     private suspend fun getEnabledRuleSources(): List<FilterRuleSource> {
-        val filterDir = File(application.filesDir, "remote_filters")
+        val filterDir = File(platform.filesDir(), "remote_filters")
         return filterListDao.getEnabled().mapNotNull { filter ->
             val trieFile = File(filterDir, "${filter.id}.trie").takeIf { it.exists() && it.length() > 0L }
             val cssFile = File(filterDir, "${filter.id}.css").takeIf { it.exists() && it.length() > 0L }
@@ -152,7 +150,7 @@ class FilterOverlapViewModel(
             }
             _effects.tryEmit(
                 FilterOverlapEffect.ShowMessage(
-                    application.getString(R.string.filter_overlap_filter_disabled, filterName)
+                    platform.getString(R.string.filter_overlap_filter_disabled, filterName)
                 )
             )
             runAnalysis()
@@ -168,7 +166,7 @@ class FilterOverlapViewModel(
                 val formatted = NumberFormat.getIntegerInstance().format(count)
                 _effects.tryEmit(
                     FilterOverlapEffect.ShowMessage(
-                        application.getString(R.string.filter_overlap_exported, formatted)
+                        platform.getString(R.string.filter_overlap_exported, formatted)
                     )
                 )
             } catch (e: Exception) {
@@ -180,7 +178,7 @@ class FilterOverlapViewModel(
                         val formatted = NumberFormat.getIntegerInstance().format(count)
                         _effects.tryEmit(
                             FilterOverlapEffect.ShowMessage(
-                                application.getString(R.string.filter_overlap_exported, formatted)
+                                platform.getString(R.string.filter_overlap_exported, formatted)
                             )
                         )
                         return@launch
@@ -190,7 +188,7 @@ class FilterOverlapViewModel(
                 }
                 _effects.tryEmit(
                     FilterOverlapEffect.ShowMessage(
-                        application.getString(R.string.filter_overlap_export_failed)
+                        platform.getString(R.string.filter_overlap_export_failed)
                     )
                 )
             } finally {
@@ -200,8 +198,7 @@ class FilterOverlapViewModel(
     }
 
     private suspend fun resolveExportTargetUri(uri: Uri?): Uri = withContext(Dispatchers.IO) {
-        ExportHelper.resolveTargetUri(
-            context = application,
+        platform.resolveExportTargetUri(
             uri = uri,
             defaultFileName = "blockads-combined-filters.txt",
             mimeType = "text/plain"
@@ -209,8 +206,7 @@ class FilterOverlapViewModel(
     }
 
     private fun resolveDownloadsUri(): Uri {
-        return ExportHelper.resolveDownloadsUri(
-            context = application,
+        return platform.resolveDownloadsUri(
             fileName = "blockads-combined-filters.txt",
             mimeType = "text/plain"
         )
@@ -218,7 +214,7 @@ class FilterOverlapViewModel(
 
     private suspend fun writeCombinedRulesToUri(uri: Uri): Int = withContext(Dispatchers.IO) {
         val sources = getEnabledRuleSources()
-        val outputStream = ExportHelper.openOutputStream(application, uri)
+        val outputStream = platform.openOutputStream(uri)
         outputStream?.use { out ->
             FilterOverlapAnalyzer.exportCombinedRules(
                 sources = sources,
@@ -233,7 +229,7 @@ class FilterOverlapViewModel(
             _uiState.update { it.copy(isExporting = true) }
             try {
                 val file = withContext(Dispatchers.IO) {
-                    val exportDir = File(application.cacheDir, "exports").apply { if (!exists()) mkdirs() }
+                    val exportDir = File(platform.cacheDir(), "exports").apply { if (!exists()) mkdirs() }
                     val exportFile = File(exportDir, "blockads-combined-filters.txt")
                     val sources = getEnabledRuleSources()
                     exportFile.outputStream().use { out ->
@@ -245,14 +241,13 @@ class FilterOverlapViewModel(
                     }
                     exportFile
                 }
-                val authority = "${application.packageName}.fileprovider"
-                val uri = FileProvider.getUriForFile(application, authority, file)
+                val uri = platform.fileProviderUri(file)
                 _effects.tryEmit(FilterOverlapEffect.ShareFile(uri, "text/plain"))
             } catch (e: Exception) {
                 Timber.e(e, "Failed to share combined filter list")
                 _effects.tryEmit(
                     FilterOverlapEffect.ShowMessage(
-                        application.getString(R.string.filter_overlap_export_failed)
+                        platform.getString(R.string.filter_overlap_export_failed)
                     )
                 )
             } finally {

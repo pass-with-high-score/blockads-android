@@ -2,17 +2,17 @@ package app.pwhs.blockads.ui.statistics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.AppStat
-import app.pwhs.blockads.data.entities.BlockReasonStat
-import app.pwhs.blockads.data.entities.CountryStat
-import app.pwhs.blockads.data.entities.CountryTopDomain
-import app.pwhs.blockads.data.entities.DailyStat
-import app.pwhs.blockads.data.entities.HourlyStat
-import app.pwhs.blockads.data.entities.MonthlyStat
-import app.pwhs.blockads.data.entities.TopBlockedDomain
-import app.pwhs.blockads.data.entities.WeeklyStat
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.AppStat
+import app.pwhs.shared.data.entities.BlockReasonStat
+import app.pwhs.shared.data.entities.CountryStat
+import app.pwhs.shared.data.entities.CountryTopDomain
+import app.pwhs.shared.data.entities.DailyStat
+import app.pwhs.shared.data.entities.HourlyStat
+import app.pwhs.shared.data.entities.MonthlyStat
+import app.pwhs.shared.data.entities.TopBlockedDomain
+import app.pwhs.shared.data.entities.WeeklyStat
 import app.pwhs.blockads.data.repository.FilterListRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,6 +71,14 @@ class StatisticsViewModel(
             dnsLogDao.getCountryTopDomainsSince(iso, since)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun onIntent(intent: StatisticsUiIntent) {
+        when (intent) {
+            is StatisticsUiIntent.SetDestinationTimeRange -> setDestinationTimeRange(intent.range)
+            is StatisticsUiIntent.SelectCountry -> selectCountry(intent.iso)
+            is StatisticsUiIntent.SetBlockReasonTimeRange -> setBlockReasonTimeRange(intent.range)
+        }
+    }
 
     fun setDestinationTimeRange(range: DestinationTimeRange) {
         _destinationTimeRange.value = range
