@@ -553,28 +553,6 @@
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.3.10 is available: 2.4.21"
-        errorLine1="kotlin = &quot;2.3.10&quot;"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="5"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.plugin.serialization than 2.3.10 is available: 2.4.21"
-        errorLine1="kotlin = &quot;2.3.10&quot;"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="5"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
         message="A newer version of io.ktor:ktor-client-cio than 3.6.1 is available: 3.6.2"
         errorLine1="ktor = &quot;3.6.1&quot;"
         errorLine2="       ~~~~~~~">
@@ -670,28 +648,6 @@
             file="../gradle/libs.versions.toml"
             line="23"
             column="9"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.sentry.android.gradle than 6.25.0 is available: 6.28.0"
-        errorLine1="sentry = &quot;6.25.0&quot;"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="33"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.sentry:sentry-android than 8.62.0 is available: 8.66.0"
-        errorLine1="sentry-android = &quot;8.62.0&quot;"
-        errorLine2="                 ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="34"
-            column="18"/>
     </issue>
 
     <issue
