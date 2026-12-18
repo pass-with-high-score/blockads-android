@@ -36,8 +36,8 @@ android {
         applicationId = "app.pwhs.blockads"
         minSdk = 22
         targetSdk = 36
-        versionCode = 2023
-        versionName = "8.3.1"
+        versionCode = 2024
+        versionName = "8.4.0"
     }
 
     flavorDimensions += "distribution"
@@ -201,6 +201,8 @@ when (tunnelSource) {
 }
 
 dependencies {
+    implementation(project(":shared"))
+
     // Go tunnel engine
     if (tunnelFromFile) {
         implementation(files(rootProject.layout.buildDirectory.file("tunnel/tunnel.aar")))
