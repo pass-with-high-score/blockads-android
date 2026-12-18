@@ -79,8 +79,8 @@ android {
         applicationId = "app.pwhs.blockads"
         minSdk = 22
         targetSdk = 36
-        versionCode = 85
-        versionName = "8.3.1"
+        versionCode = 86
+        versionName = "8.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -289,6 +289,7 @@ ksp {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(project(":protonvpn"))
+    implementation(project(":shared"))
     implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

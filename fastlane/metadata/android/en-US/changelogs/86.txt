@@ -1,0 +1,4 @@
+- New VPN server catalog: browse available servers, add custom OpenVPN, WireGuard, SOCKS5 or MASQUE servers, and import or export your vault with a passphrase
+- More real OpenVPN and WireGuard servers now connect, with fixed cipher, port and IPv6 handling
+- MASQUE uses standard CONNECT-IP tunnels with an on-device TCP/IP stack
+- GeoIP now falls back to other sources and credits DB-IP
