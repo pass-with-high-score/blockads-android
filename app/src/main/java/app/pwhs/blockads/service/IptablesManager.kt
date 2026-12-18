@@ -26,13 +26,32 @@ object IptablesManager {
     private const val CHAIN_HTTP = "BLOCKADS_HTTP"
     private const val CHAIN_HTTP_FILTER = "BLOCKADS_HTTP_FILTER"
     private const val CHAIN_HTTP_V6 = "BLOCKADS_HTTP6"
+    private const val CHAIN_DNS4_OUT = "BLOCKADS_DNS4_OUT"
+    private const val CHAIN_DNS4_PRE = "BLOCKADS_DNS4_PRE"
+    private const val CHAIN_DNS6_OUT = "BLOCKADS_DNS6_OUT"
+    private const val CHAIN_DNS6_PRE = "BLOCKADS_DNS6_PRE"
     internal const val CHAIN_FIREWALL = "BLOCKADS_FIREWALL"
     private const val LOCAL_DNS_PORT = 15353
     private const val LOCAL_HTTP_PORT = 15354
+    internal const val LOCAL_DNS6_TPROXY_PORT = 15355
+    internal const val LOCAL_DNS_BYPASS_PORT = 15356
+    internal const val LOCAL_DNS_UID_PORT = 15357
+    private const val TPROXY_MARK = "0x200000/0x200000"
+    private const val TPROXY_BYPASS_MARK = "0x400000/0x400000"
+    private const val TPROXY_ROUTE_TABLE = "153"
+    private const val TPROXY_RULE_PREF = "10500"
     private val PROTECTED_FIREWALL_UIDS = setOf(0, 1000, 1073)
 
     @Volatile
     internal var shell: RootShell = LibsuRootShell
+
+    @Volatile
+    var lastIpv4TproxyActive: Boolean = false
+        private set
+
+    @Volatile
+    var lastIpv6TproxyActive: Boolean = false
+        private set
 
     /**
      * Ensure the cached libsu main shell actually has root.
@@ -104,6 +123,8 @@ object IptablesManager {
         lanBlockedUids: Collection<Int> = emptyList(),
         httpsFiltering: Boolean = false,
         browserUids: Collection<Int> = emptyList(),
+        ipv6TproxyActive: Boolean = false,
+        ipv4TproxyActive: Boolean = false,
     ): Boolean {
         val uid = context.applicationInfo.uid
         val targetBlockedUids = filterBlockedUids(uid, blockedUids)
@@ -115,6 +136,8 @@ object IptablesManager {
 
         // Always teardown first (idempotent)
         teardownRules()
+        lastIpv4TproxyActive = false
+        lastIpv6TproxyActive = false
 
         // ══════════════════════════════════════════════════════════════
         // Step 0: Disable Android Private DNS so system uses port 53
@@ -130,12 +153,47 @@ object IptablesManager {
         // NOTE: We run each iptables command individually so that a single
         // failure (e.g. chain already exists) doesn't abort the entire setup.
         // ══════════════════════════════════════════════════════════════
+        var ipv4TproxyOk = false
+        if (ipv4TproxyActive) {
+            val tproxy4Commands = buildIpv4TproxyCommands(
+                uid = uid,
+                whitelistUids = whitelistUids,
+                tproxyPort = LOCAL_DNS6_TPROXY_PORT,
+                exemptWhitelistedUids = false,
+            )
+            ipv4TproxyOk = true
+            for (cmd in tproxy4Commands) {
+                val result = shell.exec(cmd)
+                if (!result.isSuccess) {
+                    Timber.e("IPv4 TPROXY cmd FAILED: [$cmd] err=${result.err} out=${result.out}")
+                    ipv4TproxyOk = false
+                }
+            }
+            if (ipv4TproxyOk) {
+                Timber.d("IPv4 TPROXY DNS setup SUCCESS (port $LOCAL_DNS6_TPROXY_PORT)")
+            } else {
+                Timber.w("IPv4 TPROXY DNS setup failed — falling back to iptables nat REDIRECT")
+                shell.exec(
+                    "iptables -w -t mangle -D OUTPUT -j $CHAIN_DNS4_OUT 2>/dev/null",
+                    "iptables -w -t mangle -F $CHAIN_DNS4_OUT 2>/dev/null",
+                    "iptables -w -t mangle -X $CHAIN_DNS4_OUT 2>/dev/null",
+                    "iptables -w -t mangle -D PREROUTING -j $CHAIN_DNS4_PRE 2>/dev/null",
+                    "iptables -w -t mangle -F $CHAIN_DNS4_PRE 2>/dev/null",
+                    "iptables -w -t mangle -X $CHAIN_DNS4_PRE 2>/dev/null",
+                    "while ip -4 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+                    "ip -4 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
+                )
+            }
+        }
+        lastIpv4TproxyActive = ipv4TproxyOk
+
         val ipv4Commands = buildIpv4Commands(
             uid = uid,
             blockDoT = blockDoT,
             whitelistUids = whitelistUids,
             httpsFiltering = httpsFiltering,
             browserUids = browserUids,
+            includeDnsRedirect = !ipv4TproxyOk,
         )
 
         var ipv4Success = true
@@ -155,14 +213,52 @@ object IptablesManager {
         }
 
         // ══════════════════════════════════════════════════════════════
-        // IPv6 — try independently, many Android kernels lack ip6tables nat
+        // IPv6 — when TPROXY is active, prefer mangle+TPROXY so NETLINK_SOCK_DIAG
+        // per-app whitelisting works uniformly on IPv6 too (even if nat exists).
+        // On TPROXY failure, roll back partial mangle/policy-route rules and
+        // fall back to ip6tables -t nat REDIRECT when supported.
         // ══════════════════════════════════════════════════════════════
+        var ipv6TproxyOk = false
+        if (ipv6TproxyActive) {
+            val tproxyCommands = buildIpv6TproxyCommands(
+                uid = uid,
+                whitelistUids = whitelistUids,
+                tproxyPort = LOCAL_DNS6_TPROXY_PORT,
+                exemptWhitelistedUids = false,
+            )
+            ipv6TproxyOk = true
+            for (cmd in tproxyCommands) {
+                val result = shell.exec(cmd)
+                if (!result.isSuccess) {
+                    Timber.e("IPv6 TPROXY cmd FAILED: [$cmd] err=${result.err} out=${result.out}")
+                    ipv6TproxyOk = false
+                }
+            }
+            if (ipv6TproxyOk) {
+                Timber.d("IPv6 TPROXY DNS setup SUCCESS (port $LOCAL_DNS6_TPROXY_PORT)")
+            } else {
+                Timber.w("IPv6 TPROXY DNS setup failed — rolling back and trying ip6tables nat fallback")
+                shell.exec(
+                    "ip6tables -w -t mangle -D OUTPUT -j $CHAIN_DNS6_OUT 2>/dev/null",
+                    "ip6tables -w -t mangle -F $CHAIN_DNS6_OUT 2>/dev/null",
+                    "ip6tables -w -t mangle -X $CHAIN_DNS6_OUT 2>/dev/null",
+                    "ip6tables -w -t mangle -D PREROUTING -j $CHAIN_DNS6_PRE 2>/dev/null",
+                    "ip6tables -w -t mangle -F $CHAIN_DNS6_PRE 2>/dev/null",
+                    "ip6tables -w -t mangle -X $CHAIN_DNS6_PRE 2>/dev/null",
+                    "while ip -6 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+                    "ip -6 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
+                )
+            }
+        }
+        lastIpv6TproxyActive = ipv6TproxyOk
+
         val ipv6Commands = buildIpv6Commands(
             uid = uid,
             blockDoT = blockDoT,
             whitelistUids = whitelistUids,
             httpsFiltering = httpsFiltering,
             browserUids = browserUids,
+            includeDnsRedirect = !ipv6TproxyOk,
         )
 
         for (cmd in ipv6Commands) {
@@ -188,6 +284,89 @@ object IptablesManager {
         }
 
         return ipv4Success && firewallOk && verified
+    }
+
+    /**
+     * Atomically update only the DoT-blocking [CHAIN_FILTER] chain (IPv4 and IPv6)
+     * when whitelisted apps change live without restarting the Root Proxy engine.
+     */
+    fun syncDotWhitelistRules(
+        context: Context,
+        whitelistUids: Collection<Int>,
+    ): Boolean {
+        val uid = context.applicationInfo.uid
+        val sanitized = whitelistUids.asSequence()
+            .filter { it > 0 && it != uid }
+            .distinct()
+            .sorted()
+            .toList()
+        val v4Ok = applyDotChain("iptables", "iptables-restore", uid, sanitized)
+        val v6AttemptedOk = applyDotChain("ip6tables", "ip6tables-restore", uid, sanitized)
+        val v6Ok = v6AttemptedOk || !isIpv6FilterSupported()
+        return v4Ok && v6Ok
+    }
+
+    private fun applyDotChain(
+        bin: String,
+        restoreBin: String,
+        uid: Int,
+        whitelistUids: List<Int>,
+    ): Boolean {
+        val waitCmd = buildDotRestoreShellCommand(bin, restoreBin, uid, whitelistUids, waitFlag = true)
+        if (shell.exec(waitCmd).isSuccess) return true
+        val noWaitCmd = buildDotRestoreShellCommand(bin, restoreBin, uid, whitelistUids, waitFlag = false)
+        if (shell.exec(noWaitCmd).isSuccess) return true
+
+        val fallback = buildList {
+            add("$bin -w -t filter -N $CHAIN_FILTER 2>/dev/null || true")
+            add("$bin -w -t filter -F $CHAIN_FILTER")
+            add("$bin -w -t filter -A $CHAIN_FILTER -m owner --uid-owner $uid -j RETURN")
+            for (wUid in whitelistUids) {
+                add("$bin -w -t filter -A $CHAIN_FILTER -m owner --uid-owner $wUid -j RETURN")
+            }
+            add("$bin -w -t filter -A $CHAIN_FILTER -p tcp --dport 853 -j REJECT")
+            add("$bin -w -t filter -C OUTPUT -j $CHAIN_FILTER 2>/dev/null || $bin -w -t filter -A OUTPUT -j $CHAIN_FILTER")
+        }
+        return fallback.all { shell.exec(it).isSuccess }
+    }
+
+    internal fun buildDotRestoreShellCommand(
+        bin: String,
+        restoreBin: String,
+        uid: Int,
+        whitelistUids: Collection<Int>,
+        waitFlag: Boolean = true,
+    ): String {
+        val sanitized = whitelistUids.asSequence()
+            .filter { it > 0 && it != uid }
+            .distinct()
+            .sorted()
+            .toList()
+        val restoreArgs = if (waitFlag) "--noflush -w" else "--noflush"
+        fun rules(includeJump: Boolean) = buildList {
+            add("*filter")
+            add(":$CHAIN_FILTER - [0:0]")
+            add("-A $CHAIN_FILTER -m owner --uid-owner $uid -j RETURN")
+            for (wUid in sanitized) {
+                add("-A $CHAIN_FILTER -m owner --uid-owner $wUid -j RETURN")
+            }
+            add("-A $CHAIN_FILTER -p tcp --dport 853 -j REJECT")
+            if (includeJump) {
+                add("-A OUTPUT -j $CHAIN_FILTER")
+            }
+            add("COMMIT")
+        }.joinToString("\n")
+        return buildString {
+            appendLine("if $bin -w -t filter -C OUTPUT -j $CHAIN_FILTER 2>/dev/null; then")
+            appendLine("$restoreBin $restoreArgs <<'BLOCKADS_EOF'")
+            appendLine(rules(includeJump = false))
+            appendLine("BLOCKADS_EOF")
+            appendLine("else")
+            appendLine("$restoreBin $restoreArgs <<'BLOCKADS_EOF'")
+            appendLine(rules(includeJump = true))
+            appendLine("BLOCKADS_EOF")
+            append("fi")
+        }
     }
 
     /**
@@ -274,10 +453,19 @@ object IptablesManager {
         shell.exec("ip6tables -w -t filter -L OUTPUT -n >/dev/null 2>&1").isSuccess
 
     /**
+     * Check whether the kernel supports the IPv6 `nat` table (`CONFIG_IP6_NF_NAT`).
+     * Stock Android GKI kernels generally return false here.
+     */
+    fun isIpv6NatSupported(): Boolean =
+        shell.exec("ip6tables -w -t nat -L OUTPUT -n >/dev/null 2>&1").isSuccess
+
+    /**
      * Remove all BlockAds iptables rules and restore Private DNS.
      * Safe to call multiple times. Uses 2>/dev/null to suppress errors.
      */
     fun teardownRules(): Boolean {
+        lastIpv4TproxyActive = false
+        lastIpv6TproxyActive = false
         val commands = teardownCommands()
         shell.exec(*commands.toTypedArray())
         Timber.d("iptables teardown done, Private DNS restored")
@@ -298,21 +486,24 @@ object IptablesManager {
         blockedUids: Collection<Int> = emptyList(),
         httpsFiltering: Boolean = false,
         browserUids: Collection<Int> = emptyList(),
+        includeDnsRedirect: Boolean = true,
     ): List<String> = buildList {
-        // Create chain (may fail if leftover — that's OK)
-        add("iptables -w -t nat -N $CHAIN 2>/dev/null || true")
-        // Skip our own app's traffic (prevents infinite loop)
-        add("iptables -w -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
-        // Skip whitelisted apps — their DNS goes straight upstream
-        for (wUid in whitelistUids) {
-            add("iptables -w -t nat -A $CHAIN -m owner --uid-owner $wUid -j RETURN")
+        if (includeDnsRedirect) {
+            // Create chain (may fail if leftover — that's OK)
+            add("iptables -w -t nat -N $CHAIN 2>/dev/null || true")
+            // Skip our own app's traffic (prevents infinite loop)
+            add("iptables -w -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
+            // Skip whitelisted apps — their DNS goes straight upstream
+            for (wUid in whitelistUids) {
+                add("iptables -w -t nat -A $CHAIN -m owner --uid-owner $wUid -j RETURN")
+            }
+            // Redirect UDP DNS → local engine
+            add("iptables -w -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
+            // Redirect TCP DNS → local engine
+            add("iptables -w -t nat -A $CHAIN -p tcp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
+            // Hook into OUTPUT chain
+            add("iptables -w -t nat -A OUTPUT -j $CHAIN")
         }
-        // Redirect UDP DNS → local engine
-        add("iptables -w -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
-        // Redirect TCP DNS → local engine
-        add("iptables -w -t nat -A $CHAIN -p tcp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
-        // Hook into OUTPUT chain
-        add("iptables -w -t nat -A OUTPUT -j $CHAIN")
 
         if (httpsFiltering && browserUids.isNotEmpty()) {
             add("iptables -w -t nat -N $CHAIN_HTTP 2>/dev/null || true")
@@ -359,15 +550,18 @@ object IptablesManager {
         blockedUids: Collection<Int> = emptyList(),
         httpsFiltering: Boolean = false,
         browserUids: Collection<Int> = emptyList(),
+        includeDnsRedirect: Boolean = true,
     ): List<String> = buildList {
-        add("ip6tables -w -t nat -N $CHAIN 2>/dev/null || true")
-        add("ip6tables -w -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
-        for (wUid in whitelistUids) {
-            add("ip6tables -w -t nat -A $CHAIN -m owner --uid-owner $wUid -j RETURN")
+        if (includeDnsRedirect) {
+            add("ip6tables -w -t nat -N $CHAIN 2>/dev/null || true")
+            add("ip6tables -w -t nat -A $CHAIN -m owner --uid-owner $uid -j RETURN")
+            for (wUid in whitelistUids) {
+                add("ip6tables -w -t nat -A $CHAIN -m owner --uid-owner $wUid -j RETURN")
+            }
+            add("ip6tables -w -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
+            add("ip6tables -w -t nat -A $CHAIN -p tcp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
+            add("ip6tables -w -t nat -A OUTPUT -j $CHAIN")
         }
-        add("ip6tables -w -t nat -A $CHAIN -p udp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
-        add("ip6tables -w -t nat -A $CHAIN -p tcp --dport 53 -j REDIRECT --to-ports $LOCAL_DNS_PORT")
-        add("ip6tables -w -t nat -A OUTPUT -j $CHAIN")
 
         if (blockDoT) {
             add("ip6tables -w -t filter -N $CHAIN_FILTER 2>/dev/null || true")
@@ -393,6 +587,58 @@ object IptablesManager {
         }
 
         addAll(buildFirewallIpv6Commands(uid, blockedUids))
+    }
+
+    internal fun buildIpv4TproxyCommands(
+        uid: Int,
+        whitelistUids: Collection<Int>,
+        tproxyPort: Int = LOCAL_DNS6_TPROXY_PORT,
+        exemptWhitelistedUids: Boolean = true,
+    ): List<String> = buildList {
+        add("ip -4 route replace local 0.0.0.0/0 dev lo table $TPROXY_ROUTE_TABLE")
+        add("ip -4 rule add pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE")
+        add("iptables -w -t mangle -N $CHAIN_DNS4_OUT 2>/dev/null || true")
+        add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m owner --uid-owner $uid -j RETURN")
+        add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m mark --mark $TPROXY_BYPASS_MARK -j RETURN")
+        if (exemptWhitelistedUids) {
+            for (wUid in whitelistUids) {
+                add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -m owner --uid-owner $wUid -j RETURN")
+            }
+        }
+        add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -d 127.0.0.0/8 -j RETURN")
+        add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -p udp --dport 53 -j MARK --set-xmark $TPROXY_MARK")
+        add("iptables -w -t mangle -A $CHAIN_DNS4_OUT -p tcp --dport 53 -j MARK --set-xmark $TPROXY_MARK")
+        add("iptables -w -t mangle -A OUTPUT -j $CHAIN_DNS4_OUT")
+        add("iptables -w -t mangle -N $CHAIN_DNS4_PRE 2>/dev/null || true")
+        add("iptables -w -t mangle -A $CHAIN_DNS4_PRE -i lo -p udp --dport 53 -m mark --mark $TPROXY_MARK -j TPROXY --on-port $tproxyPort --tproxy-mark $TPROXY_MARK")
+        add("iptables -w -t mangle -A $CHAIN_DNS4_PRE -i lo -p tcp --dport 53 -m mark --mark $TPROXY_MARK -j TPROXY --on-port $tproxyPort --tproxy-mark $TPROXY_MARK")
+        add("iptables -w -t mangle -A PREROUTING -j $CHAIN_DNS4_PRE")
+    }
+
+    internal fun buildIpv6TproxyCommands(
+        uid: Int,
+        whitelistUids: Collection<Int>,
+        tproxyPort: Int = LOCAL_DNS6_TPROXY_PORT,
+        exemptWhitelistedUids: Boolean = true,
+    ): List<String> = buildList {
+        add("ip -6 route replace local ::/0 dev lo table $TPROXY_ROUTE_TABLE")
+        add("ip -6 rule add pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE")
+        add("ip6tables -w -t mangle -N $CHAIN_DNS6_OUT 2>/dev/null || true")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $uid -j RETURN")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m mark --mark $TPROXY_BYPASS_MARK -j RETURN")
+        if (exemptWhitelistedUids) {
+            for (wUid in whitelistUids) {
+                add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -m owner --uid-owner $wUid -j RETURN")
+            }
+        }
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -d ::1/128 -j RETURN")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -p udp --dport 53 -j MARK --set-xmark $TPROXY_MARK")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_OUT -p tcp --dport 53 -j MARK --set-xmark $TPROXY_MARK")
+        add("ip6tables -w -t mangle -A OUTPUT -j $CHAIN_DNS6_OUT")
+        add("ip6tables -w -t mangle -N $CHAIN_DNS6_PRE 2>/dev/null || true")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_PRE -i lo -p udp --dport 53 -m mark --mark $TPROXY_MARK -j TPROXY --on-port $tproxyPort --tproxy-mark $TPROXY_MARK")
+        add("ip6tables -w -t mangle -A $CHAIN_DNS6_PRE -i lo -p tcp --dport 53 -m mark --mark $TPROXY_MARK -j TPROXY --on-port $tproxyPort --tproxy-mark $TPROXY_MARK")
+        add("ip6tables -w -t mangle -A PREROUTING -j $CHAIN_DNS6_PRE")
     }
 
     internal fun buildFirewallIpv4Commands(
@@ -513,6 +759,15 @@ object IptablesManager {
         "iptables -w -t nat -D OUTPUT -j $CHAIN 2>/dev/null",
         "iptables -w -t nat -F $CHAIN 2>/dev/null",
         "iptables -w -t nat -X $CHAIN 2>/dev/null",
+        // IPv4 mangle TPROXY DNS chains & policy routing
+        "iptables -w -t mangle -D OUTPUT -j $CHAIN_DNS4_OUT 2>/dev/null",
+        "iptables -w -t mangle -F $CHAIN_DNS4_OUT 2>/dev/null",
+        "iptables -w -t mangle -X $CHAIN_DNS4_OUT 2>/dev/null",
+        "iptables -w -t mangle -D PREROUTING -j $CHAIN_DNS4_PRE 2>/dev/null",
+        "iptables -w -t mangle -F $CHAIN_DNS4_PRE 2>/dev/null",
+        "iptables -w -t mangle -X $CHAIN_DNS4_PRE 2>/dev/null",
+        "while ip -4 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "ip -4 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
         // IPv4 HTTP/HTTPS nat & QUIC filter chains
         "iptables -w -t nat -D OUTPUT -j $CHAIN_HTTP 2>/dev/null",
         "iptables -w -t nat -F $CHAIN_HTTP 2>/dev/null",
@@ -528,6 +783,15 @@ object IptablesManager {
         "ip6tables -w -t nat -D OUTPUT -j $CHAIN 2>/dev/null",
         "ip6tables -w -t nat -F $CHAIN 2>/dev/null",
         "ip6tables -w -t nat -X $CHAIN 2>/dev/null",
+        // IPv6 mangle TPROXY DNS chains & policy routing
+        "ip6tables -w -t mangle -D OUTPUT -j $CHAIN_DNS6_OUT 2>/dev/null",
+        "ip6tables -w -t mangle -F $CHAIN_DNS6_OUT 2>/dev/null",
+        "ip6tables -w -t mangle -X $CHAIN_DNS6_OUT 2>/dev/null",
+        "ip6tables -w -t mangle -D PREROUTING -j $CHAIN_DNS6_PRE 2>/dev/null",
+        "ip6tables -w -t mangle -F $CHAIN_DNS6_PRE 2>/dev/null",
+        "ip6tables -w -t mangle -X $CHAIN_DNS6_PRE 2>/dev/null",
+        "while ip -6 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "ip -6 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
         // IPv6 filter chain (HTTP/HTTPS & QUIC browser reject)
         "ip6tables -w -t filter -D OUTPUT -j $CHAIN_HTTP_V6 2>/dev/null",
         "ip6tables -w -t filter -F $CHAIN_HTTP_V6 2>/dev/null",
@@ -545,8 +809,22 @@ object IptablesManager {
      * Check if our iptables DNS redirect rules are currently active.
      */
     fun isActive(): Boolean {
-        val result = shell.exec("iptables -w -t nat -L OUTPUT -n 2>/dev/null | grep $CHAIN")
-        return result.out.any { it.contains(CHAIN) }
+        val natResult = shell.exec("iptables -w -t nat -L OUTPUT -n 2>/dev/null | grep $CHAIN")
+        if (natResult.out.any { it.contains(CHAIN) }) return true
+        val out4 = shell.exec("iptables -w -t mangle -L OUTPUT -n 2>/dev/null | grep $CHAIN_DNS4_OUT")
+        if (out4.out.none { it.contains(CHAIN_DNS4_OUT) }) return false
+        val pre4 = shell.exec("iptables -w -t mangle -L PREROUTING -n 2>/dev/null | grep $CHAIN_DNS4_PRE")
+        return pre4.out.any { it.contains(CHAIN_DNS4_PRE) }
+    }
+
+    /**
+     * Check if our IPv6 mangle TPROXY DNS chains are currently active.
+     */
+    fun isIpv6TproxyActive(): Boolean {
+        val out = shell.exec("ip6tables -w -t mangle -L OUTPUT -n 2>/dev/null | grep $CHAIN_DNS6_OUT")
+        if (out.out.none { it.contains(CHAIN_DNS6_OUT) }) return false
+        val pre = shell.exec("ip6tables -w -t mangle -L PREROUTING -n 2>/dev/null | grep $CHAIN_DNS6_PRE")
+        return pre.out.any { it.contains(CHAIN_DNS6_PRE) }
     }
 
     /**

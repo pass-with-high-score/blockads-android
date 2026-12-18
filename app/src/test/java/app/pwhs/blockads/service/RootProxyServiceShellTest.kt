@@ -75,6 +75,7 @@ class RootProxyServiceShellTest {
     }
     private val prefs: AppPreferences = mockk(relaxed = true) {
         every { recordDnsLogs } returns emptyFlow()
+        every { whitelistedApps } returns emptyFlow()
         every { dnsProtocol } returns flowOf(DnsProtocol.PLAIN)
         every { upstreamDns } returns flowOf("1.1.1.1")
         every { fallbackDns } returns flowOf("9.9.9.9")
