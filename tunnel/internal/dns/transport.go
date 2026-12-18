@@ -77,6 +77,9 @@ func (r *Resolver) queryDoH(rawQuery []byte, dohURL string) ([]byte, error) {
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 65535))
 	if err != nil {
+		if isTimeoutErr(err) {
+			r.rotateHTTPClient(staleHTTPResetCooldown)
+		}
 		return nil, fmt.Errorf("DoH read: %w", err)
 	}
 
@@ -176,47 +179,62 @@ func (r *Resolver) queryDoQ(rawQuery []byte, doqURL string) ([]byte, error) {
 		return nil, fmt.Errorf("invalid DoQ URL: %s", doqURL)
 	}
 
-	conn, err := r.getOrCreateQUICConn(host, port)
-	if err != nil {
-		return nil, fmt.Errorf("DoQ connection: %w", err)
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), queryTimeoutDoQ)
-	defer cancel()
-
-	stream, err := conn.OpenStreamSync(ctx)
-	if err != nil {
-		r.resetQUICConn()
-		conn, err = r.getOrCreateQUICConn(host, port)
+	var lastErr error
+	for attempt := 1; attempt <= 2; attempt++ {
+		conn, err := r.getOrCreateQUICConn(host, port)
 		if err != nil {
+			if attempt == 1 {
+				return nil, fmt.Errorf("DoQ connection: %w", err)
+			}
 			return nil, fmt.Errorf("DoQ reconnect: %w", err)
 		}
-		stream, err = conn.OpenStreamSync(ctx)
+
+		ctx, cancel := context.WithTimeout(context.Background(), queryTimeoutDoQ)
+		stream, err := conn.OpenStreamSync(ctx)
+		cancel()
 		if err != nil {
-			return nil, fmt.Errorf("DoQ stream: %w", err)
+			lastErr = fmt.Errorf("DoQ stream: %w", err)
+			if attempt == 1 {
+				r.resetQUICConn()
+				continue
+			}
+			return nil, lastErr
 		}
-	}
 
-	lenBuf := make([]byte, 2)
-	binary.BigEndian.PutUint16(lenBuf, uint16(len(rawQuery)))
-	if _, err := stream.Write(append(lenBuf, rawQuery...)); err != nil {
-		return nil, fmt.Errorf("DoQ write: %w", err)
-	}
-	stream.Close()
-
-	respData, err := io.ReadAll(io.LimitReader(stream, 65535))
-	if err != nil {
-		return nil, fmt.Errorf("DoQ read: %w", err)
-	}
-
-	if len(respData) >= 2 {
-		respLen := binary.BigEndian.Uint16(respData[:2])
-		if int(respLen) == len(respData)-2 {
-			return respData[2:], nil
+		_ = stream.SetDeadline(time.Now().Add(queryTimeoutDoQ))
+		lenBuf := make([]byte, 2)
+		binary.BigEndian.PutUint16(lenBuf, uint16(len(rawQuery)))
+		if _, err := stream.Write(append(lenBuf, rawQuery...)); err != nil {
+			_ = stream.Close()
+			lastErr = fmt.Errorf("DoQ write: %w", err)
+			if attempt == 1 {
+				r.resetQUICConn()
+				continue
+			}
+			return nil, lastErr
 		}
-	}
+		_ = stream.Close()
 
-	return respData, nil
+		respData, err := io.ReadAll(io.LimitReader(stream, 65535))
+		if err != nil {
+			lastErr = fmt.Errorf("DoQ read: %w", err)
+			if attempt == 1 {
+				r.resetQUICConn()
+				continue
+			}
+			return nil, lastErr
+		}
+
+		if len(respData) >= 2 {
+			respLen := binary.BigEndian.Uint16(respData[:2])
+			if int(respLen) == len(respData)-2 {
+				return respData[2:], nil
+			}
+		}
+
+		return respData, nil
+	}
+	return nil, lastErr
 }
 
 func (r *Resolver) getOrCreateQUICConn(host, port string) (*quic.Conn, error) {
@@ -227,6 +245,7 @@ func (r *Resolver) getOrCreateQUICConn(host, port string) (*quic.Conn, error) {
 	if r.quicConn != nil && r.quicServer == addr {
 		return r.quicConn, nil
 	}
+	r.resetQUICConnLocked()
 
 	targetIP := host
 	if net.ParseIP(host) == nil {
@@ -273,23 +292,38 @@ func (r *Resolver) getOrCreateQUICConn(host, port string) (*quic.Conn, error) {
 		MaxIdleTimeout: 30 * time.Second,
 	})
 	if err != nil {
-		udpConn.Close()
+		_ = transport.Close()
+		_ = udpConn.Close()
 		return nil, fmt.Errorf("DoQ dial: %w", err)
 	}
 
 	r.quicConn = conn
+	r.quicTransport = transport
+	r.quicUDPConn = udpConn
 	r.quicServer = addr
 	return conn, nil
+}
+
+func (r *Resolver) resetQUICConnLocked() {
+	if r.quicConn != nil {
+		_ = r.quicConn.CloseWithError(quic.ApplicationErrorCode(0), "reset")
+		r.quicConn = nil
+	}
+	if r.quicTransport != nil {
+		_ = r.quicTransport.Close()
+		r.quicTransport = nil
+	}
+	if r.quicUDPConn != nil {
+		_ = r.quicUDPConn.Close()
+		r.quicUDPConn = nil
+	}
+	r.quicServer = ""
 }
 
 func (r *Resolver) resetQUICConn() {
 	r.quicMu.Lock()
 	defer r.quicMu.Unlock()
-
-	if r.quicConn != nil {
-		r.quicConn.CloseWithError(quic.ApplicationErrorCode(0), "reset")
-		r.quicConn = nil
-	}
+	r.resetQUICConnLocked()
 }
 
 func parseDoQURL(url string) (host, port string) {
@@ -348,7 +382,8 @@ func (r *Resolver) queryDoH3(rawQuery []byte, dohURL string) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), queryTimeoutDoH)
 		req = req.WithContext(ctx)
 
-		resp, err = r.h3Client.Do(req)
+		client := r.getH3Client()
+		resp, err = client.Do(req)
 		if err == nil {
 			defer cancel()
 			break

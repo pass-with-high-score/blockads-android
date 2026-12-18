@@ -88,6 +88,27 @@ func (d *protectedDialer) DialContext(ctx context.Context, network, addr string)
 		},
 	}
 
+	dialSingle := func(dialCtx context.Context, netw, address string) (net.Conn, error) {
+		if strings.HasPrefix(netw, "tcp") && d.resolver != nil {
+			if targetHost, targetPort, splitErr := net.SplitHostPort(address); splitErr == nil {
+				if portNum, convErr := strconv.Atoi(targetPort); convErr == nil && portNum > 0 {
+					ip := net.ParseIP(targetHost)
+					if ip == nil {
+						if ips, lookupErr := net.DefaultResolver.LookupIP(dialCtx, "ip4", targetHost); lookupErr == nil && len(ips) > 0 {
+							ip = ips[0]
+						}
+					}
+					if ip != nil {
+						if conn, used, dialErr := d.resolver.dialProxy(ip, portNum); used {
+							return conn, dialErr
+						}
+					}
+				}
+			}
+		}
+		return dialer.DialContext(dialCtx, netw, address)
+	}
+
 	targetAddr := addr
 	host, port, err := net.SplitHostPort(addr)
 	if err == nil {
@@ -101,31 +122,12 @@ func (d *protectedDialer) DialContext(ctx context.Context, network, addr string)
 			bootstrapCandidates = []string{host, v6}
 		}
 
-		if strings.HasPrefix(network, "tcp") && d.resolver != nil {
-			targetHost, targetPort, splitErr := net.SplitHostPort(targetAddr)
-			if splitErr == nil {
-				if portNum, convErr := strconv.Atoi(targetPort); convErr == nil && portNum > 0 {
-					ip := net.ParseIP(targetHost)
-					if ip == nil {
-						if ips, lookupErr := net.DefaultResolver.LookupIP(ctx, "ip4", targetHost); lookupErr == nil && len(ips) > 0 {
-							ip = ips[0]
-						}
-					}
-					if ip != nil {
-						if conn, used, dialErr := d.resolver.dialProxy(ip, portNum); used {
-							return conn, dialErr
-						}
-					}
-				}
-			}
-		}
-
 		if len(bootstrapCandidates) > 1 {
-			return dialCandidates(ctx, dialer.DialContext, network, bootstrapCandidates, port, happyEyeballsStagger)
+			return dialCandidates(ctx, dialSingle, network, bootstrapCandidates, port, happyEyeballsStagger)
 		}
 	}
 
-	return dialer.DialContext(ctx, network, targetAddr)
+	return dialSingle(ctx, network, targetAddr)
 }
 
 type dialAttemptResult struct {

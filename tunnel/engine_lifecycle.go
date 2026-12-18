@@ -281,6 +281,7 @@ func (e *Engine) Stop() {
 	if oldUidTcp != nil {
 		_ = oldUidTcp.Close()
 	}
+	e.closeUidConns()
 	if oldResolver != nil {
 		oldResolver.Shutdown()
 	}

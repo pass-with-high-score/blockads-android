@@ -188,3 +188,49 @@ func TestForegroundDelegateBypassSkippedWhenNoWhitelistConfigured(t *testing.T) 
 		t.Fatalf("delegate checker called %d times with empty whitelist, want 0", delegate.calls)
 	}
 }
+
+func TestUnknownUIDDoesNotTriggerDelegateBypassButRootUIDZeroDoes(t *testing.T) {
+	upstream := startStubUpstreamDNS(t, "203.0.113.55")
+
+	e := NewEngine()
+	e.resolver = NewResolver(nil)
+	e.resolver.Configure(ParseProtocol("PLAIN"), upstream, upstream, "")
+	defer e.resolver.Shutdown()
+
+	e.SetDomainChecker(&staticDomainChecker{
+		blocked: map[string]string{"ads.example.com": "ad"},
+	})
+	delegate := &fakeDelegateChecker{result: "com.whitelisted.game"}
+	e.SetForegroundDelegateChecker(delegate)
+	e.SetWhitelistedUIDs("10444")
+
+	q := new(dns.Msg)
+	q.SetQuestion("ads.example.com.", dns.TypeA)
+	raw, _ := q.Pack()
+
+	// 1. Unknown UID sentinel (failed sock_diag lookup) must NOT invoke delegate bypass.
+	respUnknownRaw := e.handleUidDNSMessage(uidUnknown, raw, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 55560})
+	if delegate.calls != 0 {
+		t.Fatalf("delegate checker called %d times for uidUnknown, want 0", delegate.calls)
+	}
+	var respUnknown dns.Msg
+	if err := respUnknown.Unpack(respUnknownRaw); err != nil {
+		t.Fatalf("unpack unknown: %v", err)
+	}
+	if len(respUnknown.Answer) != 1 || respUnknown.Answer[0].(*dns.A).A.String() != "0.0.0.0" {
+		t.Fatalf("expected 0.0.0.0 block for uidUnknown, got %v", respUnknown.Answer)
+	}
+
+	// 2. Confirmed root / netd UID 0 DOES invoke delegate bypass and returns TTL=0.
+	respRootRaw := e.handleUidDNSMessage(0, raw, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 55561})
+	if delegate.calls != 1 || delegate.lastUID != 0 {
+		t.Fatalf("delegate calls=%d lastUID=%d, want calls=1 lastUID=0", delegate.calls, delegate.lastUID)
+	}
+	var respRoot dns.Msg
+	if err := respRoot.Unpack(respRootRaw); err != nil {
+		t.Fatalf("unpack root: %v", err)
+	}
+	if len(respRoot.Answer) != 1 || respRoot.Answer[0].(*dns.A).A.String() != "203.0.113.55" || respRoot.Answer[0].Header().Ttl != 0 {
+		t.Fatalf("expected 203.0.113.55 TTL=0 for confirmed UID 0 delegate, got %v", respRoot.Answer)
+	}
+}

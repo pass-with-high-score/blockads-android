@@ -137,6 +137,7 @@ type Engine struct
 	method Engine.SetShadowsocksConfig(configJSON string) error
 	method Engine.SetSniProxyRules(rulesJSON string)
 	method Engine.SetSplitDNSZones(zones string)
+	method Engine.SetStandaloneUIDToken(tokenHex string)
 	method Engine.SetTailscaleAdBlockEnabled(enabled bool)
 	method Engine.SetTailscaleAdvertiseExitNode(enabled bool)
 	method Engine.SetTailscaleExitNode(nodeID int64)
@@ -361,6 +362,7 @@ func TestWireGuardDelay(configJSON string, timeoutMs int) (int64, error)
 func TestWireGuardDelayProtected(configJSON string, timeoutMs int, protector SocketProtector) (int64, error)
 type TproxyDns6 struct
 	method TproxyDns6.IsRunning() bool
+	method TproxyDns6.SetUIDToken(tokenHex string)
 	method TproxyDns6.SetWhitelistUIDs(uidsCsv string)
 	method TproxyDns6.Start(listenPort int, forwardAddr string) error
 	method TproxyDns6.StartDual(listenPort int, forwardAddr string, bypassAddr string, enableIpv4 bool) error

@@ -1,5 +1,13 @@
 package app.pwhs.blockads.service
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import app.pwhs.blockads.testutil.FakeRootShell
+import app.pwhs.blockads.testutil.FakeRootShell.FakeResult
+import app.pwhs.blockads.utils.LibsuRootShell
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,6 +16,11 @@ import org.junit.Ignore
 import org.junit.Test
 
 class IptablesCommandsTest {
+
+    @After
+    fun tearDown() {
+        IptablesManager.shell = LibsuRootShell
+    }
 
     @Test
     fun `ipv4 rules exempt own and whitelisted uids before redirecting DNS`() {
@@ -260,6 +273,52 @@ class IptablesCommandsTest {
         assertTrue(withoutWait.contains("if ip6tables -w -t filter -C OUTPUT -j BLOCKADS_FIREWALL 2>/dev/null; then"))
         assertTrue(withoutWait.contains("ip6tables-restore --noflush <<'BLOCKADS_EOF'"))
         assertFalse(withoutWait.contains("ip6tables-restore --noflush -w"))
+    }
+
+    @Test
+    fun `dot restore shell command exempts own and whitelisted uids and blocks port 853`() {
+        val cmd = IptablesManager.buildDotRestoreShellCommand(
+            bin = "iptables",
+            restoreBin = "iptables-restore",
+            uid = 10123,
+            whitelistUids = listOf(10300, 10200, 10200, 0, 10123),
+            waitFlag = true,
+        )
+        assertTrue(cmd.contains("if iptables -w -t filter -C OUTPUT -j BLOCKADS_DOT 2>/dev/null; then"))
+        assertTrue(cmd.contains("iptables-restore --noflush -w <<'BLOCKADS_EOF'"))
+        assertTrue(cmd.contains("-A BLOCKADS_DOT -m owner --uid-owner 10123 -j RETURN"))
+        assertTrue(cmd.contains("-A BLOCKADS_DOT -m owner --uid-owner 10200 -j RETURN"))
+        assertTrue(cmd.contains("-A BLOCKADS_DOT -m owner --uid-owner 10300 -j RETURN"))
+        assertTrue(cmd.contains("-A BLOCKADS_DOT -p tcp --dport 853 -j REJECT"))
+    }
+
+    @Test
+    fun `ipv6 tproxy failure rolls back mangle rules and falls back to ipv6 nat redirect`() {
+        val appInfo = ApplicationInfo().apply { uid = 10123 }
+        val ctx = mockk<Context>()
+        every { ctx.applicationInfo } returns appInfo
+
+        val shell = FakeRootShell(respond = { cmd ->
+            when {
+                cmd.contains("TPROXY") -> FakeResult(isSuccess = false, err = listOf("No chain/target/match"))
+                cmd.startsWith("iptables -w -t nat -L OUTPUT") -> FakeResult(out = listOf("BLOCKADS_DNS"))
+                else -> FakeResult(isSuccess = true)
+            }
+        })
+        IptablesManager.shell = shell
+
+        val ok = IptablesManager.setupRules(
+            context = ctx,
+            whitelistUids = listOf(10200),
+            ipv6TproxyActive = true,
+            ipv4TproxyActive = true,
+        )
+        assertTrue(ok)
+        assertFalse(IptablesManager.lastIpv4TproxyActive)
+        assertFalse(IptablesManager.lastIpv6TproxyActive)
+        assertTrue(shell.commands.any { it.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_PRE") })
+        assertTrue(shell.commands.any { it.contains("ip6tables -w -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT") })
+        assertTrue(shell.commands.any { it.contains("iptables -w -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT") })
     }
 
     @Ignore("which Private DNS mode to restore (saved value vs system default) needs a decision")

@@ -232,8 +232,10 @@ func (e *Engine) serveDNSWithUID(w dns.ResponseWriter, r *dns.Msg, appOverride s
 	e.mu.Lock()
 	secBlooms := e.secBlooms
 	secTries := e.secTries
+	secTrieIDs := e.secTrieIDs
 	adBlooms := e.adBlooms
 	adTries := e.adTries
+	adTrieIDs := e.adTrieIDs
 	e.mu.Unlock()
 
 	var matchedIDs []string
@@ -249,8 +251,8 @@ func (e *Engine) serveDNSWithUID(w dns.ResponseWriter, r *dns.Msg, appOverride s
 		if secBloom == nil || secBloom.MightContainDomainOrParent(domain) {
 			if secTrie.ContainsOrParent(domain) {
 				id := "security"
-				if i < len(e.secTrieIDs) {
-					id = e.secTrieIDs[i]
+				if i < len(secTrieIDs) {
+					id = secTrieIDs[i]
 				}
 				matchedIDs = append(matchedIDs, id)
 			}
@@ -268,8 +270,8 @@ func (e *Engine) serveDNSWithUID(w dns.ResponseWriter, r *dns.Msg, appOverride s
 		if adBloom == nil || adBloom.MightContainDomainOrParent(domain) {
 			if adTrie.ContainsOrParent(domain) {
 				id := "filter_list"
-				if i < len(e.adTrieIDs) {
-					id = e.adTrieIDs[i]
+				if i < len(adTrieIDs) {
+					id = adTrieIDs[i]
 				}
 				matchedIDs = append(matchedIDs, id)
 			}

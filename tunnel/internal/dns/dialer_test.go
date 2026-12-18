@@ -119,3 +119,75 @@ func TestDoHTimeoutRotatesStaleHTTPClient(t *testing.T) {
 		t.Fatalf("answer = %s, want 192.0.2.99", ip)
 	}
 }
+
+func TestDoHBodyReadTimeoutRotatesHTTPClient(t *testing.T) {
+	origTimeout := queryTimeoutDoH
+	queryTimeoutDoH = 150 * time.Millisecond
+	t.Cleanup(func() { queryTimeoutDoH = origTimeout })
+
+	srv := startDoH(t, true, func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/dns-message")
+		w.WriteHeader(http.StatusOK)
+		if fl, ok := w.(http.Flusher); ok {
+			fl.Flush()
+		}
+		select {
+		case <-req.Context().Done():
+		case <-time.After(1 * time.Second):
+		}
+	})
+
+	r := NewResolver(nil)
+	defer r.Shutdown()
+
+	before := r.getHTTPClient()
+	if _, err := r.queryDoH(query(t, "example.com", miekgdns.TypeA), srv.URL); err == nil {
+		t.Fatal("expected timeout error during DoH body read")
+	}
+	after := r.getHTTPClient()
+	if after == before {
+		t.Fatal("httpClient was not rotated after DoH body read timeout")
+	}
+}
+
+func TestResetConnectionsRotatesH3Client(t *testing.T) {
+	r := NewResolver(nil)
+	defer r.Shutdown()
+
+	before := r.getH3Client()
+	r.ResetConnections()
+	after := r.getH3Client()
+	if before == nil || after == nil || after == before {
+		t.Fatal("ResetConnections did not rotate h3Client")
+	}
+}
+
+func TestProtectedDialerChecksProxyForEveryCandidate(t *testing.T) {
+	r := NewResolver(nil)
+	defer r.Shutdown()
+
+	var dialedIPs []string
+	r.SetProxyDialer(func(targetIP net.IP, targetPort int) (net.Conn, bool, error) {
+		dialedIPs = append(dialedIPs, targetIP.String())
+		if targetIP.To4() != nil {
+			return nil, true, errors.New("ipv4 proxy refused")
+		}
+		c1, c2 := net.Pipe()
+		t.Cleanup(func() { _ = c2.Close() })
+		return c1, true, nil
+	})
+
+	d := &protectedDialer{resolver: r}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	conn, err := d.DialContext(ctx, "tcp", "cloudflare-dns.com:443")
+	if err != nil {
+		t.Fatalf("DialContext via proxy candidates failed: %v", err)
+	}
+	_ = conn.Close()
+
+	if len(dialedIPs) < 2 {
+		t.Fatalf("expected proxy dialer to be invoked for both IPv4 and IPv6 candidates, got %v", dialedIPs)
+	}
+}

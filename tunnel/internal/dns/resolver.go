@@ -70,12 +70,14 @@ type Resolver struct {
 	// HTTP client for DoH and ODoH (reusable, rotated on stale/network reset)
 	httpClient    *http.Client
 	lastHTTPReset time.Time
-	// HTTP/3 client for DoH3 (RFC 9114 over QUIC)
+	// HTTP/3 client for DoH3 (RFC 9114 over QUIC, rotated on network reset)
 	h3Client *http.Client
 	// QUIC connection for DoQ (reusable)
-	quicMu     sync.Mutex
-	quicConn   *quic.Conn
-	quicServer string
+	quicMu        sync.Mutex
+	quicConn      *quic.Conn
+	quicTransport *quic.Transport
+	quicUDPConn   *net.UDPConn
+	quicServer    string
 }
 
 const (
@@ -97,7 +99,13 @@ func NewResolver(protectFn func(fd int) bool) *Resolver {
 	}
 
 	r.httpClient = r.newHTTPClient()
+	r.h3Client = r.newH3Client()
 
+	return r
+}
+
+func (r *Resolver) newH3Client() *http.Client {
+	protectFn := r.protectSocketFn
 	h3Transport := &http3.Transport{
 		TLSClientConfig: &tls.Config{
 			MinVersion: tls.VersionTLS13,
@@ -141,12 +149,35 @@ func NewResolver(protectFn func(fd int) bool) *Resolver {
 			return tr.Dial(ctx, udpAddr, tlsCfg, cfg)
 		},
 	}
-	r.h3Client = &http.Client{
+	return &http.Client{
 		Transport: h3Transport,
 		Timeout:   queryTimeoutDoH,
 	}
+}
 
-	return r
+func (r *Resolver) getH3Client() *http.Client {
+	r.mu.RLock()
+	client := r.h3Client
+	r.mu.RUnlock()
+	return client
+}
+
+func (r *Resolver) rotateH3Client() {
+	r.mu.Lock()
+	old := r.h3Client
+	r.h3Client = r.newH3Client()
+	r.mu.Unlock()
+	closeH3Client(old)
+}
+
+func closeH3Client(client *http.Client) {
+	if client == nil {
+		return
+	}
+	client.CloseIdleConnections()
+	if tr, ok := client.Transport.(*http3.Transport); ok {
+		_ = tr.Close()
+	}
 }
 
 // Configure updates the resolver configuration.
@@ -430,9 +461,7 @@ func exchangeDNSOverConn(rawQuery []byte, conn net.Conn) ([]byte, error) {
 func (r *Resolver) ResetConnections() {
 	r.resetQUICConn()
 	r.rotateHTTPClient(0)
-	if r.h3Client != nil {
-		r.h3Client.CloseIdleConnections()
-	}
+	r.rotateH3Client()
 }
 
 // Shutdown cleans up resolver resources.
@@ -441,9 +470,7 @@ func (r *Resolver) Shutdown() {
 	if client := r.getHTTPClient(); client != nil {
 		client.CloseIdleConnections()
 	}
-	if r.h3Client != nil {
-		r.h3Client.CloseIdleConnections()
-	}
+	closeH3Client(r.getH3Client())
 }
 
 // ResolveARecord resolves a domain's A record via a protected plain DNS query.

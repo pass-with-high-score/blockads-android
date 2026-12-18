@@ -12,6 +12,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class RootForegroundDelegateResolverTest {
 
@@ -85,5 +87,55 @@ class RootForegroundDelegateResolverTest {
         focusedPkg = "com.chrome.browser"
         assertEquals("", resolver.checkDelegateBypass(10150L))
         assertEquals(2, shell.commands.size)
+    }
+
+    @Test
+    fun `clearCache does not block on in-flight dumpsys and invalidates stale result`() {
+        val pm = mockk<PackageManager>()
+        val ctx = mockk<Context>()
+        every { ctx.packageManager } returns pm
+
+        val shellEntered = CountDownLatch(1)
+        val allowShellReturn = CountDownLatch(1)
+        val clearFinished = CountDownLatch(1)
+        var calls = 0
+
+        val shell = FakeRootShell(respond = {
+            calls++
+            if (calls == 1) {
+                shellEntered.countDown()
+                allowShellReturn.await(5, TimeUnit.SECONDS)
+                FakeResult(out = listOf("  mFocusedApp=ActivityRecord{1 u0 com.whitelisted.game/.MainActivity t1}"))
+            } else {
+                FakeResult(out = listOf("  mFocusedApp=ActivityRecord{1 u0 com.other.app/.MainActivity t1}"))
+            }
+        })
+        IptablesManager.shell = shell
+
+        val now = 20_000L
+        val resolver = RootForegroundDelegateResolver(ctx, clockMs = { now })
+        resolver.updateWhitelistedPackages(setOf("com.whitelisted.game"))
+
+        val worker = Thread {
+            resolver.checkDelegateBypass(0L)
+        }
+        worker.start()
+        assertTrue(shellEntered.await(5, TimeUnit.SECONDS))
+
+        // clearCache() must return immediately even while dumpsys is blocked in shell.exec().
+        val clearer = Thread {
+            resolver.clearCache()
+            clearFinished.countDown()
+        }
+        clearer.start()
+        assertTrue("clearCache blocked on in-flight dumpsys", clearFinished.await(1, TimeUnit.SECONDS))
+
+        allowShellReturn.countDown()
+        worker.join(5_000)
+
+        // Because clearCache() bumped cacheGeneration, the stale result was NOT cached;
+        // the next call queries dumpsys fresh and sees com.other.app.
+        assertEquals("", resolver.checkDelegateBypass(0L))
+        assertEquals(2, calls)
     }
 }

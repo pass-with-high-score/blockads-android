@@ -1,8 +1,10 @@
 package app.pwhs.blockads.service
 
 import android.content.Context
+import android.os.SystemClock
 import tunnel.ForegroundDelegateChecker
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Resolves transient ad-SDK delegate bypasses in Root Proxy mode.
@@ -19,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class RootForegroundDelegateResolver(
     private val context: Context,
-    private val clockMs: () -> Long = System::currentTimeMillis,
+    private val clockMs: () -> Long = SystemClock::elapsedRealtime,
 ) : ForegroundDelegateChecker {
 
     @Volatile
@@ -27,29 +29,38 @@ class RootForegroundDelegateResolver(
 
     private val delegateUidCache = ConcurrentHashMap<Int, Boolean>()
 
+    // Guards in-memory cache fields only (never held across root shell calls
+    // so main-thread clearCache() / onDestroy() never blocks).
     private val foregroundLock = Any()
+
+    // Serializes background dumpsys refreshes so concurrent DNS queries share one shell call.
+    private val refreshLock = Any()
+
+    private val cacheGeneration = AtomicLong(0L)
 
     @Volatile
     private var cachedForegroundPkg: String? = null
 
     @Volatile
-    private var cachedForegroundAtMs: Long = 0L
+    private var cachedForegroundAtMs: Long = -1L
 
     fun updateWhitelistedPackages(packages: Set<String>) {
         whitelistedPackages = packages.toSet()
         if (packages.isEmpty()) {
+            cacheGeneration.incrementAndGet()
             synchronized(foregroundLock) {
                 cachedForegroundPkg = null
-                cachedForegroundAtMs = 0L
+                cachedForegroundAtMs = -1L
             }
         }
     }
 
     fun clearCache() {
         delegateUidCache.clear()
+        cacheGeneration.incrementAndGet()
         synchronized(foregroundLock) {
             cachedForegroundPkg = null
-            cachedForegroundAtMs = 0L
+            cachedForegroundAtMs = -1L
         }
     }
 
@@ -85,20 +96,27 @@ class RootForegroundDelegateResolver(
 
     private fun getForegroundPackageCached(): String? {
         val now = clockMs()
-        if (cachedForegroundAtMs > 0L && now - cachedForegroundAtMs < FOREGROUND_CACHE_TTL_MS) {
+        val cachedAt = cachedForegroundAtMs
+        if (cachedAt >= 0L && now - cachedAt < FOREGROUND_CACHE_TTL_MS) {
             return cachedForegroundPkg
         }
-        synchronized(foregroundLock) {
+        synchronized(refreshLock) {
             val recheckNow = clockMs()
-            if (cachedForegroundAtMs > 0L && recheckNow - cachedForegroundAtMs < FOREGROUND_CACHE_TTL_MS) {
+            val recheckAt = cachedForegroundAtMs
+            if (recheckAt >= 0L && recheckNow - recheckAt < FOREGROUND_CACHE_TTL_MS) {
                 return cachedForegroundPkg
             }
+            val gen = cacheGeneration.get()
             val fg = runCatching {
                 val res = IptablesManager.shell.exec(DUMPSYS_FOCUS_CMD)
                 parseFocusedPackage(res.out)
             }.getOrNull()
-            cachedForegroundPkg = fg
-            cachedForegroundAtMs = clockMs()
+            synchronized(foregroundLock) {
+                if (cacheGeneration.get() == gen) {
+                    cachedForegroundPkg = fg
+                    cachedForegroundAtMs = clockMs()
+                }
+            }
             return fg
         }
     }

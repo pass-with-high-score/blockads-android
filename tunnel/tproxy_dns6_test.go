@@ -171,3 +171,72 @@ func TestIsCarrierSystemDNSQuery(t *testing.T) {
 		t.Fatal("expected malformed bytes NOT to match")
 	}
 }
+
+func TestUIDFrameAuthAndClientIP(t *testing.T) {
+	tokenHex := "0123456789abcdef"
+	tok := parseUIDToken(tokenHex)
+	if len(tok) != uidTokenLen {
+		t.Fatalf("parsed token len = %d, want %d", len(tok), uidTokenLen)
+	}
+	clientIP := net.ParseIP("192.168.1.55")
+	hdr := encodeUIDFrameHeader(tok, 10348, clientIP)
+	if len(hdr) != uidAuthFrameHeaderLen {
+		t.Fatalf("BDU2 header len = %d, want %d", len(hdr), uidAuthFrameHeaderLen)
+	}
+
+	// Valid token passes and preserves UID + original client IP.
+	uid, gotIP, hdrLen, ok := decodeUIDFrameHeader(hdr, tok)
+	if !ok || uid != 10348 || hdrLen != uidAuthFrameHeaderLen || !gotIP.Equal(clientIP) {
+		t.Fatalf("decode valid BDU2: ok=%v uid=%d hdrLen=%d ip=%v", ok, uid, hdrLen, gotIP)
+	}
+
+	// Wrong token is rejected.
+	badTok := parseUIDToken("fedcba9876543210")
+	if _, _, _, ok := decodeUIDFrameHeader(hdr, badTok); ok {
+		t.Fatal("expected BDU2 with mismatched token to be rejected")
+	}
+
+	// Legacy BDU1 is rejected when a session token is configured.
+	legacyHdr := encodeUIDFrameHeader(nil, 10348, nil)
+	if _, _, _, ok := decodeUIDFrameHeader(legacyHdr, tok); ok {
+		t.Fatal("expected unauthenticated BDU1 to be rejected when token is configured")
+	}
+
+	// Legacy BDU1 is still accepted when no token is configured.
+	if uid2, _, hdrLen2, ok := decodeUIDFrameHeader(legacyHdr, nil); !ok || uid2 != 10348 || hdrLen2 != uidLegacyHeaderLen {
+		t.Fatalf("decode legacy BDU1 without token: ok=%v uid=%d hdrLen=%d", ok, uid2, hdrLen2)
+	}
+}
+
+func TestSelectUniqueUIDFromDump(t *testing.T) {
+	pktIP := net.IPv4(10, 0, 0, 2)
+	otherIP := net.IPv4(10, 0, 0, 9)
+
+	// Exact local IP beats wildcard and ignores mismatched local IP.
+	entries := []inetDiagEntry{
+		{uid: 10100, sport: 54321, dport: 53, srcIP: otherIP},
+		{uid: 10200, sport: 54321, dport: 0, srcIP: net.IPv4zero},
+		{uid: 10300, sport: 54321, dport: 53, srcIP: pktIP},
+	}
+	uid, ok := selectUniqueUIDFromDump(entries, pktIP, 54321, 53)
+	if !ok || uid != 10300 {
+		t.Fatalf("got uid=%d ok=%v, want 10300/true", uid, ok)
+	}
+
+	// Ambiguous multi-UID wildcard matches must be rejected instead of guessing.
+	ambiguous := []inetDiagEntry{
+		{uid: 10100, sport: 54321, dport: 0, srcIP: net.IPv4zero},
+		{uid: 10200, sport: 54321, dport: 0, srcIP: net.IPv4zero},
+	}
+	if uid, ok := selectUniqueUIDFromDump(ambiguous, pktIP, 54321, 53); ok {
+		t.Fatalf("expected ambiguous dump match to fail, got uid=%d", uid)
+	}
+
+	// Single unique wildcard match succeeds.
+	singleWild := []inetDiagEntry{
+		{uid: 10444, sport: 54321, dport: 0, srcIP: net.IPv4zero},
+	}
+	if uid, ok := selectUniqueUIDFromDump(singleWild, pktIP, 54321, 53); !ok || uid != 10444 {
+		t.Fatalf("got uid=%d ok=%v, want 10444/true", uid, ok)
+	}
+}

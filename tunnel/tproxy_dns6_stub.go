@@ -17,6 +17,8 @@ func (t *TproxyDns6) IsRunning() bool {
 
 func (t *TproxyDns6) SetWhitelistUIDs(uidsCsv string) {}
 
+func (t *TproxyDns6) SetUIDToken(tokenHex string) {}
+
 func (t *TproxyDns6) Start(listenPort int, forwardAddr string) error {
 	return errors.New("TPROXY is only supported on Linux")
 }

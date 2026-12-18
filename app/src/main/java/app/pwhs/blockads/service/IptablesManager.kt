@@ -45,6 +45,14 @@ object IptablesManager {
     @Volatile
     internal var shell: RootShell = LibsuRootShell
 
+    @Volatile
+    var lastIpv4TproxyActive: Boolean = false
+        private set
+
+    @Volatile
+    var lastIpv6TproxyActive: Boolean = false
+        private set
+
     /**
      * Ensure the cached libsu main shell actually has root.
      *
@@ -128,6 +136,8 @@ object IptablesManager {
 
         // Always teardown first (idempotent)
         teardownRules()
+        lastIpv4TproxyActive = false
+        lastIpv6TproxyActive = false
 
         // ══════════════════════════════════════════════════════════════
         // Step 0: Disable Android Private DNS so system uses port 53
@@ -175,6 +185,7 @@ object IptablesManager {
                 )
             }
         }
+        lastIpv4TproxyActive = ipv4TproxyOk
 
         val ipv4Commands = buildIpv4Commands(
             uid = uid,
@@ -204,49 +215,56 @@ object IptablesManager {
         // ══════════════════════════════════════════════════════════════
         // IPv6 — when TPROXY is active, prefer mangle+TPROXY so NETLINK_SOCK_DIAG
         // per-app whitelisting works uniformly on IPv6 too (even if nat exists).
+        // On TPROXY failure, roll back partial mangle/policy-route rules and
+        // fall back to ip6tables -t nat REDIRECT when supported.
         // ══════════════════════════════════════════════════════════════
-        val ipv6Commands = buildIpv6Commands(
-            uid = uid,
-            blockDoT = blockDoT,
-            whitelistUids = whitelistUids,
-            httpsFiltering = httpsFiltering,
-            browserUids = browserUids,
-            includeDnsRedirect = !ipv6TproxyActive,
-        )
-
-        var ipv6NatFailed = ipv6TproxyActive
-        for (cmd in ipv6Commands) {
-            val result = shell.exec(cmd)
-            if (!result.isSuccess) {
-                if (cmd.startsWith("ip6tables -w -t nat ")) {
-                    ipv6NatFailed = true
-                }
-                Timber.w("IPv6 ip6tables cmd FAILED (ignoring): [$cmd] err=${result.err}")
-            }
-        }
-
-        // On stock Android GKI kernels (CONFIG_IP6_NF_NAT not set), or whenever
-        // privileged TPROXY relay is running for per-app whitelisting, use
-        // ip6tables -t mangle + TPROXY.
-        if (ipv6NatFailed && ipv6TproxyActive) {
+        var ipv6TproxyOk = false
+        if (ipv6TproxyActive) {
             val tproxyCommands = buildIpv6TproxyCommands(
                 uid = uid,
                 whitelistUids = whitelistUids,
                 tproxyPort = LOCAL_DNS6_TPROXY_PORT,
                 exemptWhitelistedUids = false,
             )
-            var tproxyOk = true
+            ipv6TproxyOk = true
             for (cmd in tproxyCommands) {
                 val result = shell.exec(cmd)
                 if (!result.isSuccess) {
                     Timber.e("IPv6 TPROXY cmd FAILED: [$cmd] err=${result.err} out=${result.out}")
-                    tproxyOk = false
+                    ipv6TproxyOk = false
                 }
             }
-            if (tproxyOk) {
+            if (ipv6TproxyOk) {
                 Timber.d("IPv6 TPROXY DNS setup SUCCESS (port $LOCAL_DNS6_TPROXY_PORT)")
             } else {
-                Timber.e("IPv6 TPROXY DNS setup had failures")
+                Timber.w("IPv6 TPROXY DNS setup failed — rolling back and trying ip6tables nat fallback")
+                shell.exec(
+                    "ip6tables -w -t mangle -D OUTPUT -j $CHAIN_DNS6_OUT 2>/dev/null",
+                    "ip6tables -w -t mangle -F $CHAIN_DNS6_OUT 2>/dev/null",
+                    "ip6tables -w -t mangle -X $CHAIN_DNS6_OUT 2>/dev/null",
+                    "ip6tables -w -t mangle -D PREROUTING -j $CHAIN_DNS6_PRE 2>/dev/null",
+                    "ip6tables -w -t mangle -F $CHAIN_DNS6_PRE 2>/dev/null",
+                    "ip6tables -w -t mangle -X $CHAIN_DNS6_PRE 2>/dev/null",
+                    "while ip -6 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+                    "ip -6 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
+                )
+            }
+        }
+        lastIpv6TproxyActive = ipv6TproxyOk
+
+        val ipv6Commands = buildIpv6Commands(
+            uid = uid,
+            blockDoT = blockDoT,
+            whitelistUids = whitelistUids,
+            httpsFiltering = httpsFiltering,
+            browserUids = browserUids,
+            includeDnsRedirect = !ipv6TproxyOk,
+        )
+
+        for (cmd in ipv6Commands) {
+            val result = shell.exec(cmd)
+            if (!result.isSuccess) {
+                Timber.w("IPv6 ip6tables cmd FAILED (ignoring): [$cmd] err=${result.err}")
             }
         }
 
@@ -266,6 +284,89 @@ object IptablesManager {
         }
 
         return ipv4Success && firewallOk && verified
+    }
+
+    /**
+     * Atomically update only the DoT-blocking [CHAIN_FILTER] chain (IPv4 and IPv6)
+     * when whitelisted apps change live without restarting the Root Proxy engine.
+     */
+    fun syncDotWhitelistRules(
+        context: Context,
+        whitelistUids: Collection<Int>,
+    ): Boolean {
+        val uid = context.applicationInfo.uid
+        val sanitized = whitelistUids.asSequence()
+            .filter { it > 0 && it != uid }
+            .distinct()
+            .sorted()
+            .toList()
+        val v4Ok = applyDotChain("iptables", "iptables-restore", uid, sanitized)
+        val v6AttemptedOk = applyDotChain("ip6tables", "ip6tables-restore", uid, sanitized)
+        val v6Ok = v6AttemptedOk || !isIpv6FilterSupported()
+        return v4Ok && v6Ok
+    }
+
+    private fun applyDotChain(
+        bin: String,
+        restoreBin: String,
+        uid: Int,
+        whitelistUids: List<Int>,
+    ): Boolean {
+        val waitCmd = buildDotRestoreShellCommand(bin, restoreBin, uid, whitelistUids, waitFlag = true)
+        if (shell.exec(waitCmd).isSuccess) return true
+        val noWaitCmd = buildDotRestoreShellCommand(bin, restoreBin, uid, whitelistUids, waitFlag = false)
+        if (shell.exec(noWaitCmd).isSuccess) return true
+
+        val fallback = buildList {
+            add("$bin -w -t filter -N $CHAIN_FILTER 2>/dev/null || true")
+            add("$bin -w -t filter -F $CHAIN_FILTER")
+            add("$bin -w -t filter -A $CHAIN_FILTER -m owner --uid-owner $uid -j RETURN")
+            for (wUid in whitelistUids) {
+                add("$bin -w -t filter -A $CHAIN_FILTER -m owner --uid-owner $wUid -j RETURN")
+            }
+            add("$bin -w -t filter -A $CHAIN_FILTER -p tcp --dport 853 -j REJECT")
+            add("$bin -w -t filter -C OUTPUT -j $CHAIN_FILTER 2>/dev/null || $bin -w -t filter -A OUTPUT -j $CHAIN_FILTER")
+        }
+        return fallback.all { shell.exec(it).isSuccess }
+    }
+
+    internal fun buildDotRestoreShellCommand(
+        bin: String,
+        restoreBin: String,
+        uid: Int,
+        whitelistUids: Collection<Int>,
+        waitFlag: Boolean = true,
+    ): String {
+        val sanitized = whitelistUids.asSequence()
+            .filter { it > 0 && it != uid }
+            .distinct()
+            .sorted()
+            .toList()
+        val restoreArgs = if (waitFlag) "--noflush -w" else "--noflush"
+        fun rules(includeJump: Boolean) = buildList {
+            add("*filter")
+            add(":$CHAIN_FILTER - [0:0]")
+            add("-A $CHAIN_FILTER -m owner --uid-owner $uid -j RETURN")
+            for (wUid in sanitized) {
+                add("-A $CHAIN_FILTER -m owner --uid-owner $wUid -j RETURN")
+            }
+            add("-A $CHAIN_FILTER -p tcp --dport 853 -j REJECT")
+            if (includeJump) {
+                add("-A OUTPUT -j $CHAIN_FILTER")
+            }
+            add("COMMIT")
+        }.joinToString("\n")
+        return buildString {
+            appendLine("if $bin -w -t filter -C OUTPUT -j $CHAIN_FILTER 2>/dev/null; then")
+            appendLine("$restoreBin $restoreArgs <<'BLOCKADS_EOF'")
+            appendLine(rules(includeJump = false))
+            appendLine("BLOCKADS_EOF")
+            appendLine("else")
+            appendLine("$restoreBin $restoreArgs <<'BLOCKADS_EOF'")
+            appendLine(rules(includeJump = true))
+            appendLine("BLOCKADS_EOF")
+            append("fi")
+        }
     }
 
     /**
@@ -363,6 +464,8 @@ object IptablesManager {
      * Safe to call multiple times. Uses 2>/dev/null to suppress errors.
      */
     fun teardownRules(): Boolean {
+        lastIpv4TproxyActive = false
+        lastIpv6TproxyActive = false
         val commands = teardownCommands()
         shell.exec(*commands.toTypedArray())
         Timber.d("iptables teardown done, Private DNS restored")

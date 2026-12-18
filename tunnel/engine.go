@@ -231,6 +231,15 @@ type Engine struct {
 	// Live per-app whitelisted UIDs for Root Proxy mode (hot-reloaded without restart)
 	wlMu            sync.RWMutex
 	whitelistedUIDs map[uint32]struct{}
+
+	// Optional session secret authenticating loopback UID-tagged DNS frames ("BDU2")
+	uidTokenMu sync.RWMutex
+	uidToken   []byte
+
+	// Active UID TCP connections closed promptly on Stop() or restart
+	uidConnsMu sync.Mutex
+	uidConns   map[net.Conn]struct{}
+
 	standaloneMitmListener  net.Listener
 	standaloneMitmListener6 net.Listener
 	standaloneMitmDone      chan struct{}

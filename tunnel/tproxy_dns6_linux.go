@@ -13,21 +13,9 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
-	"github.com/miekg/dns"
 	"golang.org/x/sys/unix"
-)
-
-const (
-	sockDiagByFamily   = 20
-	inetDiagNoCookie   = 0xffffffff
-	inetDiagMsgMinSize = 72
-	// tproxyBypassMark exempts direct carrier-passthrough DNS sockets (e.g.
-	// ipv4only.arpa for Android 464XLAT NAT64 prefix discovery) from our
-	// mangle OUTPUT mark rules so they reach the carrier DNS64 server directly.
-	tproxyBypassMark = 0x400000
 )
 
 // TproxyDns6 is a lightweight dual-stack (IPv4 + IPv6) TPROXY DNS relay
@@ -38,20 +26,25 @@ const (
 //     ip6tables -t mangle + TPROXY.
 //  2. Resolves the real requesting app UID (sk->sk_uid set by Android DnsResolver
 //     via fchown) using NETLINK_SOCK_DIAG, routing whitelisted apps to a dedicated
-//     bypass port (bypassAddr) so per-app exclusions work even for netd-proxied
-//     DNS queries where iptables -m owner --uid-owner only sees UID 0.
+//     bypass port (bypassAddr) or tagging frames for the standalone UID listener.
 type TproxyDns6 struct {
-	mu          sync.Mutex
-	running     atomic.Bool
-	udpConn6    *net.UDPConn
-	tcpLn6      net.Listener
-	udpConn4    *net.UDPConn
-	tcpLn4      net.Listener
-	cancel      context.CancelFunc
-	wg          sync.WaitGroup
+	mu       sync.Mutex
+	running  atomic.Bool
+	udpConn6 *net.UDPConn
+	tcpLn6   net.Listener
+	udpConn4 *net.UDPConn
+	tcpLn4   net.Listener
+	cancel   context.CancelFunc
+	wg       sync.WaitGroup
 
 	wlMu          sync.RWMutex
 	whitelistUIDs map[uint32]struct{}
+
+	tokenMu  sync.RWMutex
+	uidToken []byte
+
+	connsMu     sync.Mutex
+	activeConns map[net.Conn]struct{}
 }
 
 // NewTproxyDns6 constructs a new TproxyDns6 relay instance.
@@ -62,6 +55,22 @@ func NewTproxyDns6() *TproxyDns6 {
 // IsRunning reports whether the relay is currently listening.
 func (t *TproxyDns6) IsRunning() bool {
 	return t.running.Load()
+}
+
+// SetUIDToken configures an optional 16-char hex session token (8 bytes) used
+// to authenticate UID-tagged frames sent to the standalone UID listener.
+func (t *TproxyDns6) SetUIDToken(tokenHex string) {
+	parsed := parseUIDToken(tokenHex)
+	t.tokenMu.Lock()
+	t.uidToken = parsed
+	t.tokenMu.Unlock()
+}
+
+func (t *TproxyDns6) getUIDToken() []byte {
+	t.tokenMu.RLock()
+	tok := t.uidToken
+	t.tokenMu.RUnlock()
+	return tok
 }
 
 // SetWhitelistUIDs updates the comma-separated list of app UIDs whose DNS
@@ -100,6 +109,34 @@ func (t *TproxyDns6) isWhitelistedUID(uid uint32) bool {
 	return ok
 }
 
+func (t *TproxyDns6) trackConn(c net.Conn) {
+	t.connsMu.Lock()
+	if t.activeConns == nil {
+		t.activeConns = make(map[net.Conn]struct{})
+	}
+	t.activeConns[c] = struct{}{}
+	t.connsMu.Unlock()
+}
+
+func (t *TproxyDns6) untrackConn(c net.Conn) {
+	t.connsMu.Lock()
+	delete(t.activeConns, c)
+	t.connsMu.Unlock()
+}
+
+func (t *TproxyDns6) closeActiveConns() {
+	t.connsMu.Lock()
+	conns := make([]net.Conn, 0, len(t.activeConns))
+	for c := range t.activeConns {
+		conns = append(conns, c)
+	}
+	t.activeConns = nil
+	t.connsMu.Unlock()
+	for _, c := range conns {
+		_ = c.Close()
+	}
+}
+
 // Start binds transparent IPv6 UDP and TCP listeners on [::]:listenPort and
 // relays all DNS traffic to forwardAddr.
 func (t *TproxyDns6) Start(listenPort int, forwardAddr string) error {
@@ -108,9 +145,8 @@ func (t *TproxyDns6) Start(listenPort int, forwardAddr string) error {
 
 // StartDualWithUID binds transparent IPv6 (and optionally IPv4) UDP and TCP
 // listeners on listenPort, resolves the originating socket's sk_uid via
-// NETLINK_SOCK_DIAG for EVERY packet/connection, and forwards it with an 8-byte
-// UID framing header ("BDU1" + big-endian uint32 UID) to uidForwardAddr
-// (e.g. "127.0.0.1:15357").
+// NETLINK_SOCK_DIAG for EVERY packet/connection, and forwards it with a UID
+// framing header to uidForwardAddr (e.g. "127.0.0.1:15357").
 func (t *TproxyDns6) StartDualWithUID(listenPort int, uidForwardAddr string, enableIpv4 bool) error {
 	if listenPort <= 0 || listenPort > 65535 {
 		return fmt.Errorf("invalid listen port: %d", listenPort)
@@ -197,7 +233,8 @@ func (t *TproxyDns6) startInternal(listenPort int, forwardAddr string, bypassAdd
 	return nil
 }
 
-// Stop shuts down all UDP and TCP TPROXY listeners and waits for loops to exit.
+// Stop shuts down all UDP and TCP TPROXY listeners, closes active TCP relay
+// connections, and waits for all loops to exit.
 func (t *TproxyDns6) Stop() {
 	t.mu.Lock()
 	cancel := t.cancel
@@ -228,137 +265,8 @@ func (t *TproxyDns6) Stop() {
 	if tcpLn4 != nil {
 		_ = tcpLn4.Close()
 	}
+	t.closeActiveConns()
 	t.wg.Wait()
-}
-
-func listenTproxyUDP6(ctx context.Context, addr string) (*net.UDPConn, error) {
-	lc := net.ListenConfig{
-		Control: func(network, address string, c syscall.RawConn) error {
-			var sockErr error
-			if err := c.Control(func(fd uintptr) {
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEADDR, 1); e != nil {
-					sockErr = fmt.Errorf("SO_REUSEADDR: %w", e)
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.IPPROTO_IPV6, unix.IPV6_V6ONLY, 1); e != nil {
-					sockErr = fmt.Errorf("IPV6_V6ONLY: %w", e)
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.IPPROTO_IPV6, unix.IPV6_TRANSPARENT, 1); e != nil {
-					sockErr = fmt.Errorf("IPV6_TRANSPARENT: %w", e)
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.IPPROTO_IPV6, unix.IPV6_RECVORIGDSTADDR, 1); e != nil {
-					sockErr = fmt.Errorf("IPV6_RECVORIGDSTADDR: %w", e)
-					return
-				}
-			}); err != nil {
-				return err
-			}
-			return sockErr
-		},
-	}
-	pc, err := lc.ListenPacket(ctx, "udp6", addr)
-	if err != nil {
-		return nil, fmt.Errorf("listen udp6 tproxy %s: %w", addr, err)
-	}
-	uc, ok := pc.(*net.UDPConn)
-	if !ok {
-		_ = pc.Close()
-		return nil, errors.New("unexpected udp6 packet conn type")
-	}
-	return uc, nil
-}
-
-func listenTproxyTCP6(ctx context.Context, addr string) (net.Listener, error) {
-	lc := net.ListenConfig{
-		Control: func(network, address string, c syscall.RawConn) error {
-			var sockErr error
-			if err := c.Control(func(fd uintptr) {
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEADDR, 1); e != nil {
-					sockErr = fmt.Errorf("SO_REUSEADDR: %w", e)
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.IPPROTO_IPV6, unix.IPV6_V6ONLY, 1); e != nil {
-					sockErr = fmt.Errorf("IPV6_V6ONLY: %w", e)
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.IPPROTO_IPV6, unix.IPV6_TRANSPARENT, 1); e != nil {
-					sockErr = fmt.Errorf("IPV6_TRANSPARENT: %w", e)
-					return
-				}
-			}); err != nil {
-				return err
-			}
-			return sockErr
-		},
-	}
-	ln, err := lc.Listen(ctx, "tcp6", addr)
-	if err != nil {
-		return nil, fmt.Errorf("listen tcp6 tproxy %s: %w", addr, err)
-	}
-	return ln, nil
-}
-
-func listenTproxyUDP4(ctx context.Context, addr string) (*net.UDPConn, error) {
-	lc := net.ListenConfig{
-		Control: func(network, address string, c syscall.RawConn) error {
-			var sockErr error
-			if err := c.Control(func(fd uintptr) {
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEADDR, 1); e != nil {
-					sockErr = fmt.Errorf("SO_REUSEADDR: %w", e)
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_IP, unix.IP_TRANSPARENT, 1); e != nil {
-					sockErr = fmt.Errorf("IP_TRANSPARENT: %w", e)
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_IP, unix.IP_RECVORIGDSTADDR, 1); e != nil {
-					sockErr = fmt.Errorf("IP_RECVORIGDSTADDR: %w", e)
-					return
-				}
-			}); err != nil {
-				return err
-			}
-			return sockErr
-		},
-	}
-	pc, err := lc.ListenPacket(ctx, "udp4", addr)
-	if err != nil {
-		return nil, fmt.Errorf("listen udp4 tproxy %s: %w", addr, err)
-	}
-	uc, ok := pc.(*net.UDPConn)
-	if !ok {
-		_ = pc.Close()
-		return nil, errors.New("unexpected udp4 packet conn type")
-	}
-	return uc, nil
-}
-
-func listenTproxyTCP4(ctx context.Context, addr string) (net.Listener, error) {
-	lc := net.ListenConfig{
-		Control: func(network, address string, c syscall.RawConn) error {
-			var sockErr error
-			if err := c.Control(func(fd uintptr) {
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEADDR, 1); e != nil {
-					sockErr = fmt.Errorf("SO_REUSEADDR: %w", e)
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_IP, unix.IP_TRANSPARENT, 1); e != nil {
-					sockErr = fmt.Errorf("IP_TRANSPARENT: %w", e)
-					return
-				}
-			}); err != nil {
-				return err
-			}
-			return sockErr
-		},
-	}
-	ln, err := lc.Listen(ctx, "tcp4", addr)
-	if err != nil {
-		return nil, fmt.Errorf("listen tcp4 tproxy %s: %w", addr, err)
-	}
-	return ln, nil
 }
 
 func (t *TproxyDns6) chooseTarget(isIPv6 bool, proto uint8, srcIP net.IP, srcPort int, dstIP net.IP, dstPort int, forwardAddr, bypassAddr string) string {
@@ -413,10 +321,7 @@ func (t *TproxyDns6) serveUDP(ctx context.Context, conn *net.UDPConn, isIPv6 boo
 
 		// Carrier/system DNS queries such as ipv4only.arpa (RFC 7050 NAT64
 		// prefix discovery for Android 464XLAT) and *.3gppnetwork.org (IMS/VoLTE)
-		// MUST reach the carrier's original DNS64 server directly; forwarding
-		// them to a public resolver (e.g. Cloudflare/Quad9) prevents Android
-		// from discovering the NAT64 prefix and breaks clatd / IPv4-only apps
-		// on IPv6-only mobile networks.
+		// MUST reach the carrier's original DNS64 server directly.
 		if isCarrierSystemDNSQuery(buf[:n]) {
 			rawCopy := make([]byte, n)
 			copy(rawCopy, buf[:n])
@@ -438,15 +343,16 @@ func (t *TproxyDns6) serveUDP(ctx context.Context, conn *net.UDPConn, isIPv6 boo
 			if isIPv6 {
 				family = unix.AF_INET6
 			}
-			uid, _ := lookupSocketUID(family, unix.IPPROTO_UDP, srcAddr.IP, uint16(srcAddr.Port), origDst.IP, uint16(origDst.Port))
+			uid, ok := lookupSocketUID(family, unix.IPPROTO_UDP, srcAddr.IP, uint16(srcAddr.Port), origDst.IP, uint16(origDst.Port))
+			if !ok {
+				uid = uidUnknown
+			}
 			targetAddr = forwardAddr
-			payload = make([]byte, 8+n)
-			copy(payload[0:4], uidFrameMagic[:])
-			binary.BigEndian.PutUint32(payload[4:8], uid)
-			copy(payload[8:], buf[:n])
+			hdr := encodeUIDFrameHeader(t.getUIDToken(), uid, srcAddr.IP)
+			payload = make([]byte, len(hdr)+n)
+			copy(payload, hdr)
+			copy(payload[len(hdr):], buf[:n])
 		} else {
-			// Perform socket UID lookup synchronously while the client's DNS socket
-			// is guaranteed to still be open waiting for our response.
 			targetAddr = t.chooseTarget(isIPv6, unix.IPPROTO_UDP, srcAddr.IP, srcAddr.Port, origDst.IP, origDst.Port, forwardAddr, bypassAddr)
 			payload = make([]byte, n)
 			copy(payload, buf[:n])
@@ -483,136 +389,6 @@ func relayUDPPacket(ctx context.Context, isIPv6 bool, query []byte, clientAddr, 
 	sendTransparentUDPReply(ctx, isIPv6, resp[:rn], clientAddr, origDst)
 }
 
-func isCarrierSystemDNSQuery(rawDNS []byte) bool {
-	var msg dns.Msg
-	if err := msg.Unpack(rawDNS); err != nil || len(msg.Question) == 0 {
-		return false
-	}
-	name := strings.ToLower(strings.TrimSuffix(msg.Question[0].Name, "."))
-	if name == "ipv4only.arpa" {
-		return true
-	}
-	return name == "3gppnetwork.org" || strings.HasSuffix(name, ".3gppnetwork.org")
-}
-
-func findInterfaceForLocalIP(ip net.IP) string {
-	if ip == nil || ip.IsLoopback() || ip.IsUnspecified() {
-		return ""
-	}
-	ifaces, err := net.Interfaces()
-	if err != nil {
-		return ""
-	}
-	for _, iface := range ifaces {
-		addrs, err := iface.Addrs()
-		if err != nil {
-			continue
-		}
-		for _, a := range addrs {
-			if ipNet, ok := a.(*net.IPNet); ok && ipNet.IP.Equal(ip) {
-				return iface.Name
-			}
-		}
-	}
-	return ""
-}
-
-// relayDirectUDPPacket forwards a carrier/system DNS query (such as
-// ipv4only.arpa) directly to the original destination DNS server using
-// SO_MARK=tproxyBypassMark (so iptables skips TPROXY) and SO_BINDTODEVICE
-// (so Android routes it out the exact interface even during background
-// network validation or IMS).
-func relayDirectUDPPacket(ctx context.Context, isIPv6 bool, query []byte, clientAddr, origDst *net.UDPAddr) {
-	network := "udp4"
-	if isIPv6 {
-		network = "udp6"
-	}
-	ifaceName := findInterfaceForLocalIP(clientAddr.IP)
-	d := net.Dialer{
-		Timeout: 5 * time.Second,
-		Control: func(network, address string, c syscall.RawConn) error {
-			var sockErr error
-			if err := c.Control(func(fd uintptr) {
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_MARK, tproxyBypassMark); e != nil {
-					sockErr = e
-					return
-				}
-				if ifaceName != "" {
-					_ = unix.SetsockoptString(int(fd), unix.SOL_SOCKET, unix.SO_BINDTODEVICE, ifaceName)
-				}
-			}); err != nil {
-				return err
-			}
-			return sockErr
-		},
-	}
-	upConn, err := d.DialContext(ctx, network, origDst.String())
-	if err != nil {
-		return
-	}
-	defer upConn.Close()
-	_ = upConn.SetDeadline(time.Now().Add(5 * time.Second))
-
-	if _, err := upConn.Write(query); err != nil {
-		return
-	}
-	resp := make([]byte, 4096)
-	rn, err := upConn.Read(resp)
-	if err != nil || rn == 0 {
-		return
-	}
-	sendTransparentUDPReply(ctx, isIPv6, resp[:rn], clientAddr, origDst)
-}
-
-func sendTransparentUDPReply(ctx context.Context, isIPv6 bool, resp []byte, clientAddr, origDst *net.UDPAddr) {
-	replyNet := "udp4"
-	if isIPv6 {
-		replyNet = "udp6"
-	}
-
-	replyLC := net.ListenConfig{
-		Control: func(network, address string, c syscall.RawConn) error {
-			var sockErr error
-			if err := c.Control(func(fd uintptr) {
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEADDR, 1); e != nil {
-					sockErr = e
-					return
-				}
-				if e := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEPORT, 1); e != nil {
-					sockErr = e
-					return
-				}
-				if isIPv6 {
-					if e := unix.SetsockoptInt(int(fd), unix.IPPROTO_IPV6, unix.IPV6_V6ONLY, 1); e != nil {
-						sockErr = e
-						return
-					}
-					if e := unix.SetsockoptInt(int(fd), unix.IPPROTO_IPV6, unix.IPV6_TRANSPARENT, 1); e != nil {
-						sockErr = e
-						return
-					}
-				} else {
-					if e := unix.SetsockoptInt(int(fd), unix.SOL_IP, unix.IP_TRANSPARENT, 1); e != nil {
-						sockErr = e
-						return
-					}
-				}
-			}); err != nil {
-				return err
-			}
-			return sockErr
-		},
-	}
-
-	replyConn, err := replyLC.ListenPacket(ctx, replyNet, origDst.String())
-	if err != nil {
-		return
-	}
-	defer replyConn.Close()
-	_ = replyConn.SetWriteDeadline(time.Now().Add(2 * time.Second))
-	_, _ = replyConn.WriteTo(resp, clientAddr)
-}
-
 func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool, forwardAddr, bypassAddr string, tagUID bool) {
 	defer t.wg.Done()
 	sem := make(chan struct{}, 128)
@@ -627,15 +403,21 @@ func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool,
 		}
 
 		targetAddr := forwardAddr
-		var uid uint32
+		uid := uidUnknown
+		var clientIP net.IP
+		var origDst *net.TCPAddr
 		if srcTCP, ok1 := clientConn.RemoteAddr().(*net.TCPAddr); ok1 {
+			clientIP = append(net.IP(nil), srcTCP.IP...)
 			if dstTCP, ok2 := clientConn.LocalAddr().(*net.TCPAddr); ok2 {
+				origDst = dstTCP
 				if tagUID {
 					family := uint8(unix.AF_INET)
 					if isIPv6 {
 						family = unix.AF_INET6
 					}
-					uid, _ = lookupSocketUID(family, unix.IPPROTO_TCP, srcTCP.IP, uint16(srcTCP.Port), dstTCP.IP, uint16(dstTCP.Port))
+					if resolved, ok := lookupSocketUID(family, unix.IPPROTO_TCP, srcTCP.IP, uint16(srcTCP.Port), dstTCP.IP, uint16(dstTCP.Port)); ok {
+						uid = resolved
+					}
 				} else {
 					targetAddr = t.chooseTarget(isIPv6, unix.IPPROTO_TCP, srcTCP.IP, srcTCP.Port, dstTCP.IP, dstTCP.Port, forwardAddr, bypassAddr)
 				}
@@ -644,9 +426,11 @@ func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool,
 
 		select {
 		case sem <- struct{}{}:
+			t.wg.Add(1)
 			go func() {
+				defer t.wg.Done()
 				defer func() { <-sem }()
-				relayTCPConn(clientConn, targetAddr, tagUID, uid)
+				t.relayTCPConn(ctx, clientConn, isIPv6, clientIP, origDst, targetAddr, tagUID, uid)
 			}()
 		default:
 			_ = clientConn.Close()
@@ -654,240 +438,70 @@ func (t *TproxyDns6) serveTCP(ctx context.Context, ln net.Listener, isIPv6 bool,
 	}
 }
 
-func relayTCPConn(clientConn net.Conn, targetAddr string, tagUID bool, uid uint32) {
-	defer clientConn.Close()
-
-	upConn, err := net.DialTimeout("tcp4", targetAddr, 5*time.Second)
-	if err != nil {
-		return
-	}
-	defer upConn.Close()
+func (t *TproxyDns6) relayTCPConn(ctx context.Context, clientConn net.Conn, isIPv6 bool, clientIP net.IP, origDst *net.TCPAddr, targetAddr string, tagUID bool, uid uint32) {
+	t.trackConn(clientConn)
+	defer func() {
+		t.untrackConn(clientConn)
+		_ = clientConn.Close()
+	}()
 
 	deadline := time.Now().Add(15 * time.Second)
 	_ = clientConn.SetDeadline(deadline)
+
+	// Peek the first RFC 1035 TCP DNS frame so carrier/system DNS queries
+	// (e.g. truncated ipv4only.arpa / *.3gppnetwork.org retries over TCP)
+	// bypass the local engine and reach the carrier DNS64 server directly.
+	var lenBuf [2]byte
+	if _, err := io.ReadFull(clientConn, lenBuf[:]); err != nil {
+		return
+	}
+	firstLen := int(binary.BigEndian.Uint16(lenBuf[:]))
+	if firstLen == 0 {
+		return
+	}
+	firstQuery := make([]byte, firstLen)
+	if _, err := io.ReadFull(clientConn, firstQuery); err != nil {
+		return
+	}
+
+	var upConn net.Conn
+	var err error
+	directCarrier := origDst != nil && isCarrierSystemDNSQuery(firstQuery)
+	if directCarrier {
+		network := "tcp4"
+		if isIPv6 {
+			network = "tcp6"
+		}
+		d := newDirectBypassDialer(clientIP)
+		upConn, err = d.DialContext(ctx, network, origDst.String())
+	} else {
+		var d net.Dialer
+		d.Timeout = 5 * time.Second
+		upConn, err = d.DialContext(ctx, "tcp4", targetAddr)
+	}
+	if err != nil {
+		return
+	}
+	t.trackConn(upConn)
+	defer func() {
+		t.untrackConn(upConn)
+		_ = upConn.Close()
+	}()
 	_ = upConn.SetDeadline(deadline)
 
-	if tagUID {
-		var hdr [8]byte
-		copy(hdr[0:4], uidFrameMagic[:])
-		binary.BigEndian.PutUint32(hdr[4:8], uid)
-		if _, err := upConn.Write(hdr[:]); err != nil {
+	if tagUID && !directCarrier {
+		hdr := encodeUIDFrameHeader(t.getUIDToken(), uid, clientIP)
+		if _, err := upConn.Write(hdr); err != nil {
 			return
 		}
 	}
 
-	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		_, _ = io.Copy(upConn, clientConn)
-		if tc, ok := upConn.(*net.TCPConn); ok {
-			_ = tc.CloseWrite()
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		_, _ = io.Copy(clientConn, upConn)
-		if tc, ok := clientConn.(*net.TCPConn); ok {
-			_ = tc.CloseWrite()
-		}
-	}()
-	wg.Wait()
-}
-
-// parseOrigDst6 extracts the original IPv6 destination address from socket
-// control messages populated by IPV6_RECVORIGDSTADDR.
-func parseOrigDst6(oob []byte, fallbackZone string) (*net.UDPAddr, error) {
-	msgs, err := unix.ParseSocketControlMessage(oob)
-	if err != nil {
-		return nil, err
-	}
-	for _, m := range msgs {
-		if m.Header.Level == unix.IPPROTO_IPV6 && m.Header.Type == unix.IPV6_ORIGDSTADDR {
-			if len(m.Data) < 28 {
-				return nil, fmt.Errorf("short sockaddr_in6: %d bytes", len(m.Data))
-			}
-			port := int(binary.BigEndian.Uint16(m.Data[2:4]))
-			ip := make(net.IP, net.IPv6len)
-			copy(ip, m.Data[8:24])
-			zone := ""
-			if ip.IsLinkLocalUnicast() {
-				zone = fallbackZone
-			}
-			return &net.UDPAddr{IP: ip, Port: port, Zone: zone}, nil
-		}
-	}
-	return nil, errors.New("IPV6_ORIGDSTADDR control message not found")
-}
-
-// parseOrigDst4 extracts the original IPv4 destination address from socket
-// control messages populated by IP_RECVORIGDSTADDR.
-func parseOrigDst4(oob []byte) (*net.UDPAddr, error) {
-	msgs, err := unix.ParseSocketControlMessage(oob)
-	if err != nil {
-		return nil, err
-	}
-	for _, m := range msgs {
-		if m.Header.Level == unix.SOL_IP && m.Header.Type == unix.IP_ORIGDSTADDR {
-			if len(m.Data) < 16 {
-				return nil, fmt.Errorf("short sockaddr_in: %d bytes", len(m.Data))
-			}
-			port := int(binary.BigEndian.Uint16(m.Data[2:4]))
-			ip := make(net.IP, net.IPv4len)
-			copy(ip, m.Data[4:8])
-			return &net.UDPAddr{IP: ip, Port: port}, nil
-		}
-	}
-	return nil, errors.New("IP_ORIGDSTADDR control message not found")
-}
-
-// lookupSocketUID queries the Linux kernel via NETLINK_SOCK_DIAG to retrieve
-// sk->sk_uid (idiag_uid) for a local socket. On Android 11+, DnsResolver calls
-// fchown(sock, appUid, -1), updating sk_uid even though netd (UID 0) created
-// the socket and iptables -m owner still sees UID 0.
-func lookupSocketUID(family, proto uint8, srcIP net.IP, srcPort uint16, dstIP net.IP, dstPort uint16) (uint32, bool) {
-	fd, err := unix.Socket(unix.AF_NETLINK, unix.SOCK_DGRAM|unix.SOCK_CLOEXEC, unix.NETLINK_SOCK_DIAG)
-	if err != nil {
-		return 0, false
-	}
-	defer unix.Close(fd)
-
-	tv := unix.Timeval{Usec: 50_000} // 50ms timeout
-	_ = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_RCVTIMEO, &tv)
-	_ = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_SNDTIMEO, &tv)
-
-	// 1. Fast O(1) exact 4-tuple lookup (matches connected UDP/TCP sockets).
-	if uid, ok := sockDiagExact(fd, family, proto, srcIP, srcPort, dstIP, dstPort); ok {
-		return uid, true
-	}
-	// 1b. Dual-stack AF_INET6 socket carrying IPv4 traffic (::ffff:a.b.c.d).
-	if family == unix.AF_INET {
-		if uid, ok := sockDiagExact(fd, unix.AF_INET6, proto, srcIP, srcPort, dstIP, dstPort); ok {
-			return uid, true
-		}
+	firstFrame := make([]byte, 2+firstLen)
+	copy(firstFrame[0:2], lenBuf[:])
+	copy(firstFrame[2:], firstQuery)
+	if _, err := upConn.Write(firstFrame); err != nil {
+		return
 	}
 
-	// 2. Fallback dump for unconnected UDP sockets (daddr=0, dport=0).
-	if proto == unix.IPPROTO_UDP {
-		if uid, ok := sockDiagDumpBySport(fd, family, proto, srcPort); ok {
-			return uid, true
-		}
-		if family == unix.AF_INET {
-			return sockDiagDumpBySport(fd, unix.AF_INET6, proto, srcPort)
-		}
-	}
-	return 0, false
-}
-
-func buildInetDiagReq(flags uint16, family, proto uint8, srcIP net.IP, srcPort uint16, dstIP net.IP, dstPort uint16) []byte {
-	req := make([]byte, 16+56)
-	// nlmsghdr (16 bytes)
-	binary.LittleEndian.PutUint32(req[0:4], uint32(len(req)))
-	binary.LittleEndian.PutUint16(req[4:6], sockDiagByFamily)
-	binary.LittleEndian.PutUint16(req[6:8], flags)
-	binary.LittleEndian.PutUint32(req[8:12], 1)
-
-	// inet_diag_req_v2 (56 bytes at offset 16)
-	req[16] = family
-	req[17] = proto
-	binary.LittleEndian.PutUint32(req[20:24], 0xffffffff) // all states
-
-	// inet_diag_sockid (48 bytes at offset 24)
-	binary.BigEndian.PutUint16(req[24:26], srcPort)
-	binary.BigEndian.PutUint16(req[26:28], dstPort)
-	if family == unix.AF_INET {
-		if v4 := srcIP.To4(); v4 != nil {
-			copy(req[28:32], v4)
-		}
-		if v4 := dstIP.To4(); v4 != nil {
-			copy(req[44:48], v4)
-		}
-	} else if family == unix.AF_INET6 {
-		if v6 := srcIP.To16(); v6 != nil {
-			copy(req[28:44], v6)
-		}
-		if v6 := dstIP.To16(); v6 != nil {
-			copy(req[44:60], v6)
-		}
-	}
-	// idiag_cookie = INET_DIAG_NOCOOKIE (0xffffffff, 0xffffffff) at offset 64..72
-	binary.LittleEndian.PutUint32(req[64:68], inetDiagNoCookie)
-	binary.LittleEndian.PutUint32(req[68:72], inetDiagNoCookie)
-	return req
-}
-
-func sockDiagExact(fd int, family, proto uint8, srcIP net.IP, srcPort uint16, dstIP net.IP, dstPort uint16) (uint32, bool) {
-	req := buildInetDiagReq(unix.NLM_F_REQUEST, family, proto, srcIP, srcPort, dstIP, dstPort)
-	if err := unix.Sendto(fd, req, 0, &unix.SockaddrNetlink{Family: unix.AF_NETLINK}); err != nil {
-		return 0, false
-	}
-	buf := make([]byte, 4096)
-	n, _, err := unix.Recvfrom(fd, buf, 0)
-	if err != nil || n < 16 {
-		return 0, false
-	}
-	msgs, err := syscall.ParseNetlinkMessage(buf[:n])
-	if err != nil {
-		return 0, false
-	}
-	for _, m := range msgs {
-		if m.Header.Type == sockDiagByFamily {
-			if uid, _, _, ok := parseInetDiagMsg(m.Data); ok {
-				return uid, true
-			}
-		}
-	}
-	return 0, false
-}
-
-func sockDiagDumpBySport(fd int, family, proto uint8, wantSport uint16) (uint32, bool) {
-	req := buildInetDiagReq(unix.NLM_F_REQUEST|unix.NLM_F_DUMP, family, proto, nil, 0, nil, 0)
-	if err := unix.Sendto(fd, req, 0, &unix.SockaddrNetlink{Family: unix.AF_NETLINK}); err != nil {
-		return 0, false
-	}
-	buf := make([]byte, 16384)
-	var fallbackUID uint32
-	hasFallback := false
-
-	for {
-		n, _, err := unix.Recvfrom(fd, buf, 0)
-		if err != nil || n < 16 {
-			break
-		}
-		msgs, err := syscall.ParseNetlinkMessage(buf[:n])
-		if err != nil {
-			break
-		}
-		for _, m := range msgs {
-			switch m.Header.Type {
-			case unix.NLMSG_DONE, unix.NLMSG_ERROR:
-				return fallbackUID, hasFallback
-			case sockDiagByFamily:
-				uid, sport, dport, ok := parseInetDiagMsg(m.Data)
-				if !ok || sport != wantSport {
-					continue
-				}
-				if uid > 0 && (dport == 53 || dport == 0) {
-					return uid, true
-				}
-				if !hasFallback {
-					fallbackUID = uid
-					hasFallback = true
-				}
-			}
-		}
-	}
-	return fallbackUID, hasFallback
-}
-
-// parseInetDiagMsg decodes idiag_uid, idiag_sport, and idiag_dport from a
-// Linux struct inet_diag_msg payload.
-func parseInetDiagMsg(data []byte) (uid uint32, sport uint16, dport uint16, ok bool) {
-	if len(data) < inetDiagMsgMinSize {
-		return 0, 0, 0, false
-	}
-	sport = binary.BigEndian.Uint16(data[4:6])
-	dport = binary.BigEndian.Uint16(data[6:8])
-	uid = binary.LittleEndian.Uint32(data[64:68])
-	return uid, sport, dport, true
+	pumpTCPBidirectional(clientConn, upConn)
 }

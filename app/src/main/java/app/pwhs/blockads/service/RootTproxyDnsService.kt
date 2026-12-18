@@ -41,12 +41,14 @@ class RootTproxyDnsService : RootService() {
                 val enableIpv4 = msg.data.getBoolean(KEY_ENABLE_IPV4, false)
                 val whitelistCsv = msg.data.getString(KEY_WHITELIST_UIDS) ?: ""
                 val tagUid = msg.data.getBoolean(KEY_TAG_UID, false)
+                val uidToken = msg.data.getString(KEY_UID_TOKEN) ?: ""
                 var ok = false
                 var errMsg: String? = null
                 try {
                     relay?.stop()
                     val instance = Tunnel.newTproxyDns6()
                     if (tagUid) {
+                        instance.setUIDToken(uidToken)
                         instance.startDualWithUID(port.toLong(), forwardAddr, enableIpv4)
                     } else {
                         instance.setWhitelistUIDs(whitelistCsv)
@@ -105,6 +107,7 @@ class RootTproxyDnsService : RootService() {
         const val KEY_ENABLE_IPV4 = "enable_ipv4"
         const val KEY_WHITELIST_UIDS = "whitelist_uids"
         const val KEY_TAG_UID = "tag_uid"
+        const val KEY_UID_TOKEN = "uid_token"
         const val KEY_ERROR = "error"
     }
 }
@@ -120,6 +123,12 @@ object RootTproxyClient {
     @Volatile
     private var activeConnection: ServiceConnection? = null
 
+    val isConnected: Boolean
+        get() = serviceMessenger != null
+
+    @Volatile
+    var onDisconnected: (() -> Unit)? = null
+
     suspend fun start(
         context: Context,
         listenPort: Int,
@@ -128,6 +137,7 @@ object RootTproxyClient {
         enableIpv4: Boolean = false,
         whitelistUidsCsv: String = "",
         tagUid: Boolean = false,
+        uidToken: String = "",
     ): Boolean {
         stop(context)
 
@@ -142,9 +152,14 @@ object RootTproxyClient {
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
+                val unexpected = activeConnection === this
                 serviceMessenger = null
                 if (!connected.isCompleted) {
                     connected.complete(null)
+                }
+                if (unexpected) {
+                    Timber.w("RootTproxyDnsService disconnected unexpectedly")
+                    onDisconnected?.invoke()
                 }
             }
         }
@@ -190,6 +205,7 @@ object RootTproxyClient {
                 putBoolean(RootTproxyDnsService.KEY_ENABLE_IPV4, enableIpv4)
                 putString(RootTproxyDnsService.KEY_WHITELIST_UIDS, whitelistUidsCsv)
                 putBoolean(RootTproxyDnsService.KEY_TAG_UID, tagUid)
+                putString(RootTproxyDnsService.KEY_UID_TOKEN, uidToken)
             }
             replyTo = Messenger(replyHandler)
         }
