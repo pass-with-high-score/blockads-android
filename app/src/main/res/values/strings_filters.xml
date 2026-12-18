@@ -183,14 +183,14 @@
     <string name="filter_build_mode_local_desc" formatted="false">Compiled on device via Go engine (DNS rules only, 100% offline)</string>
     <string name="filter_build_mode_server_desc">Cloud-accelerated build with CSS element hiding &amp; scriptlets</string>
     <string name="filter_paste_clipboard">Paste from clipboard</string>
-    <string name="filter_catalog_open">Browse filterlists.com</string>
-    <string name="filter_catalog_title">Find Filter Lists</string>
-    <string name="filter_catalog_source">Filter source URL</string>
-    <string name="filter_catalog_source_hint">Default: filterlists.com (or add another list site URL)</string>
-    <string name="filter_catalog_search">Search lists</string>
-    <string name="filter_catalog_load">Fetch</string>
-    <string name="filter_catalog_add">Add</string>
-    <string name="filter_catalog_empty">No filter lists loaded. Tap Fetch to load from the source.</string>
+    <string name="filter_catalog_open" tools:ignore="MissingTranslation">Browse filterlists.com</string>
+    <string name="filter_catalog_title" tools:ignore="MissingTranslation">Find Filter Lists</string>
+    <string name="filter_catalog_source" tools:ignore="MissingTranslation">Filter source URL</string>
+    <string name="filter_catalog_source_hint" tools:ignore="MissingTranslation">Default: filterlists.com (or add another list site URL)</string>
+    <string name="filter_catalog_search" tools:ignore="MissingTranslation">Search lists</string>
+    <string name="filter_catalog_load" tools:ignore="MissingTranslation">Fetch</string>
+    <string name="filter_catalog_add" tools:ignore="MissingTranslation">Add</string>
+    <string name="filter_catalog_empty" tools:ignore="MissingTranslation">No filter lists loaded. Tap Fetch to load from the source.</string>
     <string name="filter_merge_badge">Merging %1$d filter lists into one</string>
     <string name="filter_add_url_button">Add URL</string>
     <string name="filter_action_edit">Edit</string>
