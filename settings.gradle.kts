@@ -59,3 +59,4 @@ rootProject.name = "blockads"
 include(":app")
 include(":blockadstv")
 include(":protonvpn")
+include(":shared")

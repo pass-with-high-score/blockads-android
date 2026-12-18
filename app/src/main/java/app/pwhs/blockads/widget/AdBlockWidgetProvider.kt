@@ -11,7 +11,7 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import app.pwhs.blockads.MainActivity
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.RootProxyService
 import app.pwhs.blockads.utils.startOfDayMillis

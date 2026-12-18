@@ -1,7 +1,7 @@
 package app.pwhs.blockads.utils
 
 import app.pwhs.blockads.ui.component.AppIconCache
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProtocol
 import app.pwhs.blockads.ui.browser.interceptor.BrowserAdBlocker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

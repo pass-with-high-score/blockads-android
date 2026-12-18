@@ -1,6 +1,6 @@
 package app.pwhs.blockads.worker
 
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.FirewallRule
 import app.pwhs.blockads.service.FirewallManager
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

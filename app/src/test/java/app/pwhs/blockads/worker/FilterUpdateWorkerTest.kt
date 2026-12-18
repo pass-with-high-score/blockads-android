@@ -6,9 +6,9 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.app.NotificationCompat
 import androidx.work.ListenableWorker.Result
-import app.pwhs.blockads.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FilterListDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.repository.CustomFilterManager
 import app.pwhs.blockads.data.repository.FilterListRepository
 import io.mockk.coEvery

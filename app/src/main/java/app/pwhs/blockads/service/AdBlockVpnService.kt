@@ -10,8 +10,8 @@ import android.os.ParcelFileDescriptor
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import app.pwhs.blockads.data.dao.ConfigDao
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.vpn.PrivateDnsMonitor
@@ -109,7 +109,7 @@ class AdBlockVpnService : VpnService() {
     private lateinit var engineCoordinator: VpnEngineCoordinator
     private lateinit var firewallRuleDao: FirewallRuleDao
     private lateinit var configDao: ConfigDao
-    private lateinit var customDnsRuleDao: app.pwhs.blockads.data.dao.CustomDnsRuleDao
+    private lateinit var customDnsRuleDao: app.pwhs.shared.data.dao.CustomDnsRuleDao
     private lateinit var portFirewall: app.pwhs.blockads.service.portrules.PortFirewallManager
     private lateinit var appNameResolver: AppNameResolver
     private lateinit var session: VpnSessionController
@@ -279,7 +279,7 @@ class AdBlockVpnService : VpnService() {
                         val userRuleLines = customRules
                             .filter {
                                 it.isEnabled &&
-                                    it.ruleType != app.pwhs.blockads.data.entities.RuleType.COMMENT &&
+                                    it.ruleType != app.pwhs.shared.data.entities.RuleType.COMMENT &&
                                     it.packageName.isBlank() &&
                                     it.rule.contains(',')
                             }

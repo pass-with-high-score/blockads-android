@@ -48,8 +48,8 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.pwhs.blockadstv.R
-import app.pwhs.blockadstv.data.dao.FilterListDao
-import app.pwhs.blockadstv.data.entities.FilterList
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.ui.components.TvSwitch
 import app.pwhs.blockadstv.ui.components.TvTextInput

@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.CountryStat
+import app.pwhs.shared.data.entities.CountryStat
 import app.pwhs.blockads.data.geoip.GeoIpLookup
 import app.pwhs.blockads.ui.theme.AccentBlue
 import app.pwhs.blockads.ui.theme.TextSecondary

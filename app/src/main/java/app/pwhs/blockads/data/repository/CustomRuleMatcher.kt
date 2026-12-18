@@ -1,7 +1,7 @@
 package app.pwhs.blockads.data.repository
 
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.RuleType
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.RuleType
 
 class CustomRuleMatcher private constructor(
     private val global: RuleBucket,

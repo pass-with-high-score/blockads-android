@@ -1,7 +1,7 @@
 package app.pwhs.blockadstv.utils
 
-import app.pwhs.blockadstv.data.entities.ProxyProfile
-import app.pwhs.blockadstv.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProtocol
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

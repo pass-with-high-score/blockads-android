@@ -25,6 +25,7 @@ fastlane/report.xml
 fastlane/README.md
 app/release/app-release.aab
 .idea
+.vs
 keystore.txt
 play-store-key.json
 .kotlin

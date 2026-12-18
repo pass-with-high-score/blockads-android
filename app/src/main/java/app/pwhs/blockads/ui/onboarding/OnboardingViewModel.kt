@@ -1,24 +1,39 @@
 package app.pwhs.blockads.ui.onboarding
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.data.entities.DnsProviders
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 
 class OnboardingViewModel(
     private val appPrefs: AppPreferences,
-    application: Application
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository
+) : ViewModel() {
 
     private val _selectedDnsProvider = MutableStateFlow(DnsProviders.SYSTEM)
     val selectedDnsProvider: StateFlow<DnsProvider> = _selectedDnsProvider.asStateFlow()
+
+    val uiState: StateFlow<OnboardingUiState> = selectedDnsProvider
+        .map { OnboardingUiState(selectedDnsProvider = it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OnboardingUiState(DnsProviders.SYSTEM))
+
+    fun onIntent(intent: OnboardingUiIntent) {
+        when (intent) {
+            is OnboardingUiIntent.SelectDnsProvider -> selectDnsProvider(intent.provider)
+            is OnboardingUiIntent.SetCrashReportingEnabled -> setCrashReportingEnabled(intent.enabled)
+            OnboardingUiIntent.Complete -> viewModelScope.launch { completeOnboarding() }
+        }
+    }
 
     fun selectDnsProvider(provider: DnsProvider) {
         _selectedDnsProvider.value = provider
@@ -28,7 +43,7 @@ class OnboardingViewModel(
         viewModelScope.launch {
             appPrefs.setCrashReportingEnabled(enabled)
             // also toggle it immediately so it starts or stops
-            app.pwhs.blockads.utils.CrashReportingManager.toggleSentry(getApplication(), enabled)
+            platform.setCrashReportingEnabled(enabled)
         }
     }
 

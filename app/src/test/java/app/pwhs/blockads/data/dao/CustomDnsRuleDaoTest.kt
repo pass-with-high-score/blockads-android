@@ -1,11 +1,13 @@
 package app.pwhs.blockads.data.dao
 
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import app.pwhs.blockads.data.AppDatabase
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.RuleType
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.RuleType
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals

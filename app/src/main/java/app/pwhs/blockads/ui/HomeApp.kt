@@ -80,6 +80,7 @@ import app.pwhs.blockads.ui.data.WireGuardEditKey
 import app.pwhs.blockads.ui.data.ProxyVpnKey
 import app.pwhs.blockads.ui.data.ProtonVpnKey
 import app.pwhs.blockads.ui.data.ProxyEditKey
+import app.pwhs.blockads.ui.data.VpnCatalogKey
 import app.pwhs.blockads.ui.data.VpnSettingsKey
 import app.pwhs.blockads.ui.data.WireGuardImportKey
 import app.pwhs.blockads.ui.data.TailscaleKey
@@ -114,6 +115,7 @@ import app.pwhs.blockads.ui.settings.SettingsScreen
 import app.pwhs.blockads.ui.statistics.StatisticsScreen
 import app.pwhs.blockads.ui.wireguard.WireGuardEditScreen
 import app.pwhs.blockads.ui.proxyvpn.ProxyVpnScreen
+import app.pwhs.blockads.ui.vpncatalog.VpnCatalogScreen
 import app.pwhs.blockads.ui.update.AppUpdateDialog
 import app.pwhs.blockads.ui.update.findActivity
 import app.pwhs.blockads.ui.vpnsettings.VpnSettingsScreen
@@ -524,12 +526,22 @@ fun HomeApp(
                         onAddCustomProxy = {
                             currentBackStack.add(ProxyEditKey(null))
                         },
+                        onOpenVpnCatalog = {
+                            currentBackStack.add(VpnCatalogKey)
+                        },
                         onOpenProtonVpn = {
                             currentBackStack.add(ProtonVpnKey)
                         },
                         onNavigateToVpnSettings = {
                             currentBackStack.add(VpnSettingsKey)
                         },
+                    )
+                }
+                entry<VpnCatalogKey> {
+                    VpnCatalogScreen(
+                        onNavigateBack = {
+                            safePop(currentBackStack)
+                        }
                     )
                 }
                 entry<ProtonVpnKey> {
@@ -638,6 +650,9 @@ fun HomeApp(
                         },
                         onAddCustomProxy = {
                             currentBackStack.add(ProxyEditKey(null))
+                        },
+                        onOpenVpnCatalog = {
+                            currentBackStack.add(VpnCatalogKey)
                         },
                         onOpenProtonVpn = {
                             currentBackStack.add(ProtonVpnKey)

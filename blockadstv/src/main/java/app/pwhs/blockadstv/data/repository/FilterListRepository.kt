@@ -1,8 +1,8 @@
 package app.pwhs.blockadstv.data.repository
 
 import android.content.Context
-import app.pwhs.blockadstv.data.dao.FilterListDao
-import app.pwhs.blockadstv.data.entities.FilterList
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockadstv.data.remote.FilterDownloadManager
 import app.pwhs.blockadstv.data.remote.RemoteFilterList
 import io.ktor.client.HttpClient

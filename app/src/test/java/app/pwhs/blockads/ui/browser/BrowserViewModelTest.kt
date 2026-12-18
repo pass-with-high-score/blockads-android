@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.browser
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.pwhs.blockads.data.entities.ElementRule
@@ -62,7 +64,7 @@ class BrowserViewModelTest {
 
     private fun TestScope.newVm(): BrowserViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        return BrowserViewModel(ApplicationProvider.getApplicationContext<Application>(), ruleRepo, suggestions, dao)
+        return BrowserViewModel(PlatformRepository(ApplicationProvider.getApplicationContext<Application>()), ruleRepo, suggestions, dao)
             .also { advanceUntilIdle() }
     }
 

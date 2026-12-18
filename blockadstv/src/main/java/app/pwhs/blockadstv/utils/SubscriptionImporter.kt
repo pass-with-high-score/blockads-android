@@ -1,7 +1,7 @@
 package app.pwhs.blockadstv.utils
 
 import android.util.Base64
-import app.pwhs.blockadstv.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProfile
 import timber.log.Timber
 
 data class SubscriptionImportResult(

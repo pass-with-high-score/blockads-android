@@ -5,10 +5,10 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.testutil.FakeRootShell
 import app.pwhs.blockads.testutil.FakeRootShell.FakeResult

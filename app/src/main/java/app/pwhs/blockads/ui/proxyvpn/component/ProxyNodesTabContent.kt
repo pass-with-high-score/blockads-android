@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RssFeed
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProfile
 import app.pwhs.blockads.data.entities.ProxySortOption
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.utils.NodePingResult
@@ -121,7 +121,7 @@ fun ProxyNodesTabContent(
             val availableProtocols = remember(profiles) {
                 profiles.map { it.protocol }.distinct()
             }
-            var selectedProtocol by remember { mutableStateOf<app.pwhs.blockads.data.entities.ProxyProtocol?>(null) }
+            var selectedProtocol by remember { mutableStateOf<app.pwhs.shared.data.entities.ProxyProtocol?>(null) }
             var filterObfuscatedOnly by remember { mutableStateOf(false) }
 
             var sortOption by remember { mutableStateOf(ProxySortOption.DEFAULT) }

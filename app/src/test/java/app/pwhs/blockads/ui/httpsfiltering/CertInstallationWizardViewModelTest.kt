@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.httpsfiltering
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import app.pwhs.blockads.testutil.FakeMediaStoreProvider
 import app.pwhs.blockads.testutil.ShadowGoSeq
 import app.pwhs.blockads.testutil.awaitTrue
@@ -44,7 +46,7 @@ class CertInstallationWizardViewModelTest {
     ): Triple<HttpsTestFixtures, CertInstallationWizardViewModel, MutableList<CertInstallationWizardUiEffect>> {
         val f = HttpsTestFixtures()
         every { f.engine.getMitmCACert(any()) } returns existingCa
-        val vm = CertInstallationWizardViewModel(f.app)
+        val vm = CertInstallationWizardViewModel(PlatformRepository(f.app))
         awaitTrue(message = "initial cert check") { vm.uiState.value.certStatus != CertStatus.UNKNOWN }
         val effects = Collections.synchronizedList(mutableListOf<CertInstallationWizardUiEffect>())
         scope.launch { vm.uiEffect.collect { effects += it } }

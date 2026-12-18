@@ -34,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.ui.home.data.ActiveDnsInfo
 import app.pwhs.blockads.ui.theme.AccentBlue
 import app.pwhs.blockads.ui.theme.SecurityOrange

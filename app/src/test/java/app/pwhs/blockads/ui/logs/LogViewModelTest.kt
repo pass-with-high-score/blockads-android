@@ -1,17 +1,19 @@
 package app.pwhs.blockads.ui.logs
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsLogEntry
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.entities.RuleType
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.RuleType
+import app.pwhs.shared.data.entities.WhitelistDomain
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.ui.FakeCustomDnsRuleDao
 import app.pwhs.blockads.ui.FakeWhitelistDomainDao
@@ -88,7 +90,7 @@ class LogViewModelTest {
         every { logRetentionDays } returns flowOf(0)
     }
 
-    private val vm by lazy { LogViewModel(dnsLogDao, filterListDao, whitelistDao, ruleDao, repo, appPrefs, app) { now } }
+    private val vm by lazy { LogViewModel(dnsLogDao, filterListDao, whitelistDao, ruleDao, repo, appPrefs, PlatformRepository(app)) { now } }
 
     @Before
     fun resetFileProviderCache() {

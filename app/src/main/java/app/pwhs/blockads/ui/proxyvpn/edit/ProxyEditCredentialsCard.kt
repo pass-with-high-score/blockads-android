@@ -41,7 +41,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProtocol
 
 val ProxyFieldShape = RoundedCornerShape(12.dp)
 
@@ -255,6 +255,37 @@ fun CredentialsCard(
                         shape = ProxyFieldShape,
                         colors = proxyFieldColors(),
                         modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                ProxyProtocol.OPENVPN -> {
+                    val configError = state.errors[ProxyEditViewModel.KEY_CONFIG]
+                    OutlinedTextField(
+                        value = state.openVpnConfig,
+                        onValueChange = { onIntent(ProxyEditIntent.SetOpenVpnConfig(it)) },
+                        label = { Text("OpenVPN config (.ovpn)") },
+                        placeholder = { Text("Paste the full .ovpn config with inline certs") },
+                        isError = configError != null,
+                        supportingText = configError?.let { msg -> { Text(msg) } },
+                        minLines = 6,
+                        maxLines = 12,
+                        shape = ProxyFieldShape,
+                        colors = proxyFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = state.username,
+                        onValueChange = { onIntent(ProxyEditIntent.SetUsername(it)) },
+                        label = { Text("Username (optional)") },
+                        singleLine = true,
+                        shape = ProxyFieldShape,
+                        colors = proxyFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    PasswordField(
+                        value = state.password,
+                        error = state.errors[ProxyEditViewModel.KEY_PASSWORD],
+                        onValueChange = { onIntent(ProxyEditIntent.SetPassword(it)) }
                     )
                 }
 

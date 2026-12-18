@@ -242,7 +242,7 @@ fun HomeScreen(
                         onClick = {
                             if (!vpnConnecting && !vpnStopping) {
                                 if (vpnEnabled) {
-                                    viewModel.stopVpn(context)
+                                    viewModel.stopVpn()
                                 } else {
                                     viewModel.dismissVpnRevokedWarning()
                                     onRequestVpnPermission()
@@ -302,7 +302,7 @@ fun HomeScreen(
                     onTogglePauseProtection = {
                         if (!vpnConnecting && !vpnStopping) {
                             if (vpnEnabled) {
-                                viewModel.pauseVpn(context)
+                                viewModel.pauseVpn()
                             } else {
                                 viewModel.dismissVpnRevokedWarning()
                                 onRequestVpnPermission()

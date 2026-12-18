@@ -1,8 +1,8 @@
 package app.pwhs.blockads.ui.browser.elementrules
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.dao.ElementRuleDao
 import app.pwhs.blockads.data.entities.ElementRule
@@ -16,9 +16,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class ElementRulesViewModel(
-    application: Application,
+    private val platform: PlatformRepository,
     private val elementRuleDao: ElementRuleDao
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ElementRulesUiState(isLoading = true))
     val uiState: StateFlow<ElementRulesUiState> = _uiState.asStateFlow()
@@ -63,7 +63,7 @@ class ElementRulesViewModel(
                     elementRuleDao.deleteById(intent.id)
                     _uiEffect.send(
                         ElementRulesUiEffect.ShowToast(
-                            getApplication<Application>().getString(R.string.element_rules_toast_deleted)
+                            platform.getString(R.string.element_rules_toast_deleted)
                         )
                     )
                 }
@@ -73,7 +73,7 @@ class ElementRulesViewModel(
                     elementRuleDao.deleteAllForDomain(intent.domain)
                     _uiEffect.send(
                         ElementRulesUiEffect.ShowToast(
-                            getApplication<Application>().getString(R.string.element_rules_toast_deleted_all, intent.domain)
+                            platform.getString(R.string.element_rules_toast_deleted_all, intent.domain)
                         )
                     )
                 }

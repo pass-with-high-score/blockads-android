@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.httpsfiltering
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.testutil.ShadowGoSeq
 import app.pwhs.blockads.testutil.awaitTrue
@@ -50,7 +52,7 @@ class HttpsFilteringViewModelTest {
         val f = HttpsTestFixtures(httpsEnabled = true, filterHttp3 = false)
         every { f.engine.getMitmCACert(any()) } returns TEST_PEM
 
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
 
         assertTrue(vm.isEnabled.value)
@@ -62,7 +64,7 @@ class HttpsFilteringViewModelTest {
     @Test
     fun `viewing the screen with no CA does not generate one`() {
         val f = HttpsTestFixtures()
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
 
         assertFalse(vm.isProxyRunning.value)
@@ -76,7 +78,7 @@ class HttpsFilteringViewModelTest {
         f.installBrowser("com.android.chrome", "Chrome", 10_100)
         f.installBrowser("com.example.other", "Other", 10_200)
 
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
 
         val byPkg = vm.browsers.value.associateBy { it.packageName }
@@ -92,7 +94,7 @@ class HttpsFilteringViewModelTest {
         f.installBrowser("com.android.chrome", "Chrome", 10_100)
         f.installBrowser("com.example.other", "Other", 10_200)
 
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
 
         val selected = vm.browsers.value.filter { it.isSelected }.map { it.packageName }
@@ -104,7 +106,7 @@ class HttpsFilteringViewModelTest {
         val f = HttpsTestFixtures()
         f.installBrowser("com.android.chrome", "Chrome", 10_100)
         f.installBrowser("com.example.other", "Other", 10_200)
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
 
         vm.toggleBrowser("com.example.other")
@@ -116,12 +118,12 @@ class HttpsFilteringViewModelTest {
     fun `deselecting every browser survives a reload`() {
         val f = HttpsTestFixtures()
         f.installBrowser("com.android.chrome", "Chrome", 10_100)
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
         vm.toggleBrowser("com.android.chrome")
         awaitTrue { vm.browsers.value.none { it.isSelected } }
 
-        val reloaded = HttpsFilteringViewModel(f.app)
+        val reloaded = HttpsFilteringViewModel(PlatformRepository(f.app))
         reloaded.awaitLoaded()
         assertTrue(reloaded.browsers.value.none { it.isSelected })
     }
@@ -131,7 +133,7 @@ class HttpsFilteringViewModelTest {
         val f = HttpsTestFixtures(routingMode = AppPreferences.ROUTING_MODE_WIREGUARD)
         f.installBrowser("com.android.chrome", "Chrome", 10_100)
         f.installBrowser("org.mozilla.firefox", "Firefox", 10_300)
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
         val events = vm.recordEvents()
 
@@ -147,7 +149,7 @@ class HttpsFilteringViewModelTest {
     @Test
     fun `enabling when cert is marked not installed emits CertNotInstalled without starting proxy`() {
         val f = HttpsTestFixtures()
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
         vm.verifyCert()
         awaitTrue { vm.certStatus.value == CertStatus.NOT_INSTALLED }
@@ -165,7 +167,7 @@ class HttpsFilteringViewModelTest {
     fun `enabling in direct mode leaves routing alone and skips UIDs when none are selected`() {
         val f = HttpsTestFixtures()
         every { f.engine.startStackMitm(any()) } returns TEST_PEM
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
         val events = vm.recordEvents()
 
@@ -180,7 +182,7 @@ class HttpsFilteringViewModelTest {
     @Test
     fun `enabling reports an error when the engine returns no CA`() {
         val f = HttpsTestFixtures()
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
         val events = vm.recordEvents()
 
@@ -193,7 +195,7 @@ class HttpsFilteringViewModelTest {
     fun `enabling reports an error when the engine throws`() {
         val f = HttpsTestFixtures()
         every { f.engine.startStackMitm(any()) } throws IllegalStateException("boom")
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
         val events = vm.recordEvents()
 
@@ -205,7 +207,7 @@ class HttpsFilteringViewModelTest {
     fun `disabling stops the proxy and persists state`() {
         val f = HttpsTestFixtures(httpsEnabled = true)
         every { f.engine.getMitmCACert(any()) } returns TEST_PEM
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
         val events = vm.recordEvents()
 
@@ -220,7 +222,7 @@ class HttpsFilteringViewModelTest {
     @Test
     fun `toggleFilterHttp3 persists the choice`() {
         val f = HttpsTestFixtures()
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
 
         vm.toggleFilterHttp3(false)
@@ -233,7 +235,7 @@ class HttpsFilteringViewModelTest {
     fun `events emitted before the collector starts are delivered`() {
         val f = HttpsTestFixtures(routingMode = AppPreferences.ROUTING_MODE_WIREGUARD)
         every { f.engine.startStackMitm(any()) } returns TEST_PEM
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         vm.awaitLoaded()
 
         vm.toggleEnabled(true)

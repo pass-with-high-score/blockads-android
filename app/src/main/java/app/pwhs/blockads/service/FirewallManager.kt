@@ -3,9 +3,9 @@ package app.pwhs.blockads.service
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.FirewallRule
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
 import timber.log.Timber

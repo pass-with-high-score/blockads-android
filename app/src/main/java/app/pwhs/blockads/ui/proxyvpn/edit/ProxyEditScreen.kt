@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProtocol
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,7 +149,8 @@ fun ProxyEditScreen(
                 state.protocol != ProxyProtocol.SOCKS5 &&
                 state.protocol != ProxyProtocol.SOCKS4 &&
                 state.protocol != ProxyProtocol.HTTP &&
-                state.protocol != ProxyProtocol.SSH
+                state.protocol != ProxyProtocol.SSH &&
+                state.protocol != ProxyProtocol.OPENVPN
 
             if (rememberIsExpandedLayout(maxWidth)) {
                 Row(

@@ -3,7 +3,7 @@ package app.pwhs.blockads.data.repository
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.pwhs.blockads.data.AppDatabase
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.remote.DownloadedFilterPaths
 import app.pwhs.blockads.data.remote.FilterDownloadManager
 import io.ktor.client.HttpClient

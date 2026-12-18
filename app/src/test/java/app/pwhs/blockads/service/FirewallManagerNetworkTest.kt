@@ -4,8 +4,8 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.entities.FirewallRule
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

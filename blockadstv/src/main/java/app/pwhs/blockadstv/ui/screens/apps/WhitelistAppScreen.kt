@@ -49,9 +49,9 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import app.pwhs.blockadstv.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockadstv.data.datastore.TvPreferences
-import app.pwhs.blockadstv.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.FirewallRule
 import app.pwhs.blockadstv.service.TvFirewallManager
 import app.pwhs.blockadstv.ui.components.TvSwitch
 import app.pwhs.blockadstv.ui.theme.DangerRed

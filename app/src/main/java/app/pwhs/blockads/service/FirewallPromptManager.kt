@@ -2,8 +2,8 @@ package app.pwhs.blockads.service
 
 import android.content.Context
 import android.content.pm.PackageManager
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.entities.FirewallRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

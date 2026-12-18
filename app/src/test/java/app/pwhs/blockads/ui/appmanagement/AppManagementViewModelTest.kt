@@ -1,12 +1,14 @@
 package app.pwhs.blockads.ui.appmanagement
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.AppStat
+import app.pwhs.shared.data.entities.AppStat
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.MainDispatcherRule
 import app.pwhs.blockads.ui.appmanagement.data.AppSortOption
@@ -61,7 +63,7 @@ class AppManagementViewModelTest {
     fun tearDown() = unmockkAll()
 
     private fun loadedVm(): AppManagementViewModel {
-        val vm = AppManagementViewModel(appPrefs, dnsLogDao, app)
+        val vm = AppManagementViewModel(appPrefs, dnsLogDao, PlatformRepository(app))
         awaitUntil(message = "apps loaded") { !vm.isLoading.value }
         return vm
     }
@@ -172,7 +174,7 @@ class AppManagementViewModelTest {
         }
         val ctx = mockk<Context>(relaxed = true) { every { packageManager } returns pm }
         val failingApp = mockk<Application>(relaxed = true) { every { applicationContext } returns ctx }
-        val vm = AppManagementViewModel(appPrefs, dnsLogDao, failingApp)
+        val vm = AppManagementViewModel(appPrefs, dnsLogDao, PlatformRepository(failingApp))
         awaitUntil(message = "loading cleared") { !vm.isLoading.value }
         keepHot(vm.apps)
         assertEquals(0, vm.totalAppCount.value)

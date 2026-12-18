@@ -2,12 +2,16 @@ package app.pwhs.blockads.di
 
 import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.data.AppDatabase
-import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.remote.FilterDownloadManager
 import app.pwhs.blockads.data.remote.api.CustomFilterApi
 import app.pwhs.blockads.data.repository.CustomFilterManager
 import app.pwhs.blockads.data.repository.FilterListRepository
+import app.pwhs.blockads.data.repository.FilterCatalogRepository
+import app.pwhs.blockads.data.repository.PlatformRepository
+import app.pwhs.blockads.data.repository.VpnCatalogRepository
+import app.pwhs.blockads.service.tailscale.TailscalePeerNotifier
 import app.pwhs.blockads.ui.dnsprovider.DnsProviderViewModel
 import app.pwhs.blockads.ui.filter.detail.FilterDetailViewModel
 import app.pwhs.blockads.ui.filter.overlap.FilterOverlapViewModel
@@ -25,6 +29,7 @@ import app.pwhs.blockads.ui.splash.SplashViewModel
 import app.pwhs.blockads.ui.wireguard.WireGuardEditViewModel
 import app.pwhs.blockads.ui.wireguard.WireGuardImportViewModel
 import app.pwhs.blockads.ui.proxyvpn.ProxyVpnViewModel
+import app.pwhs.blockads.ui.vpncatalog.VpnCatalogViewModel
 import app.pwhs.blockads.ui.httpsfiltering.HttpsFilteringViewModel
 import app.pwhs.blockads.ui.httpsfiltering.wizard.CertInstallationWizardViewModel
 import io.ktor.client.HttpClient
@@ -84,9 +89,12 @@ val appModule = module {
     single { get<AppDatabase>().firewallRuleDao() }
     single { get<AppDatabase>().elementRuleDao() }
     single { get<AppDatabase>().portRuleDao() }
+    single { get<AppDatabase>().vpnServerDao() }
 
     // Preferences
     single { AppPreferences(androidContext()) }
+    single { PlatformRepository(androidContext()) }
+    single { TailscalePeerNotifier(androidContext()) }
 
     // Interactive firewall prompt
     single { app.pwhs.blockads.service.FirewallPromptManager(androidContext(), get()) }
@@ -114,6 +122,16 @@ val appModule = module {
         )
     }
     single { CustomFilterApi(get()) }
+    single { FilterCatalogRepository(get()) }
+    single {
+        VpnCatalogRepository(
+            context = androidContext(),
+            client = get(),
+            dao = get(),
+            appPrefs = get(),
+            platform = get()
+        )
+    }
     single {
         CustomFilterManager(
             context = androidContext(),
@@ -148,7 +166,7 @@ val appModule = module {
     // ViewModels
     viewModel {
         HomeViewModel(
-            context = androidContext(),
+            platform = get(),
             appPrefs = get(),
             dnsLogDao = get(),
             filterRepo = get(),
@@ -166,7 +184,7 @@ val appModule = module {
             customDnsRuleDao = get(),
             filterListRepository = get(),
             appPrefs = get(),
-            application = androidApplication(),
+            platform = get(),
             firewallRuleDao = get()
         )
     }
@@ -192,7 +210,7 @@ val appModule = module {
             customDnsRuleDao = get(),
             firewallRuleDao = get(),
             backupManager = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
@@ -200,8 +218,9 @@ val appModule = module {
             filterRepo = get(),
             filterListDao = get(),
             customFilterManager = get(),
-            application = androidApplication(),
-            appPreferences = get()
+            platform = get(),
+            appPreferences = get(),
+            filterCatalog = get()
         )
     }
     viewModel { (filterId: Long) ->
@@ -210,33 +229,33 @@ val appModule = module {
             filterListDao = get(),
             dnsLogDao = get(),
             filterRepo = get(),
-            application = androidApplication(),
+            platform = get(),
             customFilterManager = get()
         )
     }
     viewModel {
         app.pwhs.blockads.ui.trustednetworks.TrustedNetworksViewModel(
             appPrefs = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         DnsProviderViewModel(
             appPrefs = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         AppManagementViewModel(
             appPrefs = get(),
             dnsLogDao = get(),
-            application = androidApplication(),
+            platform = get(),
         )
     }
     viewModel {
         OnboardingViewModel(
             appPrefs = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
@@ -244,7 +263,7 @@ val appModule = module {
             appPrefs = get(),
             firewallRuleDao = get(),
             promptManager = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
@@ -252,19 +271,19 @@ val appModule = module {
             appPrefs = get(),
             portRuleDao = get(),
             portFirewall = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         app.pwhs.blockads.ui.firewall.prompt.FirewallPromptViewModel(
             promptManager = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         AppearanceViewModel(
             appPrefs = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
@@ -275,7 +294,7 @@ val appModule = module {
     viewModel {
         FilterOverlapViewModel(
             filterListDao = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
@@ -284,49 +303,54 @@ val appModule = module {
             customDnsRuleDao = get(),
             filterRepo = get(),
             appPrefs = get(),
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         WireGuardImportViewModel(
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         ProxyVpnViewModel(
-            application = androidApplication()
+            platform = get()
+        )
+    }
+    viewModel {
+        VpnCatalogViewModel(
+            repository = get()
         )
     }
     viewModel {
         app.pwhs.blockads.ui.vpnsettings.VpnSettingsViewModel(
-            application = androidApplication(),
+            platform = get(),
             appPrefs = get()
         )
     }
     viewModel {
         WireGuardEditViewModel(
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         app.pwhs.blockads.ui.proxyvpn.edit.ProxyEditViewModel(
-            application = androidApplication(),
+            platform = get(),
             appPrefs = get()
         )
     }
     viewModel {
         HttpsFilteringViewModel(
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         CertInstallationWizardViewModel(
-            application = androidApplication()
+            platform = get()
         )
     }
     viewModel {
         app.pwhs.blockads.ui.browser.BrowserViewModel(
-            application = androidApplication(),
+            platform = get(),
             ruleRepository = get(),
             suggestionRepository = get(),
             elementRuleDao = get()
@@ -334,13 +358,13 @@ val appModule = module {
     }
     viewModel {
         app.pwhs.blockads.ui.browser.elementrules.ElementRulesViewModel(
-            application = androidApplication(),
+            platform = get(),
             elementRuleDao = get()
         )
     }
     viewModel {
         app.pwhs.blockads.ui.settings.geoip.GeoIpViewModel(
-            application = androidApplication(),
+            platform = get(),
             geoIpManager = get(),
             appPreferences = get()
         )
@@ -360,7 +384,8 @@ val appModule = module {
     }
     viewModel {
         app.pwhs.blockads.ui.tailscale.TailscaleViewModel(
-            application = androidApplication()
+            platform = get(),
+            tailscalePeerNotifier = get()
         )
     }
 }

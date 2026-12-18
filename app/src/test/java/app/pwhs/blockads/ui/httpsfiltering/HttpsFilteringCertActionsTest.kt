@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.httpsfiltering
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.os.Build
 import app.pwhs.blockads.testutil.FakeMediaStoreProvider
 import app.pwhs.blockads.testutil.ShadowGoSeq
@@ -38,7 +40,7 @@ class HttpsFilteringCertActionsTest {
     }
 
     private fun newVm(f: HttpsTestFixtures): Pair<HttpsFilteringViewModel, MutableList<HttpsFilteringEvent>> {
-        val vm = HttpsFilteringViewModel(f.app)
+        val vm = HttpsFilteringViewModel(PlatformRepository(f.app))
         awaitTrue(message = "loadState") { !vm.isLoading.value }
         val events = Collections.synchronizedList(mutableListOf<HttpsFilteringEvent>())
         scope.launch { vm.events.collect { events += it } }

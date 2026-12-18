@@ -1,9 +1,9 @@
 package app.pwhs.blockadstv.service.portrules
 
-import app.pwhs.blockadstv.data.entities.PortAction
-import app.pwhs.blockadstv.data.entities.PortDirection
-import app.pwhs.blockadstv.data.entities.PortProtocol
-import app.pwhs.blockadstv.data.entities.PortRule
+import app.pwhs.shared.data.entities.PortAction
+import app.pwhs.shared.data.entities.PortDirection
+import app.pwhs.shared.data.entities.PortProtocol
+import app.pwhs.shared.data.entities.PortRule
 
 /**
  * Compiles port rules into engine ruleset lines. Blocks are emitted before

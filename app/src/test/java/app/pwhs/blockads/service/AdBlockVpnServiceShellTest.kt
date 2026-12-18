@@ -1,5 +1,8 @@
 package app.pwhs.blockads.service
 
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.PortRuleDao
+
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
@@ -9,10 +12,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.pwhs.blockads.data.dao.ConfigDao
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.vpn.VpnNotificationManager
 import app.pwhs.blockads.testutil.ServiceStateHack
@@ -97,9 +100,9 @@ class AdBlockVpnServiceShellTest {
                 single { dnsLogDao }
                 single<FirewallRuleDao> { mockk(relaxed = true) }
                 single<ConfigDao> { mockk(relaxed = true) }
-                single<app.pwhs.blockads.data.dao.CustomDnsRuleDao> { mockk(relaxed = true) }
+                single<app.pwhs.shared.data.dao.CustomDnsRuleDao> { mockk(relaxed = true) }
                 single<app.pwhs.blockads.data.geoip.GeoIpManager> { mockk(relaxed = true) }
-                single<app.pwhs.blockads.data.dao.PortRuleDao> { mockk(relaxed = true) }
+                single<app.pwhs.shared.data.dao.PortRuleDao> { mockk(relaxed = true) }
                 single<app.pwhs.blockads.service.portrules.PortFirewallManager> { mockk(relaxed = true) }
             })
         }

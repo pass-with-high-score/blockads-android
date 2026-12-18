@@ -1,6 +1,6 @@
 package app.pwhs.blockads.ui.logs.data
 
-import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.DnsLogEntry
 import app.pwhs.blockads.data.repository.FilterListRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

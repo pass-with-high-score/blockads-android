@@ -1,9 +1,9 @@
 package app.pwhs.blockads.ui.settings.geoip
 
-import android.app.Application
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.geoip.GeoIpManager
@@ -20,10 +20,10 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 class GeoIpViewModel(
-    application: Application,
+    private val platform: PlatformRepository,
     private val geoIpManager: GeoIpManager,
     private val appPreferences: AppPreferences
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(GeoIpUiState())
     val uiState: StateFlow<GeoIpUiState> = _uiState.asStateFlow()
@@ -86,11 +86,11 @@ class GeoIpViewModel(
             _uiState.update { it.copy(isUpdating = false) }
             if (result.isSuccess) {
                 refreshInfo()
-                val context = getApplication<Application>()
+                val context = platform
                 _effect.emit(GeoIpUiEffect.ShowSnackbar(context.getString(R.string.geoip_update_success)))
             } else {
                 val err = result.exceptionOrNull()?.localizedMessage
-                    ?: getApplication<Application>().getString(R.string.geoip_import_invalid)
+                    ?: platform.getString(R.string.geoip_import_invalid)
                 _effect.emit(GeoIpUiEffect.ShowError(err))
             }
         }
@@ -99,9 +99,9 @@ class GeoIpViewModel(
     private fun importFromFile(uri: Uri) {
         viewModelScope.launch {
             _uiState.update { it.copy(isImporting = true) }
-            val context = getApplication<Application>()
+            val context = platform
             try {
-                val stream = context.contentResolver.openInputStream(uri)
+                val stream = context.openInputStream(uri)
                 if (stream == null) {
                     _uiState.update { it.copy(isImporting = false) }
                     _effect.emit(GeoIpUiEffect.ShowError(context.getString(R.string.geoip_import_invalid)))

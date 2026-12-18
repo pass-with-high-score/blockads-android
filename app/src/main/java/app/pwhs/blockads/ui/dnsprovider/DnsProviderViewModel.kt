@@ -1,15 +1,14 @@
 package app.pwhs.blockads.ui.dnsprovider
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.DnsCategory
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.data.entities.DnsProviders
-import app.pwhs.blockads.service.ServiceController
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,9 +24,9 @@ import timber.log.Timber
 
 class DnsProviderViewModel(
     private val appPrefs: AppPreferences,
-    application: Application,
+    private val platform: PlatformRepository,
     private val latencyTester: app.pwhs.blockads.utils.DnsLatencyTester = app.pwhs.blockads.utils.DnsLatencyTester()
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private data class BenchmarkUiState(
         val pingResults: Map<String, app.pwhs.blockads.utils.NodePingResult> = emptyMap(),
@@ -207,7 +206,7 @@ class DnsProviderViewModel(
                         selectProvider(winner)
                         _effects.emit(
                             DnsProviderUiEffect.ShowToastMessage(
-                                getApplication<Application>().getString(R.string.dns_fastest_selected, winner.name, ms)
+                                platform.getString(R.string.dns_fastest_selected, winner.name, ms)
                             )
                         )
                     } else {
@@ -409,6 +408,6 @@ class DnsProviderViewModel(
     }
 
     private fun restartService() {
-        ServiceController.requestRestart(getApplication<Application>().applicationContext)
+        platform.requestRestart()
     }
 }

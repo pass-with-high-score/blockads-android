@@ -1,7 +1,7 @@
 package app.pwhs.blockads.ui.filter.detail
 
 import android.content.Context
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.models.FilterRuleKind
 import app.pwhs.blockads.data.models.ModuleRulesPackage
 import kotlinx.coroutines.Dispatchers

@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.DnsLogEntry
 import app.pwhs.blockads.ui.theme.AccentBlue
 import app.pwhs.blockads.ui.theme.DangerRed
 import app.pwhs.blockads.ui.theme.SecurityOrange

@@ -2,7 +2,7 @@ package app.pwhs.blockads.ui.dnsprovider
 
 import androidx.annotation.StringRes
 import app.pwhs.blockads.data.entities.DnsCategory
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.utils.NodePingResult
 

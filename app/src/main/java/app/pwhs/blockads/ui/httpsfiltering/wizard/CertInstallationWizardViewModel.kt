@@ -1,19 +1,11 @@
 package app.pwhs.blockads.ui.httpsfiltering.wizard
 
-import android.app.Application
-import android.content.ContentValues
-import android.content.Intent
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.httpsfiltering.CertStatus
-import app.pwhs.blockads.utils.CaCertHelper
-import app.pwhs.blockads.utils.DeviceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,16 +22,16 @@ import timber.log.Timber
 import java.io.File
 
 class CertInstallationWizardViewModel(
-    application: Application
-) : AndroidViewModel(application), KoinComponent {
+    private val platform: PlatformRepository
+) : ViewModel(), KoinComponent {
 
     private val appPrefs: AppPreferences by inject()
     private val engine = tunnel.Tunnel.newEngine()
 
     private val _uiState = MutableStateFlow(
         CertInstallationWizardUiState(
-            installSteps = DeviceManager.getInstallSteps(application),
-            brandName = DeviceManager.currentBrandName
+            installSteps = platform.installSteps(),
+            brandName = platform.currentBrandName()
         )
     )
     val uiState: StateFlow<CertInstallationWizardUiState> = _uiState.asStateFlow()
@@ -87,7 +79,7 @@ class CertInstallationWizardViewModel(
     }
 
     private suspend fun ensureCaPem(): String = withContext(Dispatchers.IO) {
-        val certDir = getApplication<Application>().filesDir.absolutePath
+        val certDir = platform.filesDir().absolutePath
         val caFile = File(certDir, "ca.crt")
         var caPem = if (caFile.exists()) caFile.readText().takeIf { it.isNotBlank() } else null
         if (caPem.isNullOrEmpty()) {
@@ -102,7 +94,7 @@ class CertInstallationWizardViewModel(
     private fun initCertAndCheckStatus() {
         viewModelScope.launch(Dispatchers.IO) {
             val caPem = ensureCaPem()
-            val installed = CaCertHelper.checkCertInTrustStore(caPem)
+            val installed = platform.checkCertInTrustStore(caPem)
             _uiState.update {
                 it.copy(
                     certStatus = if (installed) CertStatus.INSTALLED else CertStatus.NOT_INSTALLED
@@ -120,14 +112,13 @@ class CertInstallationWizardViewModel(
             }
 
             try {
-                val context = getApplication<Application>()
                 withContext(Dispatchers.IO) {
-                    CaCertHelper.saveCertToDownloads(context, pem, _uiState.value.fileName)
+                    platform.saveCertToDownloads(pem, _uiState.value.fileName)
                 }
                 _uiState.update { it.copy(isCertExported = true) }
                 _uiEffect.emit(
                     CertInstallationWizardUiEffect.ShowSnackbar(
-                        context.getString(R.string.https_filtering_cert_saved_downloads, _uiState.value.fileName)
+                        platform.getString(R.string.https_filtering_cert_saved_downloads, _uiState.value.fileName)
                     )
                 )
             } catch (e: Exception) {
@@ -146,14 +137,13 @@ class CertInstallationWizardViewModel(
             }
 
             try {
-                val context = getApplication<Application>()
                 withContext(Dispatchers.IO) {
-                    CaCertHelper.saveCertToUri(context, pem, uri)
+                    platform.saveCertToUri(pem, uri)
                 }
                 _uiState.update { it.copy(isCertExported = true) }
                 _uiEffect.emit(
                     CertInstallationWizardUiEffect.ShowSnackbar(
-                        context.getString(R.string.https_filtering_cert_saved_downloads, _uiState.value.fileName)
+                        platform.getString(R.string.https_filtering_cert_saved_downloads, _uiState.value.fileName)
                     )
                 )
             } catch (e: Exception) {
@@ -164,7 +154,7 @@ class CertInstallationWizardViewModel(
     }
 
     private fun openSecuritySettings() {
-        val intent = CaCertHelper.createSecuritySettingsIntent()
+        val intent = platform.createSecuritySettingsIntent()
         viewModelScope.launch {
             _uiEffect.emit(CertInstallationWizardUiEffect.OpenSettings(intent))
         }
@@ -174,7 +164,7 @@ class CertInstallationWizardViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(certStatus = CertStatus.CHECKING) }
             val caPem = ensureCaPem()
-            val installed = withContext(Dispatchers.IO) { CaCertHelper.checkCertInTrustStore(caPem) }
+            val installed = withContext(Dispatchers.IO) { platform.checkCertInTrustStore(caPem) }
             _uiState.update {
                 it.copy(certStatus = if (installed) CertStatus.INSTALLED else CertStatus.NOT_INSTALLED)
             }
@@ -190,7 +180,7 @@ class CertInstallationWizardViewModel(
             if (!isProxyVpn) {
                 // Enable HTTPS filtering & restart VPN
                 appPrefs.setHttpsFilteringEnabled(true)
-                ServiceController.requestRestart(getApplication())
+                platform.requestRestart()
             }
             _uiEffect.emit(CertInstallationWizardUiEffect.FinishAndNavigateBack)
         }

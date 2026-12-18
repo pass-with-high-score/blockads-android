@@ -18,14 +18,19 @@ class SplashViewModel(
     val events: SharedFlow<SplashEvent> = _events.asSharedFlow()
 
     init {
-        // Observe onboarding completion status
-        viewModelScope.launch {
-            val onboardingCompleted = appPrefs.onboardingCompleted.first()
-            delay(500)
-            if (onboardingCompleted) {
-                _events.emit(SplashEvent.Home)
-            } else {
-                _events.emit(SplashEvent.Onboarding)
+        onIntent(SplashUiIntent.Start)
+    }
+
+    fun onIntent(intent: SplashUiIntent) {
+        when (intent) {
+            SplashUiIntent.Start -> viewModelScope.launch {
+                val onboardingCompleted = appPrefs.onboardingCompleted.first()
+                delay(500)
+                if (onboardingCompleted) {
+                    _events.emit(SplashEvent.Home)
+                } else {
+                    _events.emit(SplashEvent.Onboarding)
+                }
             }
         }
     }

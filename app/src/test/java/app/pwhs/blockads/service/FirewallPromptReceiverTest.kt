@@ -3,8 +3,8 @@ package app.pwhs.blockads.service
 import android.app.Application
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.entities.FirewallRule
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.entities.FirewallRule
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot

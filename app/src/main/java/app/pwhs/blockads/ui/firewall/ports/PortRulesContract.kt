@@ -1,9 +1,9 @@
 package app.pwhs.blockads.ui.firewall.ports
 
-import app.pwhs.blockads.data.entities.PortAction
-import app.pwhs.blockads.data.entities.PortDirection
-import app.pwhs.blockads.data.entities.PortProtocol
-import app.pwhs.blockads.data.entities.PortRule
+import app.pwhs.shared.data.entities.PortAction
+import app.pwhs.shared.data.entities.PortDirection
+import app.pwhs.shared.data.entities.PortProtocol
+import app.pwhs.shared.data.entities.PortRule
 import app.pwhs.blockads.service.portrules.FirewallPlatform
 import app.pwhs.blockads.ui.common.AppInfoData
 

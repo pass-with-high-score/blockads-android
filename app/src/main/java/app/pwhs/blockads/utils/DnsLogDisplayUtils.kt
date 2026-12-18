@@ -1,6 +1,6 @@
 package app.pwhs.blockads.utils
 
-import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.DnsLogEntry
 import app.pwhs.blockads.data.geoip.GeoIpLookup
 
 data class DnsLogDisplayInfo(

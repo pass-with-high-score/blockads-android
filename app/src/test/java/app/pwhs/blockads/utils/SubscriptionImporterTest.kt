@@ -1,6 +1,8 @@
 package app.pwhs.blockads.utils
 
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.utils.ProxyLinkParser
+
+import app.pwhs.shared.data.entities.ProxyProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue

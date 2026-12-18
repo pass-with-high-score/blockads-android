@@ -1,11 +1,13 @@
 package app.pwhs.blockads.ui.domainrules
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.cash.turbine.test
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.RuleType
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.RuleType
+import app.pwhs.shared.data.entities.WhitelistDomain
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.FakeCustomDnsRuleDao
 import app.pwhs.blockads.ui.FakeWhitelistDomainDao
@@ -41,7 +43,7 @@ class DomainRulesViewModelTest {
     private val ruleDao = FakeCustomDnsRuleDao()
     private val filterRepo: FilterListRepository = mockk(relaxed = true)
     private val appPrefs: AppPreferences = mockk(relaxed = true)
-    private val vm by lazy { DomainRulesViewModel(whitelistDao, ruleDao, filterRepo, appPrefs, mockk<Application>(relaxed = true)) }
+    private val vm by lazy { DomainRulesViewModel(whitelistDao, ruleDao, filterRepo, appPrefs, PlatformRepository(mockk<Application>(relaxed = true))) }
 
     @Before
     fun setUp() {

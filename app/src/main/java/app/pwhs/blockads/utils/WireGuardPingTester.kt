@@ -1,4 +1,5 @@
 package app.pwhs.blockads.utils
+import app.pwhs.shared.utils.DnsResolverUtils
 
 import app.pwhs.blockads.data.entities.WireGuardProfile
 import kotlinx.coroutines.Dispatchers

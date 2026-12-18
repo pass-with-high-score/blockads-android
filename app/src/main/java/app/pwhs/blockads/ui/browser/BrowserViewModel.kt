@@ -1,11 +1,11 @@
 package app.pwhs.blockads.ui.browser
 
-import android.app.Application
 import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebStorage
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.dao.ElementRuleDao
 import app.pwhs.blockads.data.entities.ElementRule
@@ -28,11 +28,11 @@ import timber.log.Timber
 
 @OptIn(FlowPreview::class)
 class BrowserViewModel(
-    application: Application,
+    private val platform: PlatformRepository,
     private val ruleRepository: BrowserRuleRepository,
     private val suggestionRepository: SearchSuggestionRepository,
     private val elementRuleDao: ElementRuleDao,
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         BrowserUiState(
@@ -234,7 +234,7 @@ class BrowserViewModel(
                     _uiState.update { it.copy(isElementPickerActive = false) }
                     val selectors = elementRuleDao.getSelectorsForDomain(cleanDomain)
                     _uiEffect.send(BrowserUiEffect.InjectUserElementRules(selectors))
-                    val app = getApplication<Application>()
+                    val app = platform
                     _uiEffect.send(BrowserUiEffect.ShowToast(app.getString(R.string.browser_element_blocked_on, cleanDomain)))
                 }
             }
@@ -267,7 +267,7 @@ class BrowserViewModel(
 
             result.fold(
                 onSuccess = { updated ->
-                    val app = getApplication<Application>()
+                    val app = platform
                     val message = if (updated) {
                         app.getString(
                             R.string.browser_rules_updated_format,
@@ -283,7 +283,7 @@ class BrowserViewModel(
                     _uiEffect.send(BrowserUiEffect.ShowToast(message))
                 },
                 onFailure = { error ->
-                    val app = getApplication<Application>()
+                    val app = platform
                     val errDetail = error.localizedMessage ?: app.getString(R.string.browser_rules_update_error_network)
                     _uiEffect.send(
                         BrowserUiEffect.ShowToast(app.getString(R.string.browser_rules_update_error, errDetail))
@@ -298,12 +298,12 @@ class BrowserViewModel(
             CookieManager.getInstance().removeAllCookies(null)
             CookieManager.getInstance().flush()
             WebStorage.getInstance().deleteAllData()
-            val app = getApplication<Application>()
+            val app = platform
             viewModelScope.launch {
                 _uiEffect.send(BrowserUiEffect.ShowToast(app.getString(R.string.browser_data_cleared)))
             }
         } catch (e: Exception) {
-            val app = getApplication<Application>()
+            val app = platform
             viewModelScope.launch {
                 _uiEffect.send(BrowserUiEffect.ShowToast(app.getString(R.string.browser_data_clear_error, e.message.orEmpty())))
             }

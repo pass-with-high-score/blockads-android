@@ -1,17 +1,17 @@
 package app.pwhs.blockads.utils
 
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.CustomDnsRule
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProviders
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.entities.FirewallRule
-import app.pwhs.blockads.data.entities.RuleType
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.RuleType
+import app.pwhs.shared.data.entities.WhitelistDomain
 import timber.log.Timber
 
 /**

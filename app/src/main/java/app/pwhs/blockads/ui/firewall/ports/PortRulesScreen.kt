@@ -53,10 +53,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.PortAction
-import app.pwhs.blockads.data.entities.PortDirection
-import app.pwhs.blockads.data.entities.PortProtocol
-import app.pwhs.blockads.data.entities.PortRule
+import app.pwhs.shared.data.entities.PortAction
+import app.pwhs.shared.data.entities.PortDirection
+import app.pwhs.shared.data.entities.PortProtocol
+import app.pwhs.shared.data.entities.PortRule
 import app.pwhs.blockads.service.portrules.FirewallPlatform
 import app.pwhs.blockads.ui.common.AppInfoData
 import app.pwhs.blockads.ui.theme.TextSecondary

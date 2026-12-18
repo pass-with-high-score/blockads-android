@@ -1,17 +1,11 @@
 package app.pwhs.blockads.ui.appmanagement
 
-import android.app.Application
-import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.application
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.pwhs.blockads.data.entities.CountryTopDomain
-import app.pwhs.blockads.data.dao.DnsLogDao
+import app.pwhs.shared.data.entities.CountryTopDomain
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.service.ServiceController
-import app.pwhs.blockads.ui.appmanagement.data.AppDataUsageProvider
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.ui.appmanagement.data.AppManagementData
 import app.pwhs.blockads.ui.appmanagement.data.AppSortOption
 import app.pwhs.blockads.ui.appmanagement.data.AppUsageTimeRange
@@ -36,8 +30,8 @@ import timber.log.Timber
 class AppManagementViewModel(
     private val appPrefs: AppPreferences,
     private val dnsLogDao: DnsLogDao,
-    application: Application
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository
+) : ViewModel() {
 
     private val _installedApps = MutableStateFlow<List<AppManagementData>>(emptyList())
     private val _usageByUid = MutableStateFlow<Map<Int, UidTrafficStats>>(emptyMap())
@@ -131,22 +125,17 @@ class AppManagementViewModel(
             _isLoading.value = true
             try {
                 val (apps, hasPerm, usageMap) = withContext(Dispatchers.IO) {
-                    val ctx = application.applicationContext
-                    val pm = ctx.packageManager
-                    val loadedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA or PackageManager.MATCH_UNINSTALLED_PACKAGES)
-                        .filter { it.packageName != ctx.packageName }
-                        .map { appInfo ->
+                    val loadedApps = platform.loadInstalledApps(includeUninstalled = true)
+                        .map { info ->
                             AppManagementData(
-                                packageName = appInfo.packageName,
-                                label = appInfo.loadLabel(pm).toString(),
-                                icon = appInfo.loadIcon(pm),
-                                uid = appInfo.uid,
-                                isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                                packageName = info.packageName,
+                                label = info.label,
+                                icon = info.icon,
+                                uid = info.uid,
+                                isSystemApp = info.isSystemApp
                             )
                         }
-                        .sortedBy { it.label.lowercase() }
-                    val (perm, usage) = AppDataUsageProvider.loadUsageByUid(
-                        context = ctx,
+                    val (perm, usage) = platform.loadUsageByUid(
                         uids = loadedApps.map { it.uid },
                         timeRange = _usageTimeRange.value
                     )
@@ -166,13 +155,24 @@ class AppManagementViewModel(
         }
     }
 
+    fun onIntent(intent: AppManagementUiIntent) {
+        when (intent) {
+            AppManagementUiIntent.RefreshUsageStats -> refreshUsageStats()
+            AppManagementUiIntent.RefreshApps -> refreshApps()
+            is AppManagementUiIntent.SetUsageTimeRange -> setUsageTimeRange(intent.range)
+            is AppManagementUiIntent.SelectApp -> selectApp(intent.packageName)
+            is AppManagementUiIntent.ToggleApp -> toggleApp(intent.packageName)
+            is AppManagementUiIntent.SetSortOption -> setSortOption(intent.option)
+            is AppManagementUiIntent.SetSearchQuery -> setSearchQuery(intent.query)
+        }
+    }
+
     fun refreshUsageStats() {
         val currentApps = _installedApps.value
         if (currentApps.isEmpty()) return
         viewModelScope.launch {
             val (perm, usage) = withContext(Dispatchers.IO) {
-                AppDataUsageProvider.loadUsageByUid(
-                    context = application.applicationContext,
+                platform.loadUsageByUid(
                     uids = currentApps.map { it.uid },
                     timeRange = _usageTimeRange.value
                 )
@@ -199,7 +199,7 @@ class AppManagementViewModel(
     fun toggleApp(packageName: String) {
         viewModelScope.launch {
             appPrefs.toggleWhitelistedApp(packageName)
-            ServiceController.requestRestart(getApplication<Application>().applicationContext)
+            platform.requestRestart()
         }
     }
 

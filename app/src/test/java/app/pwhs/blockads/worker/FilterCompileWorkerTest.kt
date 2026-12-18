@@ -1,8 +1,8 @@
 package app.pwhs.blockads.worker
 
 import androidx.work.ListenableWorker.Result
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.testutil.ShadowGoSeq
 import io.ktor.client.HttpClient

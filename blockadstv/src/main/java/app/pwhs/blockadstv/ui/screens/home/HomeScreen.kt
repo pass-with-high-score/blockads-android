@@ -225,7 +225,7 @@ fun HomeScreen(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TopBlockedSection(
-    topBlocked: List<app.pwhs.blockadstv.data.entities.TopBlockedDomain>,
+    topBlocked: List<app.pwhs.shared.data.entities.TopBlockedDomain>,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -268,7 +268,7 @@ private fun TopBlockedSection(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TopBlockedItem(
-    item: app.pwhs.blockadstv.data.entities.TopBlockedDomain,
+    item: app.pwhs.shared.data.entities.TopBlockedDomain,
     modifier: Modifier = Modifier,
 ) {
     // Informational only: no focus target, so the D-pad does not stop here.

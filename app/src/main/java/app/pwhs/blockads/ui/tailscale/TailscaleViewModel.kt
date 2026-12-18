@@ -1,12 +1,11 @@
 package app.pwhs.blockads.ui.tailscale
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import app.pwhs.blockads.data.repository.PlatformRepository
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.AdBlockVpnService
-import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.service.VpnState
 import app.pwhs.blockads.service.tailscale.TailscalePeerNotifier
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +28,9 @@ import org.koin.core.component.inject
 import timber.log.Timber
 
 class TailscaleViewModel(
-    application: Application
-) : AndroidViewModel(application), KoinComponent {
+    private val platform: PlatformRepository,
+    private val tailscalePeerNotifier: TailscalePeerNotifier,
+) : ViewModel(), KoinComponent {
 
     private val appPrefs: AppPreferences by inject()
 
@@ -45,7 +45,6 @@ class TailscaleViewModel(
     private var authEngine: tunnel.Engine? = null
     @Volatile
     private var isHandingOffSession: Boolean = false
-    private val tailscalePeerNotifier by lazy { TailscalePeerNotifier(getApplication()) }
 
     init {
         loadPreferences()
@@ -143,7 +142,7 @@ class TailscaleViewModel(
     fun processIntent(intent: TailscaleUiIntent) {
         when (intent) {
             is TailscaleUiIntent.ToggleEnabled -> toggleTailscale(intent.enabled)
-            is TailscaleUiIntent.StartVpn -> ServiceController.requestStart(getApplication<Application>().applicationContext)
+            is TailscaleUiIntent.StartVpn -> platform.requestStart()
             is TailscaleUiIntent.SignInWithBrowser -> signInWithBrowser(intent.controlUrl)
             is TailscaleUiIntent.SignInWithAuthKey -> signInWithAuthKey(intent.key, intent.controlUrl)
             is TailscaleUiIntent.CancelAuth -> cancelAuth()
@@ -182,7 +181,7 @@ class TailscaleViewModel(
                 } else if (isVpnRunning) {
                     val adapter = AdBlockVpnService.activeTunnelAdapter
                     if (adapter != null && appPrefs.excludeLan.first()) {
-                        AdBlockVpnService.requestRestart(getApplication<Application>().applicationContext)
+                        platform.restartAdBlockVpn()
                     } else {
                         syncActiveSession(stateJson)
                     }
@@ -194,7 +193,7 @@ class TailscaleViewModel(
                 adapter?.stopTailscale()
                 _uiState.update { it.copy(connectionState = "DISCONNECTED") }
                 if (adapter != null && appPrefs.excludeLan.first()) {
-                    AdBlockVpnService.requestRestart(getApplication<Application>().applicationContext)
+                    platform.restartAdBlockVpn()
                 }
             }
         }
@@ -423,7 +422,7 @@ class TailscaleViewModel(
             if (adapter != null) {
                 adapter.setTailscaleExitNode(nodeId)
             } else {
-                ServiceController.requestRestart(getApplication())
+                platform.requestRestart()
             }
         }
     }
@@ -504,14 +503,13 @@ class TailscaleViewModel(
 
     private fun sendFileToPeer(peer: TailscalePeer, uri: android.net.Uri) {
         val adapter = AdBlockVpnService.activeTunnelAdapter ?: return
-        val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
-            val fileName = resolveFileName(app, uri)
+            val fileName = resolveFileName(uri)
             _uiState.update { it.copy(isSendingFile = true, sendingFileName = fileName) }
-            val tempDir = java.io.File(app.cacheDir, "taildrop_out").apply { mkdirs() }
+            val tempDir = java.io.File(platform.cacheDir(), "taildrop_out").apply { mkdirs() }
             val tempFile = java.io.File(tempDir, "send_${System.currentTimeMillis()}_$fileName")
             try {
-                app.contentResolver.openInputStream(uri)?.use { input ->
+                platform.openInputStream(uri)?.use { input ->
                     tempFile.outputStream().use { output -> input.copyTo(output) }
                 } ?: error("Cannot open selected file")
 
@@ -520,14 +518,14 @@ class TailscaleViewModel(
                     .onSuccess {
                         _uiEffect.emit(
                             TailscaleUiEffect.ShowSnackbar(
-                                app.getString(R.string.tailscale_send_file_success, fileName, peer.name)
+                                platform.getString(R.string.tailscale_send_file_success, fileName, peer.name)
                             )
                         )
                     }
                     .onFailure { err ->
                         _uiEffect.emit(
                             TailscaleUiEffect.ShowSnackbar(
-                                app.getString(
+                                platform.getString(
                                     R.string.tailscale_send_file_failed,
                                     fileName,
                                     err.message ?: "Unknown error"
@@ -539,7 +537,7 @@ class TailscaleViewModel(
                 Timber.e(e, "Failed to send Taildrop file")
                 _uiEffect.emit(
                     TailscaleUiEffect.ShowSnackbar(
-                        app.getString(
+                        platform.getString(
                             R.string.tailscale_send_file_failed,
                             fileName,
                             e.message ?: "Unknown error"
@@ -553,22 +551,9 @@ class TailscaleViewModel(
         }
     }
 
-    private fun resolveFileName(app: Application, uri: android.net.Uri): String {
-        app.contentResolver.query(
-            uri,
-            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
-            null,
-            null,
-            null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                if (idx >= 0) {
-                    val name = cursor.getString(idx)
-                    if (!name.isNullOrBlank()) return name
-                }
-            }
-        }
+    private fun resolveFileName(uri: android.net.Uri): String {
+        val displayName = platform.displayNameFromUri(uri)
+        if (!displayName.isNullOrBlank()) return displayName
         return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: "file"
     }
 
@@ -776,7 +761,7 @@ class TailscaleViewModel(
         }
         _uiEffect.emit(TailscaleUiEffect.AuthSuccess)
         if (adapter != null && appPrefs.excludeLan.first()) {
-            AdBlockVpnService.requestRestart(getApplication<Application>().applicationContext)
+            platform.restartAdBlockVpn()
         } else if (adapter != null) {
             syncActiveSession(activeState)
         }

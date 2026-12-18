@@ -1,11 +1,13 @@
 package app.pwhs.blockads.ui.filter.detail
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.cash.turbine.test
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.repository.CustomFilterManager
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.ServiceController
@@ -51,7 +53,7 @@ class FilterDetailViewModelTest {
     private val repo: FilterListRepository = mockk(relaxed = true)
     private val customFilters: CustomFilterManager = mockk(relaxed = true)
     private val vm by lazy {
-        FilterDetailViewModel(5, dao, dnsLogDao, repo, mockk<Application>(relaxed = true), customFilters)
+        FilterDetailViewModel(5, dao, dnsLogDao, repo, PlatformRepository(mockk<Application>(relaxed = true)), customFilters)
     }
 
     @Before

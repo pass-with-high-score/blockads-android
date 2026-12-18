@@ -1,5 +1,8 @@
 package app.pwhs.blockads.data.entities
 
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.RuleType
+
 import app.pwhs.blockads.data.datastore.AppPreferences
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals

@@ -9,11 +9,11 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import app.pwhs.blockadstv.data.entities.DnsProtocol
-import app.pwhs.blockadstv.data.entities.ProxyProfile
-import app.pwhs.blockadstv.data.entities.ProxyProfileList
-import app.pwhs.blockadstv.data.entities.ProxySubscription
-import app.pwhs.blockadstv.data.entities.ProxySubscriptionList
+import app.pwhs.shared.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProfileList
+import app.pwhs.shared.data.entities.ProxySubscription
+import app.pwhs.shared.data.entities.ProxySubscriptionList
 import app.pwhs.blockadstv.update.UpdatePreferencesStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first

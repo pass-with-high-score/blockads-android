@@ -1,8 +1,8 @@
 package app.pwhs.blockadstv.ui.screens.proxy
 
 import app.pwhs.blockadstv.data.datastore.TvPreferences
-import app.pwhs.blockadstv.data.entities.ProxyProfile
-import app.pwhs.blockadstv.data.entities.ProxySubscription
+import app.pwhs.shared.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxySubscription
 import app.pwhs.blockadstv.utils.NodePingResult
 
 data class ProxyUiState(

@@ -1,21 +1,22 @@
 package app.pwhs.blockads.ui.trustednetworks
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.service.TrustedNetworkManager
+import app.pwhs.blockads.data.datastore.AppPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class TrustedNetworksViewModel(
     private val appPrefs: AppPreferences,
-    application: Application,
-) : AndroidViewModel(application) {
+    private val platform: PlatformRepository,
+) : ViewModel() {
 
     val trustedSsids: StateFlow<Set<String>> = appPrefs.trustedSsids
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
@@ -33,9 +34,37 @@ class TrustedNetworksViewModel(
     private val _currentBssid = MutableStateFlow<String?>(null)
     val currentBssid: StateFlow<String?> = _currentBssid.asStateFlow()
 
+    val uiState: StateFlow<TrustedNetworksUiState> = combine(
+        trustedSsids,
+        pauseOnTrustedEnabled,
+        useSystemDnsOnTrustedEnabled,
+        _currentSsid,
+        _currentBssid,
+    ) { ssids, pause, systemDns, ssid, bssid ->
+        TrustedNetworksUiState(
+            trustedSsids = ssids,
+            pauseOnTrustedEnabled = pause,
+            useSystemDnsOnTrustedEnabled = systemDns,
+            currentSsid = ssid,
+            currentBssid = bssid,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TrustedNetworksUiState())
+
+    fun onIntent(intent: TrustedNetworksUiIntent) {
+        when (intent) {
+            TrustedNetworksUiIntent.RefreshCurrentNetwork -> refreshCurrentSsid()
+            is TrustedNetworksUiIntent.SetPauseOnTrustedEnabled -> setPauseOnTrustedEnabled(intent.enabled)
+            is TrustedNetworksUiIntent.SetUseSystemDnsOnTrustedEnabled -> setUseSystemDnsOnTrustedEnabled(intent.enabled)
+            TrustedNetworksUiIntent.AddCurrentNetwork -> addCurrentNetwork()
+            is TrustedNetworksUiIntent.AddSsid -> addSsid(intent.ssid)
+            is TrustedNetworksUiIntent.RemoveSsid -> removeSsid(intent.entry)
+            is TrustedNetworksUiIntent.TogglePinBssid -> togglePinBssid(intent.entry)
+        }
+    }
+
     /** Refresh the current SSID/BSSID (call when the screen resumes or permission granted). */
     fun refreshCurrentSsid() {
-        val info = TrustedNetworkManager.currentWifiInfo(getApplication())
+        val info = platform.currentWifiInfo()
         _currentSsid.value = info?.first
         _currentBssid.value = info?.second
     }
@@ -59,7 +88,7 @@ class TrustedNetworksViewModel(
     }
 
     fun addCurrentNetwork() {
-        val ssid = TrustedNetworkManager.currentSsid(getApplication()) ?: return
+        val ssid = platform.currentSsid() ?: return
         addSsid(ssid)
     }
 

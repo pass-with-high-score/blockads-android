@@ -8,6 +8,7 @@ require (
 	github.com/apernet/hysteria/extras/v2 v2.13.0
 	github.com/apernet/quic-go v0.63.1-0.20261004180939-a10df75c260c
 	github.com/cloudflare/odoh-go v1.0.0
+	github.com/galang-rs/ovpn v1.0.0
 	github.com/gofrs/uuid/v5 v5.3.2
 	github.com/gorilla/websocket v1.5.3
 	github.com/jedisct1/go-dnsstamps v0.0.0-20260518121737-6579dc73e4a2
@@ -51,3 +52,5 @@ require (
 )
 
 replace gvisor.dev/gvisor => gvisor.dev/gvisor v0.0.0-20250523182742-eede7a881b20
+
+replace github.com/galang-rs/ovpn => ./third_party/ovpn

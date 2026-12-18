@@ -1,6 +1,6 @@
 package app.pwhs.blockads.ui.proxyvpn.component
 
-import app.pwhs.blockads.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProfile
 import app.pwhs.blockads.data.entities.WireGuardProfile
 
 sealed class UnifiedNodeItem {

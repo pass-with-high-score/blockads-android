@@ -3,7 +3,7 @@ package app.pwhs.blockads.ui.home.data
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 
 @Immutable
 data class ActiveDnsInfo(

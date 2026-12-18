@@ -1,8 +1,10 @@
 package app.pwhs.blockads.ui.onboarding
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProviders
 import app.pwhs.blockads.ui.MainDispatcherRule
 import app.pwhs.blockads.utils.CrashReportingManager
@@ -28,7 +30,7 @@ class OnboardingViewModelTest {
     val mainRule = MainDispatcherRule()
 
     private val appPrefs: AppPreferences = mockk(relaxed = true)
-    private val vm by lazy { OnboardingViewModel(appPrefs, mockk<Application>(relaxed = true)) }
+    private val vm by lazy { OnboardingViewModel(appPrefs, PlatformRepository(mockk<Application>(relaxed = true))) }
 
     @After
     fun tearDown() = unmockkAll()

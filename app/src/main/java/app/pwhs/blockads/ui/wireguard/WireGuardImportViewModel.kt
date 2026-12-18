@@ -1,14 +1,12 @@
 package app.pwhs.blockads.ui.wireguard
 
-import android.app.Application
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.WireGuardProfile
-import app.pwhs.blockads.service.ServiceController
-import app.pwhs.blockads.service.vpn.VpnNotificationManager
 import app.pwhs.blockads.utils.WgConfigIssue
 import app.pwhs.blockads.utils.WireGuardConfigParser
 import app.pwhs.blockads.utils.configIssue
@@ -35,8 +33,8 @@ import org.koin.core.component.inject
  * on each (re)start, so changes here only take effect after [ServiceController.requestRestart].
  */
 class WireGuardImportViewModel(
-    application: Application,
-) : AndroidViewModel(application), KoinComponent {
+    private val platform: PlatformRepository,
+) : ViewModel(), KoinComponent {
 
     private val appPrefs: AppPreferences by inject()
 
@@ -100,8 +98,7 @@ class WireGuardImportViewModel(
             _error.value = null
             try {
                 val rawText = withContext(Dispatchers.IO) {
-                    getApplication<Application>().contentResolver
-                        .openInputStream(uri)
+                    platform.openInputStream(uri)
                         ?.use { it.bufferedReader(Charsets.UTF_8).readText() }
                         ?: throw Exception("Cannot open input stream")
                 }
@@ -124,7 +121,7 @@ class WireGuardImportViewModel(
                 appPrefs.addOrUpdateWgProfile(profile, makeActive = makeActive)
                 _events.emit(WireGuardUiEvent.ProfileImported(displayName))
                 if (makeActive && _isWgActive.value) {
-                    ServiceController.requestRestart(getApplication())
+                    platform.requestRestart()
                 }
             } catch (e: IllegalArgumentException) {
                 _error.value = e.message ?: "Invalid WireGuard configuration"
@@ -147,7 +144,7 @@ class WireGuardImportViewModel(
             appPrefs.setActiveWgProfile(id)
             _events.emit(WireGuardUiEvent.ProfileActivated(profile.name))
             if (_isWgActive.value) {
-                ServiceController.requestRestart(getApplication())
+                platform.requestRestart()
             }
         }
     }
@@ -167,7 +164,7 @@ class WireGuardImportViewModel(
             val wasActive = _activeProfileId.value == id
             appPrefs.removeWgProfile(id)
             _events.emit(WireGuardUiEvent.ProfileDeleted(target.name))
-            if (wasActive) VpnNotificationManager.cancelWireGuardConfigIssue(getApplication())
+            if (wasActive) platform.cancelWireGuardConfigIssueNotification()
 
             // If the active profile was deleted and WG was on, either:
             //  - restart with the next usable profile, or
@@ -178,7 +175,7 @@ class WireGuardImportViewModel(
                     _isWgActive.value = false
                     _events.emit(WireGuardUiEvent.WireGuardToggled(false))
                 }
-                ServiceController.requestRestart(getApplication())
+                platform.requestRestart()
             }
         }
     }
@@ -212,7 +209,7 @@ class WireGuardImportViewModel(
                 appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
             }
             _isWgActive.value = newActive
-            ServiceController.requestRestart(getApplication())
+            platform.requestRestart()
             _events.emit(WireGuardUiEvent.WireGuardToggled(newActive))
         }
     }
@@ -226,7 +223,7 @@ class WireGuardImportViewModel(
         _allowAppBypass.value = enabled
         viewModelScope.launch {
             appPrefs.setAllowAppBypass(enabled)
-            ServiceController.requestRestart(getApplication())
+            platform.requestRestart()
         }
     }
 
@@ -240,23 +237,11 @@ class WireGuardImportViewModel(
     }
 
     private fun fixFirstMessage(profile: WireGuardProfile, issue: WgConfigIssue): String {
-        val res = getApplication<Application>().resources
-        return res.getString(R.string.wireguard_issue_fix_first, profile.name, issue.describe(res))
+        return platform.getString(R.string.wireguard_issue_fix_first, profile.name, platform.describeWgIssue(issue))
     }
 
-    private fun deriveNameFromUri(uri: Uri): String? {
-        val ctx = getApplication<Application>()
-        return try {
-            ctx.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                val nameIdx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                if (nameIdx >= 0 && cursor.moveToFirst()) {
-                    cursor.getString(nameIdx)?.removeSuffix(".conf")?.takeIf { it.isNotBlank() }
-                } else null
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
+    private fun deriveNameFromUri(uri: Uri): String? =
+        platform.displayNameFromUri(uri)?.removeSuffix(".conf")?.takeIf { it.isNotBlank() }
 
     private fun defaultUniqueName(): String {
         val existing = _profiles.value.map { it.name }.toSet()
@@ -264,4 +249,19 @@ class WireGuardImportViewModel(
         while ("Tunnel $n" in existing) n++
         return "Tunnel $n"
     }
+
+    fun onIntent(intent: WireGuardImportUiIntent) {
+        when (intent) {
+            is WireGuardImportUiIntent.ImportFromUri -> importFromUri(intent.uri, intent.fallbackName)
+            is WireGuardImportUiIntent.SetActiveProfile -> setActiveProfile(intent.id)
+            is WireGuardImportUiIntent.RenameProfile -> renameProfile(intent.id, intent.newName)
+            is WireGuardImportUiIntent.DeleteProfile -> deleteProfile(intent.id)
+            WireGuardImportUiIntent.ToggleWireGuard -> toggleWireGuard()
+            is WireGuardImportUiIntent.SetExcludeLan -> setExcludeLan(intent.enabled)
+            is WireGuardImportUiIntent.SetAllowAppBypass -> setAllowAppBypass(intent.enabled)
+            is WireGuardImportUiIntent.SetSplitDnsZones -> setSplitDnsZones(intent.zones)
+            WireGuardImportUiIntent.ClearError -> clearError()
+        }
+    }
+
 }

@@ -1,10 +1,12 @@
 package app.pwhs.blockads.data.dao
 
+import app.pwhs.shared.data.dao.DnsLogDao
+
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.pwhs.blockads.data.AppDatabase
-import app.pwhs.blockads.data.entities.DnsLogEntry
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.FilterList
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After

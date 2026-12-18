@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProtocol
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier) {
@@ -61,7 +61,8 @@ fun ProtocolSelector(
             ProxyProtocol.SOCKS4,
             ProxyProtocol.HTTP,
             ProxyProtocol.HTTPS,
-            ProxyProtocol.SSH
+            ProxyProtocol.SSH,
+            ProxyProtocol.OPENVPN
         )
     }
 

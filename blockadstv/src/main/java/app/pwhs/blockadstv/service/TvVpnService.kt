@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import app.pwhs.blockadstv.MainActivity
 import app.pwhs.blockadstv.R
-import app.pwhs.blockadstv.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.DnsLogDao
 import app.pwhs.blockadstv.data.datastore.TvPreferences
 import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.utils.AppNameResolver

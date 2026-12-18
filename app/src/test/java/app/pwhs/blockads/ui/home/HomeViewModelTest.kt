@@ -1,16 +1,18 @@
 package app.pwhs.blockads.ui.home
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.pwhs.blockads.R
-import app.pwhs.blockads.data.dao.CustomDnsRuleDao
-import app.pwhs.blockads.data.dao.DnsLogDao
-import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProviders
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.FilterList
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.RootProxyService
@@ -109,7 +111,7 @@ class HomeViewModelTest {
 
     private val vm by lazy {
         HomeViewModel(
-            context,
+            PlatformRepository(context),
             appPrefs,
             dnsLogDao,
             repo,
@@ -235,7 +237,7 @@ class HomeViewModelTest {
     @Test
     fun `stopping sends the stop action to the running VPN`() {
         vpnState.value = VpnState.RUNNING
-        vm.stopVpn(app)
+        vm.stopVpn()
         assertEquals(AdBlockVpnService.ACTION_STOP, shadowOf(app).nextStartedService.action)
     }
 
@@ -243,7 +245,7 @@ class HomeViewModelTest {
     fun `stopping the root proxy goes through its own stop`() {
         rootState.value = VpnState.RUNNING
         every { RootProxyService.stop(any()) } just Runs
-        vm.stopVpn(app)
+        vm.stopVpn()
         verify { RootProxyService.stop(app) }
     }
 
@@ -323,12 +325,12 @@ class HomeViewModelTest {
     @Test
     fun `pauseVpn sends 1h pause action to running service`() {
         vpnState.value = VpnState.RUNNING
-        vm.pauseVpn(app)
+        vm.pauseVpn()
         assertEquals(AdBlockVpnService.ACTION_PAUSE_1H, shadowOf(app).nextStartedService.action)
 
         vpnState.value = VpnState.STOPPED
         rootState.value = VpnState.RUNNING
-        vm.pauseVpn(app)
+        vm.pauseVpn()
         assertEquals(RootProxyService.ACTION_PAUSE_1H, shadowOf(app).nextStartedService.action)
     }
 

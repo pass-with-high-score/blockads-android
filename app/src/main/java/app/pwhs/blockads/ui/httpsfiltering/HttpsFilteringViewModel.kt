@@ -1,20 +1,11 @@
 package app.pwhs.blockads.ui.httpsfiltering
 
-import android.app.Application
-import android.content.ContentValues
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
-import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.service.AdBlockVpnService
-import app.pwhs.blockads.service.ServiceController
-import app.pwhs.blockads.utils.CaCertHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,8 +31,8 @@ import java.io.File
 // ── ViewModel ───────────────────────────────────────────────────────────────
 
 class HttpsFilteringViewModel(
-    application: Application
-) : AndroidViewModel(application), KoinComponent {
+    private val platform: PlatformRepository
+) : ViewModel(), KoinComponent {
 
     private val appPrefs: AppPreferences by inject()
     private val engine = tunnel.Tunnel.newEngine()
@@ -132,7 +123,7 @@ class HttpsFilteringViewModel(
             }
 
             // Restart VPN so the running engine picks up the new MITM setting
-            ServiceController.requestRestart(getApplication())
+            platform.requestRestart()
         }
     }
 
@@ -147,7 +138,7 @@ class HttpsFilteringViewModel(
             _filterHttp3.value = enabled
             appPrefs.setFilterHttp3(enabled)
             if (_isEnabled.value) {
-                ServiceController.requestRestart(getApplication())
+                platform.requestRestart()
             }
         }
     }
@@ -168,7 +159,7 @@ class HttpsFilteringViewModel(
             // Restart VPN so the running engine picks up the new browser UIDs.
             // (This ViewModel's engine is a separate instance from the VPN's engine,
             // so we must restart for changes to take effect.)
-            ServiceController.requestRestart(getApplication())
+            platform.requestRestart()
         }
     }
 
@@ -193,13 +184,13 @@ class HttpsFilteringViewModel(
      */
     fun checkCertInTrustStore(): Boolean {
         val caPem = ensureCaCertPem()
-        return CaCertHelper.checkCertInTrustStore(caPem)
+        return platform.checkCertInTrustStore(caPem)
     }
 
     private fun ensureCaCertPem(): String? {
         var pem = _caCertPem.value
         if (pem.isNullOrEmpty()) {
-            val certDir = getApplication<Application>().filesDir.absolutePath
+            val certDir = platform.filesDir().absolutePath
             pem = engine.getMitmCACert(certDir)
             if (pem.isNullOrEmpty()) {
                 pem = engine.startStackMitm(certDir)
@@ -226,11 +217,7 @@ class HttpsFilteringViewModel(
             try {
                 withContext(Dispatchers.IO) {
                     val fileName = "BlockAds-RootCA.crt"
-                    val legacyFile = app.pwhs.blockads.utils.CaCertHelper.saveCertToDownloads(
-                        getApplication(),
-                        pem,
-                        fileName
-                    )
+                    val legacyFile = platform.saveCertToDownloads(pem, fileName)
                     _certExported.value = true
                     if (legacyFile == null) {
                         _events.emit(HttpsFilteringEvent.CaCertSavedToDownloads(fileName))
@@ -248,7 +235,7 @@ class HttpsFilteringViewModel(
     /**
      * Open Android Security Settings where user can install the certificate.
      */
-    fun createSecuritySettingsIntent(): Intent = CaCertHelper.createSecuritySettingsIntent()
+    fun createSecuritySettingsIntent(): Intent = platform.createSecuritySettingsIntent()
 
     // ── Internal ─────────────────────────────────────────────────────────
 
@@ -266,7 +253,7 @@ class HttpsFilteringViewModel(
             _browsers.value = detectedBrowsers
 
             // Check if proxy is already running or CA cert exists on disk
-            val certDir = getApplication<Application>().filesDir.absolutePath
+            val certDir = platform.filesDir().absolutePath
             val caCert = engine.getMitmCACert(certDir)
             if (!caCert.isNullOrEmpty()) {
                 _isProxyRunning.value = enabled
@@ -308,58 +295,27 @@ class HttpsFilteringViewModel(
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun detectBrowsers(): List<BrowserInfo> {
-        val pm = getApplication<Application>().packageManager
-        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.example.com"))
-
-        val activities = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.queryIntentActivities(
-                browserIntent,
-                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong())
-            )
-        } else {
-            pm.queryIntentActivities(browserIntent, PackageManager.MATCH_ALL)
-        }
-
-        // Load saved selected browsers from prefs
         val savedSelected = appPrefs.getSelectedBrowsersOrNullSnapshot()
-        val curatedBrowsers = try {
-            getApplication<Application>().assets.open("preset/browsers.txt")
-                .bufferedReader()
-                .useLines { lines ->
-                    lines.map { it.trim() }
-                        .filter { it.isNotEmpty() && !it.startsWith("#") }
-                        .toSet()
+        val curatedBrowsers = platform.readAssetText("preset/browsers.txt")
+            ?.lineSequence()
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() && !it.startsWith("#") }
+            ?.toSet()
+            ?: emptySet()
+        return platform.detectBrowsers(curatedBrowsers).map { candidate ->
+            BrowserInfo(
+                packageName = candidate.packageName,
+                appName = candidate.appName,
+                uid = candidate.uid,
+                icon = candidate.icon,
+                isSelected = if (savedSelected == null) {
+                    candidate.packageName in curatedBrowsers
+                } else {
+                    candidate.packageName in savedSelected
                 }
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to load preset/browsers.txt")
-            emptySet()
+            )
         }
-
-        val candidates = (activities.mapNotNull { it.activityInfo?.packageName } + curatedBrowsers).toSet()
-
-        return candidates
-            .mapNotNull { pkgName ->
-                try {
-                    val appInfo = pm.getApplicationInfo(pkgName, 0)
-                    val isSelected = if (savedSelected == null) {
-                        pkgName in curatedBrowsers
-                    } else {
-                        pkgName in savedSelected
-                    }
-                    BrowserInfo(
-                        packageName = pkgName,
-                        appName = pm.getApplicationLabel(appInfo).toString(),
-                        uid = appInfo.uid,
-                        icon = try { pm.getApplicationIcon(pkgName) } catch (_: Exception) { null },
-                        isSelected = isSelected
-                    )
-                } catch (_: PackageManager.NameNotFoundException) {
-                    null
-                }
-            }
-            .sortedBy { it.appName }
     }
 
     private suspend fun persistSelectedBrowsers(browsers: List<BrowserInfo>) {

@@ -1,6 +1,6 @@
 package app.pwhs.blockads.ui.proxyvpn.edit
 
-import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.shared.data.entities.ProxyProtocol
 
 data class ProxyEditUiState(
     val isNew: Boolean = true,
@@ -44,6 +44,8 @@ data class ProxyEditUiState(
     val username: String = "",
     val privateKey: String = "",
     val passphrase: String = "",
+    // OpenVPN specific
+    val openVpnConfig: String = "",
     // Custom JSON mode
     val isRawJsonMode: Boolean = false,
     val rawJson: String = "",
@@ -86,6 +88,7 @@ sealed interface ProxyEditIntent {
     data class SetUsername(val username: String) : ProxyEditIntent
     data class SetPrivateKey(val privateKey: String) : ProxyEditIntent
     data class SetPassphrase(val passphrase: String) : ProxyEditIntent
+    data class SetOpenVpnConfig(val config: String) : ProxyEditIntent
     data class ToggleRawJsonMode(val isRaw: Boolean) : ProxyEditIntent
     data class SetRawJson(val json: String) : ProxyEditIntent
     data object Save : ProxyEditIntent

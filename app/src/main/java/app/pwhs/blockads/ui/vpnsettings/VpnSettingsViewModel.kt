@@ -1,10 +1,9 @@
 package app.pwhs.blockads.ui.vpnsettings
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pwhs.blockads.data.repository.PlatformRepository
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.service.ServiceController
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,9 +16,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 class VpnSettingsViewModel(
-    application: Application,
+    private val platform: PlatformRepository,
     private val appPrefs: AppPreferences
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VpnSettingsUiState())
     val uiState: StateFlow<VpnSettingsUiState> = _uiState.asStateFlow()
@@ -77,6 +76,6 @@ class VpnSettingsViewModel(
     }
 
     private fun requestVpnRestart() {
-        ServiceController.requestRestart(getApplication())
+        platform.requestRestart()
     }
 }

@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.trustednetworks
 
+import app.pwhs.blockads.data.repository.PlatformRepository
+
 import android.app.Application
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.TrustedNetworkManager
@@ -37,7 +39,7 @@ class TrustedNetworksStateTest {
         coEvery { getTrustedSsidsSnapshot() } answers { ssids.value }
         coEvery { setTrustedSsids(any()) } coAnswers { ssids.value = firstArg() }
     }
-    private val vm by lazy { TrustedNetworksViewModel(appPrefs, mockk<Application>(relaxed = true)) }
+    private val vm by lazy { TrustedNetworksViewModel(appPrefs, PlatformRepository(mockk<Application>(relaxed = true))) }
 
     @Before
     fun setUp() {

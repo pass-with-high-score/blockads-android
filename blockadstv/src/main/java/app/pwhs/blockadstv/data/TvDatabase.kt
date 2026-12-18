@@ -4,18 +4,18 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import app.pwhs.blockadstv.data.dao.CustomDnsRuleDao
-import app.pwhs.blockadstv.data.dao.DnsLogDao
-import app.pwhs.blockadstv.data.dao.FilterListDao
-import app.pwhs.blockadstv.data.dao.FirewallRuleDao
-import app.pwhs.blockadstv.data.dao.PortRuleDao
-import app.pwhs.blockadstv.data.dao.WhitelistDomainDao
-import app.pwhs.blockadstv.data.entities.CustomDnsRule
-import app.pwhs.blockadstv.data.entities.DnsLogEntry
-import app.pwhs.blockadstv.data.entities.FilterList
-import app.pwhs.blockadstv.data.entities.FirewallRule
-import app.pwhs.blockadstv.data.entities.PortRule
-import app.pwhs.blockadstv.data.entities.WhitelistDomain
+import app.pwhs.shared.data.dao.CustomDnsRuleDao
+import app.pwhs.shared.data.dao.DnsLogDao
+import app.pwhs.shared.data.dao.FilterListDao
+import app.pwhs.shared.data.dao.FirewallRuleDao
+import app.pwhs.shared.data.dao.PortRuleDao
+import app.pwhs.shared.data.dao.WhitelistDomainDao
+import app.pwhs.shared.data.entities.CustomDnsRule
+import app.pwhs.shared.data.entities.DnsLogEntry
+import app.pwhs.shared.data.entities.FilterList
+import app.pwhs.shared.data.entities.FirewallRule
+import app.pwhs.shared.data.entities.PortRule
+import app.pwhs.shared.data.entities.WhitelistDomain
 
 @Database(
     entities = [

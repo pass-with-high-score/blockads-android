@@ -1,6 +1,6 @@
 package app.pwhs.blockads.ui.filter.data
 
-import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.shared.data.entities.FilterList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

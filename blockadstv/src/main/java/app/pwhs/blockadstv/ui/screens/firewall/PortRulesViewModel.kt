@@ -2,10 +2,10 @@ package app.pwhs.blockadstv.ui.screens.firewall
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.pwhs.blockadstv.data.dao.PortRuleDao
+import app.pwhs.shared.data.dao.PortRuleDao
 import app.pwhs.blockadstv.data.datastore.TvPreferences
-import app.pwhs.blockadstv.data.entities.PortDirection
-import app.pwhs.blockadstv.data.entities.PortRule
+import app.pwhs.shared.data.entities.PortDirection
+import app.pwhs.shared.data.entities.PortRule
 import app.pwhs.blockadstv.service.portrules.PortFirewallManager
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

@@ -1,8 +1,8 @@
 package app.pwhs.blockads.service.portrules
 
-import app.pwhs.blockads.data.entities.PortAction
-import app.pwhs.blockads.data.entities.PortDirection
-import app.pwhs.blockads.data.entities.PortProtocol
+import app.pwhs.shared.data.entities.PortAction
+import app.pwhs.shared.data.entities.PortDirection
+import app.pwhs.shared.data.entities.PortProtocol
 
 enum class FirewallPlatform(val id: String, val label: String) {
     ANDROID("android", "Android"),

@@ -1,7 +1,7 @@
 package app.pwhs.blockadstv.utils
 
 import android.annotation.SuppressLint
-import app.pwhs.blockadstv.data.entities.DnsProtocol
+import app.pwhs.shared.data.entities.DnsProtocol
 import timber.log.Timber
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

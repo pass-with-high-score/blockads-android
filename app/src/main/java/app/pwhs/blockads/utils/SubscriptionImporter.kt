@@ -1,6 +1,7 @@
 package app.pwhs.blockads.utils
+import app.pwhs.shared.utils.ProxyLinkParser
 
-import app.pwhs.blockads.data.entities.ProxyProfile
+import app.pwhs.shared.data.entities.ProxyProfile
 import app.pwhs.blockads.data.entities.WireGuardProfile
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
