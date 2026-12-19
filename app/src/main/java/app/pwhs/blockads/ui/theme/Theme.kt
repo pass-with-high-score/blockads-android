@@ -76,16 +76,17 @@ private val OledColorScheme = darkColorScheme(
     tertiary = DangerRed,
     background = Color.Black,
     onBackground = TextPrimary,
-    surface = Color.Black,
+    surface = Color(0xFF0E0E10),
     onSurface = TextPrimary,
-    surfaceVariant = Color(0xFF121212),
+    surfaceVariant = Color(0xFF1A1A1E),
     onSurfaceVariant = TextSecondary,
     surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color.Black,
-    surfaceContainer = Color(0xFF0A0A0A),
-    surfaceContainerHigh = Color(0xFF121212),
-    surfaceContainerHighest = Color(0xFF1E1E1E),
-    outline = Color(0xFF2E2E2E),
+    surfaceContainerLow = Color(0xFF0B0B0D),
+    surfaceContainer = Color(0xFF121215),
+    surfaceContainerHigh = Color(0xFF1A1A1F),
+    surfaceContainerHighest = Color(0xFF25252B),
+    outline = Color(0xFF44444C),
+    outlineVariant = Color(0xFF34343C),
     error = DangerRed,
     onError = Color.White
 )
@@ -141,8 +142,15 @@ fun BlockadsTheme(
             if (isOled) {
                 dynamic.copy(
                     background = Color.Black,
-                    surface = Color.Black,
-                    surfaceVariant = Color(0xFF121212)
+                    surface = Color(0xFF0E0E10),
+                    surfaceVariant = Color(0xFF1A1A1E),
+                    surfaceContainerLowest = Color.Black,
+                    surfaceContainerLow = Color(0xFF0B0B0D),
+                    surfaceContainer = Color(0xFF121215),
+                    surfaceContainerHigh = Color(0xFF1A1A1F),
+                    surfaceContainerHighest = Color(0xFF25252B),
+                    outline = Color(0xFF44444C),
+                    outlineVariant = Color(0xFF34343C)
                 )
             } else {
                 dynamic

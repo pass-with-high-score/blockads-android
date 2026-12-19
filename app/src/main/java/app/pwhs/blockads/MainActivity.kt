@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
             val accentColor by appPrefs.accentColor.collectAsState(initial = AppPreferences.ACCENT_GREEN)
 
             val isDark = when (themeMode) {
-                AppPreferences.THEME_DARK -> true
+                AppPreferences.THEME_DARK, AppPreferences.THEME_OLED -> true
                 AppPreferences.THEME_LIGHT -> false
                 else -> isSystemInDarkTheme()
             }
