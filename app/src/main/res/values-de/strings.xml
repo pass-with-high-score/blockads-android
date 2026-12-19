@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">Priorität neu ordnen</string>
     <string name="rule_bulk_selected">%1$d ausgewählt</string>
     <string name="rule_bulk_deleted">%1$d Regeln entfernt</string>
+    <string name="update_action_background">Im Hintergrund fortsetzen</string>
+    <string name="update_notification_channel_name">App-Updates</string>
+    <string name="update_notification_tap_to_install">Tippen, um das Update zu installieren</string>
 </resources>

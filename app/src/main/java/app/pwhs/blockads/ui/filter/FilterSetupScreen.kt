@@ -243,18 +243,31 @@ fun FilterSetupScreen(
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 val currentTab = categories[page]
-                val displayFilters = remember(filterLists, currentTab, starredUrls, isStore, selectedTag) {
+                // Snapshot initial enabled IDs per tab/tag so toggling a filter doesn't jump the list mid-interaction.
+                var initialEnabledIds by remember(currentTab, isStore, selectedTag) {
+                    mutableStateOf<Set<Long>?>(null)
+                }
+                if (initialEnabledIds == null && filterLists.isNotEmpty()) {
+                    initialEnabledIds = filterLists.filter { it.isEnabled }.map { it.id }.toSet()
+                }
+                val pinnedEnabledIds = initialEnabledIds.orEmpty()
+
+                val displayFilters = remember(filterLists, currentTab, starredUrls, isStore, selectedTag, pinnedEnabledIds) {
                     if (isStore) {
                         val storeFilters = when (selectedTag) {
                             null -> filterLists
                             TAG_STARRED -> filterLists.filter { starredUrls.contains(it.url) }
                             else -> filterLists.filter { it.category.equals(selectedTag, ignoreCase = true) }
                         }
-                        storeFilters.sortedWith(compareByDescending<FilterListEntity> { it.isEnabled }.thenBy { it.name })
+                        storeFilters.sortedWith(
+                            compareByDescending<FilterListEntity> { it.id in pinnedEnabledIds }.thenBy { it.name }
+                        )
                     } else {
                         val tabFilters = filterLists.filter { it.matchesCategory(currentTab, starredUrls) }
                         if (currentTab == FilterCategoryTab.ALL) {
-                            tabFilters.sortedWith(compareByDescending<FilterListEntity> { it.isEnabled }.thenBy { it.name })
+                            tabFilters.sortedWith(
+                                compareByDescending<FilterListEntity> { it.id in pinnedEnabledIds }.thenBy { it.name }
+                            )
                         } else {
                             tabFilters
                         }

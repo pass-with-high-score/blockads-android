@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">우선순위 재정렬</string>
     <string name="rule_bulk_selected">%1$d개 선택됨</string>
     <string name="rule_bulk_deleted">규칙 %1$d개를 삭제했습니다</string>
+    <string name="update_action_background">백그라운드에서 계속</string>
+    <string name="update_notification_channel_name">앱 업데이트</string>
+    <string name="update_notification_tap_to_install">탭하여 업데이트 설치</string>
 </resources>

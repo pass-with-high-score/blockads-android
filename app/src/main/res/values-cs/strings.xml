@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">Změnit pořadí priority</string>
     <string name="rule_bulk_selected">Vybráno: %1$d</string>
     <string name="rule_bulk_deleted">Odstraněno %1$d pravidel</string>
+    <string name="update_action_background">Stáhnout na pozadí</string>
+    <string name="update_notification_channel_name">Aktualizace aplikace</string>
+    <string name="update_notification_tap_to_install">Klepnutím nainstalujte aktualizaci</string>
 </resources>

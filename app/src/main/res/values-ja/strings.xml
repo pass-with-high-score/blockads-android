@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">優先順位を並べ替え</string>
     <string name="rule_bulk_selected">%1$d件選択中</string>
     <string name="rule_bulk_deleted">%1$d件のルールを削除しました</string>
+    <string name="update_action_background">バックグラウンドで続行</string>
+    <string name="update_notification_channel_name">アプリのアップデート</string>
+    <string name="update_notification_tap_to_install">タップしてアップデートをインストール</string>
 </resources>

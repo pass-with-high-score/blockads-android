@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">Zmień priorytet</string>
     <string name="rule_bulk_selected">Zaznaczono: %1$d</string>
     <string name="rule_bulk_deleted">Usunięto reguły (%1$d)</string>
+    <string name="update_action_background">Pobieraj w tle</string>
+    <string name="update_notification_channel_name">Aktualizacje aplikacji</string>
+    <string name="update_notification_tap_to_install">Dotknij, aby zainstalować aktualizację</string>
 </resources>

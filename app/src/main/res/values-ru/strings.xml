@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">Изменить приоритет</string>
     <string name="rule_bulk_selected">Выбрано: %1$d</string>
     <string name="rule_bulk_deleted">Удалено правил: %1$d</string>
+    <string name="update_action_background">Свернуть в фон</string>
+    <string name="update_notification_channel_name">Обновления приложения</string>
+    <string name="update_notification_tap_to_install">Нажмите, чтобы установить обновление</string>
 </resources>

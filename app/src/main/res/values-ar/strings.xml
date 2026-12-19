@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">إعادة ترتيب الأولوية</string>
     <string name="rule_bulk_selected">%1$d محدد</string>
     <string name="rule_bulk_deleted">تمت إزالة %1$d قاعدة</string>
+    <string name="update_action_background">التشغيل في الخلفية</string>
+    <string name="update_notification_channel_name">تحديثات التطبيق</string>
+    <string name="update_notification_tap_to_install">انقر لتثبيت التحديث</string>
 </resources>

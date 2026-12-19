@@ -212,4 +212,7 @@
     <string name="rule_reorder_mode">Sắp xếp độ ưu tiên</string>
     <string name="rule_bulk_selected">Đã chọn %1$d</string>
     <string name="rule_bulk_deleted">Đã xoá %1$d rule</string>
+    <string name="update_action_background">Tải trong nền</string>
+    <string name="update_notification_channel_name">Cập nhật ứng dụng</string>
+    <string name="update_notification_tap_to_install">Chạm để cài đặt bản cập nhật</string>
 </resources>

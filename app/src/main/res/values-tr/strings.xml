@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">Önceliği yeniden sırala</string>
     <string name="rule_bulk_selected">%1$d seçildi</string>
     <string name="rule_bulk_deleted">%1$d kural kaldırıldı</string>
+    <string name="update_action_background">Arka planda devam et</string>
+    <string name="update_notification_channel_name">Uygulama Güncellemeleri</string>
+    <string name="update_notification_tap_to_install">Güncellemeyi yüklemek için dokunun</string>
 </resources>

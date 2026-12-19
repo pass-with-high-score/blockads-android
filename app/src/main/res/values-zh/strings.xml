@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">调整优先级</string>
     <string name="rule_bulk_selected">已选择 %1$d 项</string>
     <string name="rule_bulk_deleted">已移除 %1$d 条规则</string>
+    <string name="update_action_background">后台下载</string>
+    <string name="update_notification_channel_name">应用更新</string>
+    <string name="update_notification_tap_to_install">点击安装更新</string>
 </resources>

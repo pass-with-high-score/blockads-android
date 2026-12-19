@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">Prioritás átrendezése</string>
     <string name="rule_bulk_selected">%1$d kijelölve</string>
     <string name="rule_bulk_deleted">%1$d szabály eltávolítva</string>
+    <string name="update_action_background">Futtatás a háttérben</string>
+    <string name="update_notification_channel_name">Alkalmazásfrissítések</string>
+    <string name="update_notification_tap_to_install">Koppints a frissítés telepítéséhez</string>
 </resources>

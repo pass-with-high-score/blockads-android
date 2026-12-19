@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">סידור עדיפות מחדש</string>
     <string name="rule_bulk_selected">%1$d נבחרו</string>
     <string name="rule_bulk_deleted">הוסרו %1$d כללים</string>
+    <string name="update_action_background">הפעל ברקע</string>
+    <string name="update_notification_channel_name">עדכוני אפליקציה</string>
+    <string name="update_notification_tap_to_install">הקש כדי להתקין את העדכון</string>
 </resources>

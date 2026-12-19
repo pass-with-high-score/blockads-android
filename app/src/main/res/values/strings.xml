@@ -218,4 +218,7 @@
     <string name="rule_reorder_mode">Reorder priority</string>
     <string name="rule_bulk_selected">%1$d selected</string>
     <string name="rule_bulk_deleted">Removed %1$d rules</string>
+    <string name="update_action_background">Run in background</string>
+    <string name="update_notification_channel_name">App Updates</string>
+    <string name="update_notification_tap_to_install">Tap to install update</string>
 </resources>

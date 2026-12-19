@@ -3,6 +3,7 @@ package app.pwhs.blockads.ui.update
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -77,9 +79,10 @@ fun AppUpdateDialog(
         }
 
         is UpdateState.Downloading -> {
+            val context = LocalContext.current
             val percent = (state.progress * 100f).roundToInt().coerceIn(0, 100)
             AlertDialog(
-                onDismissRequest = {},
+                onDismissRequest = { onDismiss(false) },
                 title = { Text(stringResource(R.string.update_downloading, percent)) },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -87,9 +90,28 @@ fun AppUpdateDialog(
                             progress = { state.progress },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        if (state.downloadedBytes > 0L) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val sizeText = if (state.totalBytes > 0L) {
+                                "${Formatter.formatShortFileSize(context, state.downloadedBytes)} / ${
+                                    Formatter.formatShortFileSize(context, state.totalBytes)
+                                }"
+                            } else {
+                                Formatter.formatShortFileSize(context, state.downloadedBytes)
+                            }
+                            Text(
+                                text = sizeText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 },
-                confirmButton = {},
+                confirmButton = {
+                    TextButton(onClick = { onDismiss(false) }) {
+                        Text(stringResource(R.string.update_action_background))
+                    }
+                },
             )
         }
 

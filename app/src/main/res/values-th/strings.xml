@@ -200,4 +200,7 @@
     <string name="rule_reorder_mode">จัดลำดับความสำคัญใหม่</string>
     <string name="rule_bulk_selected">เลือกแล้ว %1$d รายการ</string>
     <string name="rule_bulk_deleted">ลบกฎแล้ว %1$d รายการ</string>
+    <string name="update_action_background">ดาวน์โหลดในพื้นหลัง</string>
+    <string name="update_notification_channel_name">อัปเดตแอป</string>
+    <string name="update_notification_tap_to_install">แตะเพื่อติดตั้งอัปเดต</string>
 </resources>

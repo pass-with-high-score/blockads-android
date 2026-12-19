@@ -115,7 +115,9 @@ fun HomeUpdateBanner(
         else -> false
     }
 
-    val isClickable = state is UpdateState.Available || state is UpdateState.Downloaded
+    val isClickable = state is UpdateState.Available ||
+        state is UpdateState.Downloading ||
+        state is UpdateState.Downloaded
 
     val changelogText = when (state) {
         is UpdateState.Available -> state.info.changelog.trim()
