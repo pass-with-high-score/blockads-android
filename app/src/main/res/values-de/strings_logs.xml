@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Sicheres Dienst-Präfix</string>
     <string name="log_ai_suggest_block">Empfohlen: Domain blockieren</string>
     <string name="log_ai_suggest_whitelist">Wahrscheinlich sicher · Auf Whitelist setzen</string>
+    <string name="log_no_matching_results">Keine Protokolle entsprechen den aktuellen Filtern</string>
+    <string name="log_show_website_icons">Website-Symbole anzeigen</string>
+    <string name="action_undo_last">Letzte Aktion rückgängig</string>
 </resources>

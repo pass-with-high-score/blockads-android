@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Awalan layanan aman</string>
     <string name="log_ai_suggest_block">Disarankan: Blokir domain</string>
     <string name="log_ai_suggest_whitelist">Kemungkinan aman · Masukkan daftar putih</string>
+    <string name="log_no_matching_results">Tidak ada log yang cocok dengan filter saat ini</string>
+    <string name="log_show_website_icons">Tampilkan ikon situs web</string>
+    <string name="action_undo_last">Urungkan tindakan terakhir</string>
 </resources>

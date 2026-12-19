@@ -55,7 +55,8 @@ class DnsLogExporterTest {
 
         assertEquals("-", DnsLogExporter.formatBlockReason("", isBlocked = false, filterMap))
         assertEquals("Custom Rule", DnsLogExporter.formatBlockReason(FilterListRepository.BLOCK_REASON_CUSTOM_RULE, true, filterMap))
-        assertEquals("Security Protection", DnsLogExporter.formatBlockReason(FilterListRepository.BLOCK_REASON_SECURITY, true, filterMap))
+        assertEquals("Filter List", DnsLogExporter.formatBlockReason(FilterListRepository.BLOCK_REASON_SECURITY, true, filterMap))
+        assertEquals("AI Shield", DnsLogExporter.formatBlockReason(FilterListRepository.BLOCK_REASON_AI_SHIELD, true, filterMap))
         assertEquals("Firewall", DnsLogExporter.formatBlockReason(FilterListRepository.BLOCK_REASON_FIREWALL, true, filterMap))
         assertEquals("Upstream DNS", DnsLogExporter.formatBlockReason(FilterListRepository.BLOCK_REASON_UPSTREAM_DNS, true, filterMap))
         assertEquals("Filter List", DnsLogExporter.formatBlockReason(FilterListRepository.BLOCK_REASON_FILTER_LIST, true, filterMap))

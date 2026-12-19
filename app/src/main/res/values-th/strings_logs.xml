@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">คำนำหน้าบริการที่ปลอดภัย</string>
     <string name="log_ai_suggest_block">แนะนำ: บล็อกโดเมน</string>
     <string name="log_ai_suggest_whitelist">น่าจะปลอดภัย · เพิ่มในรายการที่อนุญาต</string>
+    <string name="log_no_matching_results">ไม่มีบันทึกที่ตรงกับตัวกรองปัจจุบัน</string>
+    <string name="log_show_website_icons">แสดงไอคอนเว็บไซต์</string>
+    <string name="action_undo_last">เลิกทำการกระทำล่าสุด</string>
 </resources>

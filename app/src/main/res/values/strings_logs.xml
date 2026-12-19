@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Safe service prefix</string>
     <string name="log_ai_suggest_block">Suggested: Block domain</string>
     <string name="log_ai_suggest_whitelist">Likely safe · Whitelist domain</string>
+    <string name="log_no_matching_results">No logs match the current filters</string>
+    <string name="log_show_website_icons">Show website icons</string>
+    <string name="action_undo_last">Undo last action</string>
 </resources>

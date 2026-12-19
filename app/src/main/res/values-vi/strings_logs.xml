@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Tiền tố dịch vụ an toàn</string>
     <string name="log_ai_suggest_block">Gợi ý: Chặn tên miền này</string>
     <string name="log_ai_suggest_whitelist">Có vẻ an toàn · Thêm vào danh sách trắng</string>
+    <string name="log_no_matching_results">Không có nhật ký nào khớp bộ lọc hiện tại</string>
+    <string name="log_show_website_icons">Hiển thị icon trang web</string>
+    <string name="action_undo_last">Hoàn tác thao tác vừa rồi</string>
 </resources>

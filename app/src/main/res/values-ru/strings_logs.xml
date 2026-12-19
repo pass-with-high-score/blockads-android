@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Безопасный префикс сервиса</string>
     <string name="log_ai_suggest_block">Рекомендуется: заблокировать домен</string>
     <string name="log_ai_suggest_whitelist">Вероятно безопасен · В белый список</string>
+    <string name="log_no_matching_results">Нет записей, соответствующих текущим фильтрам</string>
+    <string name="log_show_website_icons">Показывать значки сайтов</string>
+    <string name="action_undo_last">Отменить последнее действие</string>
 </resources>

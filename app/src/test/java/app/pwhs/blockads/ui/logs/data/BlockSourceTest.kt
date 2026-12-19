@@ -15,18 +15,18 @@ class BlockSourceTest {
         assertEquals(setOf(BlockSource.FIREWALL), BlockSource.resolveSources("connection"))
         assertEquals(setOf(BlockSource.CUSTOM_RULE), BlockSource.resolveSources("CUSTOM_RULE"))
         assertEquals(setOf(BlockSource.CUSTOM_RULE), BlockSource.resolveSources("custom"))
-        assertEquals(setOf(BlockSource.SECURITY), BlockSource.resolveSources("SECURITY"))
-        assertEquals(setOf(BlockSource.SECURITY), BlockSource.resolveSources("99", securityFilterIds = setOf("99")))
+        assertEquals(setOf(BlockSource.AI_SHIELD), BlockSource.resolveSources("AI_SHIELD"))
         assertEquals(setOf(BlockSource.UPSTREAM_DNS), BlockSource.resolveSources("upstream_dns"))
         assertEquals(setOf(BlockSource.UPSTREAM_DNS), BlockSource.resolveSources("UPSTREAM_DNS"))
         assertEquals(setOf(BlockSource.FILTER_LIST), BlockSource.resolveSources("FILTER_LIST"))
-        assertEquals(setOf(BlockSource.FILTER_LIST), BlockSource.resolveSources("7", securityFilterIds = setOf("99")))
+        assertEquals(setOf(BlockSource.FILTER_LIST), BlockSource.resolveSources("SECURITY"))
+        assertEquals(setOf(BlockSource.FILTER_LIST), BlockSource.resolveSources("7"))
         assertEquals(setOf(BlockSource.FILTER_LIST), BlockSource.resolveSources(""))
     }
 
     @Test
     fun `resolveSources handles comma-separated sources`() {
-        val sources = BlockSource.resolveSources("FIREWALL, 7", securityFilterIds = setOf("99"))
+        val sources = BlockSource.resolveSources("FIREWALL, 7")
         assertEquals(setOf(BlockSource.FIREWALL, BlockSource.FILTER_LIST), sources)
     }
 

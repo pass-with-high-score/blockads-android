@@ -1,6 +1,7 @@
 package app.pwhs.blockads.ui.logs.data
 
 import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.blockads.utils.isUnknownApp
 
 enum class LogGrouping {
     NONE,
@@ -28,7 +29,9 @@ fun groupLogs(
 
     val grouped = when (grouping) {
         LogGrouping.BY_DOMAIN -> logs.groupBy { it.domain.lowercase() }
-        LogGrouping.BY_APP -> logs.groupBy { it.appName.ifBlank { unknownAppLabel } }
+        LogGrouping.BY_APP -> logs.groupBy { entry ->
+            if (entry.isUnknownApp()) unknownAppLabel else entry.appName
+        }
         LogGrouping.NONE -> return emptyList()
     }
 
@@ -42,7 +45,9 @@ fun groupLogs(
         }
         val subtitle = when (grouping) {
             LogGrouping.BY_DOMAIN -> {
-                val distinctApps = groupEntries.mapNotNull { it.appName.takeIf(String::isNotBlank) }.distinct()
+                val distinctApps = groupEntries
+                    .map { if (it.isUnknownApp()) unknownAppLabel else it.appName }
+                    .distinct()
                 when {
                     distinctApps.isEmpty() -> ""
                     distinctApps.size == 1 -> distinctApps.first()
@@ -50,8 +55,7 @@ fun groupLogs(
                 }
             }
             LogGrouping.BY_APP -> {
-                val distinctDomains = groupEntries.map { it.domain.lowercase() }.distinct()
-                distinctDomains.firstOrNull().orEmpty()
+                groupEntries.firstOrNull()?.domain.orEmpty()
             }
             LogGrouping.NONE -> ""
         }

@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">安全服务前缀</string>
     <string name="log_ai_suggest_block">建议：拦截此域名</string>
     <string name="log_ai_suggest_whitelist">可能安全 · 加入白名单</string>
+    <string name="log_no_matching_results">没有符合当前筛选条件的日志</string>
+    <string name="log_show_website_icons">显示网站图标</string>
+    <string name="action_undo_last">撤销上次操作</string>
 </resources>

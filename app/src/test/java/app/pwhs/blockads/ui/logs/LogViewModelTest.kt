@@ -23,6 +23,9 @@ import app.pwhs.blockads.ui.logs.data.LogFilterStatus
 import app.pwhs.blockads.ui.logs.data.LogGrouping
 import app.pwhs.blockads.ui.logs.data.TimeRange
 import app.pwhs.blockads.ui.settle
+import app.pwhs.blockads.utils.APP_FILTER_UNKNOWN
+import app.pwhs.blockads.utils.extractFaviconRootDomain
+import app.pwhs.blockads.utils.splitDomainForDisplay
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -333,30 +336,109 @@ class LogViewModelTest {
     }
 
     @Test
-    fun `block source filter toggling excludes corresponding blocked entries`() = runTest {
+    fun `block source filter selects single source on first tap and multi-selects on subsequent taps`() = runTest {
         table.value = listOf(
             entry(1, "firewall.com", true, by = FilterListRepository.BLOCK_REASON_FIREWALL),
             entry(2, "ad.com", true, by = "7"),
             entry(3, "custom.com", true, by = FilterListRepository.BLOCK_REASON_CUSTOM_RULE),
             entry(4, "allowed.com", false, by = "")
         )
-        keepHot(vm.logs, vm.selectedBlockSources)
-        assertEquals(listOf(1L, 2L, 3L, 4L), vm.logs.value.map { it.id })
+        keepHot(vm.logs, vm.selectedBlockSources, vm.uiState)
+        vm.setFilterStatus(LogFilterStatus.BLOCKED)
+        assertEquals(listOf(1L, 2L, 3L), vm.logs.value.map { it.id })
 
-        // Toggle off FIREWALL
+        // First tap from "All" selects ONLY FIREWALL (1-tap filter!)
         vm.toggleBlockSource(BlockSource.FIREWALL)
-        assertFalse(vm.selectedBlockSources.value.contains(BlockSource.FIREWALL))
-        assertEquals(listOf(2L, 3L, 4L), vm.logs.value.map { it.id })
+        assertEquals(setOf(BlockSource.FIREWALL), vm.selectedBlockSources.value)
+        assertEquals(listOf(1L), vm.logs.value.map { it.id })
 
-        // Toggle off FILTER_LIST
-        vm.toggleBlockSource(BlockSource.FILTER_LIST)
-        assertFalse(vm.selectedBlockSources.value.contains(BlockSource.FILTER_LIST))
-        assertEquals(listOf(3L, 4L), vm.logs.value.map { it.id })
+        // Tapping a second source adds it (multi-select)
+        vm.toggleBlockSource(BlockSource.CUSTOM_RULE)
+        assertEquals(setOf(BlockSource.FIREWALL, BlockSource.CUSTOM_RULE), vm.selectedBlockSources.value)
+        assertEquals(listOf(1L, 3L), vm.logs.value.map { it.id })
 
-        // Reset block sources restores all
-        vm.resetBlockSources()
-        assertEquals(BlockSource.entries.toSet(), vm.selectedBlockSources.value)
+        // Switching to ALL tab does not silently hide other blocked sources
+        vm.setFilterStatus(LogFilterStatus.ALL)
         assertEquals(listOf(1L, 2L, 3L, 4L), vm.logs.value.map { it.id })
+
+        // Back on BLOCKED tab, deselecting down to empty snaps back to All sources
+        vm.setFilterStatus(LogFilterStatus.BLOCKED)
+        vm.toggleBlockSource(BlockSource.FIREWALL)
+        assertEquals(setOf(BlockSource.CUSTOM_RULE), vm.selectedBlockSources.value)
+        vm.toggleBlockSource(BlockSource.CUSTOM_RULE)
+        assertEquals(BlockSource.entries.toSet(), vm.selectedBlockSources.value)
+        assertEquals(listOf(1L, 2L, 3L), vm.logs.value.map { it.id })
+    }
+
+    @Test
+    fun `unknown app filter matches blank, uid and unknown entries while keeping real app counts`() = runTest {
+        table.value = listOf(
+            DnsLogEntry(id = 1, domain = "a.com", isBlocked = false, appName = ""),
+            DnsLogEntry(id = 2, domain = "b.com", isBlocked = true, appName = "uid:10241"),
+            DnsLogEntry(id = 3, domain = "c.com", isBlocked = false, appName = "Unknown"),
+            DnsLogEntry(id = 4, domain = "d.com", isBlocked = false, appName = "Chrome", resolvedIp = "13.107.139.11")
+        )
+        keepHot(vm.logs, vm.uiState)
+
+        vm.setAppFilter(APP_FILTER_UNKNOWN)
+        assertEquals(listOf(1L, 2L, 3L), vm.logs.value.map { it.id })
+        // App query counts remain un-zeroed for Chrome even while filtering Unknown
+        assertEquals(1, vm.uiState.value.appQueryCounts["Chrome"])
+        assertEquals(3, vm.uiState.value.appQueryCounts[APP_FILTER_UNKNOWN])
+
+        // Extended search matches resolvedIp
+        vm.setAppFilter("")
+        vm.setSearchQuery("13.107.139")
+        assertEquals(listOf(4L), vm.logs.value.map { it.id })
+    }
+
+    @Test
+    fun `multi-select app filter matches union of selected apps`() = runTest {
+        table.value = listOf(
+            entry(1, "a.com", false, app = "Chrome"),
+            entry(2, "b.com", false, app = "Firefox"),
+            entry(3, "c.com", false, app = "Slack")
+        )
+        keepHot(vm.logs, vm.appFilters)
+
+        vm.toggleAppFilter("Chrome")
+        assertEquals(listOf(1L), vm.logs.value.map { it.id })
+
+        vm.toggleAppFilter("Slack")
+        assertEquals(setOf("Chrome", "Slack"), vm.appFilters.value)
+        assertEquals(listOf(1L, 3L), vm.logs.value.map { it.id })
+
+        vm.toggleAppFilter("chrome")
+        assertEquals(setOf("Slack"), vm.appFilters.value)
+        assertEquals(listOf(3L), vm.logs.value.map { it.id })
+    }
+
+    @Test
+    fun `bulk block skips raw IP and raw TCP entries`() = runTest {
+        table.value = listOf(
+            entry(1, "13.107.139.11", false),
+            entry(2, "TCP 1.1.1.1:443", false),
+            entry(3, "ads.example.com", false)
+        )
+        keepHot(vm.logs)
+        vm.selectAllVisible()
+        vm.settle { bulkBlockSelected() }
+        assertEquals(listOf("||ads.example.com^"), ruleDao.rules.value.map { it.rule })
+    }
+
+    @Test
+    fun `splitDomainForDisplay and extractFaviconRootDomain handle eTLD+1 and skip IPs or local hosts`() {
+        assertEquals("browser.events.data." to "msn.com", splitDomainForDisplay("browser.events.data.msn.com"))
+        assertEquals("mask-h2." to "icloud.com", splitDomainForDisplay("mask-h2.icloud.com"))
+        assertEquals("" to "msn.com", splitDomainForDisplay("msn.com"))
+        assertEquals("ads.news." to "zing.com.vn", splitDomainForDisplay("ads.news.zing.com.vn"))
+        assertEquals("" to "13.107.139.11", splitDomainForDisplay("13.107.139.11"))
+
+        assertEquals("msn.com", extractFaviconRootDomain("browser.events.data.msn.com"))
+        assertEquals("zing.com.vn", extractFaviconRootDomain("ads.news.zing.com.vn"))
+        assertEquals(null, extractFaviconRootDomain("13.107.139.11"))
+        assertEquals(null, extractFaviconRootDomain("printer.local"))
+        assertEquals(null, extractFaviconRootDomain("TCP 1.1.1.1:443"))
     }
 
     @Test

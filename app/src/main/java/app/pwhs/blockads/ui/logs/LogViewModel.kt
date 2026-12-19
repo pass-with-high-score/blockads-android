@@ -1,25 +1,25 @@
 package app.pwhs.blockads.ui.logs
 
 import android.app.Application
-import androidx.core.content.FileProvider.getUriForFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.dao.CustomDnsRuleDao
 import app.pwhs.blockads.data.dao.DnsLogDao
 import app.pwhs.blockads.data.dao.FilterListDao
-import app.pwhs.blockads.data.entities.DnsLogEntry
-import app.pwhs.blockads.data.entities.FilterList
-import app.pwhs.blockads.data.repository.FilterListRepository
-import app.pwhs.blockads.data.entities.WhitelistDomain
+import app.pwhs.blockads.data.dao.FirewallRuleDao
 import app.pwhs.blockads.data.dao.WhitelistDomainDao
+import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.ui.event.UiEvent
-import app.pwhs.blockads.ui.event.toast
 import app.pwhs.blockads.ui.logs.data.BlockSource
+import app.pwhs.blockads.ui.logs.data.FilteredLogsComputation
+import app.pwhs.blockads.ui.logs.data.LogFilterMatcher
 import app.pwhs.blockads.ui.logs.data.LogFilterStatus
 import app.pwhs.blockads.ui.logs.data.LogGrouping
 import app.pwhs.blockads.ui.logs.data.TimeRange
-import app.pwhs.blockads.utils.CustomRuleParser
+import app.pwhs.blockads.worker.LogCleanupWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,23 +29,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Locale
-import app.pwhs.blockads.data.dao.FirewallRuleDao
-import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.data.entities.FirewallRule
-import app.pwhs.blockads.service.ServiceController
-
-sealed interface LogUndoEvent {
-    data class Whitelisted(val domain: String) : LogUndoEvent
-    data class Blocked(val domain: String) : LogUndoEvent
-}
 
 class LogViewModel(
     private val dnsLogDao: DnsLogDao,
@@ -72,11 +61,18 @@ class LogViewModel(
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 1)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
+    private val _undoEvents = MutableSharedFlow<LogUndoEvent>(extraBufferCapacity = 1)
+    val undoEvents: SharedFlow<LogUndoEvent> = _undoEvents.asSharedFlow()
+
     private val _timeRange = MutableStateFlow(TimeRange.ALL)
     val timeRange: StateFlow<TimeRange> = _timeRange.asStateFlow()
 
-    private val _appFilter = MutableStateFlow("")
-    val appFilter: StateFlow<String> = _appFilter.asStateFlow()
+    private val _appFilters = MutableStateFlow<Set<String>>(emptySet())
+    val appFilters: StateFlow<Set<String>> = _appFilters.asStateFlow()
+
+    val appFilter: StateFlow<String> = _appFilters
+        .map { it.firstOrNull().orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
     private val _queryTypeFilter = MutableStateFlow("")
     val queryTypeFilter: StateFlow<String> = _queryTypeFilter.asStateFlow()
@@ -84,32 +80,48 @@ class LogViewModel(
     private val _grouping = MutableStateFlow(LogGrouping.NONE)
     val grouping: StateFlow<LogGrouping> = _grouping.asStateFlow()
 
+    private val _selectionMode = MutableStateFlow(false)
+    val selectionMode: StateFlow<Boolean> = _selectionMode.asStateFlow()
+
+    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+
+    private val _selectedBlockSources = MutableStateFlow(BlockSource.entries.toSet())
+    val selectedBlockSources: StateFlow<Set<BlockSource>> = _selectedBlockSources.asStateFlow()
+
+    private val ruleHelper = LogRuleActionsHelper(
+        context = application.applicationContext,
+        whitelistDomainDao = whitelistDomainDao,
+        customDnsRuleDao = customDnsRuleDao,
+        filterListRepository = filterListRepository,
+        appPrefs = appPrefs,
+        firewallRuleDao = firewallRuleDao,
+        events = _events,
+        undoEvents = _undoEvents,
+        clock = clock,
+    )
+
     val recordDnsLogs: StateFlow<Boolean> = appPrefs.recordDnsLogs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val logRetentionDays: StateFlow<Int> = appPrefs.logRetentionDays
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    init {
-        viewModelScope.launch {
-            val days = appPrefs.logRetentionDays.firstOrNull() ?: 0
-            if (days > 0) {
-                pruneExpiredLogs(days)
-            }
-        }
-    }
-
-    private val _selectionMode = MutableStateFlow(false)
-    val selectionMode: StateFlow<Boolean> = _selectionMode.asStateFlow()
-
-    private val _undoEvents = MutableSharedFlow<LogUndoEvent>(extraBufferCapacity = 1)
-    val undoEvents: SharedFlow<LogUndoEvent> = _undoEvents.asSharedFlow()
-
-    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
-    val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+    val showLogFavicons: StateFlow<Boolean> = appPrefs.showLogFavicons
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val whitelistedDomains: StateFlow<Set<String>> = whitelistDomainDao.getAll()
         .map { list -> list.filter { it.isEnabled }.map { it.domain.lowercase() }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    val customBlockedDomains: StateFlow<Set<String>> = customDnsRuleDao.getAllFlow()
+        .map { rules ->
+            rules.filter {
+                it.isEnabled &&
+                    it.ruleType == app.pwhs.blockads.data.entities.RuleType.BLOCK &&
+                    it.packageName.isBlank()
+            }.map { it.domain.trim().lowercase() }.toSet()
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     val filterNames: StateFlow<Map<String, String>> = filterListDao.getAll()
@@ -143,93 +155,156 @@ class LogViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
-    fun toggleWhitelistApp(packageName: String) {
-        if (packageName.isBlank()) return
+    init {
         viewModelScope.launch {
-            appPrefs.toggleWhitelistedApp(packageName)
-            ServiceController.requestRestart(application.applicationContext)
+            val days = appPrefs.logRetentionDays.firstOrNull() ?: 0
+            if (days > 0) pruneExpiredLogs(days)
         }
     }
 
-    fun toggleAppFirewall(packageName: String) {
-        if (packageName.isBlank() || firewallRuleDao == null) return
-        viewModelScope.launch {
-            val existing = firewallRuleDao.getByPackageName(packageName)
-            when {
-                existing == null -> firewallRuleDao.insert(FirewallRule(packageName = packageName))
-                !existing.isEnabled -> firewallRuleDao.insert(existing.copy(isEnabled = true))
-                else -> firewallRuleDao.deleteByPackageName(packageName)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val filteredComputation: StateFlow<FilteredLogsComputation> = combine(
+        _filterStatus,
+        _timeRange
+    ) { status, range -> status to range }
+        .flatMapLatest { (status, range) ->
+            val since = if (range == TimeRange.ALL) 0L else clock() - range.millis
+            val daoFlow = when (status) {
+                LogFilterStatus.ALL -> if (since > 0) dnsLogDao.getAllSince(since) else dnsLogDao.getAll()
+                LogFilterStatus.BLOCKED -> if (since > 0) dnsLogDao.getBlockedOnlySince(since) else dnsLogDao.getBlockedOnly()
+                LogFilterStatus.ALLOWED -> if (since > 0) dnsLogDao.getAllowedOnlySince(since) else dnsLogDao.getAllowedOnly()
             }
-            ServiceController.requestRestart(application.applicationContext)
+            daoFlow.map { rows -> status to rows }
+        }
+        .combine(_searchQuery) { (status, rows), query -> Triple(status, rows, query.trim()) }
+        .combine(_queryTypeFilter) { (status, rows, query), queryType ->
+            status to LogFilterMatcher.filterBaseRows(rows, query, queryType, filterNames.value)
+        }
+        .combine(_appFilters) { (status, baseRows), apps -> Triple(status, baseRows, apps) }
+        .combine(_selectedBlockSources) { (status, baseRows, apps), sources ->
+            LogFilterMatcher.compute(
+                status = status,
+                baseRows = baseRows,
+                appFilters = apps,
+                selectedSources = sources,
+                unknownLabel = application.getString(R.string.log_unknown_app),
+            )
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            FilteredLogsComputation(emptyList(), emptyMap(), emptyMap())
+        )
+
+    val logs: StateFlow<List<DnsLogEntry>> = filteredComputation
+        .map { it.logs }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val uiState: StateFlow<LogsUiState> = combine(
+        combine(filteredComputation, _filterStatus, _selectedBlockSources, filterNames) { comp, status, sources, names ->
+            LogsUiState(
+                logs = comp.logs,
+                blockSourceCounts = comp.blockSourceCounts,
+                appQueryCounts = comp.appQueryCounts,
+                filterStatus = status,
+                selectedBlockSources = sources,
+                filterNames = names,
+            )
+        },
+        combine(_searchQuery, _timeRange, _appFilters, _queryTypeFilter, _grouping) { q, range, apps, qt, grp ->
+            listOf(q, range, apps, qt, grp)
+        },
+        combine(
+            combine(appNames, appPackages) { names, pkgs -> names to pkgs },
+            _selectionMode,
+            _selectedIds,
+            whitelistedDomains,
+            customBlockedDomains
+        ) { (names, pkgs), selMode, selIds, wl, blocked ->
+            listOf(names, pkgs, selMode, selIds, wl, blocked)
+        },
+        combine(
+            combine(recordDnsLogs, logRetentionDays, showLogFavicons) { rec, ret, fav -> Triple(rec, ret, fav) },
+            blockedFirewallPackages,
+            whitelistedApps,
+            perAppDomainRules
+        ) { (rec, ret, fav), fw, wlApps, perApp ->
+            listOf(rec, ret, fav, fw, wlApps, perApp)
+        }
+    ) { partial, filters, appsAndSel, prefsAndRules ->
+        @Suppress("UNCHECKED_CAST")
+        partial.copy(
+            searchQuery = filters[0] as String,
+            timeRange = filters[1] as TimeRange,
+            appFilters = filters[2] as Set<String>,
+            queryTypeFilter = filters[3] as String,
+            grouping = filters[4] as LogGrouping,
+            appNames = appsAndSel[0] as List<String>,
+            appPackages = appsAndSel[1] as Map<String, String>,
+            selectionMode = appsAndSel[2] as Boolean,
+            selectedIds = appsAndSel[3] as Set<Long>,
+            whitelistedDomains = appsAndSel[4] as Set<String>,
+            customBlockedDomains = appsAndSel[5] as Set<String>,
+            recordDnsLogs = prefsAndRules[0] as Boolean,
+            logRetentionDays = prefsAndRules[1] as Int,
+            showLogFavicons = prefsAndRules[2] as Boolean,
+            blockedFirewallPackages = prefsAndRules[3] as Set<String>,
+            whitelistedApps = prefsAndRules[4] as Set<String>,
+            perAppDomainRules = prefsAndRules[5] as Set<Triple<String, String, String>>,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LogsUiState())
+
+    fun onIntent(intent: LogsUiIntent) {
+        when (intent) {
+            is LogsUiIntent.SetFilterStatus -> setFilterStatus(intent.status)
+            is LogsUiIntent.ToggleBlockSource -> toggleBlockSource(intent.source)
+            LogsUiIntent.ResetBlockSources -> resetBlockSources()
+            is LogsUiIntent.FilterByBlockSourceOnly -> filterByBlockSourceOnly(intent.source)
+            is LogsUiIntent.SetSearchQuery -> setSearchQuery(intent.query)
+            is LogsUiIntent.SetTimeRange -> setTimeRange(intent.range)
+            is LogsUiIntent.SetAppFilter -> setAppFilter(intent.app)
+            is LogsUiIntent.ToggleAppFilter -> toggleAppFilter(intent.app)
+            is LogsUiIntent.SetAppFilters -> setAppFilters(intent.apps)
+            is LogsUiIntent.SetQueryTypeFilter -> setQueryTypeFilter(intent.queryType)
+            is LogsUiIntent.SetGrouping -> setGrouping(intent.grouping)
+            LogsUiIntent.ClearSubFilters -> clearSubFilters()
+            LogsUiIntent.ResetAllFilters -> resetAllFilters()
+            is LogsUiIntent.ToggleSelection -> toggleSelection(intent.id)
+            is LogsUiIntent.ToggleSelectionIds -> toggleSelectionIds(intent.ids)
+            LogsUiIntent.ClearSelection -> clearSelection()
+            LogsUiIntent.SelectAllVisible -> selectAllVisible()
+            LogsUiIntent.BulkBlockSelected -> bulkBlockSelected()
+            LogsUiIntent.BulkWhitelistSelected -> bulkWhitelistSelected()
+            LogsUiIntent.ClearLogs -> clearLogs()
+            is LogsUiIntent.AddToWhitelist -> addToWhitelist(intent.domain)
+            is LogsUiIntent.UndoWhitelist -> undoWhitelist(intent.domain)
+            is LogsUiIntent.AddToCustomBlockRules -> addToCustomBlockRules(intent.domain)
+            is LogsUiIntent.UndoBlock -> undoBlock(intent.domain)
+            is LogsUiIntent.AddWildcardWhitelist -> addWildcardWhitelist(intent.domain)
+            is LogsUiIntent.ToggleDomainRuleForApp ->
+                toggleDomainRuleForApp(intent.domain, intent.packageName, intent.isBlock)
+            is LogsUiIntent.ToggleWhitelistApp -> toggleWhitelistApp(intent.packageName)
+            is LogsUiIntent.ToggleAppFirewall -> toggleAppFirewall(intent.packageName)
+            LogsUiIntent.ExportLogs -> exportLogs()
+            is LogsUiIntent.SetRecordDnsLogs -> setRecordDnsLogs(intent.enabled)
+            is LogsUiIntent.SetLogRetentionDays -> setLogRetentionDays(intent.days)
+            is LogsUiIntent.SetShowLogFavicons -> setShowLogFavicons(intent.enabled)
         }
     }
-
-    val securityFilterIds: StateFlow<Set<String>> = filterListDao.getAll()
-        .map { list ->
-            list.filter { it.category == FilterList.CATEGORY_SECURITY }
-                .map { it.id.toString() }
-                .toSet()
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
-
-    private val _selectedBlockSources = MutableStateFlow(BlockSource.entries.toSet())
-    val selectedBlockSources: StateFlow<Set<BlockSource>> = _selectedBlockSources.asStateFlow()
 
     fun toggleBlockSource(source: BlockSource) {
+        val allSources = BlockSource.entries.toSet()
         val current = _selectedBlockSources.value
-        _selectedBlockSources.value = if (source in current) {
-            current - source
-        } else {
-            current + source
+        _selectedBlockSources.value = when {
+            current.size == allSources.size -> setOf(source)
+            source in current -> (current - source).ifEmpty { allSources }
+            else -> current + source
         }
     }
 
     fun resetBlockSources() {
         _selectedBlockSources.value = BlockSource.entries.toSet()
     }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val logs: StateFlow<List<DnsLogEntry>> = combine(
-        _filterStatus,
-        _timeRange
-    ) { status, range -> Pair(status, range) }
-        .flatMapLatest { (status, range) ->
-            val since = if (range == TimeRange.ALL) 0L
-            else clock() - range.millis
-            when (status) {
-                LogFilterStatus.ALL -> if (since > 0) dnsLogDao.getAllSince(since) else dnsLogDao.getAll()
-                LogFilterStatus.BLOCKED -> if (since > 0) dnsLogDao.getBlockedOnlySince(since) else dnsLogDao.getBlockedOnly()
-                LogFilterStatus.ALLOWED -> if (since > 0) dnsLogDao.getAllowedOnlySince(since) else dnsLogDao.getAllowedOnly()
-            }
-        }
-        .combine(_searchQuery) { logs, query ->
-            if (query.isBlank()) logs
-            else logs.filter {
-                it.domain.contains(query.trim(), ignoreCase = true) ||
-                        it.appName.contains(query.trim(), ignoreCase = true)
-            }
-        }
-        .combine(_appFilter) { logs, app ->
-            if (app.isBlank()) logs
-            else logs.filter { it.appName.equals(app, ignoreCase = true) }
-        }
-        .combine(_queryTypeFilter) { logs, queryType ->
-            if (queryType.isBlank()) logs
-            else logs.filter { it.queryType.equals(queryType.trim(), ignoreCase = true) }
-        }
-        .combine(_selectedBlockSources) { logs, sources ->
-            Pair(logs, sources)
-        }
-        .combine(securityFilterIds) { (logs, sources), secIds ->
-            if (sources.size == BlockSource.entries.size) {
-                logs
-            } else {
-                logs.filter { entry ->
-                    BlockSource.matches(entry, sources, secIds)
-                }
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun setFilterStatus(status: LogFilterStatus) {
         _filterStatus.value = status
@@ -252,16 +327,23 @@ class LogViewModel(
     }
 
     fun setAppFilter(app: String) {
-        _appFilter.value = app
+        _appFilters.value = if (app.isBlank()) emptySet() else setOf(app)
+    }
+
+    fun setAppFilters(apps: Set<String>) {
+        _appFilters.value = apps.filter { it.isNotBlank() }.toSet()
+    }
+
+    fun toggleAppFilter(app: String) {
+        if (app.isBlank()) return
+        val current = _appFilters.value
+        val existing = current.firstOrNull { it.equals(app, ignoreCase = true) }
+        _appFilters.value = if (existing != null) current - existing else current + app
     }
 
     fun setQueryTypeFilter(queryType: String) {
         val normalized = queryType.trim()
-        _queryTypeFilter.value = if (_queryTypeFilter.value.equals(normalized, ignoreCase = true)) {
-            ""
-        } else {
-            normalized
-        }
+        _queryTypeFilter.value = if (_queryTypeFilter.value.equals(normalized, ignoreCase = true)) "" else normalized
     }
 
     fun setGrouping(grouping: LogGrouping) {
@@ -277,18 +359,30 @@ class LogViewModel(
         }
     }
 
-    fun resetAllFilters() {
-        _appFilter.value = ""
+    fun clearSubFilters() {
+        _appFilters.value = emptySet()
         _queryTypeFilter.value = ""
         _timeRange.value = TimeRange.ALL
         _searchQuery.value = ""
-        _filterStatus.value = LogFilterStatus.ALL
         _selectedBlockSources.value = BlockSource.entries.toSet()
+    }
+
+    fun resetAllFilters() {
+        clearSubFilters()
+        _filterStatus.value = LogFilterStatus.ALL
     }
 
     fun toggleSelection(id: Long) {
         val current = _selectedIds.value.toMutableSet()
         if (current.contains(id)) current.remove(id) else current.add(id)
+        _selectedIds.value = current
+        _selectionMode.value = current.isNotEmpty()
+    }
+
+    fun toggleSelectionIds(ids: Collection<Long>) {
+        if (ids.isEmpty()) return
+        val current = _selectedIds.value.toMutableSet()
+        if (current.containsAll(ids)) current.removeAll(ids.toSet()) else current.addAll(ids)
         _selectedIds.value = current
         _selectionMode.value = current.isNotEmpty()
     }
@@ -301,8 +395,7 @@ class LogViewModel(
     fun selectAllVisible() {
         val visibleIds = logs.value.map { it.id }.toSet()
         if (visibleIds.isEmpty()) return
-        val current = _selectedIds.value
-        if (current.containsAll(visibleIds)) {
+        if (_selectedIds.value.containsAll(visibleIds)) {
             clearSelection()
         } else {
             _selectedIds.value = visibleIds
@@ -313,253 +406,91 @@ class LogViewModel(
     fun bulkBlockSelected() {
         val selected = _selectedIds.value
         if (selected.isEmpty()) return
-        val domains = logs.value
-            .asSequence()
-            .filter { it.id in selected }
-            .map { it.domain.trim().lowercase() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .toList()
+        val entries = logs.value.filter { it.id in selected }
         clearSelection()
-        if (domains.isEmpty()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            var added = 0
-            for (domain in domains) {
-                val ruleText = CustomRuleParser.formatBlockRule(domain)
-                val rule = CustomRuleParser.parseRule(ruleText) ?: continue
-                if (customDnsRuleDao.exists(rule.rule) == 0) {
-                    customDnsRuleDao.insert(rule)
-                    added++
-                }
-            }
-            if (added > 0) {
-                filterListRepository.loadCustomRules()
-                _events.toast(R.string.log_bulk_blocked, listOf(added))
-            } else {
-                _events.toast(R.string.rule_added)
-            }
-        }
+        viewModelScope.launch(Dispatchers.IO) { ruleHelper.bulkBlock(entries) }
     }
 
     fun bulkWhitelistSelected() {
         val selected = _selectedIds.value
         if (selected.isEmpty()) return
-        val domains = logs.value
-            .asSequence()
-            .filter { it.id in selected }
-            .map { it.domain.trim().lowercase() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .toList()
+        val entries = logs.value.filter { it.id in selected }
         clearSelection()
-        if (domains.isEmpty()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            var added = 0
-            for (domain in domains) {
-                if (whitelistDomainDao.exists(domain) == 0) {
-                    whitelistDomainDao.insert(WhitelistDomain(domain = domain))
-                    added++
-                }
-            }
-            if (added > 0) {
-                filterListRepository.loadWhitelist()
-                _events.toast(R.string.log_bulk_whitelisted, listOf(added))
-            } else {
-                _events.toast(R.string.log_already_whitelisted)
-            }
-        }
+        viewModelScope.launch(Dispatchers.IO) { ruleHelper.bulkWhitelist(entries) }
     }
 
     fun clearLogs() {
-        viewModelScope.launch {
-            dnsLogDao.clearAll()
-        }
+        viewModelScope.launch { dnsLogDao.clearAll() }
     }
 
     fun addToWhitelist(domain: String) {
-        viewModelScope.launch {
-            val cleanDomain = domain.trim().lowercase()
-            val exists = whitelistDomainDao.exists(cleanDomain)
-            if (exists == 0) {
-                whitelistDomainDao.insert(WhitelistDomain(domain = cleanDomain))
-                filterListRepository.loadWhitelist()
-                _undoEvents.tryEmit(LogUndoEvent.Whitelisted(cleanDomain))
-            } else {
-                _events.toast(R.string.log_already_whitelisted)
-            }
-        }
+        viewModelScope.launch { ruleHelper.addToWhitelist(domain) }
     }
 
     fun undoWhitelist(domain: String) {
-        viewModelScope.launch {
-            whitelistDomainDao.deleteByDomain(domain)
-            filterListRepository.loadWhitelist()
-        }
+        viewModelScope.launch { ruleHelper.undoWhitelist(domain) }
     }
 
     fun addToCustomBlockRules(domain: String) {
-        viewModelScope.launch {
-            val cleanDomain = domain.trim().lowercase()
-            val ruleText = CustomRuleParser.formatBlockRule(cleanDomain)
-            val rule = CustomRuleParser.parseRule(ruleText)
-
-            if (rule != null) {
-                if (customDnsRuleDao.exists(rule.rule) == 0) {
-                    customDnsRuleDao.insert(rule)
-                    filterListRepository.loadCustomRules()
-                    _undoEvents.tryEmit(LogUndoEvent.Blocked(cleanDomain))
-                } else {
-                    _events.toast(R.string.rule_added)
-                }
-            }
-        }
+        viewModelScope.launch { ruleHelper.addToCustomBlockRules(domain) }
     }
 
     fun undoBlock(domain: String) {
-        viewModelScope.launch {
-            customDnsRuleDao.deleteBlockRuleByDomain(domain)
-            filterListRepository.loadCustomRules()
-        }
+        viewModelScope.launch { ruleHelper.undoBlock(domain) }
     }
 
     fun toggleDomainRuleForApp(domain: String, packageName: String, isBlock: Boolean) {
-        viewModelScope.launch {
-            val cleanDomain = domain.trim().lowercase()
-            val cleanPackage = packageName.trim()
-            if (cleanDomain.isBlank() || cleanPackage.isBlank()) return@launch
-            val ruleType = if (isBlock) {
-                app.pwhs.blockads.data.entities.RuleType.BLOCK
-            } else {
-                app.pwhs.blockads.data.entities.RuleType.ALLOW
-            }
-            if (customDnsRuleDao.existsForApp(cleanDomain, ruleType.name, cleanPackage) > 0) {
-                customDnsRuleDao.deleteForApp(cleanDomain, ruleType.name, cleanPackage)
-                filterListRepository.loadCustomRules()
-                _events.toast(R.string.log_action_undone)
-            } else {
-                val policy = if (isBlock) "reject" else "direct"
-                val ruleText = "host-suffix, $cleanDomain, $policy"
-                customDnsRuleDao.insert(
-                    app.pwhs.blockads.data.entities.CustomDnsRule(
-                        rule = ruleText,
-                        ruleType = ruleType,
-                        domain = cleanDomain,
-                        packageName = cleanPackage
-                    )
-                )
-                filterListRepository.loadCustomRules()
-                val toastRes = if (isBlock) R.string.blocklist_domain_added else R.string.whitelist_domain_added
-                _events.toast(toastRes, listOf(cleanDomain))
-            }
-        }
+        viewModelScope.launch { ruleHelper.toggleDomainRuleForApp(domain, packageName, isBlock) }
     }
 
     fun addDomainRuleForApp(domain: String, packageName: String, isBlock: Boolean) =
         toggleDomainRuleForApp(domain, packageName, isBlock)
 
+    fun toggleWhitelistApp(packageName: String) {
+        viewModelScope.launch { ruleHelper.toggleWhitelistApp(packageName) }
+    }
+
+    fun toggleAppFirewall(packageName: String) {
+        viewModelScope.launch { ruleHelper.toggleAppFirewall(packageName) }
+    }
+
     fun getBlockingFilterLists(domain: String, onResult: (List<String>) -> Unit) {
-        viewModelScope.launch {
-            val lists = filterListRepository.findBlockingFilterLists(domain)
-            onResult(lists)
-        }
+        viewModelScope.launch { onResult(filterListRepository.findBlockingFilterLists(domain)) }
     }
 
     fun addWildcardWhitelist(domain: String) {
-        viewModelScope.launch {
-            val cleanDomain = domain.trim().lowercase()
-
-            val domainRuleText = "@@||$cleanDomain^"
-            val wildcardRuleText = "@@||*.$cleanDomain^"
-
-            var addedAny = false
-
-            if (customDnsRuleDao.exists(domainRuleText) == 0) {
-                val domainRule = CustomRuleParser.parseRule(domainRuleText)
-                if (domainRule != null) {
-                    customDnsRuleDao.insert(domainRule)
-                    addedAny = true
-                }
-            }
-
-            if (customDnsRuleDao.exists(wildcardRuleText) == 0) {
-                val wildcardRule = CustomRuleParser.parseRule(wildcardRuleText)
-                if (wildcardRule != null) {
-                    customDnsRuleDao.insert(wildcardRule)
-                    addedAny = true
-                }
-            }
-
-            if (addedAny) {
-                filterListRepository.loadCustomRules()
-                _events.toast(R.string.log_wildcard_whitelisted, listOf(cleanDomain))
-            } else {
-                _events.toast(R.string.log_wildcard_whitelisted, listOf(cleanDomain))
-            }
-        }
+        viewModelScope.launch { ruleHelper.addWildcardWhitelist(domain) }
     }
 
     fun exportLogs() {
         viewModelScope.launch(Dispatchers.IO) {
-            val context = getApplication<Application>().applicationContext
-            try {
-                val currentLogs = if (_selectionMode.value && _selectedIds.value.isNotEmpty()) {
-                    logs.value.filter { it.id in _selectedIds.value }
-                } else {
-                    logs.value
-                }
-                if (currentLogs.isEmpty()) {
-                    _events.tryEmit(UiEvent.ToastRes(R.string.logs_empty))
-                    return@launch
-                }
-
-                val logsDir = java.io.File(context.cacheDir, "logs")
-                if (!logsDir.exists()) logsDir.mkdirs()
-
-                val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(java.util.Date(clock()))
-                val fileName = "blockads_dns_logs_$timeStamp.csv"
-                val file = java.io.File(logsDir, fileName)
-
-                file.bufferedWriter().use { writer ->
-                    DnsLogExporter.writeCsv(
-                        writer = writer,
-                        logs = currentLogs,
-                        filterNames = filterNames.value
-                    )
-                }
-
-                val authority = "${context.packageName}.fileprovider"
-                val uri = getUriForFile(context, authority, file)
-
-                _events.tryEmit(UiEvent.ShareFile(uri, "text/csv"))
-            } catch (e: Exception) {
-                e.printStackTrace()
-                _events.tryEmit(UiEvent.ToastText("Failed to export logs: ${e.message}"))
+            val currentLogs = if (_selectionMode.value && _selectedIds.value.isNotEmpty()) {
+                logs.value.filter { it.id in _selectedIds.value }
+            } else {
+                logs.value
             }
+            ruleHelper.exportCsv(currentLogs, filterNames.value)
         }
     }
 
     fun setRecordDnsLogs(enabled: Boolean) {
-        viewModelScope.launch {
-            appPrefs.setRecordDnsLogs(enabled)
-        }
+        viewModelScope.launch { appPrefs.setRecordDnsLogs(enabled) }
+    }
+
+    fun setShowLogFavicons(enabled: Boolean) {
+        viewModelScope.launch { appPrefs.setShowLogFavicons(enabled) }
     }
 
     fun setLogRetentionDays(days: Int) {
         viewModelScope.launch {
             appPrefs.setLogRetentionDays(days)
-            app.pwhs.blockads.worker.LogCleanupWorker.syncSchedule(
-                application.applicationContext,
-                days
-            )
-            if (days > 0) {
-                pruneExpiredLogs(days)
-            }
+            LogCleanupWorker.syncSchedule(application.applicationContext, days)
+            if (days > 0) pruneExpiredLogs(days)
         }
     }
 
     private suspend fun pruneExpiredLogs(days: Int) {
-        val cutoff = clock() - (days.toLong() * app.pwhs.blockads.worker.LogCleanupWorker.MILLIS_PER_DAY)
+        val cutoff = clock() - (days.toLong() * LogCleanupWorker.MILLIS_PER_DAY)
         dnsLogDao.deleteLogsOlderThan(cutoff)
     }
 }
-

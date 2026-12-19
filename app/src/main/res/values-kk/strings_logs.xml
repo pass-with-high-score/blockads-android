@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Қауіпсіз қызмет префиксі</string>
     <string name="log_ai_suggest_block">Ұсыныс: Доменді бұғаттау</string>
     <string name="log_ai_suggest_whitelist">Қауіпсіз болуы мүмкін · Ақ тізімге қосу</string>
+    <string name="log_no_matching_results">Ағымдағы сүзгілерге сәйкес жазбалар жоқ</string>
+    <string name="log_show_website_icons">Сайт белгішелерін көрсету</string>
+    <string name="action_undo_last">Соңғы әрекетті болдырмау</string>
 </resources>

@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">安全なサービス接頭辞</string>
     <string name="log_ai_suggest_block">推奨: ドメインをブロック</string>
     <string name="log_ai_suggest_whitelist">安全の可能性が高い · ホワイトリストに追加</string>
+    <string name="log_no_matching_results">現在のフィルターに一致するログはありません</string>
+    <string name="log_show_website_icons">Webサイトのアイコンを表示</string>
+    <string name="action_undo_last">直前の操作を元に戻す</string>
 </resources>

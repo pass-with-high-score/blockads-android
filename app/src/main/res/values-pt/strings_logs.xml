@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_no_matching_results">Nenhum registo corresponde aos filtros atuais</string>
+    <string name="log_show_website_icons">Mostrar ícones dos sites</string>
+    <string name="action_undo_last">Desfazer última ação</string>
+</resources>

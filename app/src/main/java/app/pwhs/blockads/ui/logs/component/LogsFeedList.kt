@@ -38,12 +38,44 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.DnsLogEntry
-import app.pwhs.blockads.ui.logs.data.BlockSource
 import app.pwhs.blockads.ui.logs.data.LogGroup
 import app.pwhs.blockads.ui.logs.data.LogGrouping
 import app.pwhs.blockads.ui.logs.data.groupLogs
 import app.pwhs.blockads.utils.formatTimestamp
 import kotlinx.coroutines.launch
+
+private data class CollapsedLogRow(
+    val representative: DnsLogEntry,
+    val ids: List<Long>,
+) {
+    val repeatCount: Int get() = ids.size
+}
+
+private fun collapseConsecutiveDuplicates(logs: List<DnsLogEntry>): List<CollapsedLogRow> {
+    if (logs.isEmpty()) return emptyList()
+    val result = ArrayList<CollapsedLogRow>(logs.size)
+    var currentHead = logs[0]
+    var currentIds = mutableListOf(currentHead.id)
+
+    for (i in 1 until logs.size) {
+        val next = logs[i]
+        val isSameBurst = next.isBlocked == currentHead.isBlocked &&
+            next.domain.equals(currentHead.domain, ignoreCase = true) &&
+            next.packageName == currentHead.packageName &&
+            next.appName == currentHead.appName &&
+            next.queryType == currentHead.queryType &&
+            next.blockedBy == currentHead.blockedBy
+        if (isSameBurst) {
+            currentIds.add(next.id)
+        } else {
+            result.add(CollapsedLogRow(currentHead, currentIds))
+            currentHead = next
+            currentIds = mutableListOf(next.id)
+        }
+    }
+    result.add(CollapsedLogRow(currentHead, currentIds))
+    return result
+}
 
 private sealed interface GroupedFeedRow {
     val key: String
@@ -66,17 +98,15 @@ fun LogsFeedList(
     grouping: LogGrouping,
     filterSignature: Any,
     whitelistedDomains: Set<String>,
+    customBlockedDomains: Set<String> = emptySet(),
     selectionMode: Boolean,
     selectedIds: Set<Long>,
     filterNames: Map<String, String>,
+    showWebsiteIcons: Boolean = false,
     onSelectEntry: (DnsLogEntry) -> Unit,
     onToggleSelection: (Long) -> Unit,
-    onQuickBlock: (String) -> Unit,
-    onQuickWhitelist: (String) -> Unit,
-    onFilterApp: (String) -> Unit,
-    onFilterQueryType: (String) -> Unit,
-    onFilterBlockSource: (BlockSource) -> Unit,
-    modifier: Modifier = Modifier
+    onToggleSelectionIds: (List<Long>) -> Unit = { ids -> ids.forEach(onToggleSelection) },
+    modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -112,6 +142,11 @@ fun LogsFeedList(
         logs.count { it.id > topId }
     }
 
+    val collapsedTimelineRows = remember(displayedLogs, grouping) {
+        if (grouping == LogGrouping.NONE) collapseConsecutiveDuplicates(displayedLogs)
+        else emptyList()
+    }
+
     val groupedLogs = remember(displayedLogs, grouping, unknownAppLabel) {
         if (grouping == LogGrouping.NONE) emptyList()
         else groupLogs(displayedLogs, grouping, unknownAppLabel)
@@ -132,12 +167,12 @@ fun LogsFeedList(
         }
     }
 
-    val scrollTimeHint by remember(displayedLogs, flatGroupedRows, grouping) {
+    val scrollTimeHint by remember(collapsedTimelineRows, flatGroupedRows, grouping) {
         derivedStateOf {
             if (!listState.isScrollInProgress) return@derivedStateOf null
             val idx = (listState.firstVisibleItemIndex - 1).coerceAtLeast(0)
             val ts = if (grouping == LogGrouping.NONE) {
-                displayedLogs.getOrNull(idx)?.timestamp
+                collapsedTimelineRows.getOrNull(idx)?.representative?.timestamp
             } else {
                 flatGroupedRows.getOrNull(idx)?.timestamp
             }
@@ -157,24 +192,24 @@ fun LogsFeedList(
 
             if (grouping == LogGrouping.NONE) {
                 items(
-                    items = displayedLogs,
-                    key = { it.id },
+                    items = collapsedTimelineRows,
+                    key = { it.representative.id },
                     contentType = { "log_entry" }
-                ) { entry ->
+                ) { row ->
+                    val entry = row.representative
+                    val isRowSelected = row.ids.all { it in selectedIds }
                     LogEntryItem(
                         entry = entry,
+                        repeatCount = row.repeatCount,
+                        showWebsiteIcons = showWebsiteIcons,
                         isWhitelisted = whitelistedDomains.contains(entry.domain.lowercase()),
+                        isCustomBlocked = customBlockedDomains.contains(entry.domain.lowercase()),
                         isSelectionMode = selectionMode,
-                        isSelected = selectedIds.contains(entry.id),
+                        isSelected = isRowSelected,
                         filterNames = filterNames,
                         onTap = { onSelectEntry(entry) },
-                        onLongPress = { onToggleSelection(entry.id) },
-                        onToggleSelection = { onToggleSelection(entry.id) },
-                        onQuickBlock = { onQuickBlock(entry.domain) },
-                        onQuickWhitelist = { onQuickWhitelist(entry.domain) },
-                        onFilterApp = onFilterApp,
-                        onFilterQueryType = onFilterQueryType,
-                        onFilterBlockSource = onFilterBlockSource
+                        onLongPress = { onToggleSelectionIds(row.ids) },
+                        onToggleSelection = { onToggleSelectionIds(row.ids) }
                     )
                 }
             } else {
@@ -193,6 +228,7 @@ fun LogsFeedList(
                             group = row.group,
                             grouping = grouping,
                             isExpanded = row.isExpanded,
+                            showWebsiteIcons = showWebsiteIcons,
                             onToggleExpand = {
                                 expandedGroups = if (row.isExpanded) {
                                     expandedGroups - row.group.key
@@ -207,27 +243,23 @@ fun LogsFeedList(
                             modifier = Modifier
                                 .padding(start = 12.dp)
                                 .animateItem(),
+                            showWebsiteIcons = showWebsiteIcons,
                             isWhitelisted = whitelistedDomains.contains(row.entry.domain.lowercase()),
+                            isCustomBlocked = customBlockedDomains.contains(row.entry.domain.lowercase()),
                             isSelectionMode = selectionMode,
                             isSelected = selectedIds.contains(row.entry.id),
                             filterNames = filterNames,
                             onTap = { onSelectEntry(row.entry) },
                             onLongPress = { onToggleSelection(row.entry.id) },
-                            onToggleSelection = { onToggleSelection(row.entry.id) },
-                            onQuickBlock = { onQuickBlock(row.entry.domain) },
-                            onQuickWhitelist = { onQuickWhitelist(row.entry.domain) },
-                            onFilterApp = onFilterApp,
-                            onFilterQueryType = onFilterQueryType,
-                            onFilterBlockSource = onFilterBlockSource
+                            onToggleSelection = { onToggleSelection(row.entry.id) }
                         )
                     }
                 }
             }
 
-            item(key = "footer_spacer") { Spacer(modifier = Modifier.height(16.dp)) }
+            item(key = "footer_spacer") { Spacer(modifier = Modifier.height(84.dp)) }
         }
 
-        // Jump to latest pill when scrolled away from top
         AnimatedVisibility(
             visible = !isAtTop,
             enter = fadeIn() + slideInVertically { -it },
@@ -238,8 +270,14 @@ fun LogsFeedList(
         ) {
             Surface(
                 onClick = {
-                    frozenLogs = null
-                    coroutineScope.launch { listState.animateScrollToItem(0) }
+                    coroutineScope.launch {
+                        // Teleport near the top first so LazyColumn doesn't compose dozens of intermediate cards
+                        if (listState.firstVisibleItemIndex > 10) {
+                            listState.scrollToItem(8)
+                        }
+                        listState.animateScrollToItem(0)
+                        frozenLogs = null
+                    }
                 },
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -269,7 +307,6 @@ fun LogsFeedList(
             }
         }
 
-        // Floating timestamp hint while actively scrolling
         AnimatedVisibility(
             visible = scrollTimeHint != null,
             enter = fadeIn(),

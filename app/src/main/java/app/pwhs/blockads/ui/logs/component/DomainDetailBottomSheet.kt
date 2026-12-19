@@ -1,20 +1,17 @@
 package app.pwhs.blockads.ui.logs.component
 
-import app.pwhs.blockads.ui.component.CountryFlag
-
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,8 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,20 +53,13 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.DnsLogEntry
 import app.pwhs.blockads.data.entities.RuleType
 import app.pwhs.blockads.data.repository.FilterListRepository
+import app.pwhs.blockads.ui.component.CountryFlag
+import app.pwhs.blockads.ui.logs.LogViewModel
 import app.pwhs.blockads.ui.theme.DangerRed
-import app.pwhs.blockads.ui.theme.TextSecondary
 import app.pwhs.blockads.ui.theme.WhitelistAmber
 import app.pwhs.blockads.utils.formatTimestamp
 import app.pwhs.blockads.utils.toDisplayInfo
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
-
-private data class DetailActionItem(
-    val icon: ImageVector,
-    val tint: Color,
-    val title: String,
-    val subtitle: String? = null,
-    val onClick: () -> Unit
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,14 +67,17 @@ fun DomainDetailBottomSheet(
     entry: DnsLogEntry,
     isWhitelisted: Boolean,
     filterNames: Map<String, String> = emptyMap(),
+    showWebsiteIcons: Boolean = false,
     onDismiss: () -> Unit,
     onCopyDomain: () -> Unit,
     onAddToWhiteList: () -> Unit,
     onAddToCustomBlockRules: () -> Unit,
     onAddWildcardWhitelist: () -> Unit,
-    viewModel: app.pwhs.blockads.ui.logs.LogViewModel,
-    modifier: Modifier = Modifier
+    viewModel: LogViewModel,
+    modifier: Modifier = Modifier,
 ) {
+    val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.72f).dp
+
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
@@ -96,12 +88,16 @@ fun DomainDetailBottomSheet(
             entry = entry,
             isWhitelisted = isWhitelisted,
             filterNames = filterNames,
+            showWebsiteIcons = showWebsiteIcons,
             onCopyDomain = onCopyDomain,
             onAddToWhiteList = onAddToWhiteList,
             onAddToCustomBlockRules = onAddToCustomBlockRules,
             onAddWildcardWhitelist = onAddWildcardWhitelist,
+            onDismiss = onDismiss,
             viewModel = viewModel,
-            modifier = Modifier.navigationBarsPadding()
+            modifier = Modifier
+                .heightIn(max = maxSheetHeight)
+                .navigationBarsPadding()
         )
     }
 }
@@ -111,12 +107,14 @@ fun DomainDetailContent(
     entry: DnsLogEntry,
     isWhitelisted: Boolean,
     filterNames: Map<String, String> = emptyMap(),
+    showWebsiteIcons: Boolean = false,
     onCopyDomain: () -> Unit,
     onAddToWhiteList: () -> Unit,
     onAddToCustomBlockRules: () -> Unit,
     onAddWildcardWhitelist: () -> Unit,
-    viewModel: app.pwhs.blockads.ui.logs.LogViewModel,
-    modifier: Modifier = Modifier
+    viewModel: LogViewModel,
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
 ) {
     val unknownLabel = stringResource(R.string.log_unknown_app)
     val displayInfo = remember(entry, unknownLabel) { entry.toDisplayInfo(unknownLabel) }
@@ -134,7 +132,11 @@ fun DomainDetailContent(
 
     val blockingLists = remember(entry) { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(entry) {
-        if (entry.isBlocked && entry.blockedBy.equals(FilterListRepository.BLOCK_REASON_FILTER_LIST, ignoreCase = true)) {
+        if (entry.isBlocked && (
+                entry.blockedBy.equals(FilterListRepository.BLOCK_REASON_FILTER_LIST, ignoreCase = true) ||
+                    entry.blockedBy.equals(FilterListRepository.BLOCK_REASON_SECURITY, ignoreCase = true)
+                )
+        ) {
             viewModel.getBlockingFilterLists(entry.domain) { lists -> blockingLists.value = lists }
         }
     }
@@ -144,9 +146,7 @@ fun DomainDetailContent(
     val perAppDomainRules by viewModel.perAppDomainRules.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val appIcon: Drawable? = remember(entry.packageName) {
-        if (entry.packageName.isNotEmpty() && entry.packageName.contains(".")) {
-            runCatching { context.packageManager.getApplicationIcon(entry.packageName) }.getOrNull()
-        } else null
+        LogAppIconCache.get(context, entry.packageName)
     }
 
     val isValidApp = entry.packageName.isNotBlank() &&
@@ -154,7 +154,7 @@ fun DomainDetailContent(
         !entry.packageName.startsWith("local.")
     val displayApp = entry.appName.ifBlank { entry.packageName.substringAfterLast('.') }
 
-    val domainActions = buildList {
+    val domainActions = if (displayInfo.isDomainTarget) buildList {
         if (!isWhitelisted && !entry.isBlocked) {
             add(
                 DetailActionItem(
@@ -222,7 +222,7 @@ fun DomainDetailContent(
                 )
             )
         }
-    }
+    } else emptyList()
 
     val appActions = if (isValidApp) {
         val isAppInFirewall = blockedFirewallPackages.contains(entry.packageName)
@@ -248,24 +248,37 @@ fun DomainDetailContent(
         )
     } else emptyList()
 
+    val summaryLine = buildString {
+        append(statusText)
+        append(" · ")
+        append(displayInfo.protocolOrType)
+        append(" · ")
+        append(formatTimestamp(entry.timestamp))
+        if (entry.responseTimeMs > 0) {
+            append(" · ")
+            append("${entry.responseTimeMs}ms")
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(horizontal = 20.dp)
     ) {
-        // Header with app icon, domain title, status, and quick Copy button
+        // Fixed non-scrolling header so dragging down on the header always drags the sheet
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (appIcon != null) {
                 Image(
                     painter = rememberDrawablePainter(drawable = appIcon),
                     contentDescription = entry.appName,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(RoundedCornerShape(10.dp))
                 )
             }
@@ -274,31 +287,40 @@ fun DomainDetailContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    DomainFavicon(
+                        faviconDomain = displayInfo.faviconDomain,
+                        enabled = showWebsiteIcons,
+                        size = 18.dp
+                    )
                     if (displayInfo.countryCode.isNotEmpty()) {
                         CountryFlag(
                             countryCode = displayInfo.countryCode,
-                            size = 18.dp
+                            size = 17.dp
                         )
                     }
-                    Text(
-                        text = displayInfo.title,
+                    HighlightedDomainText(
+                        subdomainPrefix = displayInfo.subdomainPrefix,
+                        rootDomain = displayInfo.rootDomain,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        rootWeight = FontWeight.Bold,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = statusText,
+                    text = summaryLine,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = statusColor
+                    color = statusColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             FilledTonalIconButton(
                 onClick = onCopyDomain,
+                modifier = Modifier.size(36.dp),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -307,186 +329,100 @@ fun DomainDetailContent(
                 Icon(
                     imageVector = Icons.Default.ContentCopy,
                     contentDescription = stringResource(R.string.log_action_copy),
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Detail info card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DetailRow(stringResource(R.string.log_detail_query_type), displayInfo.protocolOrType)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                DetailRow(
-                    stringResource(R.string.log_detail_response_time),
-                    if (entry.responseTimeMs > 0) "${entry.responseTimeMs}ms" else stringResource(R.string.log_detail_na)
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                DetailRow(stringResource(R.string.log_detail_timestamp), formatTimestamp(entry.timestamp))
-                if (displayInfo.displayAppName.isNotEmpty()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    DetailRow(stringResource(R.string.log_detail_app), displayInfo.displayAppName)
-                }
-                if (entry.resolvedIp.isNotEmpty()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    DetailRow(stringResource(R.string.log_detail_resolved_ip), entry.resolvedIp)
-                }
-                if (entry.blockedBy.isNotEmpty()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    DetailRow(
-                        label = stringResource(R.string.log_detail_blocked_by),
-                        value = resolveBlockedByText(entry.blockedBy, blockingLists.value, filterNames)
+            if (onDismiss != null) {
+                FilledTonalIconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(36.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        DomainAiAnalysisCard(
-            domain = entry.domain,
-            isBlocked = entry.isBlocked,
-            isWhitelisted = isWhitelisted,
-            onBlockDomain = onAddToCustomBlockRules,
-            onWhitelistDomain = onAddToWhiteList
-        )
-
-        if (domainActions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(14.dp))
-            DetailActionGroup(
-                title = stringResource(R.string.log_detail_section_domain),
-                actions = domainActions
-            )
-        }
-
-        if (appActions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(14.dp))
-            DetailActionGroup(
-                title = displayApp.ifBlank { stringResource(R.string.log_detail_section_app) },
-                actions = appActions
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-    }
-}
-
-@Composable
-private fun resolveBlockedByText(
-    blockedBy: String,
-    blockingLists: List<String>?,
-    filterNames: Map<String, String>
-): String = when (blockedBy.uppercase()) {
-    FilterListRepository.BLOCK_REASON_CUSTOM_RULE -> stringResource(R.string.block_reason_custom_rule)
-    FilterListRepository.BLOCK_REASON_FILTER_LIST -> {
-        val baseText = stringResource(R.string.block_reason_filter_list)
-        when {
-            blockingLists == null -> "$baseText (Loading...)"
-            blockingLists.isEmpty() -> baseText
-            else -> "$baseText (${blockingLists.joinToString(", ")})"
-        }
-    }
-    FilterListRepository.BLOCK_REASON_SECURITY -> stringResource(R.string.block_reason_security)
-    FilterListRepository.BLOCK_REASON_FIREWALL -> stringResource(R.string.block_reason_firewall)
-    FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() -> stringResource(R.string.block_reason_upstream_dns)
-    FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() -> stringResource(R.string.block_reason_ai_shield)
-    else -> {
-        val names = blockedBy.split(",").mapNotNull { filterNames[it] }
-        if (names.isNotEmpty()) names.joinToString(", ") else blockedBy
-    }
-}
-
-@Composable
-private fun DetailActionGroup(
-    title: String,
-    actions: List<DetailActionItem>
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = TextSecondary,
-        modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
-    )
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            actions.forEachIndexed { index, item ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = item.onClick)
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
-                        imageVector = item.icon,
-                        contentDescription = null,
-                        tint = item.tint,
-                        modifier = Modifier.size(22.dp)
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cancel),
+                        modifier = Modifier.size(18.dp)
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (!item.subtitle.isNullOrBlank()) {
-                            Text(
-                                text = item.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+        ) {
+            val detailRows = buildList {
+                if (displayInfo.displayAppName.isNotEmpty()) {
+                    add(stringResource(R.string.log_detail_app) to displayInfo.displayAppName)
+                }
+                if (entry.resolvedIp.isNotEmpty()) {
+                    add(stringResource(R.string.log_detail_resolved_ip) to entry.resolvedIp)
+                }
+                if (entry.isBlocked && entry.blockedBy.isNotEmpty()) {
+                    add(
+                        stringResource(R.string.log_detail_blocked_by) to
+                            resolveBlockedByText(entry.blockedBy, blockingLists.value, filterNames)
+                    )
+                }
+            }
+
+            if (detailRows.isNotEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        detailRows.forEachIndexed { idx, (label, value) ->
+                            DetailRow(label, value)
+                            if (idx < detailRows.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                )
+                            }
                         }
                     }
                 }
-                if (index < actions.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                    )
-                }
+                Spacer(modifier = Modifier.height(10.dp))
             }
-        }
-    }
-}
 
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onBackground
-        )
+            if (displayInfo.isDomainTarget) {
+                DomainAiAnalysisCard(
+                    domain = entry.domain,
+                    isBlocked = entry.isBlocked,
+                    isWhitelisted = isWhitelisted,
+                    onBlockDomain = onAddToCustomBlockRules,
+                    onWhitelistDomain = onAddToWhiteList
+                )
+            }
+
+            if (domainActions.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                DetailActionGroup(
+                    title = stringResource(R.string.log_detail_section_domain),
+                    actions = domainActions
+                )
+            }
+
+            if (appActions.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                DetailActionGroup(
+                    title = displayApp.ifBlank { stringResource(R.string.log_detail_section_app) },
+                    actions = appActions
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+        }
     }
 }

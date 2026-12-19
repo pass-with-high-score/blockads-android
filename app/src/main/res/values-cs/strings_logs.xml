@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Bezpečná předpona služby</string>
     <string name="log_ai_suggest_block">Doporučeno: Zablokovat doménu</string>
     <string name="log_ai_suggest_whitelist">Pravděpodobně bezpečné · Povolit doménu</string>
+    <string name="log_no_matching_results">Žádné záznamy neodpovídají aktuálním filtrům</string>
+    <string name="log_show_website_icons">Zobrazit ikony webů</string>
+    <string name="action_undo_last">Vrátit poslední akci</string>
 </resources>

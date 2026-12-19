@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">קידומת שירות בטוחה</string>
     <string name="log_ai_suggest_block">מומלץ: חסום דומיין</string>
     <string name="log_ai_suggest_whitelist">סביר שבטוח · הוסף לרשימה הלבנה</string>
+    <string name="log_no_matching_results">אין יומנים התואמים למסננים הנוכחיים</string>
+    <string name="log_show_website_icons">הצג סמלי אתרים</string>
+    <string name="action_undo_last">בטל פעולה אחרונה</string>
 </resources>

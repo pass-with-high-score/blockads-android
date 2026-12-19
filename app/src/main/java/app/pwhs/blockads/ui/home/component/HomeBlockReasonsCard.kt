@@ -143,9 +143,9 @@ fun HomeBlockReasonsCard(
                             when (reason.category) {
                                 "CUSTOM" -> stringResource(R.string.stats_block_reason_custom)
                                 "FIREWALL" -> stringResource(R.string.stats_block_reason_firewall)
-                                "SECURITY" -> stringResource(R.string.stats_block_reason_security)
+                                "AI_SHIELD" -> stringResource(R.string.block_reason_ai_shield)
                                 "DNS" -> stringResource(R.string.stats_block_reason_upstream)
-                                "AD" -> stringResource(R.string.stats_block_reason_filter_list)
+                                "AD", "SECURITY" -> stringResource(R.string.stats_block_reason_filter_list)
                                 else -> reason.displayName
                             }
                         }
@@ -186,7 +186,7 @@ fun HomeBlockReasonsCard(
 }
 
 private fun reasonCategoryColor(category: String, index: Int): Color = when (category) {
-    "SECURITY" -> SecurityOrange
+    "AI_SHIELD" -> Color(0xFF7C3AED)
     "FIREWALL" -> DangerRed
     "CUSTOM" -> WhitelistAmber
     "DNS" -> UpstreamDnsPurple

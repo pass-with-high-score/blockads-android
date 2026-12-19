@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Güvenli hizmet ön eki</string>
     <string name="log_ai_suggest_block">Önerilen: Alan adını engelle</string>
     <string name="log_ai_suggest_whitelist">Muhtemelen güvenli · Beyaz listeye ekle</string>
+    <string name="log_no_matching_results">Mevcut filtrelerle eşleşen kayıt yok</string>
+    <string name="log_show_website_icons">Web sitesi simgelerini göster</string>
+    <string name="action_undo_last">Son işlemi geri al</string>
 </resources>

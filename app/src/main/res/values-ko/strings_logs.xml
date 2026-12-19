@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">안전한 서비스 접두사</string>
     <string name="log_ai_suggest_block">추천: 도메인 차단</string>
     <string name="log_ai_suggest_whitelist">안전할 가능성 높음 · 허용 목록에 추가</string>
+    <string name="log_no_matching_results">현재 필터와 일치하는 로그가 없습니다</string>
+    <string name="log_show_website_icons">웹사이트 아이콘 표시</string>
+    <string name="action_undo_last">마지막 작업 실행 취소</string>
 </resources>

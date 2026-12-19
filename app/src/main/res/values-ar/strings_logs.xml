@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">بادئة خدمة آمنة</string>
     <string name="log_ai_suggest_block">مقترح: حظر النطاق</string>
     <string name="log_ai_suggest_whitelist">آمن على الأرجح · إضافة للقائمة البيضاء</string>
+    <string name="log_no_matching_results">لا توجد سجلات تطابق عوامل التصفية الحالية</string>
+    <string name="log_show_website_icons">إظهار أيقونات المواقع</string>
+    <string name="action_undo_last">التراجع عن آخر إجراء</string>
 </resources>

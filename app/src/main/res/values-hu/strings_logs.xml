@@ -99,4 +99,7 @@
     <string name="log_ai_signal_safe_prefix">Biztonságos szolgáltatás-előtag</string>
     <string name="log_ai_suggest_block">Javasolt: Domain blokkolása</string>
     <string name="log_ai_suggest_whitelist">Valószínűleg biztonságos · Fehérlistázás</string>
+    <string name="log_no_matching_results">Nincs a jelenlegi szűrőknek megfelelő napló</string>
+    <string name="log_show_website_icons">Webhelyikonok megjelenítése</string>
+    <string name="action_undo_last">Utolsó művelet visszavonása</string>
 </resources>

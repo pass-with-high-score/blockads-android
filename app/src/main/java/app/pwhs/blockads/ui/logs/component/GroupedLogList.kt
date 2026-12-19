@@ -45,7 +45,9 @@ import app.pwhs.blockads.ui.logs.data.LogGroup
 import app.pwhs.blockads.ui.logs.data.LogGrouping
 import app.pwhs.blockads.ui.theme.DangerRed
 import app.pwhs.blockads.ui.theme.TextSecondary
+import app.pwhs.blockads.utils.extractFaviconRootDomain
 import app.pwhs.blockads.utils.formatTimestamp
+import app.pwhs.blockads.utils.splitDomainForDisplay
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 
 internal object LogAppIconCache {
@@ -73,7 +75,8 @@ fun LogGroupCard(
     grouping: LogGrouping,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showWebsiteIcons: Boolean = false,
 ) {
     val context = LocalContext.current
     val appIcon: Drawable? = remember(group.packageName, grouping) {
@@ -130,14 +133,37 @@ fun LogGroupCard(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = group.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                if (grouping == LogGrouping.BY_DOMAIN) {
+                    val (subPrefix, rootDom) = remember(group.title) { splitDomainForDisplay(group.title) }
+                    val favDom = remember(group.title) { extractFaviconRootDomain(group.title) }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        DomainFavicon(
+                            faviconDomain = favDom,
+                            enabled = showWebsiteIcons,
+                            size = 15.dp
+                        )
+                        HighlightedDomainText(
+                            subdomainPrefix = subPrefix,
+                            rootDomain = rootDom,
+                            style = MaterialTheme.typography.bodyMedium,
+                            rootWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+                } else {
+                    Text(
+                        text = group.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),

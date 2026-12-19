@@ -30,11 +30,10 @@ object DnsLogExporter {
         if (!isBlocked) return "-"
         return when (blockedBy.uppercase()) {
             FilterListRepository.BLOCK_REASON_CUSTOM_RULE -> "Custom Rule"
-            FilterListRepository.BLOCK_REASON_SECURITY -> "Security Protection"
-            FilterListRepository.BLOCK_REASON_FIREWALL -> "Firewall"
+            FilterListRepository.BLOCK_REASON_FIREWALL, "CONNECTION" -> "Firewall"
             FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() -> "Upstream DNS"
             FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() -> "AI Shield"
-            FilterListRepository.BLOCK_REASON_FILTER_LIST -> "Filter List"
+            FilterListRepository.BLOCK_REASON_FILTER_LIST, FilterListRepository.BLOCK_REASON_SECURITY -> "Filter List"
             else -> {
                 if (blockedBy.isBlank()) {
                     "Blocked"

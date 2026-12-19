@@ -392,10 +392,10 @@ class HomeViewModel(
             } else {
                 val (name, cat) = when (key.lowercase()) {
                     "custom", "custom_rule" -> "Custom Rules" to "CUSTOM"
-                    "security" -> "Security Protection" to "SECURITY"
                     "firewall", "connection" -> "App Firewall" to "FIREWALL"
                     "upstream_dns" -> "Upstream DNS" to "DNS"
-                    "filter_list", "ad" -> "Ad & Tracker Filter" to "AD"
+                    "ai_shield" -> "AI Shield" to "AI_SHIELD"
+                    "filter_list", "ad", "security" -> "Filter List" to "AD"
                     else -> key to ""
                 }
                 BlockReasonStat(

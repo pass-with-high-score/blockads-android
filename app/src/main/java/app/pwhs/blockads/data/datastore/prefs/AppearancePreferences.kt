@@ -21,6 +21,7 @@ class AppearancePreferences(private val dataStore: DataStore<Preferences>) {
         val KEY_FLOATING_CAPSULE_NAV = booleanPreferencesKey("floating_capsule_nav")
         val KEY_LIQUID_GLASS_PRESET = stringPreferencesKey("liquid_glass_preset")
         val KEY_HOME_WIDGETS = stringPreferencesKey("home_widgets")
+        val KEY_SHOW_LOG_FAVICONS = booleanPreferencesKey("show_log_favicons")
 
         const val GLASS_PRESET_CLEAR = "clear"
         const val GLASS_PRESET_BALANCED = "balanced"
@@ -81,6 +82,7 @@ class AppearancePreferences(private val dataStore: DataStore<Preferences>) {
             prefs.remove(KEY_FLOATING_CAPSULE_NAV)
             prefs.remove(KEY_LIQUID_GLASS_PRESET)
             prefs.remove(KEY_HOME_WIDGETS)
+            prefs.remove(KEY_SHOW_LOG_FAVICONS)
         }
     }
 
@@ -118,6 +120,10 @@ class AppearancePreferences(private val dataStore: DataStore<Preferences>) {
 
     val homeWidgets: Flow<String?> = dataStore.data.map { prefs ->
         prefs[KEY_HOME_WIDGETS]
+    }
+
+    val showLogFavicons: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_SHOW_LOG_FAVICONS] ?: false
     }
 
     suspend fun setThemeMode(mode: String) {
@@ -171,6 +177,12 @@ class AppearancePreferences(private val dataStore: DataStore<Preferences>) {
     suspend fun setHomeWidgets(serialized: String) {
         dataStore.edit { prefs ->
             prefs[KEY_HOME_WIDGETS] = serialized
+        }
+    }
+
+    suspend fun setShowLogFavicons(show: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SHOW_LOG_FAVICONS] = show
         }
     }
 

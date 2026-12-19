@@ -24,22 +24,22 @@ interface DnsLogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: DnsLogEntry)
 
-    @Query("SELECT * FROM dns_logs ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM dns_logs ORDER BY id DESC LIMIT :limit")
     fun getAll(limit: Int = DEFAULT_LOG_LIMIT): Flow<List<DnsLogEntry>>
 
-    @Query("SELECT * FROM dns_logs WHERE isBlocked = 1 ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM dns_logs WHERE isBlocked = 1 ORDER BY id DESC LIMIT :limit")
     fun getBlockedOnly(limit: Int = DEFAULT_LOG_LIMIT): Flow<List<DnsLogEntry>>
 
-    @Query("SELECT * FROM dns_logs WHERE isBlocked = 0 ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM dns_logs WHERE isBlocked = 0 ORDER BY id DESC LIMIT :limit")
     fun getAllowedOnly(limit: Int = DEFAULT_LOG_LIMIT): Flow<List<DnsLogEntry>>
 
-    @Query("SELECT * FROM dns_logs WHERE timestamp > :since ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM dns_logs WHERE timestamp > :since ORDER BY id DESC LIMIT :limit")
     fun getAllSince(since: Long, limit: Int = DEFAULT_LOG_LIMIT): Flow<List<DnsLogEntry>>
 
-    @Query("SELECT * FROM dns_logs WHERE isBlocked = 1 AND timestamp > :since ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM dns_logs WHERE isBlocked = 1 AND timestamp > :since ORDER BY id DESC LIMIT :limit")
     fun getBlockedOnlySince(since: Long, limit: Int = DEFAULT_LOG_LIMIT): Flow<List<DnsLogEntry>>
 
-    @Query("SELECT * FROM dns_logs WHERE isBlocked = 0 AND timestamp > :since ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM dns_logs WHERE isBlocked = 0 AND timestamp > :since ORDER BY id DESC LIMIT :limit")
     fun getAllowedOnlySince(since: Long, limit: Int = DEFAULT_LOG_LIMIT): Flow<List<DnsLogEntry>>
 
     @Query("SELECT DISTINCT appName FROM dns_logs WHERE appName != '' ORDER BY appName ASC")
@@ -48,7 +48,7 @@ interface DnsLogDao {
     @Query("SELECT appName, MAX(packageName) AS packageName FROM dns_logs WHERE appName != '' AND packageName != '' GROUP BY appName")
     fun getDistinctAppPackages(): Flow<List<AppNamePackage>>
 
-    @Query("SELECT * FROM dns_logs ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM dns_logs ORDER BY id DESC LIMIT :limit")
     fun getRecentLogs(limit: Int): Flow<List<DnsLogEntry>>
 
     @Query("SELECT COUNT(*) FROM dns_logs WHERE isBlocked = 1")
@@ -94,7 +94,7 @@ interface DnsLogDao {
     @Query("DELETE FROM dns_logs WHERE timestamp < :beforeTimestamp")
     suspend fun deleteLogsOlderThan(beforeTimestamp: Long): Int
 
-    @Query("SELECT * FROM dns_logs WHERE isBlocked = 1 ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM dns_logs WHERE isBlocked = 1 ORDER BY id DESC LIMIT :limit")
     fun getRecentBlocked(limit: Int = 5): Flow<List<DnsLogEntry>>
 
     @Query(
@@ -225,7 +225,7 @@ interface DnsLogDao {
         SELECT * FROM dns_logs WHERE isBlocked = 1
         AND (INSTR(',' || blockedBy || ',', ',' || :reason || ',') > 0
              OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason))
-        ORDER BY timestamp DESC
+        ORDER BY id DESC
         LIMIT :limit
         """
     )
@@ -236,7 +236,7 @@ interface DnsLogDao {
         SELECT * FROM dns_logs WHERE isBlocked = 1 AND timestamp > :since
         AND (INSTR(',' || blockedBy || ',', ',' || :reason || ',') > 0
              OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason))
-        ORDER BY timestamp DESC
+        ORDER BY id DESC
         LIMIT :limit
         """
     )
