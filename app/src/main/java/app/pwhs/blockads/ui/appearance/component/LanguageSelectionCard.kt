@@ -1,6 +1,7 @@
 package app.pwhs.blockads.ui.appearance.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,13 +27,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.ui.component.CountryFlag
 import app.pwhs.blockads.ui.settings.component.SettingIconBadge
 import app.pwhs.blockads.ui.settings.component.SettingsCard
 
 private data class LanguageItem(
     val labelRes: Int,
     val langCode: String,
-    val emoji: String? = null,
+    val countryCode: String? = null,
     val icon: ImageVector? = null
 )
 
@@ -45,27 +47,27 @@ fun LanguageSelectionCard(
     val languages = remember {
         listOf(
             LanguageItem(R.string.settings_lang_system, AppPreferences.LANGUAGE_SYSTEM, icon = Icons.Default.SettingsBrightness),
-            LanguageItem(R.string.settings_lang_en, AppPreferences.LANGUAGE_EN, emoji = "🇺🇸"),
-            LanguageItem(R.string.settings_lang_ar, AppPreferences.LANGUAGE_AR, emoji = "🇸🇦"),
-            LanguageItem(R.string.settings_lang_cs, AppPreferences.LANGUAGE_CS, emoji = "🇨🇿"),
-            LanguageItem(R.string.settings_lang_de, AppPreferences.LANGUAGE_DE, emoji = "🇩🇪"),
-            LanguageItem(R.string.settings_lang_es, AppPreferences.LANGUAGE_ES, emoji = "🇪🇸"),
-            LanguageItem(R.string.settings_lang_fr, AppPreferences.LANGUAGE_FR, emoji = "🇫🇷"),
-            LanguageItem(R.string.settings_lang_in, AppPreferences.LANGUAGE_IN, emoji = "🇮🇩"),
-            LanguageItem(R.string.settings_lang_it, AppPreferences.LANGUAGE_IT, emoji = "🇮🇹"),
-            LanguageItem(R.string.settings_lang_iw, AppPreferences.LANGUAGE_IW, emoji = "🇮🇱"),
-            LanguageItem(R.string.settings_lang_ja, AppPreferences.LANGUAGE_JA, emoji = "🇯🇵"),
-            LanguageItem(R.string.settings_lang_kk, AppPreferences.LANGUAGE_KK, emoji = "🇰🇿"),
-            LanguageItem(R.string.settings_lang_ko, AppPreferences.LANGUAGE_KO, emoji = "🇰🇷"),
-            LanguageItem(R.string.settings_lang_pl, AppPreferences.LANGUAGE_PL, emoji = "🇵🇱"),
-            LanguageItem(R.string.settings_lang_pt_br, AppPreferences.LANGUAGE_PT_BR, emoji = "🇧🇷"),
-            LanguageItem(R.string.settings_lang_ru, AppPreferences.LANGUAGE_RU, emoji = "🇷🇺"),
-            LanguageItem(R.string.settings_lang_th, AppPreferences.LANGUAGE_TH, emoji = "🇹🇭"),
-            LanguageItem(R.string.settings_lang_tr, AppPreferences.LANGUAGE_TR, emoji = "🇹🇷"),
-            LanguageItem(R.string.settings_lang_hu, AppPreferences.LANGUAGE_HU, emoji = "🇭🇺"),
-            LanguageItem(R.string.settings_lang_uk, AppPreferences.LANGUAGE_UK, emoji = "🇺🇦"),
-            LanguageItem(R.string.settings_lang_vi, AppPreferences.LANGUAGE_VI, emoji = "🇻🇳"),
-            LanguageItem(R.string.settings_lang_zh, AppPreferences.LANGUAGE_ZH, emoji = "🇨🇳"),
+            LanguageItem(R.string.settings_lang_en, AppPreferences.LANGUAGE_EN, countryCode = "us"),
+            LanguageItem(R.string.settings_lang_ar, AppPreferences.LANGUAGE_AR, countryCode = "sa"),
+            LanguageItem(R.string.settings_lang_cs, AppPreferences.LANGUAGE_CS, countryCode = "cz"),
+            LanguageItem(R.string.settings_lang_de, AppPreferences.LANGUAGE_DE, countryCode = "de"),
+            LanguageItem(R.string.settings_lang_es, AppPreferences.LANGUAGE_ES, countryCode = "es"),
+            LanguageItem(R.string.settings_lang_fr, AppPreferences.LANGUAGE_FR, countryCode = "fr"),
+            LanguageItem(R.string.settings_lang_in, AppPreferences.LANGUAGE_IN, countryCode = "id"),
+            LanguageItem(R.string.settings_lang_it, AppPreferences.LANGUAGE_IT, countryCode = "it"),
+            LanguageItem(R.string.settings_lang_iw, AppPreferences.LANGUAGE_IW, countryCode = "il"),
+            LanguageItem(R.string.settings_lang_ja, AppPreferences.LANGUAGE_JA, countryCode = "jp"),
+            LanguageItem(R.string.settings_lang_kk, AppPreferences.LANGUAGE_KK, countryCode = "kz"),
+            LanguageItem(R.string.settings_lang_ko, AppPreferences.LANGUAGE_KO, countryCode = "kr"),
+            LanguageItem(R.string.settings_lang_pl, AppPreferences.LANGUAGE_PL, countryCode = "pl"),
+            LanguageItem(R.string.settings_lang_pt_br, AppPreferences.LANGUAGE_PT_BR, countryCode = "br"),
+            LanguageItem(R.string.settings_lang_ru, AppPreferences.LANGUAGE_RU, countryCode = "ru"),
+            LanguageItem(R.string.settings_lang_th, AppPreferences.LANGUAGE_TH, countryCode = "th"),
+            LanguageItem(R.string.settings_lang_tr, AppPreferences.LANGUAGE_TR, countryCode = "tr"),
+            LanguageItem(R.string.settings_lang_hu, AppPreferences.LANGUAGE_HU, countryCode = "hu"),
+            LanguageItem(R.string.settings_lang_uk, AppPreferences.LANGUAGE_UK, countryCode = "ua"),
+            LanguageItem(R.string.settings_lang_vi, AppPreferences.LANGUAGE_VI, countryCode = "vn"),
+            LanguageItem(R.string.settings_lang_zh, AppPreferences.LANGUAGE_ZH, countryCode = "cn"),
         )
     }
 
@@ -87,11 +89,22 @@ fun LanguageSelectionCard(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SettingIconBadge(
-                        icon = item.icon,
-                        emoji = item.emoji,
-                        tint = if (isSelected) badgeTint else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (item.countryCode != null) {
+                        Box(
+                            modifier = Modifier.size(36.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CountryFlag(
+                                countryCode = item.countryCode,
+                                size = 30.dp
+                            )
+                        }
+                    } else {
+                        SettingIconBadge(
+                            icon = item.icon,
+                            tint = if (isSelected) badgeTint else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Spacer(modifier = Modifier.width(14.dp))
                     Text(
                         text = stringResource(item.labelRes),
