@@ -503,7 +503,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     val aiDomainShieldThreshold: Flow<Float> = dataStore.data.map { prefs ->
-        prefs[KEY_AI_DOMAIN_SHIELD_THRESHOLD] ?: 0.70f
+        prefs[KEY_AI_DOMAIN_SHIELD_THRESHOLD] ?: 0.75f
     }
 
     suspend fun getAiDomainShieldThresholdSnapshot(): Float = aiDomainShieldThreshold.first()

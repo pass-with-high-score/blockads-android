@@ -77,7 +77,7 @@ fun AiShieldSettingsDialog(
                 isLoading -> stringResource(R.string.settings_ai_downloading)
                 modelInfo.isDownloaded -> {
                     val size = Formatter.formatShortFileSize(context, modelInfo.fileSizeBytes)
-                    "${stringResource(R.string.ai_shield_status_ready, modelInfo.version ?: "v7")} · $size"
+                    "${stringResource(R.string.ai_shield_status_ready, modelInfo.version ?: "v12")} · $size"
                 }
                 else -> stringResource(R.string.ai_shield_not_downloaded)
             }
@@ -133,9 +133,9 @@ fun AiShieldSettingsDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val presets = listOf(
-                    Triple(0.80f, R.string.ai_shield_sensitivity_safe, "80%"),
-                    Triple(0.70f, R.string.ai_shield_sensitivity_balanced, "70%"),
-                    Triple(0.60f, R.string.ai_shield_sensitivity_strict, "60%")
+                    Triple(0.85f, R.string.ai_shield_sensitivity_safe, "85%"),
+                    Triple(0.75f, R.string.ai_shield_sensitivity_balanced, "75%"),
+                    Triple(0.65f, R.string.ai_shield_sensitivity_strict, "65%")
                 )
                 presets.forEach { (value, labelRes, pct) ->
                     val selected = abs(threshold - value) < 0.03f

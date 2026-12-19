@@ -74,7 +74,7 @@ fun SettingsScreen(
         initialValue = TvPreferences.ROUTING_MODE_DIRECT
     )
     val aiShieldEnabled by tvPrefs.aiDomainShieldEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val aiShieldThreshold by tvPrefs.aiDomainShieldThreshold.collectAsStateWithLifecycle(initialValue = 0.70f)
+    val aiShieldThreshold by tvPrefs.aiDomainShieldThreshold.collectAsStateWithLifecycle(initialValue = 0.75f)
     val aiDownloadManager: app.pwhs.blockadstv.data.remote.AiModelDownloadManager = koinInject()
 
     var isUpdatingFilters by remember { mutableStateOf(false) }
@@ -220,7 +220,7 @@ fun SettingsScreen(
             // AI Domain Shield (Beta)
             item {
                 val aiSub = if (aiShieldEnabled) {
-                    "${stringResource(R.string.ai_shield_status_ready, aiDownloadManager.getInstalledVersion() ?: "v7")} · ${(aiShieldThreshold * 100).toInt()}%"
+                    "${stringResource(R.string.ai_shield_status_ready, aiDownloadManager.getInstalledVersion() ?: "v12")} · ${(aiShieldThreshold * 100).toInt()}%"
                 } else {
                     stringResource(R.string.settings_ai_domain_shield_desc)
                 }

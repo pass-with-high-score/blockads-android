@@ -187,7 +187,7 @@ fun AiShieldScreenContent(
                                 uiState.isLoading -> stringResource(R.string.settings_ai_downloading)
                                 uiState.isModelDownloaded -> stringResource(
                                     R.string.ai_shield_status_ready,
-                                    uiState.modelVersion ?: "v7"
+                                    uiState.modelVersion ?: "v12"
                                 )
                                 else -> stringResource(R.string.ai_shield_not_downloaded)
                             },
@@ -244,9 +244,9 @@ fun AiShieldScreenContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 val presets = listOf(
-                                    Triple(0.80f, R.string.ai_shield_sensitivity_safe, "80%"),
-                                    Triple(0.70f, R.string.ai_shield_sensitivity_balanced, "70%"),
-                                    Triple(0.60f, R.string.ai_shield_sensitivity_strict, "60%")
+                                    Triple(0.85f, R.string.ai_shield_sensitivity_safe, "85%"),
+                                    Triple(0.75f, R.string.ai_shield_sensitivity_balanced, "75%"),
+                                    Triple(0.65f, R.string.ai_shield_sensitivity_strict, "65%")
                                 )
                                 presets.forEach { (value, labelRes, pct) ->
                                     val selected = abs(uiState.threshold - value) < 0.03f

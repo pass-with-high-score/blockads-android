@@ -5,21 +5,26 @@ import org.json.JSONObject
 
 /**
  * Dynamic classifier metadata parsed from `model_meta.json` downloaded alongside
- * `adblock_trees.bin`, allowing OTA updates to keywords and thresholds without app releases.
+ * `adblock_trees.bin` and `adblock_char_ngram.bin`, allowing OTA updates to keywords
+ * and thresholds without app releases.
  */
 data class AiModelConfig(
-    val version: String = "v7",
+    val version: String = "v12_hybrid_char_ngram",
     val decisionThreshold: Float = DEFAULT_THRESHOLD,
+    val charNgramFile: String? = DEFAULT_CHAR_NGRAM_FILE,
     val adRoots: List<String> = DEFAULT_AD_ROOTS,
     val subAdTokens: Set<String> = DEFAULT_SUB_AD_TOKENS,
     val benignAdWords: Set<String> = DEFAULT_BENIGN_AD_WORDS,
+    val benignAdsSuffixes: List<String> = DEFAULT_BENIGN_ADS_SUFFIXES,
+    val benignAdsWords: Set<String> = DEFAULT_BENIGN_ADS_WORDS,
     val benignSubPrefixes: Set<String> = DEFAULT_BENIGN_SUB_PREFIXES,
     val suspiciousTlds: List<String> = DEFAULT_SUSPICIOUS_TLDS,
     val brandNames: Set<String> = DEFAULT_BRAND_NAMES,
     val phishingKeywords: Set<String> = DEFAULT_PHISHING_KEYWORDS
 ) {
     companion object {
-        const val DEFAULT_THRESHOLD = 0.70f
+        const val DEFAULT_THRESHOLD = 0.75f
+        const val DEFAULT_CHAR_NGRAM_FILE = "adblock_char_ngram.bin"
 
         fun fromJson(rawJson: String): AiModelConfig {
             val obj = JSONObject(rawJson)
@@ -27,12 +32,17 @@ data class AiModelConfig(
                 version = obj.optString("version", DEFAULT.version).ifBlank { DEFAULT.version },
                 decisionThreshold = obj.optDouble("decision_threshold", DEFAULT_THRESHOLD.toDouble())
                     .toFloat().coerceIn(0.1f, 0.99f),
+                charNgramFile = obj.optString("char_ngram_file").trim().ifEmpty { null },
                 adRoots = obj.optJSONArray("ad_roots")?.toStringList()?.ifEmpty { null }
                     ?: DEFAULT_AD_ROOTS,
                 subAdTokens = obj.optJSONArray("sub_ad_tokens")?.toStringSet()?.ifEmpty { null }
                     ?: DEFAULT_SUB_AD_TOKENS,
                 benignAdWords = obj.optJSONArray("benign_ad_words")?.toStringSet()?.ifEmpty { null }
                     ?: DEFAULT_BENIGN_AD_WORDS,
+                benignAdsSuffixes = obj.optJSONArray("benign_ads_suffixes")?.toStringList()?.ifEmpty { null }
+                    ?: DEFAULT_BENIGN_ADS_SUFFIXES,
+                benignAdsWords = obj.optJSONArray("benign_ads_words")?.toStringSet()?.ifEmpty { null }
+                    ?: DEFAULT_BENIGN_ADS_WORDS,
                 benignSubPrefixes = obj.optJSONArray("benign_sub_prefixes")?.toStringSet()?.ifEmpty { null }
                     ?: DEFAULT_BENIGN_SUB_PREFIXES,
                 suspiciousTlds = obj.optJSONArray("suspicious_tlds")?.toStringList()?.ifEmpty { null }
@@ -54,65 +64,82 @@ data class AiModelConfig(
         private fun JSONArray.toStringSet(): Set<String> = toStringList().toHashSet()
 
         val DEFAULT_BENIGN_SUB_PREFIXES = setOf(
-            "account", "api", "app", "assets", "auth", "blog", "cdn", "cloud",
-            "dev", "direct", "docs", "download", "en", "forum", "help", "img",
-            "login", "m", "mail", "media", "my", "news", "pay", "portal",
-            "s3", "secure", "shop", "static", "store", "support", "upload",
-            "vi", "web", "www"
+            "account", "adblock", "api", "app", "assets", "auth", "beta", "blog",
+            "calendar", "cdn", "chat", "cloud", "code", "console", "content",
+            "dashboard", "dev", "dht", "direct", "dl", "docs", "download", "drive",
+            "en", "files", "forum", "git", "grs", "help", "hub", "ime", "img",
+            "login", "m", "mail", "maps", "media", "mirror", "mirrors", "music",
+            "my", "news", "pay", "photos", "play", "portal", "quotes", "raw",
+            "registry", "releases", "repo", "s3", "search", "secure", "shop",
+            "static", "status", "storage", "store", "support", "sync", "upload",
+            "vi", "video", "watch", "web", "wiki", "ws", "www"
         )
 
         val DEFAULT_AD_ROOTS = listOf(
-            "adservice", "adserver", "pagead", "doubleclick", "syndicat", "telemetry",
-            "adnxs", "pixel", "pxl", "track", "trck", "analytic", "metric", "banner",
-            "popunder", "popup", "affiliat", "adzerk", "outbrain", "taboola", "criteo",
-            "adjust", "appsflyer", "kochava", "singular", "clevertap", "mixpanel",
-            "hotjar", "amplitude", "scorecardresearch", "moatads",
-            "applovin", "pangle", "tiktokpangle", "pglstatp", "mintegral", "mtgglobals",
-            "rayjump", "unityads", "moloco", "vungle", "inmobi", "ironsource",
-            "inneractive", "adcolony", "chartboost", "tapjoy", "startapp", "fyber",
-            "liftoff", "bidmachine", "pubmatic", "openx", "rubicon", "appnexus",
-            "bidswitch", "smartadserver", "smaato", "admob", "mopub", "mediation",
-            "mediate", "fundingchoices",
-            "appcenter", "crashlytics", "firebaselogging", "appmeasurement",
-            "flurry", "tenjin", "bugsnag", "fullstory", "quantserve", "chartbeat",
-            "samsungads", "partnerads", "iadsdk", "offerwall", "metrika",
-            "mistat", "logservice", "logser", "logbak"
+            "adcolony", "adjust", "admob", "adnxs", "adserver", "adservice",
+            "adzerk", "affiliat", "amplitude", "analytic", "appcenter", "applovin",
+            "applvn", "appmeasurement", "appnexus", "appsflyer", "banner",
+            "bidmachine", "bidswitch", "bugsnag", "chartbeat", "chartboost",
+            "clevertap", "crashlytics", "criteo", "doubleclick", "firebaselogging",
+            "flurry", "fullstory", "fundingchoices", "fyber", "hotjar", "iadsdk",
+            "inmobi", "inneractive", "ironsource", "kochava", "liftoff", "logbak",
+            "logser", "logservice", "mediate", "mediation", "metric", "metrika",
+            "mintegral", "mistat", "mixpanel", "moatads", "moloco", "mopub",
+            "mtgglobals", "offerwall", "openx", "outbrain", "pagead", "pangle",
+            "partnerads", "pglstatp", "popunder", "popup", "pubmatic", "pxl",
+            "quantserve", "rayjump", "rubicon", "samsungads", "scorecardresearch",
+            "singular", "smaato", "smartadserver", "startapp", "syndication",
+            "taboola", "tapjoy", "telemetry", "tenjin", "tiktokpangle", "tracking",
+            "trck", "unityads", "vungle"
         )
 
         val DEFAULT_SUB_AD_TOKENS = setOf(
-            "ad", "ads", "adn", "adq", "adx", "dsp", "ssp", "rtb", "trk", "trck",
-            "pxl", "hb", "events", "event", "log", "logging", "observe", "aria", "sdkapi",
-            "sdkopmetrics", "beacon", "telemetry", "metrics", "analytics",
-            "mediation", "mediate", "mtg"
+            "ad", "adn", "adq", "ads", "adx", "analytics", "aria", "beacon",
+            "dsp", "event", "events", "log", "logging", "mediate", "mediation",
+            "metrics", "mtg", "observe", "pixel", "pxl", "rtb", "sdkapi",
+            "sdkopmetrics", "ssp", "telemetry", "track", "tracking", "trck", "trk"
         )
 
         val DEFAULT_BENIGN_AD_WORDS = setOf(
-            "adblock", "adguard", "admin", "address", "adult", "advice", "adventure", "admission",
-            "advance", "adopt", "admit", "adobe", "add", "addition", "adapt",
-            "adjacent", "adjuster", "adequate", "admire", "advocate"
+            "adapt", "adaway", "adblock", "adcb", "adclear", "add", "addition",
+            "address", "adelaide", "adelfi", "adequate", "adfree", "adguard",
+            "adjacent", "adjuster", "admin", "admire", "admission", "admit",
+            "adobe", "adopt", "adrules", "adskip", "adtidy", "adult", "advance",
+            "advanzia", "advcash", "adventure", "advice", "advocate", "adyen"
+        )
+
+        val DEFAULT_BENIGN_ADS_SUFFIXES = listOf(
+            "loads", "roads", "heads", "reads", "leads", "steads",
+            "lads", "mads", "uads", "iads", "nads"
+        )
+
+        val DEFAULT_BENIGN_ADS_WORDS = setOf(
+            "ballads", "breads", "broads", "dreads", "dryads", "farads",
+            "gonads", "kneads", "monads", "myriads", "nomads", "pleads",
+            "salads", "spreads", "squads", "threads", "treads", "triads"
         )
 
         val DEFAULT_SUSPICIOUS_TLDS = listOf(
-            ".work", ".fit", ".surf", ".review", ".asia", ".tokyo", ".cn",
-            ".monster", ".info", ".xn--czru2d", ".xyz", ".top", ".click",
-            ".link", ".loan", ".buzz", ".gq", ".cf", ".ga", ".ml", ".tk",
-            ".men", ".stream", ".date", ".zip", ".mov", ".cam", ".site",
-            ".live", ".online", ".icu", ".cyou", ".party", ".trade", ".racing",
-            ".win", ".bid", ".vip", ".uno", ".rest", ".sbs", ".cfd", ".quest",
-            ".beauty", ".hair", ".skin", ".mom", ".bar", ".degree", ".best", ".casa"
+            ".bar", ".beauty", ".best", ".bid", ".buzz", ".cam", ".casa", ".cf",
+            ".cfd", ".click", ".cyou", ".date", ".degree", ".fit", ".ga", ".gq",
+            ".hair", ".icu", ".info", ".link", ".live", ".loan", ".men", ".ml",
+            ".mom", ".monster", ".mov", ".online", ".party", ".quest", ".racing",
+            ".rest", ".review", ".sbs", ".site", ".skin", ".stream", ".surf",
+            ".tk", ".tokyo", ".top", ".trade", ".uno", ".vip", ".win", ".work",
+            ".xn--czru2d", ".xyz", ".zip"
         )
 
         val DEFAULT_BRAND_NAMES = setOf(
-            "google", "apple", "paypal", "microsoft", "facebook", "amazon",
-            "netflix", "instagram", "twitter", "telegram", "binance", "coinbase",
-            "vietcombank", "techcombank", "mbbank", "vpbank", "bidv", "agribank",
-            "shopee", "lazada", "tiki", "zalo", "metamask", "whatsapp"
+            "agribank", "amazon", "apple", "bidv", "binance", "coinbase",
+            "facebook", "google", "instagram", "lazada", "mbbank", "metamask",
+            "microsoft", "netflix", "paypal", "shopee", "techcombank", "telegram",
+            "tiki", "twitter", "vietcombank", "vpbank", "whatsapp", "zalo"
         )
 
         val DEFAULT_PHISHING_KEYWORDS = setOf(
-            "login", "verify", "account", "security", "signin", "auth", "update",
-            "banking", "wallet", "recover", "confirm", "support", "alert", "secure",
-            "billing", "invoice", "validate", "customer", "portal"
+            "account", "alert", "auth", "banking", "billing", "confirm",
+            "customer", "invoice", "login", "portal", "recover", "secure",
+            "security", "signin", "support", "update", "validate", "verify", "wallet"
         )
 
         val DEFAULT = AiModelConfig()
