@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Model AI kustom berhasil diimpor</string>
     <string name="ai_shield_import_failed">File model BTRE tidak valid</string>
     <string name="ai_shield_deleted">Model AI dihapus</string>
+    <string name="settings_nav_preview_title">Pratinjau Navigasi</string>
+    <string name="settings_nav_preview_desc">Ketuk tab untuk melihat pratinjau tata letak langsung</string>
+    <string name="settings_nav_tabs_title">Tab Navigasi</string>
+    <string name="settings_nav_tabs_desc">Seret untuk mengurutkan ulang atau ketuk di bawah untuk menambah (2–5)</string>
+    <string name="settings_nav_tabs_available">Tab Tersedia</string>
+    <string name="settings_nav_tabs_max_hint">Maksimum 5 tab tercapai. Hapus satu untuk menambah lainnya.</string>
+    <string name="settings_nav_tabs_pinned">Disematkan</string>
+    <string name="settings_nav_tabs_reset">Reset</string>
+    <string name="settings_nav_label_mode">Tampilan Label Tab</string>
+    <string name="settings_nav_label_mode_always">Selalu tampilkan</string>
+    <string name="settings_nav_label_mode_selected">Hanya yang dipilih</string>
+    <string name="settings_nav_label_mode_hidden">Ikon saja</string>
+    <string name="settings_nav_start_tab">Tab Awal Default</string>
+    <string name="settings_nav_start_tab_desc">Pilih tab yang dibuka saat aplikasi diluncurkan</string>
 </resources>

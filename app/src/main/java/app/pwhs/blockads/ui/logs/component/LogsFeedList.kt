@@ -37,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
+import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
+import app.pwhs.blockads.ui.component.LocalTabReselectTrigger
 import app.pwhs.blockads.data.entities.DnsLogEntry
 import app.pwhs.blockads.ui.logs.data.LogGroup
 import app.pwhs.blockads.ui.logs.data.LogGrouping
@@ -111,6 +113,16 @@ fun LogsFeedList(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val unknownAppLabel = stringResource(R.string.log_unknown_app)
+    val reselectTrigger = LocalTabReselectTrigger.current
+
+    LaunchedEffect(reselectTrigger) {
+        if (reselectTrigger > 0) {
+            if (listState.firstVisibleItemIndex > 10) {
+                listState.scrollToItem(8)
+            }
+            listState.animateScrollToItem(0)
+        }
+    }
 
     val isAtTop by remember {
         derivedStateOf {
@@ -259,7 +271,9 @@ fun LogsFeedList(
                 }
             }
 
-            item(key = "footer_spacer") { Spacer(modifier = Modifier.height(84.dp)) }
+            item(key = "footer_spacer") {
+                Spacer(modifier = Modifier.height(84.dp + LocalFloatingBottomBarPadding.current))
+            }
         }
 
         AnimatedVisibility(

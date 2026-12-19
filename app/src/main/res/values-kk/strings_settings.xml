@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Арнайы AI моделі импортталды</string>
     <string name="ai_shield_import_failed">Жарамсыз BTRE модель файлы</string>
     <string name="ai_shield_deleted">AI моделі жойылды</string>
+    <string name="settings_nav_preview_title">Навигацияны алдын ала қарау</string>
+    <string name="settings_nav_preview_desc">Орналасуды көру үшін қойындыларды түртіңіз</string>
+    <string name="settings_nav_tabs_title">Навигация қойындылары</string>
+    <string name="settings_nav_tabs_desc">Қайта реттеу үшін сүйреңіз немесе қосу үшін төменде түртіңіз (2–5)</string>
+    <string name="settings_nav_tabs_available">Қолжетімді қойындылар</string>
+    <string name="settings_nav_tabs_max_hint">Ең көбі 5 қойынды. Жаңасын қосу үшін біреуін өшіріңіз.</string>
+    <string name="settings_nav_tabs_pinned">Бекітілген</string>
+    <string name="settings_nav_tabs_reset">Қалпына келтіру</string>
+    <string name="settings_nav_label_mode">Қойынды атауларын көрсету</string>
+    <string name="settings_nav_label_mode_always">Әрқашан көрсету</string>
+    <string name="settings_nav_label_mode_selected">Тек таңдалғаны</string>
+    <string name="settings_nav_label_mode_hidden">Тек белгішелер</string>
+    <string name="settings_nav_start_tab">Әдепкі бастапқы қойынды</string>
+    <string name="settings_nav_start_tab_desc">Қолданба ашылғанда көрінетін қойындыны таңдаңыз</string>
 </resources>

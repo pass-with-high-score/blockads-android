@@ -63,17 +63,20 @@ fun LogTopBar(
     onOpenRetentionSettings: () -> Unit = {},
     showWebsiteIcons: Boolean = false,
     onToggleWebsiteIcons: () -> Unit = {},
+    showBackButton: Boolean = true,
 ) {
     var showOverflowMenu by remember { mutableStateOf(false) }
 
     TopAppBar(
         modifier = modifier,
         navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
-                Icon(
-                    imageVector = if (selectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.accessibility_navigate_back)
-                )
+            if (selectionMode || showBackButton) {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(
+                        imageVector = if (selectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.accessibility_navigate_back)
+                    )
+                }
             }
         },
         title = {

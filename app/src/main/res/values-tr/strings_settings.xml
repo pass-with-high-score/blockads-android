@@ -463,4 +463,18 @@ Veri toplama yok. İzleme yok.&quot;</string>
     <string name="ai_shield_import_success">Özel AI modeli içe aktarıldı</string>
     <string name="ai_shield_import_failed">Geçersiz BTRE model dosyası</string>
     <string name="ai_shield_deleted">AI modeli silindi</string>
+    <string name="settings_nav_preview_title">Gezinme Önizlemesi</string>
+    <string name="settings_nav_preview_desc">Düzeni canlı önizlemek için sekmelere dokunun</string>
+    <string name="settings_nav_tabs_title">Gezinme Sekmeleri</string>
+    <string name="settings_nav_tabs_desc">Sıralamak için sürükleyin veya eklemek için aşağıya dokunun (2–5)</string>
+    <string name="settings_nav_tabs_available">Kullanılabilir Sekmeler</string>
+    <string name="settings_nav_tabs_max_hint">En fazla 5 sekme sınırına ulaşıldı. Yeni eklemek için birini kaldırın.</string>
+    <string name="settings_nav_tabs_pinned">Sabitlendi</string>
+    <string name="settings_nav_tabs_reset">Sıfırla</string>
+    <string name="settings_nav_label_mode">Sekme Etiketleri</string>
+    <string name="settings_nav_label_mode_always">Her zaman göster</string>
+    <string name="settings_nav_label_mode_selected">Yalnızca seçili</string>
+    <string name="settings_nav_label_mode_hidden">Yalnızca simgeler</string>
+    <string name="settings_nav_start_tab">Varsayılan Başlangıç Sekmesi</string>
+    <string name="settings_nav_start_tab_desc">Uygulama açıldığında gösterilecek sekmeyi seçin</string>
 </resources>

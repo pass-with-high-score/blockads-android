@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Modelo de IA personalizado importado</string>
     <string name="ai_shield_import_failed">Archivo de modelo BTRE no válido</string>
     <string name="ai_shield_deleted">Modelo de IA eliminado</string>
+    <string name="settings_nav_preview_title">Vista previa de navegación</string>
+    <string name="settings_nav_preview_desc">Toca las pestañas para previsualizar el diseño en vivo</string>
+    <string name="settings_nav_tabs_title">Pestañas de navegación</string>
+    <string name="settings_nav_tabs_desc">Arrastra para reordenar o toca abajo para añadir (2–5)</string>
+    <string name="settings_nav_tabs_available">Pestañas disponibles</string>
+    <string name="settings_nav_tabs_max_hint">Máximo de 5 pestañas alcanzado. Quita una para añadir otra.</string>
+    <string name="settings_nav_tabs_pinned">Fijada</string>
+    <string name="settings_nav_tabs_reset">Restablecer</string>
+    <string name="settings_nav_label_mode">Etiquetas de pestañas</string>
+    <string name="settings_nav_label_mode_always">Mostrar siempre</string>
+    <string name="settings_nav_label_mode_selected">Solo seleccionada</string>
+    <string name="settings_nav_label_mode_hidden">Solo iconos</string>
+    <string name="settings_nav_start_tab">Pestaña inicial predeterminada</string>
+    <string name="settings_nav_start_tab_desc">Elige qué pestaña se abre al iniciar la aplicación</string>
 </resources>

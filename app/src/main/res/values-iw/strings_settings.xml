@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">מודל AI מותאם אישית יובא בהצלחה</string>
     <string name="ai_shield_import_failed">קובץ מודל BTRE לא תקין</string>
     <string name="ai_shield_deleted">מודל ה-AI נמחק</string>
+    <string name="settings_nav_preview_title">תצוגה מקדימה של הניווט</string>
+    <string name="settings_nav_preview_desc">הקש על הכרטיסיות כדי לצפות בפריסה בזמן אמת</string>
+    <string name="settings_nav_tabs_title">כרטיסיות ניווט</string>
+    <string name="settings_nav_tabs_desc">גרור כדי לסדר מחדש או הקש למטה כדי להוסיף (2–5)</string>
+    <string name="settings_nav_tabs_available">כרטיסיות זמינות</string>
+    <string name="settings_nav_tabs_max_hint">הגעת למקסימום של 5 כרטיסיות. הסר אחת כדי להוסיף אחרת.</string>
+    <string name="settings_nav_tabs_pinned">מוצמדת</string>
+    <string name="settings_nav_tabs_reset">איפוס</string>
+    <string name="settings_nav_label_mode">תצוגת תוויות</string>
+    <string name="settings_nav_label_mode_always">הצג תמיד</string>
+    <string name="settings_nav_label_mode_selected">נבחרת בלבד</string>
+    <string name="settings_nav_label_mode_hidden">סמלים בלבד</string>
+    <string name="settings_nav_start_tab">כרטיסיית פתיחה</string>
+    <string name="settings_nav_start_tab_desc">בחר איזו כרטיסייה תיפתח בהפעלת האפליקציה</string>
 </resources>

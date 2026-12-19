@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.MainActivity
 import app.pwhs.blockads.R
+import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
 import org.koin.androidx.compose.koinViewModel
 import timber.log.Timber
 
@@ -65,6 +66,7 @@ fun TailscaleScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
+    isEmbeddedInPane: Boolean = false,
     viewModel: TailscaleViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -127,12 +129,12 @@ fun TailscaleScreen(
 
     Scaffold(
         modifier = modifier,
-        contentWindowInsets = if (showBackButton) androidx.compose.material3.ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = if (!isEmbeddedInPane) androidx.compose.material3.ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             androidx.compose.material3.TopAppBar(
                 title = { Text(stringResource(R.string.tailscale_title)) },
-                windowInsets = if (showBackButton) androidx.compose.material3.TopAppBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
+                windowInsets = if (!isEmbeddedInPane) androidx.compose.material3.TopAppBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
@@ -281,7 +283,7 @@ fun TailscaleScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(32.dp)) }
+            item { Spacer(modifier = Modifier.height(32.dp + LocalFloatingBottomBarPadding.current)) }
         }
 
         if (showSettingsSheet) {

@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Пользовательская ИИ-модель импортирована</string>
     <string name="ai_shield_import_failed">Недопустимый файл модели BTRE</string>
     <string name="ai_shield_deleted">ИИ-модель удалена</string>
+    <string name="settings_nav_preview_title">Предпросмотр навигации</string>
+    <string name="settings_nav_preview_desc">Нажимайте на вкладки для предпросмотра макета</string>
+    <string name="settings_nav_tabs_title">Вкладки навигации</string>
+    <string name="settings_nav_tabs_desc">Перетаскивайте для сортировки или нажмите ниже, чтобы добавить (2–5)</string>
+    <string name="settings_nav_tabs_available">Доступные вкладки</string>
+    <string name="settings_nav_tabs_max_hint">Достигнут лимит в 5 вкладок. Удалите одну, чтобы добавить другую.</string>
+    <string name="settings_nav_tabs_pinned">Закреплено</string>
+    <string name="settings_nav_tabs_reset">Сбросить</string>
+    <string name="settings_nav_label_mode">Отображение подписей</string>
+    <string name="settings_nav_label_mode_always">Всегда показывать</string>
+    <string name="settings_nav_label_mode_selected">Только выбранная</string>
+    <string name="settings_nav_label_mode_hidden">Только иконки</string>
+    <string name="settings_nav_start_tab">Стартовая вкладка</string>
+    <string name="settings_nav_start_tab_desc">Выберите вкладку, открывающуюся при запуске приложения</string>
 </resources>

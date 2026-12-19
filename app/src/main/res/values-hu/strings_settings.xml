@@ -484,4 +484,18 @@
     <string name="ai_shield_import_success">Egyéni AI modell importálva</string>
     <string name="ai_shield_import_failed">Érvénytelen BTRE modellfájl</string>
     <string name="ai_shield_deleted">AI modell törölve</string>
+    <string name="settings_nav_preview_title">Navigáció előnézete</string>
+    <string name="settings_nav_preview_desc">Koppints a fülekre az elrendezés élő előnézetéhez</string>
+    <string name="settings_nav_tabs_title">Navigációs fülek</string>
+    <string name="settings_nav_tabs_desc">Húzd az átrendezéshez, vagy koppints lent a hozzáadáshoz (2–5)</string>
+    <string name="settings_nav_tabs_available">Elérhető fülek</string>
+    <string name="settings_nav_tabs_max_hint">Elérted a maximum 5 fület. Távolíts el egyet új hozzáadásához.</string>
+    <string name="settings_nav_tabs_pinned">Rögzítve</string>
+    <string name="settings_nav_tabs_reset">Alaphelyzet</string>
+    <string name="settings_nav_label_mode">Fülfeliratok megjelenítése</string>
+    <string name="settings_nav_label_mode_always">Mindig látható</string>
+    <string name="settings_nav_label_mode_selected">Csak a kijelölt</string>
+    <string name="settings_nav_label_mode_hidden">Csak ikonok</string>
+    <string name="settings_nav_start_tab">Alapértelmezett kezdőfül</string>
+    <string name="settings_nav_start_tab_desc">Válaszd ki az alkalmazás indításakor megnyíló fület</string>
 </resources>

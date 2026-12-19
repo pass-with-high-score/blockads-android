@@ -513,5 +513,19 @@
     <string name="ai_shield_import_success">Custom AI model imported successfully</string>
     <string name="ai_shield_import_failed">Invalid BTRE model file</string>
     <string name="ai_shield_deleted">AI model deleted</string>
+    <string name="settings_nav_preview_title">Navigation Preview</string>
+    <string name="settings_nav_preview_desc">Tap tabs to preview your layout live</string>
+    <string name="settings_nav_tabs_title">Navigation Tabs</string>
+    <string name="settings_nav_tabs_desc">Drag handles to reorder or tap chips below to add tabs (2–5)</string>
+    <string name="settings_nav_tabs_available">Available Tabs</string>
+    <string name="settings_nav_tabs_max_hint">Maximum of 5 tabs reached. Remove one to add another.</string>
+    <string name="settings_nav_tabs_pinned">Pinned</string>
+    <string name="settings_nav_tabs_reset">Reset</string>
+    <string name="settings_nav_label_mode">Tab Label Display</string>
+    <string name="settings_nav_label_mode_always">Always show</string>
+    <string name="settings_nav_label_mode_selected">Selected only</string>
+    <string name="settings_nav_label_mode_hidden">Icons only</string>
+    <string name="settings_nav_start_tab">Default Start Tab</string>
+    <string name="settings_nav_start_tab_desc">Choose which tab opens when launching the app</string>
 </resources>
 

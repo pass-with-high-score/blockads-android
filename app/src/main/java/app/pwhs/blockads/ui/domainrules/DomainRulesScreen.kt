@@ -72,6 +72,8 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun DomainRulesScreen(
     modifier: Modifier = Modifier,
+    canNavigateBack: Boolean = false,
+    onNavigateBack: () -> Unit = {},
     viewModel: DomainRulesViewModel = koinViewModel()
 ) {
     val profileFilterRules by viewModel.profileFilterRules.collectAsStateWithLifecycle()
@@ -204,7 +206,9 @@ fun DomainRulesScreen(
                 },
                 onOpenPresets = { showPresetSheet = true },
                 onOpenDocs = { showRuleDocSheet = true },
-                onOpenImport = { showImportDialog = true }
+                onOpenImport = { showImportDialog = true },
+                canNavigateBack = canNavigateBack,
+                onNavigateBack = onNavigateBack
             )
         },
         floatingActionButton = {

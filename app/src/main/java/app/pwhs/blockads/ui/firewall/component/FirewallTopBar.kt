@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
@@ -51,12 +52,24 @@ fun FirewallTopBar(
     onRefresh: () -> Unit,
     onToggleAllUserApps: () -> Unit,
     onToggleAllSystemApps: () -> Unit,
+    canNavigateBack: Boolean = false,
+    onNavigateBack: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showMenuDropdown by remember { mutableStateOf(false) }
 
     TopAppBar(
         modifier = modifier,
+        navigationIcon = {
+            if (canNavigateBack) {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.accessibility_navigate_back)
+                    )
+                }
+            }
+        },
         title = {
             Column {
                 Text(

@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">นำเข้าโมเดล AI แบบกำหนดเองแล้ว</string>
     <string name="ai_shield_import_failed">ไฟล์โมเดล BTRE ไม่ถูกต้อง</string>
     <string name="ai_shield_deleted">ลบโมเดล AI แล้ว</string>
+    <string name="settings_nav_preview_title">ตัวอย่างแถบนำทาง</string>
+    <string name="settings_nav_preview_desc">แตะแท็บเพื่อดูตัวอย่างเลย์เอาต์แบบเรียลไทม์</string>
+    <string name="settings_nav_tabs_title">แท็บนำทาง</string>
+    <string name="settings_nav_tabs_desc">ลากเพื่อจัดลำดับใหม่ หรือแตะด้านล่างเพื่อเพิ่มแท็บ (2–5)</string>
+    <string name="settings_nav_tabs_available">แท็บที่ใช้ได้</string>
+    <string name="settings_nav_tabs_max_hint">ครบสูงสุด 5 แท็บแล้ว ลบออกหนึ่งแท็บเพื่อเพิ่มใหม่</string>
+    <string name="settings_nav_tabs_pinned">ปักหมุด</string>
+    <string name="settings_nav_tabs_reset">รีเซ็ต</string>
+    <string name="settings_nav_label_mode">การแสดงป้ายชื่อแท็บ</string>
+    <string name="settings_nav_label_mode_always">แสดงเสมอ</string>
+    <string name="settings_nav_label_mode_selected">เฉพาะที่เลือก</string>
+    <string name="settings_nav_label_mode_hidden">ไอคอนเท่านั้น</string>
+    <string name="settings_nav_start_tab">แท็บเริ่มต้น</string>
+    <string name="settings_nav_start_tab_desc">เลือกแท็บที่จะเปิดเมื่อเริ่มแอป</string>
 </resources>

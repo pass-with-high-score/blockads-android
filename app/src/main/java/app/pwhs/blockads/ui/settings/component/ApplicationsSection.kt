@@ -18,6 +18,8 @@ import app.pwhs.blockads.R
 fun ApplicationsSection(
     onNavigateToAppManagement: () -> Unit,
     onNavigateToTrustedNetworks: () -> Unit = {},
+    showFirewallSetting: Boolean = false,
+    onNavigateToFirewall: () -> Unit = {},
     excludeLan: Boolean = true,
     onSetExcludeLan: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
@@ -41,6 +43,17 @@ fun ApplicationsSection(
                     desc = stringResource(R.string.app_management_desc),
                     onClick = onNavigateToAppManagement
                 )
+
+                if (showFirewallSetting) {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
+                    SettingItem(
+                        iconPainter = painterResource(R.drawable.ic_fire),
+                        iconTint = Color(0xFFDC2626),
+                        title = stringResource(R.string.firewall_title),
+                        desc = stringResource(R.string.backup_cat_firewall_desc),
+                        onClick = onNavigateToFirewall
+                    )
+                }
 
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
 

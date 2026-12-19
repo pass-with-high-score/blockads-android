@@ -3,6 +3,7 @@ package app.pwhs.blockads.ui.appearance
 import android.app.Application
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.ui.MainDispatcherRule
+import app.pwhs.blockads.ui.data.BottomBarScreen
 import app.pwhs.blockads.ui.keepHot
 import app.pwhs.blockads.utils.LocaleHelper
 import io.mockk.Runs
@@ -32,11 +33,19 @@ class AppearanceViewModelTest {
     private val language = MutableStateFlow(AppPreferences.LANGUAGE_SYSTEM)
     private val accent = MutableStateFlow(AppPreferences.ACCENT_GREEN)
     private val labels = MutableStateFlow(true)
+    private val labelMode = MutableStateFlow(AppPreferences.NAV_LABEL_MODE_ALWAYS)
+    private val secondaryTab = MutableStateFlow(AppPreferences.BOTTOM_NAV_TAB_AUTO)
+    private val customTabs = MutableStateFlow<String?>(null)
+    private val startTab = MutableStateFlow(BottomBarScreen.Home.id)
     private val appPrefs: AppPreferences = mockk(relaxed = true) {
         every { themeMode } returns theme
         every { appLanguage } returns language
         every { accentColor } returns accent
         every { showBottomNavLabels } returns labels
+        every { bottomNavLabelMode } returns labelMode
+        every { bottomNavSecondaryTab } returns secondaryTab
+        every { bottomNavTabs } returns customTabs
+        every { bottomNavStartTab } returns startTab
     }
     private val vm by lazy { AppearanceViewModel(appPrefs, mockk<Application>(relaxed = true)) }
 
@@ -82,5 +91,49 @@ class AppearanceViewModelTest {
             LocaleHelper.setLocale(any(), AppPreferences.LANGUAGE_JA)
         }
         verify(exactly = 1) { LocaleHelper.setLocale(any(), any()) }
+    }
+
+    @Test
+    fun `bottom nav tab add, remove, move, and reset read live prefs without active collectors`() = runTest {
+        customTabs.value = "home,logs,dns,settings"
+        startTab.value = "logs"
+
+        vm.addBottomNavTab(BottomBarScreen.AiShield)
+        coVerify { appPrefs.setBottomNavTabs("home,logs,dns,ai_shield,settings") }
+
+        vm.moveBottomNavTab(1, 2)
+        coVerify { appPrefs.setBottomNavTabs("home,dns,logs,settings") }
+
+        vm.removeBottomNavTab(BottomBarScreen.Home)
+        coVerify(exactly = 0) { appPrefs.setBottomNavTabs("logs,dns,settings") }
+
+        vm.removeBottomNavTab(BottomBarScreen.Logs)
+        coVerify {
+            appPrefs.setBottomNavTabs("home,dns,settings")
+            appPrefs.setBottomNavStartTab("home")
+        }
+
+        vm.setBottomNavLabelMode(AppPreferences.NAV_LABEL_MODE_SELECTED)
+        coVerify { appPrefs.setBottomNavLabelMode(AppPreferences.NAV_LABEL_MODE_SELECTED) }
+
+        vm.resetBottomNavTabs()
+        coVerify {
+            appPrefs.setBottomNavTabs(null)
+            appPrefs.setBottomNavStartTab("home")
+        }
+    }
+
+    @Test
+    fun `removing then adding a tab persists sequential updates without collectors`() = runTest {
+        io.mockk.coEvery { appPrefs.setBottomNavTabs(any()) } answers {
+            customTabs.value = firstArg()
+        }
+        customTabs.value = "home,filter,domain_rules,firewall,settings"
+
+        vm.removeBottomNavTab(BottomBarScreen.DomainRule)
+        assertEquals("home,filter,firewall,settings", customTabs.value)
+
+        vm.addBottomNavTab(BottomBarScreen.Logs)
+        assertEquals("home,filter,firewall,logs,settings", customTabs.value)
     }
 }

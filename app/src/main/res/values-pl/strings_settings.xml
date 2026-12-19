@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Zaimportowano własny model AI</string>
     <string name="ai_shield_import_failed">Nieprawidłowy plik modelu BTRE</string>
     <string name="ai_shield_deleted">Usunięto model AI</string>
+    <string name="settings_nav_preview_title">Podgląd nawigacji</string>
+    <string name="settings_nav_preview_desc">Dotknij zakładek, aby podejrzeć układ na żywo</string>
+    <string name="settings_nav_tabs_title">Zakładki nawigacji</string>
+    <string name="settings_nav_tabs_desc">Przeciągnij, aby zmienić kolejność, lub dotknij poniżej, aby dodać (2–5)</string>
+    <string name="settings_nav_tabs_available">Dostępne zakładki</string>
+    <string name="settings_nav_tabs_max_hint">Osiągnięto limit 5 zakładek. Usuń jedną, aby dodać kolejną.</string>
+    <string name="settings_nav_tabs_pinned">Przypięta</string>
+    <string name="settings_nav_tabs_reset">Resetuj</string>
+    <string name="settings_nav_label_mode">Etykiety zakładek</string>
+    <string name="settings_nav_label_mode_always">Zawsze pokazuj</string>
+    <string name="settings_nav_label_mode_selected">Tylko aktywna</string>
+    <string name="settings_nav_label_mode_hidden">Tylko ikony</string>
+    <string name="settings_nav_start_tab">Domyślna zakładka startowa</string>
+    <string name="settings_nav_start_tab_desc">Wybierz zakładkę otwieraną po uruchomieniu aplikacji</string>
 </resources>

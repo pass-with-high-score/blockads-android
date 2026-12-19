@@ -104,8 +104,12 @@ fun SettingsScreen(
     onNavigateToGeoIp: () -> Unit = { },
     onNavigateToAiShield: () -> Unit = { },
     onNavigateToFilterSetup: () -> Unit = { },
+    onNavigateToFirewall: () -> Unit = { },
+    onNavigateToDomainRules: () -> Unit = { },
     hasVpnInBottomBar: Boolean = false,
     hasFilterInBottomBar: Boolean = false,
+    hasFirewallInBottomBar: Boolean = true,
+    hasDomainRulesInBottomBar: Boolean = true,
     externalDetailPane: SettingsDetailPane? = null,
     onExternalDetailPaneConsumed: () -> Unit = {},
 ) {
@@ -241,6 +245,8 @@ fun SettingsScreen(
                             if (isListDetail) activeDetailPane = SettingsDetailPane.TRUSTED_NETWORKS
                             else onNavigateToTrustedNetworks()
                         },
+                        showFirewallSetting = !hasFirewallInBottomBar,
+                        onNavigateToFirewall = onNavigateToFirewall,
                         excludeLan = excludeLan,
                         onSetExcludeLan = { viewModel.setExcludeLan(it) }
                     )
@@ -253,7 +259,9 @@ fun SettingsScreen(
                         autoUpdateEnabled = autoUpdateEnabled,
                         filterBuildMode = filterBuildMode,
                         showFilterListSetting = !hasFilterInBottomBar,
+                        showDomainRulesSetting = !hasDomainRulesInBottomBar,
                         onNavigateToFilterSetup = onNavigateToFilterSetup,
+                        onNavigateToDomainRules = onNavigateToDomainRules,
                         onSetFilterBuildMode = { viewModel.setFilterBuildMode(it) },
                         onSetAutoUpdateWifiOnly = { viewModel.setAutoUpdateWifiOnly(it) },
                         onSetAutoUpdateFrequency = { viewModel.setAutoUpdateFrequency(it) },

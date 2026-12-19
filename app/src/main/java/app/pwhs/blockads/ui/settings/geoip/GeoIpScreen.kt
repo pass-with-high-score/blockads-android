@@ -62,6 +62,7 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.settings.component.SectionHeader
 import app.pwhs.blockads.ui.settings.component.SettingItem
 import app.pwhs.blockads.ui.settings.component.SettingsCard
+import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
 import app.pwhs.blockads.ui.settings.component.SettingsToggleItem
 import org.koin.androidx.compose.koinViewModel
 import java.text.DateFormat
@@ -70,6 +71,7 @@ import java.util.Date
 
 @Composable
 fun GeoIpScreen(
+    canNavigateBack: Boolean = true,
     onNavigateBack: () -> Unit,
     viewModel: GeoIpViewModel = koinViewModel()
 ) {
@@ -88,6 +90,7 @@ fun GeoIpScreen(
     GeoIpScreenContent(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
+        canNavigateBack = canNavigateBack,
         onNavigateBack = onNavigateBack,
         onIntent = viewModel::processIntent
     )
@@ -98,6 +101,7 @@ fun GeoIpScreen(
 fun GeoIpScreenContent(
     uiState: GeoIpUiState,
     snackbarHostState: SnackbarHostState,
+    canNavigateBack: Boolean = true,
     onNavigateBack: () -> Unit,
     onIntent: (GeoIpUiIntent) -> Unit
 ) {
@@ -121,11 +125,13 @@ fun GeoIpScreenContent(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.accessibility_navigate_back)
-                        )
+                    if (canNavigateBack) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.accessibility_navigate_back)
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -234,7 +240,7 @@ fun GeoIpScreenContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp + LocalFloatingBottomBarPadding.current))
         }
     }
 

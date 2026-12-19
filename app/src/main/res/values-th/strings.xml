@@ -203,4 +203,11 @@
     <string name="update_action_background">ดาวน์โหลดในพื้นหลัง</string>
     <string name="update_notification_channel_name">อัปเดตแอป</string>
     <string name="update_notification_tap_to_install">แตะเพื่อติดตั้งอัปเดต</string>
+    <string name="nav_dns">DNS</string>
+    <string name="nav_ai_shield">เกราะ AI</string>
+    <string name="nav_apps">แอป</string>
+    <string name="nav_https">HTTPS</string>
+    <string name="nav_tailscale">Tailscale</string>
+    <string name="nav_geoip">GeoIP</string>
+    <string name="nav_trusted_wifi">Wi-Fi</string>
 </resources>

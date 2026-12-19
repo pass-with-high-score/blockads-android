@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">カスタムAIモデルをインポートしました</string>
     <string name="ai_shield_import_failed">無効なBTREモデルファイルです</string>
     <string name="ai_shield_deleted">AIモデルを削除しました</string>
+    <string name="settings_nav_preview_title">ナビゲーションプレビュー</string>
+    <string name="settings_nav_preview_desc">タブをタップしてレイアウトを確認できます</string>
+    <string name="settings_nav_tabs_title">ナビゲーションタブ</string>
+    <string name="settings_nav_tabs_desc">ドラッグで並べ替え、下のチップをタップして追加（2〜5個）</string>
+    <string name="settings_nav_tabs_available">利用可能なタブ</string>
+    <string name="settings_nav_tabs_max_hint">タブは最大5個です。追加するには1つ削除してください。</string>
+    <string name="settings_nav_tabs_pinned">固定</string>
+    <string name="settings_nav_tabs_reset">リセット</string>
+    <string name="settings_nav_label_mode">ラベル表示</string>
+    <string name="settings_nav_label_mode_always">常に表示</string>
+    <string name="settings_nav_label_mode_selected">選択中のみ</string>
+    <string name="settings_nav_label_mode_hidden">アイコンのみ</string>
+    <string name="settings_nav_start_tab">起動時のタブ</string>
+    <string name="settings_nav_start_tab_desc">アプリ起動時に最初に開くタブを選択します</string>
 </resources>

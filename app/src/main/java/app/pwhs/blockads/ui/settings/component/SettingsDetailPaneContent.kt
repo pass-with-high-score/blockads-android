@@ -40,6 +40,7 @@ fun SettingsDetailPaneContent(
     when (activeDetailPane) {
         SettingsDetailPane.DNS_PROVIDER -> DnsProviderScreen(
             showBackButton = false,
+            isEmbeddedInPane = true,
             onNavigateBack = {}
         )
         SettingsDetailPane.DNS_RESPONSE_TYPE -> DnsResponseTypePane(
@@ -106,14 +107,22 @@ fun SettingsDetailPaneContent(
             selectedValue = updateChannel,
             onSelect = { viewModel.setUpdateChannel(it) }
         )
-        SettingsDetailPane.APP_MANAGEMENT -> AppManagementScreen(onNavigateBack = {})
-        SettingsDetailPane.TRUSTED_NETWORKS -> TrustedNetworksScreen(onNavigateBack = {})
+        SettingsDetailPane.APP_MANAGEMENT -> AppManagementScreen(
+            canNavigateBack = false,
+            onNavigateBack = {}
+        )
+        SettingsDetailPane.TRUSTED_NETWORKS -> TrustedNetworksScreen(
+            canNavigateBack = false,
+            onNavigateBack = {}
+        )
         SettingsDetailPane.TAILSCALE -> TailscaleScreen(
             showBackButton = false,
+            isEmbeddedInPane = true,
             onNavigateBack = {}
         )
         SettingsDetailPane.HTTPS_FILTERING -> HttpsFilteringScreen(
             showBackButton = false,
+            isEmbeddedInPane = true,
             onNavigateBack = {},
             onNavigateToWizard = onNavigateToCertWizard,
             onNavigateToDebugLogs = { onChangeDetailPane(SettingsDetailPane.HTTPS_DEBUG_LOGS) },
@@ -129,8 +138,14 @@ fun SettingsDetailPaneContent(
         SettingsDetailPane.HTTPS_SKIPPED_DOMAINS -> HttpsSkippedDomainsScreen(
             onNavigateBack = { onChangeDetailPane(SettingsDetailPane.HTTPS_SETTINGS) }
         )
-        SettingsDetailPane.GEO_IP -> GeoIpScreen(onNavigateBack = {})
-        SettingsDetailPane.AI_SHIELD -> AiShieldScreen(onNavigateBack = {})
+        SettingsDetailPane.GEO_IP -> GeoIpScreen(
+            canNavigateBack = false,
+            onNavigateBack = {}
+        )
+        SettingsDetailPane.AI_SHIELD -> AiShieldScreen(
+            canNavigateBack = false,
+            onNavigateBack = {}
+        )
         SettingsDetailPane.APPEARANCE_THEME -> AppearanceThemeScreen(
             showBackButton = false,
             onNavigateBack = {}

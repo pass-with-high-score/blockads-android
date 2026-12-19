@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
 import app.pwhs.blockads.service.TrustedNetworkManager
+import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
 import app.pwhs.blockads.ui.settings.component.SectionHeader
 import app.pwhs.blockads.ui.settings.component.SettingIconBadge
 import app.pwhs.blockads.ui.settings.component.SettingsCard
@@ -69,6 +70,7 @@ import org.koin.androidx.compose.koinViewModel
 fun TrustedNetworksScreen(
     modifier: Modifier = Modifier,
     viewModel: TrustedNetworksViewModel = koinViewModel(),
+    canNavigateBack: Boolean = true,
     onNavigateBack: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -151,8 +153,10 @@ fun TrustedNetworksScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.trusted_networks_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back))
+                    if (canNavigateBack) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -369,7 +373,7 @@ fun TrustedNetworksScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp + LocalFloatingBottomBarPadding.current))
 
             SectionHeader(
                 title = stringResource(R.string.trusted_networks_list_header)
@@ -462,7 +466,7 @@ fun TrustedNetworksScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp + LocalFloatingBottomBarPadding.current))
         }
     }
 }

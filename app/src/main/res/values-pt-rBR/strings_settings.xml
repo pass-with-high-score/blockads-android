@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Modelo de IA personalizado importado</string>
     <string name="ai_shield_import_failed">Arquivo de modelo BTRE inválido</string>
     <string name="ai_shield_deleted">Modelo de IA excluído</string>
+    <string name="settings_nav_preview_title">Prévia da navegação</string>
+    <string name="settings_nav_preview_desc">Toque nas abas para visualizar o layout ao vivo</string>
+    <string name="settings_nav_tabs_title">Abas de navegação</string>
+    <string name="settings_nav_tabs_desc">Arraste para reordenar ou toque abaixo para adicionar (2–5)</string>
+    <string name="settings_nav_tabs_available">Abas disponíveis</string>
+    <string name="settings_nav_tabs_max_hint">Máximo de 5 abas atingido. Remova uma para adicionar outra.</string>
+    <string name="settings_nav_tabs_pinned">Fixada</string>
+    <string name="settings_nav_tabs_reset">Redefinir</string>
+    <string name="settings_nav_label_mode">Exibição de rótulos</string>
+    <string name="settings_nav_label_mode_always">Sempre mostrar</string>
+    <string name="settings_nav_label_mode_selected">Somente selecionada</string>
+    <string name="settings_nav_label_mode_hidden">Somente ícones</string>
+    <string name="settings_nav_start_tab">Aba inicial padrão</string>
+    <string name="settings_nav_start_tab_desc">Escolha qual aba abrir ao iniciar o aplicativo</string>
 </resources>

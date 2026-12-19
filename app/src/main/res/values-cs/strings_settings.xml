@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Vlastní AI model byl importován</string>
     <string name="ai_shield_import_failed">Neplatný soubor modelu BTRE</string>
     <string name="ai_shield_deleted">AI model smazán</string>
+    <string name="settings_nav_preview_title">Náhled navigace</string>
+    <string name="settings_nav_preview_desc">Klepnutím na karty zobrazíte živý náhled rozložení</string>
+    <string name="settings_nav_tabs_title">Navigační karty</string>
+    <string name="settings_nav_tabs_desc">Přetažením změňte pořadí nebo klepnutím přidejte karty (2–5)</string>
+    <string name="settings_nav_tabs_available">Dostupné karty</string>
+    <string name="settings_nav_tabs_max_hint">Dosaženo maxima 5 karet. Odeberte jednu pro přidání další.</string>
+    <string name="settings_nav_tabs_pinned">Připnuto</string>
+    <string name="settings_nav_tabs_reset">Obnovit</string>
+    <string name="settings_nav_label_mode">Zobrazení popisků karet</string>
+    <string name="settings_nav_label_mode_always">Vždy zobrazit</string>
+    <string name="settings_nav_label_mode_selected">Pouze vybraná</string>
+    <string name="settings_nav_label_mode_hidden">Pouze ikony</string>
+    <string name="settings_nav_start_tab">Výchozí úvodní karta</string>
+    <string name="settings_nav_start_tab_desc">Vyberte kartu, která se otevře při spuštění aplikace</string>
 </resources>

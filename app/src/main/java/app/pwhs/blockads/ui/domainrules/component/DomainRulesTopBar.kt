@@ -3,6 +3,7 @@ package app.pwhs.blockads.ui.domainrules.component
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
@@ -47,7 +48,9 @@ fun DomainRulesTopBar(
     onBulkDelete: () -> Unit,
     onOpenPresets: () -> Unit,
     onOpenDocs: () -> Unit,
-    onOpenImport: () -> Unit
+    onOpenImport: () -> Unit,
+    canNavigateBack: Boolean = false,
+    onNavigateBack: () -> Unit = {}
 ) {
     var showOverflowMenu by remember { mutableStateOf(false) }
 
@@ -58,6 +61,13 @@ fun DomainRulesTopBar(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.settings_cancel)
+                    )
+                }
+            } else if (canNavigateBack) {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.accessibility_navigate_back)
                     )
                 }
             }

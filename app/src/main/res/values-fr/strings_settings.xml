@@ -512,4 +512,18 @@
     <string name="ai_shield_import_success">Modèle IA personnalisé importé</string>
     <string name="ai_shield_import_failed">Fichier modèle BTRE invalide</string>
     <string name="ai_shield_deleted">Modèle IA supprimé</string>
+    <string name="settings_nav_preview_title">Aperçu de la navigation</string>
+    <string name="settings_nav_preview_desc">Appuyez sur les onglets pour prévisualiser la disposition</string>
+    <string name="settings_nav_tabs_title">Onglets de navigation</string>
+    <string name="settings_nav_tabs_desc">Glissez pour réorganiser ou appuyez ci-dessous pour ajouter (2–5)</string>
+    <string name="settings_nav_tabs_available">Onglets disponibles</string>
+    <string name="settings_nav_tabs_max_hint">Maximum de 5 onglets atteint. Retirez-en un pour en ajouter un autre.</string>
+    <string name="settings_nav_tabs_pinned">Épinglé</string>
+    <string name="settings_nav_tabs_reset">Réinitialiser</string>
+    <string name="settings_nav_label_mode">Affichage des libellés</string>
+    <string name="settings_nav_label_mode_always">Toujours afficher</string>
+    <string name="settings_nav_label_mode_selected">Sélectionné uniquement</string>
+    <string name="settings_nav_label_mode_hidden">Icônes uniquement</string>
+    <string name="settings_nav_start_tab">Onglet de démarrage par défaut</string>
+    <string name="settings_nav_start_tab_desc">Choisissez l\'onglet affiché à l\'ouverture de l\'application</string>
 </resources>

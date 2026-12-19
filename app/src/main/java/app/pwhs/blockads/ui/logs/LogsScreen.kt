@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.DnsLogEntry
+import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
 import app.pwhs.blockads.ui.component.UndoSnackbarHost
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.ui.event.UiEventEffect
@@ -86,6 +87,7 @@ fun LogsScreen(
     initialFilterStatus: LogFilterStatus = LogFilterStatus.ALL,
     initialSearchQuery: String = "",
     viewModel: LogViewModel = koinViewModel(),
+    canNavigateBack: Boolean = true,
     onNavigateBack: () -> Unit = { },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -161,6 +163,7 @@ fun LogsScreen(
         floatingActionButton = {
             if (!uiState.selectionMode) {
                 FloatingActionButton(
+                    modifier = Modifier.padding(bottom = LocalFloatingBottomBarPadding.current),
                     onClick = { showFilterSheet = true },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -216,7 +219,8 @@ fun LogsScreen(
                 showWebsiteIcons = uiState.showLogFavicons,
                 onToggleWebsiteIcons = {
                     viewModel.onIntent(LogsUiIntent.SetShowLogFavicons(!uiState.showLogFavicons))
-                }
+                },
+                showBackButton = canNavigateBack
             )
         }
     ) { innerPadding ->

@@ -79,15 +79,17 @@ fun FloatingCapsuleBottomBar(
     screens: List<BottomBarScreen>,
     currentTab: BottomBarScreen,
     firewallEnabled: Boolean,
-    showLabels: Boolean,
+    labelMode: String = AppPreferences.NAV_LABEL_MODE_HIDDEN,
+    applyNavigationBarsPadding: Boolean = true,
     onSelectTab: (BottomBarScreen) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val barHeight = if (showLabels) 64.dp else 56.dp
+    val hasAnyLabel = labelMode != AppPreferences.NAV_LABEL_MODE_HIDDEN
+    val barHeight = if (hasAnyLabel) 64.dp else 56.dp
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
+            .then(if (applyNavigationBarsPadding) Modifier.navigationBarsPadding() else Modifier)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -95,7 +97,7 @@ fun FloatingCapsuleBottomBar(
             val innerPadding = 4.dp
             val tabWidth = (maxWidth - innerPadding * 2) / screens.size.coerceAtLeast(1)
             FloatingCapsuleTrack(
-                screens, currentTab, firewallEnabled, showLabels, horizontal = true,
+                screens, currentTab, firewallEnabled, labelMode, horizontal = true,
                 innerPadding = innerPadding, containerSpan = maxWidth, itemStep = tabWidth,
                 shape = CircleShape, cornerRadius = null, onSelectTab = onSelectTab, modifier = Modifier.fillMaxSize(),
             )
@@ -108,12 +110,13 @@ fun FloatingCapsuleNavigationRail(
     screens: List<BottomBarScreen>,
     currentTab: BottomBarScreen,
     firewallEnabled: Boolean,
-    showLabels: Boolean,
+    labelMode: String = AppPreferences.NAV_LABEL_MODE_HIDDEN,
     onSelectTab: (BottomBarScreen) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val railWidth = if (showLabels) 84.dp else 64.dp
-    val itemHeight = if (showLabels) 64.dp else 56.dp
+    val hasAnyLabel = labelMode != AppPreferences.NAV_LABEL_MODE_HIDDEN
+    val railWidth = if (hasAnyLabel) 84.dp else 64.dp
+    val itemHeight = if (hasAnyLabel) 64.dp else 56.dp
     val innerPadding = 4.dp
     val totalHeight = itemHeight * screens.size.coerceAtLeast(1) + innerPadding * 2
     val cornerRadius = itemHeight / 2 + innerPadding
@@ -122,7 +125,7 @@ fun FloatingCapsuleNavigationRail(
         contentAlignment = Alignment.Center,
     ) {
         FloatingCapsuleTrack(
-            screens, currentTab, firewallEnabled, showLabels, horizontal = false,
+            screens, currentTab, firewallEnabled, labelMode, horizontal = false,
             innerPadding = innerPadding, containerSpan = totalHeight, itemStep = itemHeight,
             shape = RoundedCornerShape(cornerRadius), cornerRadius = cornerRadius, onSelectTab = onSelectTab,
             modifier = Modifier.width(railWidth).height(totalHeight),
@@ -135,7 +138,7 @@ private fun FloatingCapsuleTrack(
     screens: List<BottomBarScreen>,
     currentTab: BottomBarScreen,
     firewallEnabled: Boolean,
-    showLabels: Boolean,
+    labelMode: String,
     horizontal: Boolean,
     innerPadding: Dp,
     containerSpan: Dp,
@@ -278,17 +281,21 @@ private fun FloatingCapsuleTrack(
 
                 val renderTabs: @Composable (Modifier) -> Unit = { itemModifier ->
                     screens.forEachIndexed { index, screen ->
+                        val isSelected = index == motion.highlightedIndex
+                        val showItemLabel = labelMode == AppPreferences.NAV_LABEL_MODE_ALWAYS ||
+                            (labelMode == AppPreferences.NAV_LABEL_MODE_SELECTED && isSelected)
                         CapsuleTabItem(
-                            screen, index == motion.highlightedIndex, motion.isPressed && index == motion.highlightedIndex,
-                            firewallEnabled, showLabels, { onSelectTab(screen) }, itemModifier,
+                            screen, isSelected, motion.isPressed && isSelected,
+                            firewallEnabled, showItemLabel, { onSelectTab(screen) }, itemModifier,
                         )
                     }
                 }
                 val iconsStateHash = motion.highlightedIndex * 31 +
                     (if (motion.isPressed) 17 else 0) +
                     (if (firewallEnabled) 7 else 0) +
-                    (if (showLabels) 3 else 0) +
-                    screens.size * 131
+                    labelMode.hashCode() * 3 +
+                    screens.size * 131 +
+                    screens.hashCode()
                 val iconsRecordModifier = Modifier
                     .fillMaxSize()
                     .zIndex(0.5f)
@@ -437,7 +444,7 @@ private fun FloatingCapsuleBottomBarPreview() {
                 screens = listOf(BottomBarScreen.Home, BottomBarScreen.FilterSetup, BottomBarScreen.Firewall, BottomBarScreen.DomainRule, BottomBarScreen.Settings),
                 currentTab = BottomBarScreen.Home,
                 firewallEnabled = true,
-                showLabels = false,
+                labelMode = AppPreferences.NAV_LABEL_MODE_HIDDEN,
                 onSelectTab = {},
             )
         }

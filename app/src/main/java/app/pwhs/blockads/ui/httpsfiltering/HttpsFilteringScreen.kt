@@ -56,6 +56,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
+import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
 import app.pwhs.blockads.ui.httpsfiltering.component.BrowserRow
 import app.pwhs.blockads.ui.httpsfiltering.component.CertificateStatusCard
 import app.pwhs.blockads.ui.httpsfiltering.component.ExplanationCard
@@ -71,6 +72,7 @@ fun HttpsFilteringScreen(
     onNavigateToSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
+    isEmbeddedInPane: Boolean = false,
     viewModel: HttpsFilteringViewModel = koinViewModel()
 ) {
     val isEnabled by viewModel.isEnabled.collectAsStateWithLifecycle()
@@ -161,11 +163,11 @@ fun HttpsFilteringScreen(
 
     Scaffold(
         modifier = modifier,
-        contentWindowInsets = if (showBackButton) androidx.compose.material3.ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = if (!isEmbeddedInPane) androidx.compose.material3.ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.https_filtering_title)) },
-                windowInsets = if (showBackButton) TopAppBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
+                windowInsets = if (!isEmbeddedInPane) TopAppBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
                 navigationIcon = {
                     if (showBackButton) {
                         IconButton(onClick = onNavigateBack) {
@@ -319,7 +321,7 @@ fun HttpsFilteringScreen(
                 }
 
                 // Bottom spacer
-                item { Spacer(modifier = Modifier.height(32.dp)) }
+                item { Spacer(modifier = Modifier.height(32.dp + LocalFloatingBottomBarPadding.current)) }
                 }
             }
         }

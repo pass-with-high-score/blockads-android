@@ -68,4 +68,34 @@ class AppearancePreferencesTest {
         prefs.reset()
         assertNull(prefs.homeWidgets.first())
     }
+
+    @Test
+    fun `bottom nav customization preferences round trip, sync label flag, and reset`() = runTest {
+        assertNull(prefs.bottomNavTabs.first())
+        assertEquals(AppearancePreferences.NAV_LABEL_MODE_ALWAYS, prefs.bottomNavLabelMode.first())
+        assertEquals("home", prefs.bottomNavStartTab.first())
+
+        prefs.setBottomNavTabs("home,logs,dns,settings")
+        prefs.setBottomNavLabelMode(AppearancePreferences.NAV_LABEL_MODE_SELECTED)
+        prefs.setBottomNavStartTab("logs")
+
+        assertEquals("home,logs,dns,settings", prefs.bottomNavTabs.first())
+        assertEquals(AppearancePreferences.NAV_LABEL_MODE_SELECTED, prefs.bottomNavLabelMode.first())
+        assertTrue(prefs.showBottomNavLabels.first())
+        assertEquals("logs", prefs.bottomNavStartTab.first())
+
+        prefs.setBottomNavLabelMode(AppearancePreferences.NAV_LABEL_MODE_HIDDEN)
+        assertFalse(prefs.showBottomNavLabels.first())
+
+        prefs.setShowBottomNavLabels(true)
+        assertEquals(AppearancePreferences.NAV_LABEL_MODE_ALWAYS, prefs.bottomNavLabelMode.first())
+
+        prefs.setBottomNavTabs("")
+        assertNull(prefs.bottomNavTabs.first())
+
+        prefs.reset()
+        assertNull(prefs.bottomNavTabs.first())
+        assertEquals(AppearancePreferences.NAV_LABEL_MODE_ALWAYS, prefs.bottomNavLabelMode.first())
+        assertEquals("home", prefs.bottomNavStartTab.first())
+    }
 }

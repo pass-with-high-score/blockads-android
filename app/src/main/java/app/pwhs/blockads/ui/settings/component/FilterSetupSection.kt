@@ -28,7 +28,9 @@ fun FilterSetupSection(
     autoUpdateEnabled: Boolean,
     filterBuildMode: String = AppPreferences.BUILD_MODE_ONLINE,
     showFilterListSetting: Boolean = true,
+    showDomainRulesSetting: Boolean = false,
     onNavigateToFilterSetup: () -> Unit = {},
+    onNavigateToDomainRules: () -> Unit = {},
     onSetFilterBuildMode: (String) -> Unit = {},
     onSetAutoUpdateWifiOnly: (Boolean) -> Unit = {},
     onSetAutoUpdateFrequency: (String) -> Unit = {},
@@ -61,6 +63,17 @@ fun FilterSetupSection(
                         title = if (app.pwhs.blockads.BuildConfig.IS_STORE) stringResource(R.string.settings_category_filters) else stringResource(R.string.filter_setup_title),
                         desc = stringResource(R.string.settings_category_filters_desc),
                         onClick = onNavigateToFilterSetup
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
+                }
+
+                if (showDomainRulesSetting) {
+                    SettingItem(
+                        iconPainter = painterResource(R.drawable.ic_crown),
+                        iconTint = Color(0xFF2563EB),
+                        title = stringResource(R.string.domain_rules_title),
+                        desc = stringResource(R.string.domain_rules_import_desc),
+                        onClick = onNavigateToDomainRules
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = dividerColor)
                 }

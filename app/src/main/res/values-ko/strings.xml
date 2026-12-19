@@ -203,4 +203,11 @@
     <string name="update_action_background">백그라운드에서 계속</string>
     <string name="update_notification_channel_name">앱 업데이트</string>
     <string name="update_notification_tap_to_install">탭하여 업데이트 설치</string>
+    <string name="nav_dns">DNS</string>
+    <string name="nav_ai_shield">AI 보호</string>
+    <string name="nav_apps">앱</string>
+    <string name="nav_https">HTTPS</string>
+    <string name="nav_tailscale">Tailscale</string>
+    <string name="nav_geoip">GeoIP</string>
+    <string name="nav_trusted_wifi">Wi-Fi</string>
 </resources>

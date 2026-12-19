@@ -52,6 +52,7 @@ fun DnsProviderScreen(
     modifier: Modifier = Modifier,
     viewModel: DnsProviderViewModel = koinViewModel(),
     showBackButton: Boolean = true,
+    isEmbeddedInPane: Boolean = false,
     onNavigateBack: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -80,11 +81,11 @@ fun DnsProviderScreen(
 
     Scaffold(
         modifier = modifier,
-        contentWindowInsets = if (showBackButton) androidx.compose.material3.ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = if (!isEmbeddedInPane) androidx.compose.material3.ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.dns_provider_title)) },
-                windowInsets = if (showBackButton) TopAppBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
+                windowInsets = if (!isEmbeddedInPane) TopAppBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),

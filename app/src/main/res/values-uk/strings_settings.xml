@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Власну ШІ-модель імпортовано</string>
     <string name="ai_shield_import_failed">Неприпустимий файл моделі BTRE</string>
     <string name="ai_shield_deleted">ШІ-модель видалено</string>
+    <string name="settings_nav_preview_title">Попередній перегляд навігації</string>
+    <string name="settings_nav_preview_desc">Торкніться вкладок для живого попереднього перегляду</string>
+    <string name="settings_nav_tabs_title">Вкладки навігації</string>
+    <string name="settings_nav_tabs_desc">Перетягніть для сортування або торкніться нижче, щоб додати (2–5)</string>
+    <string name="settings_nav_tabs_available">Доступні вкладки</string>
+    <string name="settings_nav_tabs_max_hint">Досягнуто ліміт у 5 вкладок. Видаліть одну, щоб додати іншу.</string>
+    <string name="settings_nav_tabs_pinned">Закріплено</string>
+    <string name="settings_nav_tabs_reset">Скинути</string>
+    <string name="settings_nav_label_mode">Відображення підписів</string>
+    <string name="settings_nav_label_mode_always">Завжди показувати</string>
+    <string name="settings_nav_label_mode_selected">Лише вибрана</string>
+    <string name="settings_nav_label_mode_hidden">Лише іконки</string>
+    <string name="settings_nav_start_tab">Початкова вкладка</string>
+    <string name="settings_nav_start_tab_desc">Оберіть вкладку, що відкриватиметься під час запуску</string>
 </resources>

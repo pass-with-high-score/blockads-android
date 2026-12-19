@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Benutzerdefiniertes KI-Modell importiert</string>
     <string name="ai_shield_import_failed">Ungültige BTRE-Modelldatei</string>
     <string name="ai_shield_deleted">KI-Modell gelöscht</string>
+    <string name="settings_nav_preview_title">Navigationsvorschau</string>
+    <string name="settings_nav_preview_desc">Tippe auf Tabs für eine Live-Vorschau deines Layouts</string>
+    <string name="settings_nav_tabs_title">Navigationstabs</string>
+    <string name="settings_nav_tabs_desc">Ziehe zum Sortieren oder tippe unten zum Hinzufügen (2–5)</string>
+    <string name="settings_nav_tabs_available">Verfügbare Tabs</string>
+    <string name="settings_nav_tabs_max_hint">Maximal 5 Tabs erreicht. Entferne einen, um einen neuen hinzuzufügen.</string>
+    <string name="settings_nav_tabs_pinned">Angeheftet</string>
+    <string name="settings_nav_tabs_reset">Zurücksetzen</string>
+    <string name="settings_nav_label_mode">Beschriftungsanzeige</string>
+    <string name="settings_nav_label_mode_always">Immer anzeigen</string>
+    <string name="settings_nav_label_mode_selected">Nur ausgewählter</string>
+    <string name="settings_nav_label_mode_hidden">Nur Symbole</string>
+    <string name="settings_nav_start_tab">Standard-Starttab</string>
+    <string name="settings_nav_start_tab_desc">Wähle den Tab, der beim App-Start geöffnet wird</string>
 </resources>

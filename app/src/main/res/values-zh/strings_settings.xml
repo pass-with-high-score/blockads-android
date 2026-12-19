@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">自定义 AI 模型导入成功</string>
     <string name="ai_shield_import_failed">无效的 BTRE 模型文件</string>
     <string name="ai_shield_deleted">AI 模型已删除</string>
+    <string name="settings_nav_preview_title">导航栏预览</string>
+    <string name="settings_nav_preview_desc">点击标签页以实时预览布局</string>
+    <string name="settings_nav_tabs_title">导航标签页</string>
+    <string name="settings_nav_tabs_desc">拖动调整顺序，或点击下方标签添加（2–5个）</string>
+    <string name="settings_nav_tabs_available">可用标签页</string>
+    <string name="settings_nav_tabs_max_hint">已达到最多 5 个标签页，请先移除一个再添加。</string>
+    <string name="settings_nav_tabs_pinned">固定</string>
+    <string name="settings_nav_tabs_reset">重置</string>
+    <string name="settings_nav_label_mode">标签文字显示</string>
+    <string name="settings_nav_label_mode_always">始终显示</string>
+    <string name="settings_nav_label_mode_selected">仅选中项</string>
+    <string name="settings_nav_label_mode_hidden">仅图标</string>
+    <string name="settings_nav_start_tab">默认启动标签页</string>
+    <string name="settings_nav_start_tab_desc">选择打开应用时默认显示的标签页</string>
 </resources>

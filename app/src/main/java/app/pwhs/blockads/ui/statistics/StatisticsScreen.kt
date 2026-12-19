@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +54,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
+import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
+import app.pwhs.blockads.ui.component.LocalTabReselectTrigger
 import app.pwhs.blockads.ui.home.component.DailyStatsChart
 import app.pwhs.blockads.ui.home.component.MonthlyStatsChart
 import app.pwhs.blockads.ui.home.component.StatCard
@@ -74,6 +77,7 @@ import java.util.Locale
 fun StatisticsScreen(
     modifier: Modifier = Modifier,
     viewModel: StatisticsViewModel = koinViewModel(),
+    canNavigateBack: Boolean = true,
     onNavigateBack: () -> Unit = { },
     onNavigateToFilterDetail: (Long) -> Unit = { }
 ) {
@@ -93,17 +97,27 @@ fun StatisticsScreen(
     val countryTopDomains by viewModel.countryTopDomains.collectAsStateWithLifecycle()
     val blockReasons by viewModel.blockReasons.collectAsStateWithLifecycle()
     val blockReasonTimeRange by viewModel.blockReasonTimeRange.collectAsStateWithLifecycle()
+    val scrollState = rememberScrollState()
+    val reselectTrigger = LocalTabReselectTrigger.current
+
+    LaunchedEffect(reselectTrigger) {
+        if (reselectTrigger > 0) {
+            scrollState.animateScrollTo(0)
+        }
+    }
 
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
+                    if (canNavigateBack) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
                     }
                 },
                 title = {
@@ -130,7 +144,7 @@ fun StatisticsScreen(
                 modifier = Modifier
                     .widthIn(max = 760.dp)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 24.dp)
             ) {
             // Overview section
@@ -358,7 +372,7 @@ fun StatisticsScreen(
                 TopAppsCard(apps = topApps)
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp + LocalFloatingBottomBarPadding.current))
             }
         }
     }

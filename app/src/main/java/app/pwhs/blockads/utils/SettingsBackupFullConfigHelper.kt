@@ -162,6 +162,9 @@ internal object SettingsBackupFullConfigHelper {
                 accentColor = appPrefs.accentColor.firstOrNull() ?: AppPreferences.ACCENT_GREEN,
                 showBottomNavLabels = appPrefs.showBottomNavLabels.firstOrNull() ?: true,
                 bottomNavSecondaryTab = appPrefs.bottomNavSecondaryTab.firstOrNull() ?: AppPreferences.BOTTOM_NAV_TAB_AUTO,
+                bottomNavTabs = appPrefs.bottomNavTabs.firstOrNull(),
+                bottomNavLabelMode = appPrefs.bottomNavLabelMode.firstOrNull() ?: AppPreferences.NAV_LABEL_MODE_ALWAYS,
+                bottomNavStartTab = appPrefs.bottomNavStartTab.firstOrNull() ?: "home",
                 navRailPosition = appPrefs.navRailPosition.firstOrNull() ?: AppPreferences.NAV_POSITION_LEFT,
                 floatingCapsuleNav = appPrefs.floatingCapsuleNav.firstOrNull() ?: true,
                 liquidGlassPreset = appPrefs.liquidGlassPreset.firstOrNull() ?: AppPreferences.GLASS_PRESET_BALANCED,
@@ -369,8 +372,12 @@ internal object SettingsBackupFullConfigHelper {
             appPrefs.setThemeMode(app.themeMode)
             appPrefs.setAppLanguage(app.appLanguage)
             appPrefs.setAccentColor(app.accentColor)
-            appPrefs.setShowBottomNavLabels(app.showBottomNavLabels)
+            val resolvedLabelMode = app.bottomNavLabelMode
+                ?: if (app.showBottomNavLabels) AppPreferences.NAV_LABEL_MODE_ALWAYS else AppPreferences.NAV_LABEL_MODE_HIDDEN
+            appPrefs.setBottomNavLabelMode(resolvedLabelMode)
             appPrefs.setBottomNavSecondaryTab(app.bottomNavSecondaryTab)
+            appPrefs.setBottomNavTabs(app.bottomNavTabs)
+            appPrefs.setBottomNavStartTab(app.bottomNavStartTab.ifBlank { "home" })
             appPrefs.setNavRailPosition(app.navRailPosition)
             appPrefs.setFloatingCapsuleNav(app.floatingCapsuleNav)
             appPrefs.setLiquidGlassPreset(app.liquidGlassPreset)

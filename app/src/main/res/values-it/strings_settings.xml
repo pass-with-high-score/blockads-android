@@ -462,4 +462,18 @@
     <string name="ai_shield_import_success">Modello IA personalizzato importato</string>
     <string name="ai_shield_import_failed">File modello BTRE non valido</string>
     <string name="ai_shield_deleted">Modello IA eliminato</string>
+    <string name="settings_nav_preview_title">Anteprima navigazione</string>
+    <string name="settings_nav_preview_desc">Tocca le schede per vedere in anteprima il layout</string>
+    <string name="settings_nav_tabs_title">Schede di navigazione</string>
+    <string name="settings_nav_tabs_desc">Trascina per riordinare o tocca sotto per aggiungere (2–5)</string>
+    <string name="settings_nav_tabs_available">Schede disponibili</string>
+    <string name="settings_nav_tabs_max_hint">Limite massimo di 5 schede raggiunto. Rimuovine una per aggiungerne un\'altra.</string>
+    <string name="settings_nav_tabs_pinned">Fissata</string>
+    <string name="settings_nav_tabs_reset">Reimposta</string>
+    <string name="settings_nav_label_mode">Visualizzazione etichette</string>
+    <string name="settings_nav_label_mode_always">Mostra sempre</string>
+    <string name="settings_nav_label_mode_selected">Solo selezionata</string>
+    <string name="settings_nav_label_mode_hidden">Solo icone</string>
+    <string name="settings_nav_start_tab">Scheda iniziale predefinita</string>
+    <string name="settings_nav_start_tab_desc">Scegli quale scheda aprire all\'avvio dell\'app</string>
 </resources>

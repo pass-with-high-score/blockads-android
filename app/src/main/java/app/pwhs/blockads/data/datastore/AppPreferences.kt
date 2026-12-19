@@ -67,6 +67,10 @@ class AppPreferences internal constructor(
         const val BOTTOM_NAV_TAB_FILTER = AppearancePreferences.BOTTOM_NAV_TAB_FILTER
         const val BOTTOM_NAV_TAB_VPN = AppearancePreferences.BOTTOM_NAV_TAB_VPN
 
+        const val NAV_LABEL_MODE_ALWAYS = AppearancePreferences.NAV_LABEL_MODE_ALWAYS
+        const val NAV_LABEL_MODE_SELECTED = AppearancePreferences.NAV_LABEL_MODE_SELECTED
+        const val NAV_LABEL_MODE_HIDDEN = AppearancePreferences.NAV_LABEL_MODE_HIDDEN
+
         const val NAV_POSITION_LEFT = AppearancePreferences.NAV_POSITION_LEFT
         const val NAV_POSITION_RIGHT = AppearancePreferences.NAV_POSITION_RIGHT
         const val NAV_POSITION_BOTTOM = AppearancePreferences.NAV_POSITION_BOTTOM
@@ -199,6 +203,12 @@ class AppPreferences internal constructor(
     val showBottomNavLabels: Flow<Boolean> get() = appearance.showBottomNavLabels
     val bottomNavSecondaryTab: Flow<String> get() = appearance.bottomNavSecondaryTab
     suspend fun setBottomNavSecondaryTab(tab: String) = appearance.setBottomNavSecondaryTab(tab)
+    val bottomNavTabs: Flow<String?> get() = appearance.bottomNavTabs
+    suspend fun setBottomNavTabs(serialized: String?) = appearance.setBottomNavTabs(serialized)
+    val bottomNavLabelMode: Flow<String> get() = appearance.bottomNavLabelMode
+    suspend fun setBottomNavLabelMode(mode: String) = appearance.setBottomNavLabelMode(mode)
+    val bottomNavStartTab: Flow<String> get() = appearance.bottomNavStartTab
+    suspend fun setBottomNavStartTab(tabId: String) = appearance.setBottomNavStartTab(tabId)
     val navRailPosition: Flow<String> get() = appearance.navRailPosition
     suspend fun setNavRailPosition(position: String) = appearance.setNavRailPosition(position)
     val floatingCapsuleNav: Flow<Boolean> get() = appearance.floatingCapsuleNav

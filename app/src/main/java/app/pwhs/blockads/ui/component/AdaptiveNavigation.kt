@@ -23,6 +23,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +38,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.ui.data.BottomBarScreen
+
+val LocalTabReselectTrigger = compositionLocalOf { 0 }
 
 @Composable
 fun rememberIsExpandedLayout(): Boolean {
@@ -67,10 +71,14 @@ fun BlockAdsNavigationBar(
     screens: List<BottomBarScreen>,
     currentTab: BottomBarScreen,
     firewallEnabled: Boolean,
-    showLabels: Boolean,
+    labelMode: String = AppPreferences.NAV_LABEL_MODE_ALWAYS,
     floatingCapsule: Boolean = false,
+    windowInsets: WindowInsets = WindowInsets.navigationBars,
     onSelectTab: (BottomBarScreen) -> Unit
 ) {
+    val showLabelSlot = labelMode != AppPreferences.NAV_LABEL_MODE_HIDDEN
+    val alwaysShowLabel = labelMode == AppPreferences.NAV_LABEL_MODE_ALWAYS
+    val hasBottomInsets = windowInsets != WindowInsets(0, 0, 0, 0)
     CompositionLocalProvider(
         LocalDensity provides Density(
             density = LocalDensity.current.density,
@@ -82,12 +90,13 @@ fun BlockAdsNavigationBar(
                 screens = screens,
                 currentTab = currentTab,
                 firewallEnabled = firewallEnabled,
-                showLabels = false,
+                labelMode = labelMode,
+                applyNavigationBarsPadding = hasBottomInsets,
                 onSelectTab = onSelectTab
             )
         } else {
             NavigationBar(
-                windowInsets = WindowInsets.navigationBars,
+                windowInsets = windowInsets,
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
@@ -96,10 +105,10 @@ fun BlockAdsNavigationBar(
                         selected = currentTab == screen,
                         onClick = { onSelectTab(screen) },
                         icon = { NavTabIcon(screen = screen, firewallEnabled = firewallEnabled) },
-                        label = if (showLabels) {
+                        label = if (showLabelSlot) {
                             { NavTabLabel(screen = screen) }
                         } else null,
-                        alwaysShowLabel = showLabels,
+                        alwaysShowLabel = alwaysShowLabel,
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
                             selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -117,11 +126,13 @@ fun BlockAdsNavigationRail(
     screens: List<BottomBarScreen>,
     currentTab: BottomBarScreen,
     firewallEnabled: Boolean,
-    showLabels: Boolean,
+    labelMode: String = AppPreferences.NAV_LABEL_MODE_ALWAYS,
     floatingCapsule: Boolean = false,
     onSelectTab: (BottomBarScreen) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val showLabelSlot = labelMode != AppPreferences.NAV_LABEL_MODE_HIDDEN
+    val alwaysShowLabel = labelMode == AppPreferences.NAV_LABEL_MODE_ALWAYS
     CompositionLocalProvider(
         LocalDensity provides Density(
             density = LocalDensity.current.density,
@@ -133,7 +144,7 @@ fun BlockAdsNavigationRail(
                 screens = screens,
                 currentTab = currentTab,
                 firewallEnabled = firewallEnabled,
-                showLabels = false,
+                labelMode = labelMode,
                 onSelectTab = onSelectTab,
                 modifier = modifier
             )
@@ -156,10 +167,10 @@ fun BlockAdsNavigationRail(
                             selected = currentTab == screen,
                             onClick = { onSelectTab(screen) },
                             icon = { NavTabIcon(screen = screen, firewallEnabled = firewallEnabled) },
-                            label = if (showLabels) {
+                            label = if (showLabelSlot) {
                                 { NavTabLabel(screen = screen) }
                             } else null,
-                            alwaysShowLabel = showLabels,
+                            alwaysShowLabel = alwaysShowLabel,
                             colors = NavigationRailItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedTextColor = MaterialTheme.colorScheme.primary,

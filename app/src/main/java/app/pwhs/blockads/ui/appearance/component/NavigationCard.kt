@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -37,15 +37,17 @@ import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.ui.component.LiquidGlassSwitch
+import app.pwhs.blockads.ui.data.BottomBarScreen
 import app.pwhs.blockads.ui.settings.component.SettingIconBadge
 import app.pwhs.blockads.ui.settings.component.SettingsCard
 
 @Composable
 fun NavigationCard(
-    showBottomNavLabels: Boolean,
-    onToggleShowBottomNavLabels: (Boolean) -> Unit,
-    bottomNavSecondaryTab: String,
-    onSelectBottomNavSecondaryTab: (String) -> Unit,
+    labelMode: String,
+    onSelectLabelMode: (String) -> Unit,
+    activeTabs: List<BottomBarScreen>,
+    startTabId: String,
+    onSelectStartTab: (String) -> Unit,
     floatingCapsuleNav: Boolean,
     onToggleFloatingCapsuleNav: (Boolean) -> Unit,
     isTabletOrFold: Boolean,
@@ -53,11 +55,14 @@ fun NavigationCard(
     onSelectNavRailPosition: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val secondaryTabOptions = listOf(
-        AppPreferences.BOTTOM_NAV_TAB_AUTO to stringResource(R.string.settings_bottom_nav_tab_auto),
-        AppPreferences.BOTTOM_NAV_TAB_FILTER to stringResource(R.string.settings_bottom_nav_tab_filter),
-        AppPreferences.BOTTOM_NAV_TAB_VPN to stringResource(R.string.settings_bottom_nav_tab_vpn)
+    val labelModeOptions = listOf(
+        AppPreferences.NAV_LABEL_MODE_ALWAYS to stringResource(R.string.settings_nav_label_mode_always),
+        AppPreferences.NAV_LABEL_MODE_SELECTED to stringResource(R.string.settings_nav_label_mode_selected),
+        AppPreferences.NAV_LABEL_MODE_HIDDEN to stringResource(R.string.settings_nav_label_mode_hidden),
     )
+    val startTabOptions = activeTabs.map { tab ->
+        tab.id to stringResource(tab.labelRes)
+    }
     val navPositionOptions = listOf(
         AppPreferences.NAV_POSITION_LEFT to stringResource(R.string.settings_nav_position_left),
         AppPreferences.NAV_POSITION_RIGHT to stringResource(R.string.settings_nav_position_right),
@@ -66,22 +71,20 @@ fun NavigationCard(
 
     SettingsCard(modifier = modifier) {
         Column {
-            // Row 1: Labels (hidden/disabled when floating capsule pill is active)
-            if (!floatingCapsuleNav) {
-                NavigationToggleRow(
-                    icon = Icons.Default.Menu,
-                    iconTint = Color(0xFF059669),
-                    title = stringResource(R.string.settings_show_bottom_nav_labels),
-                    description = stringResource(R.string.settings_show_bottom_nav_labels_desc),
-                    checked = showBottomNavLabels,
-                    onCheckedChange = onToggleShowBottomNavLabels
-                )
+            // Row 1: 3-mode Label Picker (applies to both Standard & Floating Capsule)
+            NavigationDropdownRow(
+                icon = Icons.Default.Label,
+                iconTint = Color(0xFF059669),
+                title = stringResource(R.string.settings_nav_label_mode),
+                options = labelModeOptions,
+                selectedKey = labelMode,
+                onSelect = onSelectLabelMode
+            )
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                    thickness = 0.5.dp
-                )
-            }
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                thickness = 0.5.dp
+            )
 
             // Row 2: Capsule Navigation Style (Both phone & tablet/fold)
             NavigationToggleRow(
@@ -98,14 +101,14 @@ fun NavigationCard(
                 thickness = 0.5.dp
             )
 
-            // Row 3: Secondary Tab Picker (Filter vs VPN)
+            // Row 3: Default Start Tab Picker (from currently enabled tabs)
             NavigationDropdownRow(
-                icon = Icons.Default.ViewCarousel,
+                icon = Icons.Default.Home,
                 iconTint = Color(0xFF2563EB),
-                title = stringResource(R.string.settings_bottom_nav_secondary_tab),
-                options = secondaryTabOptions,
-                selectedKey = bottomNavSecondaryTab,
-                onSelect = onSelectBottomNavSecondaryTab
+                title = stringResource(R.string.settings_nav_start_tab),
+                options = startTabOptions,
+                selectedKey = startTabId,
+                onSelect = onSelectStartTab
             )
 
             if (isTabletOrFold) {

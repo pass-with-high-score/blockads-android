@@ -463,4 +463,18 @@
     <string name="ai_shield_import_success">تم استيراد نموذج AI المخصص بنجاح</string>
     <string name="ai_shield_import_failed">ملف نموذج BTRE غير صالح</string>
     <string name="ai_shield_deleted">تم حذف نموذج AI</string>
+    <string name="settings_nav_preview_title">معاينة شريط التنقل</string>
+    <string name="settings_nav_preview_desc">اضغط على التبويبات لمعاينة التخطيط مباشرة</string>
+    <string name="settings_nav_tabs_title">تبويبات التنقل</string>
+    <string name="settings_nav_tabs_desc">اسحب المقابض لإعادة الترتيب أو اضغط للإضافة (2–5)</string>
+    <string name="settings_nav_tabs_available">التبويبات المتاحة</string>
+    <string name="settings_nav_tabs_max_hint">تم الوصول للحد الأقصى (5 تبويبات). أزل واحداً لإضافة آخر.</string>
+    <string name="settings_nav_tabs_pinned">مثبّت</string>
+    <string name="settings_nav_tabs_reset">إعادة ضبط</string>
+    <string name="settings_nav_label_mode">عرض تسميات التبويبات</string>
+    <string name="settings_nav_label_mode_always">إظهار دائماً</string>
+    <string name="settings_nav_label_mode_selected">المحدد فقط</string>
+    <string name="settings_nav_label_mode_hidden">الأيقونات فقط</string>
+    <string name="settings_nav_start_tab">تبويب البداية الافتراضي</string>
+    <string name="settings_nav_start_tab_desc">اختر التبويب الذي يفتح عند تشغيل التطبيق</string>
 </resources>

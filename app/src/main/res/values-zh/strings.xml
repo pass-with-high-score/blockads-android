@@ -203,4 +203,11 @@
     <string name="update_action_background">后台下载</string>
     <string name="update_notification_channel_name">应用更新</string>
     <string name="update_notification_tap_to_install">点击安装更新</string>
+    <string name="nav_dns">DNS</string>
+    <string name="nav_ai_shield">AI 防护</string>
+    <string name="nav_apps">应用</string>
+    <string name="nav_https">HTTPS</string>
+    <string name="nav_tailscale">Tailscale</string>
+    <string name="nav_geoip">GeoIP</string>
+    <string name="nav_trusted_wifi">Wi-Fi</string>
 </resources>

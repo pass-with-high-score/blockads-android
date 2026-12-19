@@ -483,5 +483,19 @@
     <string name="ai_shield_import_success">Đã nhập mô hình AI tùy chỉnh</string>
     <string name="ai_shield_import_failed">Tệp mô hình BTRE không hợp lệ</string>
     <string name="ai_shield_deleted">Đã xóa mô hình AI</string>
+    <string name="settings_nav_preview_title">Xem trước thanh điều hướng</string>
+    <string name="settings_nav_preview_desc">Chạm vào các tab để xem trước bố cục trực tiếp</string>
+    <string name="settings_nav_tabs_title">Các tab điều hướng</string>
+    <string name="settings_nav_tabs_desc">Kéo biểu tượng để sắp xếp lại hoặc chạm vào thẻ bên dưới để thêm (2–5)</string>
+    <string name="settings_nav_tabs_available">Tab có sẵn</string>
+    <string name="settings_nav_tabs_max_hint">Đã đạt tối đa 5 tab. Hãy xoá bớt một tab để thêm tab mới.</string>
+    <string name="settings_nav_tabs_pinned">Cố định</string>
+    <string name="settings_nav_tabs_reset">Đặt lại</string>
+    <string name="settings_nav_label_mode">Hiển thị nhãn tab</string>
+    <string name="settings_nav_label_mode_always">Luôn hiện</string>
+    <string name="settings_nav_label_mode_selected">Chỉ tab đang chọn</string>
+    <string name="settings_nav_label_mode_hidden">Chỉ biểu tượng</string>
+    <string name="settings_nav_start_tab">Tab mặc định khi mở app</string>
+    <string name="settings_nav_start_tab_desc">Chọn tab sẽ hiển thị đầu tiên khi khởi động ứng dụng</string>
 </resources>
 
