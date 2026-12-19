@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_bottom_sheet_title">需要協助或回報問題？</string>
+    <string name="support_bottom_sheet_desc">如果您遇到問題或有功能無法正常運作，請通知我們的團隊，以便我們為您提供協助。</string>
+    <string name="support_error_filter_title">新增過濾清單失敗</string>
+    <string name="support_error_filter_desc">無法下載或編譯此過濾清單。連結可能無法連線、已失效，或包含不支援的語法。您可以尋求協助或向我們回報。</string>
+    <string name="support_error_subscription_title">訂閱更新失敗</string>
+    <string name="support_channel_telegram_title">Telegram 社群</string>
+    <string name="support_channel_telegram_desc">加入群組以獲得開發者與社群的即時支援</string>
+    <string name="support_channel_github_title">在 GitHub 上回報</string>
+    <string name="support_channel_github_desc">建立 Issue 並附上錯誤詳細資訊與診斷資料</string>
+    <string name="support_channel_email_title">電子郵件支援</string>
+    <string name="support_channel_email_desc">直接將錯誤詳細資訊寄送至 support@pwhs.app</string>
+    <string name="support_copy_details">複製診斷資訊</string>
+    <string name="support_copied">已將診斷資訊複製到剪貼簿</string>
+    <string name="support_need_help">需要協助？</string>
+    <string name="support_close">關閉</string>
+</resources>

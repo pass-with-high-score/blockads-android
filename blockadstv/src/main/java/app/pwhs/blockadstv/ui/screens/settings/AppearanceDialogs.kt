@@ -137,6 +137,7 @@ fun LanguageSelectionDialog(
             TvLanguageItem(TvPreferences.LANGUAGE_HU, R.string.settings_lang_hu, emoji = "🇭🇺"),
             TvLanguageItem(TvPreferences.LANGUAGE_UK, R.string.settings_lang_uk, emoji = "🇺🇦"),
             TvLanguageItem(TvPreferences.LANGUAGE_ZH, R.string.settings_lang_zh, emoji = "🇨🇳"),
+            TvLanguageItem(TvPreferences.LANGUAGE_ZH_TW, R.string.settings_lang_zh_tw, emoji = "🇹🇼"),
         )
     }
 
@@ -320,5 +321,6 @@ internal fun getLanguageDisplayName(code: String): String = when (code) {
     TvPreferences.LANGUAGE_HU -> stringResource(R.string.settings_lang_hu) + " (🇭🇺)"
     TvPreferences.LANGUAGE_UK -> stringResource(R.string.settings_lang_uk) + " (🇺🇦)"
     TvPreferences.LANGUAGE_ZH -> stringResource(R.string.settings_lang_zh) + " (🇨🇳)"
+    TvPreferences.LANGUAGE_ZH_TW -> stringResource(R.string.settings_lang_zh_tw) + " (🇹🇼)"
     else -> stringResource(R.string.settings_lang_system)
 }

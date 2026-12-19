@@ -62,6 +62,7 @@ class AppearancePreferences(private val dataStore: DataStore<Preferences>) {
         const val LANGUAGE_JA = "ja"
         const val LANGUAGE_KO = "ko"
         const val LANGUAGE_ZH = "zh"
+        const val LANGUAGE_ZH_TW = "zh-TW"
         const val LANGUAGE_TH = "th"
         const val LANGUAGE_ES = "es"
         const val LANGUAGE_RU = "ru"

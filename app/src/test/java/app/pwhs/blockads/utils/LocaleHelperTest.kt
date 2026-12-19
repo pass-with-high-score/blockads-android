@@ -62,4 +62,21 @@ class LocaleHelperTest {
         assertEquals(Locale.JAPANESE, wrapped.resources.configuration.locales[0])
         assertEquals(Locale.JAPANESE, Locale.getDefault())
     }
+
+    @Config(sdk = [33])
+    @Test
+    fun `setLocale applies zh-TW on API 33`() {
+        val manager = context.getSystemService(LocaleManager::class.java)
+
+        LocaleHelper.setLocale(context, AppPreferences.LANGUAGE_ZH_TW)
+        assertEquals(LocaleList.forLanguageTags("zh-TW"), manager.applicationLocales)
+    }
+
+    @Config(sdk = [28])
+    @Test
+    fun `wrapContext applies zh-TW before API 33`() {
+        val wrapped = LocaleHelper.wrapContext(context, AppPreferences.LANGUAGE_ZH_TW)
+
+        assertEquals(Locale.forLanguageTag("zh-TW"), wrapped.resources.configuration.locales[0])
+    }
 }

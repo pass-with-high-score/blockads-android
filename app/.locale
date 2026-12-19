@@ -21,6 +21,7 @@ Direct, clear, concise for mobile UI navigation bars and setting screens.
 | --- | --- | --- |
 | browser | vi | Trình duyệt |
 | browser | zh | 浏览器 |
+| browser | zh-TW | 瀏覽器 |
 
 ## Notes per locale
 
@@ -29,3 +30,4 @@ Direct, clear, concise for mobile UI navigation bars and setting screens.
 - `iw` — Android's legacy code for Hebrew — never write `he`
 - `pt-BR` — Brazilian Portuguese
 - `zh` — Simplified Chinese
+- `zh-TW` — Traditional Chinese (Taiwan); use Taiwan tech terminology (軟體, 網路, 檔案, 快取, 預設, 伺服器, 設定, 自訂, 應用程式, 資料庫, 網域, 憑證, 匯入/匯出, 電池最佳化).

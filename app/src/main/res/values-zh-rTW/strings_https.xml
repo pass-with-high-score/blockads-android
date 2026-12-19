@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Certificate Status Card -->
+    <string name="cert_status_installed">CA 憑證已安裝並受信任。進階 HTTPS 廣告攔截已就緒。</string>
+    <string name="cert_status_checking">正在檢查裝置安全儲存空間中的憑證…</string>
+    <string name="cert_status_not_installed">需要安裝 BlockAds CA 憑證，才能解密並過濾 HTTPS 網頁連線上的廣告。</string>
+    <string name="cert_action_check_again">重新檢查</string>
+    <string name="cert_action_reinstall">重新安裝</string>
+    <string name="cert_action_install">安裝憑證</string>
+
+    <!-- Device Installation Steps (DeviceManager) -->
+    <string name="device_step_open_settings">開啟系統「設定」</string>
+    <string name="device_step_samsung_security_privacy">選取「安全性與隱私權」</string>
+    <string name="device_step_samsung_more_security">向下捲動並選取「更多安全設定」</string>
+    <string name="device_step_samsung_install_from_storage">選取「從裝置儲存空間安裝」</string>
+    <string name="device_step_samsung_ca_cert_confirm">選取「CA 憑證」並確認「仍要安裝」</string>
+    <string name="device_step_select_downloaded_cert">選取已下載的 BlockAds-RootCA.crt 檔案</string>
+    <string name="device_step_samsung_biometrics">選取「生物辨識與安全性」</string>
+    <string name="device_step_samsung_other_security">選取「其他安全設定」</string>
+    <string name="device_step_samsung_ca_cert_warn">選取「CA 憑證」並確認警告</string>
+    <string name="device_step_samsung_other_sec_install_storage">選取「其他安全設定」&gt;「從儲存空間安裝」</string>
+    <string name="device_step_select_ca_cert">選取「CA 憑證」</string>
+    <string name="device_step_google_security_privacy">選取「安全性與隱私權」</string>
+    <string name="device_step_google_more_security">選取「更多安全設定」</string>
+    <string name="device_step_google_encryption_credentials">選取「加密與憑證」</string>
+    <string name="device_step_google_install_ca_cert">選取「安裝憑證」&gt;「CA 憑證」</string>
+    <string name="device_step_google_confirm_and_select">輕觸「仍要安裝」並選取 BlockAds-RootCA.crt</string>
+    <string name="device_step_google_security_encryption">選取「安全性」&gt;「加密與憑證」</string>
+    <string name="device_step_google_install_certificate">選取「安裝憑證」</string>
+    <string name="device_step_google_ca_cert_confirm">選取「CA 憑證」並確認</string>
+    <string name="device_step_xiaomi_open_settings">開啟「設定」</string>
+    <string name="device_step_xiaomi_passwords_security">選取「密碼與安全性」</string>
+    <string name="device_step_xiaomi_privacy_encryption">選取「隱私權」&gt;「加密與憑證」</string>
+    <string name="device_step_xiaomi_install_ca">選取「安裝憑證」&gt;「CA 憑證」</string>
+    <string name="device_step_xiaomi_confirm_select">確認警告並選取 BlockAds-RootCA.crt</string>
+    <string name="device_step_oppo_security_more">選取「安全性」&gt;「更多安全設定」</string>
+    <string name="device_step_oppo_credential_storage">選取「憑證儲存空間」</string>
+    <string name="device_step_oppo_install_ca">選取「從裝置儲存空間安裝」&gt;「CA 憑證」</string>
+    <string name="device_step_vivo_security_encryption">選取「安全性」&gt;「加密與憑證」</string>
+    <string name="device_step_vivo_install_ca">選取「安裝憑證」&gt;「CA 憑證」</string>
+    <string name="device_step_generic_search_certificate">在搜尋列中搜尋「憑證」</string>
+    <string name="device_step_generic_choose_ca">選取「CA 憑證」或「從儲存空間安裝」</string>
+    <string name="device_step_generic_confirm">如有提示，請確認「仍要安裝」</string>
+    <string name="device_step_generic_select_downloads">從「下載」資料夾選取 BlockAds-RootCA.crt</string>
+</resources>

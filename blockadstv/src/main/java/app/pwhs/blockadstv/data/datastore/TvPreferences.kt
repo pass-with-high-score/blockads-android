@@ -88,6 +88,7 @@ class TvPreferences(private val context: Context) : UpdatePreferencesStore {
         const val LANGUAGE_HU = "hu"
         const val LANGUAGE_UK = "uk"
         const val LANGUAGE_ZH = "zh"
+        const val LANGUAGE_ZH_TW = "zh-TW"
     }
 
     val vpnEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->

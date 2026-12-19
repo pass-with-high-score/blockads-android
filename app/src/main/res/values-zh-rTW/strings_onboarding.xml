@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_title_1">智慧攔截廣告</string>
+    <string name="onboarding_desc_1">一鍵攔截所有應用程式與瀏覽器中的廣告。採用 DNS 過濾技術，無需 Root 權限。\n\n🔒 隱私承諾：我們絕不收集、儲存或傳輸您的瀏覽資料。所有處理皆僅在您的裝置上進行。</string>
+    <string name="onboarding_skip">略過</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_get_started">開始使用</string>
+    <string name="onboarding_recommended">★ 推薦</string>
+    <string name="onboarding_dns_title">選擇 DNS 伺服器</string>
+    <string name="onboarding_dns_desc">選擇用於解析網域名稱的 DNS 伺服器。您之後可在「設定」中變更。</string>
+    <string name="onboarding_vpn_title">需要 VPN 權限</string>
+    <string name="onboarding_vpn_desc">BlockAds 使用本機 VPN 過濾 DNS 查詢並攔截廣告。資料不會離開您的裝置，此 VPN 僅在本機運作，用於攔截與過濾 DNS 請求。</string>
+    <string name="onboarding_vpn_grant">授予 VPN 權限</string>
+    <string name="onboarding_notification_title">即時掌握狀態</string>
+    <string name="onboarding_notification_desc">允許通知以檢視即時攔截統計資訊，並了解防護是否運作中。Android 13 以上版本需要此權限才能顯示常駐 VPN 通知。</string>
+    <string name="onboarding_notification_grant">允許通知</string>
+    <string name="onboarding_battery_title">保持防護運作</string>
+    <string name="onboarding_battery_desc">將 BlockAds 排除於電池最佳化之外，以確保 VPN 服務持續在背景執行，不會遭到系統中止。</string>
+    <string name="onboarding_battery_grant">停用電池最佳化</string>
+    <string name="onboarding_battery_unsupported">不支援</string>
+    <string name="onboarding_permission_granted">✓ 已授予權限</string>
+    <string name="onboarding_complete_title">防護已就緒！</string>
+    <string name="onboarding_complete_desc">恭喜！BlockAds 已完成設定，隨時可保護您的裝置免於廣告與追蹤器的干擾。</string>
+    <string name="onboarding_complete_stats">輕觸「開始使用」以啟用防護</string>
+    <string name="onboarding_crash_report_title">協助改進 BlockAds</string>
+    <string name="onboarding_crash_report_desc" formatted="false">BlockAds 始終以隱私為優先。我們希望能徵得您的同意，收集匿名的當機報告與基本功能使用指標，以協助我們修正錯誤並改進應用程式。\n\n此功能完全為自願啟用（OPT-IN），絕不收集網域、IP 位址、Wi-Fi 名稱或個人資料 (PII)，且可隨時在「設定」中停用。</string>
+    <string name="onboarding_crash_report_btn_yes">是，協助改進 BlockAds</string>
+    <string name="onboarding_crash_report_btn_no">不了，謝謝</string>
+    <string name="onboarding_setup_title">快速設定</string>
+    <string name="onboarding_setup_desc">在同一個頁面完成權限授權並選擇偏好的 DNS</string>
+    <string name="onboarding_permissions_section">權限</string>
+    <string name="onboarding_dns_section">DNS 伺服器</string>
+    <string name="onboarding_crash_sent_summary">傳送內容：應用程式版本、裝置型號、Android 版本、當機堆疊追蹤</string>
+    <string name="onboarding_crash_never_sent_summary">絕不傳送：網域、瀏覽記錄、IP 位址、個人資料</string>
+    <string name="onboarding_crash_preview_sample">預覽範例報告</string>
+    <string name="onboarding_crash_sample_title">當機報告範例</string>
+    <string name="post_crash_title">BlockAds 非預期關閉</string>
+    <string name="post_crash_desc">是否傳送匿名當機報告以協助我們更快修正問題？內容不包含任何網域或瀏覽記錄。</string>
+    <string name="post_crash_preview_toggle">預覽報告</string>
+    <string name="post_crash_send_once">傳送一次</string>
+    <string name="post_crash_send_always">傳送並一律啟用</string>
+    <string name="post_crash_dismiss">關閉</string>
+</resources>

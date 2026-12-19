@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="firewall_settings_title">防火牆設定</string>
+    <string name="firewall_settings_section_general">一般</string>
+    <string name="firewall_settings_section_behavior">預設行為</string>
+    <string name="firewall_settings_enable_desc">依應用程式控制透過 Wi-Fi 與行動數據的網際網路存取</string>
+    <string name="firewall_block_roaming">漫遊時封鎖</string>
+    <string name="firewall_network_roaming">漫遊</string>
+    <string name="firewall_block_lan">封鎖區域網路 (LAN)</string>
+    <string name="firewall_network_lan">LAN</string>
+    <string name="firewall_schedule_preset_everyday">每天</string>
+    <string name="firewall_schedule_preset_weekdays">平日</string>
+    <string name="firewall_schedule_preset_weekends">週末</string>
+    <string name="firewall_config_tab_general">一般</string>
+    <string name="firewall_prompt_toggle_title">應用程式連線時詢問</string>
+    <string name="firewall_prompt_toggle_desc">在允許尚未設定規則的應用程式存取網路前先詢問</string>
+    <string name="firewall_block_new_apps_title">預設封鎖新應用程式</string>
+    <string name="firewall_block_new_apps_desc">自動封鎖新安裝應用程式的網際網路存取</string>
+    <string name="firewall_prompt_channel_name">防火牆提示</string>
+    <string name="firewall_prompt_channel_desc">詢問是否允許應用程式存取網際網路</string>
+    <string name="firewall_prompt_notification_title">%1$s 想要存取網際網路</string>
+    <string name="firewall_prompt_notification_text">在您決定之前，%1$s 已遭到封鎖</string>
+    <string name="firewall_prompt_action_allow">允許</string>
+    <string name="firewall_prompt_action_block">封鎖</string>
+    <string name="firewall_prompt_dialog_title">%1$s 想要存取網際網路</string>
+    <string name="firewall_prompt_dialog_multi_title">%1$d 個應用程式想要存取網際網路</string>
+    <string name="firewall_prompt_dialog_message">在您做出選擇之前，此應用程式的網路存取已暫停。</string>
+    <string name="firewall_prompt_dialog_pending">還有 %1$d 個應用程式等待中</string>
+    <string name="firewall_prompt_always_allow">一律允許</string>
+    <string name="firewall_prompt_allow_once">僅允許一次</string>
+    <string name="firewall_prompt_later">稍後</string>
+    <string name="firewall_prompt_pending_banner">%1$d 個應用程式等待授權</string>
+    <string name="firewall_prompt_reopen">檢視</string>
+</resources>

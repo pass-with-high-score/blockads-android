@@ -99,6 +99,7 @@ class AppPreferences internal constructor(
         const val LANGUAGE_JA = AppearancePreferences.LANGUAGE_JA
         const val LANGUAGE_KO = AppearancePreferences.LANGUAGE_KO
         const val LANGUAGE_ZH = AppearancePreferences.LANGUAGE_ZH
+        const val LANGUAGE_ZH_TW = AppearancePreferences.LANGUAGE_ZH_TW
         const val LANGUAGE_TH = AppearancePreferences.LANGUAGE_TH
         const val LANGUAGE_ES = AppearancePreferences.LANGUAGE_ES
         const val LANGUAGE_RU = AppearancePreferences.LANGUAGE_RU

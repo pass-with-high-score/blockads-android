@@ -68,6 +68,7 @@ fun LanguageSelectionCard(
             LanguageItem(R.string.settings_lang_uk, AppPreferences.LANGUAGE_UK, countryCode = "ua"),
             LanguageItem(R.string.settings_lang_vi, AppPreferences.LANGUAGE_VI, countryCode = "vn"),
             LanguageItem(R.string.settings_lang_zh, AppPreferences.LANGUAGE_ZH, countryCode = "cn"),
+            LanguageItem(R.string.settings_lang_zh_tw, AppPreferences.LANGUAGE_ZH_TW, countryCode = "tw"),
         )
     }
 
