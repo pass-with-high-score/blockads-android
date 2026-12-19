@@ -55,7 +55,7 @@ class ProxyVpnViewModel(
         httpClient = httpClient,
         scope = viewModelScope,
         emitEvent = { _events.emit(it) },
-        onError = { _error.value = it },
+        onError = { _error.value = ProxyVpnError(it, ProxyVpnErrorCategory.SUBSCRIPTION) },
         onRequestRestart = { ServiceController.requestRestart(getApplication()) }
     )
 
@@ -168,8 +168,8 @@ class ProxyVpnViewModel(
     private val _isPingingAll = MutableStateFlow(false)
     val isPingingAll: StateFlow<Boolean> = _isPingingAll.asStateFlow()
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error.asStateFlow()
+    private val _error = MutableStateFlow<ProxyVpnError?>(null)
+    val error: StateFlow<ProxyVpnError?> = _error.asStateFlow()
 
     private val _events = MutableSharedFlow<ProxyVpnUiEvent>()
     val events: SharedFlow<ProxyVpnUiEvent> = _events.asSharedFlow()
@@ -250,7 +250,7 @@ class ProxyVpnViewModel(
         viewModelScope.launch {
             val profile = _wgProfiles.value.firstOrNull { it.id == id } ?: return@launch
             profile.configIssue?.let { issue ->
-                _error.value = fixFirstMessage(profile, issue)
+                _error.value = ProxyVpnError(fixFirstMessage(profile, issue), ProxyVpnErrorCategory.WIREGUARD_CONFIG)
                 return@launch
             }
             disableHttpsFilteringIfNeeded()
@@ -286,7 +286,10 @@ class ProxyVpnViewModel(
                     ServiceController.requestRestart(getApplication())
                 }
             } catch (e: Exception) {
-                _error.value = e.message ?: "Failed to import configuration"
+                _error.value = ProxyVpnError(
+                    message = e.message ?: "Failed to import configuration",
+                    category = ProxyVpnErrorCategory.WIREGUARD_CONFIG,
+                )
             } finally {
                 _isLoadingWg.value = false
             }

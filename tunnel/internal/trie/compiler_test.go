@@ -320,10 +320,22 @@ func TestCompileFilterList_FullTestSuiteParity(t *testing.T) {
 		`"inject_css":[".ba-test-style-ag { opacity: 0.25 !important; }"]`,
 		`"global_remove_params":["ba_utm_test"]`,
 		`"remove_params":["ba_domain_param"]`,
+		`"/api/test-suite/ads/banner.js"`,
 	} {
 		if !strings.Contains(modStr, want) {
 			t.Errorf("missing %q in suite.modules.json:\n%s", want, modStr)
 		}
+	}
+}
+
+func TestParseNetworkPathRule_RejectsBroadGlobalPaths(t *testing.T) {
+	for _, bad := range []string{"/api/*", "/api/", "/main.js", "/app.js", "/graphql", "/assets/*"} {
+		if dom, path, ok := parseNetworkPathRule(bad); ok {
+			t.Errorf("expected %q to be rejected, got domain=%q path=%q", bad, dom, path)
+		}
+	}
+	if dom, path, ok := parseNetworkPathRule("/api/test-suite/ads/banner.js$script"); !ok || dom != "*" || path != "/api/test-suite/ads/banner.js" {
+		t.Errorf("expected specific ad path to pass, got dom=%q path=%q ok=%v", dom, path, ok)
 	}
 }
 

@@ -194,7 +194,7 @@ func (s *ModuleStore) UpdateFromJSON(raw string) error {
 	seen := make(map[string]struct{}, len(rawGlobalPaths)+len(cfg.GlobalPathsSnake))
 	for _, gp := range rawGlobalPaths {
 		gp = strings.TrimSpace(gp)
-		if !isSafeModulePath(gp, 5) {
+		if !isSafeGlobalModulePath(gp) {
 			continue
 		}
 		if _, exists := seen[gp]; !exists {
@@ -204,7 +204,7 @@ func (s *ModuleStore) UpdateFromJSON(raw string) error {
 	}
 	for _, gp := range cfg.GlobalPathsSnake {
 		gp = strings.TrimSpace(gp)
-		if !isSafeModulePath(gp, 5) {
+		if !isSafeGlobalModulePath(gp) {
 			continue
 		}
 		if _, exists := seen[gp]; !exists {
@@ -247,6 +247,28 @@ func (s *ModuleStore) findModuleForHost(host string) *WebModule {
 		}
 	}
 	return nil
+}
+
+var genericGlobalModulePaths = map[string]struct{}{
+	"/api": {}, "/api/v1": {}, "/api/v2": {}, "/api/v3": {}, "/api/v4": {},
+	"/graphql": {}, "/main.js": {}, "/app.js": {}, "/index.js": {}, "/bundle.js": {},
+	"/vendor.js": {}, "/common.js": {}, "/runtime.js": {}, "/polyfills.js": {},
+	"/chunk.js": {}, "/script.js": {}, "/scripts.js": {},
+	"/main.css": {}, "/app.css": {}, "/style.css": {}, "/styles.css": {}, "/index.css": {},
+}
+
+func isSafeGlobalModulePath(p string) bool {
+	p = strings.TrimSpace(p)
+	if !strings.HasPrefix(p, "/") || strings.HasSuffix(p, "/") {
+		return false
+	}
+	if len(strings.Trim(p, "/?")) < 6 {
+		return false
+	}
+	if _, blocked := genericGlobalModulePaths[strings.ToLower(p)]; blocked {
+		return false
+	}
+	return isSafeModulePath(p, 6)
 }
 
 func isSafeModulePath(p string, minLen int) bool {

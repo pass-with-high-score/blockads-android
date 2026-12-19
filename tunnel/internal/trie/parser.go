@@ -162,6 +162,34 @@ func isSafePathRuleOptions(options string) bool {
 	return true
 }
 
+var genericGlobalBlockPaths = map[string]struct{}{
+	"/api": {}, "/api/v1": {}, "/api/v2": {}, "/api/v3": {}, "/api/v4": {},
+	"/graphql": {}, "/main.js": {}, "/app.js": {}, "/index.js": {}, "/bundle.js": {},
+	"/vendor.js": {}, "/common.js": {}, "/runtime.js": {}, "/polyfills.js": {},
+	"/chunk.js": {}, "/script.js": {}, "/scripts.js": {},
+	"/main.css": {}, "/app.css": {}, "/style.css": {}, "/styles.css": {}, "/index.css": {},
+}
+
+func isSafeGlobalBlockPath(p string) bool {
+	p = strings.TrimSpace(p)
+	if p == "" || !strings.HasPrefix(p, "/") || strings.HasSuffix(p, "/") {
+		return false
+	}
+	if len(strings.Trim(p, "/?")) < 6 {
+		return false
+	}
+	if _, blocked := genericGlobalBlockPaths[strings.ToLower(p)]; blocked {
+		return false
+	}
+	for i := 0; i < len(p); i++ {
+		c := p[i]
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
+			return true
+		}
+	}
+	return false
+}
+
 func parseNetworkPathRule(line string) (string, string, bool) {
 	line = strings.TrimSpace(line)
 	if strings.HasPrefix(line, "@@") || strings.HasPrefix(line, "!") || strings.HasPrefix(line, "#") {
@@ -204,13 +232,8 @@ func parseNetworkPathRule(line string) (string, string, bool) {
 			}
 			clean = clean[:dollarIdx]
 		}
-		if strings.HasSuffix(clean, "/") {
-			return "", "", false
-		}
 		clean = strings.TrimRight(clean, "*^")
-		if len(strings.Trim(clean, "/?")) >= 5 &&
-			strings.HasPrefix(clean, "/") &&
-			!strings.ContainsAny(clean, "*?|^\\[](){}+") {
+		if isSafeGlobalBlockPath(clean) && !strings.ContainsAny(clean, "*?|^\\[](){}+") {
 			return "*", clean, true
 		}
 	}

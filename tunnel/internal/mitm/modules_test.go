@@ -162,3 +162,35 @@ func TestModuleStore_ExternalDomainsAndCosmeticStoreMixed(t *testing.T) {
 		t.Fatalf("expected both generic and host CSS")
 	}
 }
+
+func TestModuleStore_RejectsOverlyBroadGlobalPaths(t *testing.T) {
+	rawJSON := `{
+		"version": 1,
+		"modules": [],
+		"domainIndex": {},
+		"globalBlockPaths": ["/api/", "/main.js", "/graphql", "/api/test-suite/ads/banner.js"],
+		"global_block_paths": ["/pagead.js", "/api/v1", "/assets/"]
+	}`
+
+	store := &ModuleStore{
+		modules:     make(map[string]*WebModule),
+		domainIndex: make(map[string]*WebModule),
+	}
+	if err := store.UpdateFromJSON(rawJSON); err != nil {
+		t.Fatalf("UpdateFromJSON failed: %v", err)
+	}
+
+	for _, allowed := range []string{"/api/app/users/me", "/main.js", "/graphql", "/api/v1/feed", "/assets/logo.png"} {
+		req := &http.Request{Method: "GET", URL: &url.URL{Path: allowed}}
+		if _, handled := store.MatchAndHandle(req, "comic.pixiv.net"); handled {
+			t.Errorf("expected legitimate path %s to NOT be blocked globally", allowed)
+		}
+	}
+
+	for _, blocked := range []string{"/static/pagead.js", "/api/test-suite/ads/banner.js"} {
+		req := &http.Request{Method: "GET", URL: &url.URL{Path: blocked}}
+		if resp, handled := store.MatchAndHandle(req, "any.example.com"); !handled || resp.StatusCode != 204 {
+			t.Errorf("expected ad path %s to be blocked globally", blocked)
+		}
+	}
+}

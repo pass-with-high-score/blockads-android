@@ -38,6 +38,7 @@ class FilterListRepository(
     companion object {
         private const val CACHE_DIR = "filter_cache"
         private const val FILTER_CACHE_SCHEMA_MARKER = ".filter_cache_v713"
+        private const val FILTER_MODULES_SCHEMA_MARKER = ".filter_modules_v730"
         private const val COMPILED_SIGNATURE_FILE = ".compiled_signature_v1"
         const val BLOCK_REASON_CUSTOM_RULE = "CUSTOM_RULE"
         const val BLOCK_REASON_FILTER_LIST = "FILTER_LIST"
@@ -235,6 +236,15 @@ class FilterListRepository(
         seeder.parseFilterJson(json)
 
     private suspend fun invalidateLegacyFilterCacheIfNeeded() {
+        val modulesMarker = File(context.filesDir, FILTER_MODULES_SCHEMA_MARKER)
+        if (!modulesMarker.exists()) {
+            // Force re-merge of filter_modules.json with stricter global block-path sanitization (#364).
+            runCatching {
+                File(context.filesDir, "$CACHE_DIR/filter_modules.json").delete()
+                invalidateCompiledSidecarCache()
+                modulesMarker.writeText("730")
+            }
+        }
         val marker = File(context.filesDir, FILTER_CACHE_SCHEMA_MARKER)
         if (marker.exists()) return
         try {
@@ -520,7 +530,10 @@ class FilterListRepository(
                     val hasCssSidecar = File(context.filesDir, "remote_filters/${filter.id}.css")
                         .let { it.exists() && it.length() > 0L }
 
-                    mergedGlobalPaths.addAll(pkg.globalBlockPaths)
+                    pkg.globalBlockPaths.asSequence()
+                        .map { it.trim() }
+                        .filter { app.pwhs.blockads.utils.ModulePathSanitizer.isSafeGlobalBlockPath(it) }
+                        .forEach { mergedGlobalPaths.add(it) }
                     mergedGlobalCssExceptions.addAll(pkg.globalCssExceptions)
                     mergedGlobalInjectCss.addAll(pkg.globalInjectCss)
                     mergedGlobalRemoveParams.addAll(pkg.globalRemoveParams)
