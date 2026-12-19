@@ -153,10 +153,12 @@ class SettingsViewModel(
 
     val upstreamDns: StateFlow<String> = kotlinx.coroutines.flow.combine(
         appPrefs.dnsProviderId,
-        appPrefs.upstreamDns
-    ) { id, upstream ->
+        appPrefs.upstreamDns,
+        appPrefs.dohUrl
+    ) { id, upstream, doh ->
         if (id == AppPreferences.CUSTOM_DNS_PROVIDER_ID) {
-            upstream
+            app.pwhs.blockads.utils.DnsBrandResolver.resolve(doh, upstream)
+                ?.name?.let { "$it ($upstream)" } ?: upstream
         } else {
             app.pwhs.blockads.data.entities.DnsProviders.getById(id ?: "")?.name ?: upstream
         }

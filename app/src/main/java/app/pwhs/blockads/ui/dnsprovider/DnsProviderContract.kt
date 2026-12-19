@@ -1,5 +1,6 @@
 package app.pwhs.blockads.ui.dnsprovider
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import app.pwhs.blockads.data.entities.DnsCategory
 import app.pwhs.blockads.data.entities.DnsProtocol
@@ -10,6 +11,7 @@ data class DnsProviderUiState(
     val selectedCategory: DnsCategory? = null, // null = All
     val selectedProviderId: String? = null,
     val activeProviderName: String = "",
+    @DrawableRes val activeProviderIconRes: Int? = null,
     val activeProtocol: DnsProtocol = DnsProtocol.PLAIN,
     val activeEndpoint: String = "",
     val upstreamDns: String = "",

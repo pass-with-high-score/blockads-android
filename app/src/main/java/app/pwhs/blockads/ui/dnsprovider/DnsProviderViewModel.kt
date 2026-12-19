@@ -10,6 +10,7 @@ import app.pwhs.blockads.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.data.entities.DnsProviders
 import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.utils.DnsBrandResolver
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -67,7 +68,11 @@ class DnsProviderViewModel(
                 (providerId == null && DnsProviders.getByIp(upstream) == null)
 
         val activeProvider = if (isCustom) null else DnsProviders.getById(providerId ?: "")
-        val providerName = activeProvider?.name ?: if (isCustom) "Custom DNS" else "System Default"
+        val customBrand = if (isCustom) DnsBrandResolver.resolve(doh, upstream) else null
+        val providerName = activeProvider?.name
+            ?: customBrand?.name
+            ?: if (isCustom) "Custom DNS" else "System Default"
+        val providerIconRes = activeProvider?.iconRes ?: customBrand?.iconRes
 
         val endpoint = when (protocol) {
             DnsProtocol.DOH, DnsProtocol.ODOH -> doh
@@ -90,6 +95,7 @@ class DnsProviderViewModel(
             selectedCategory = category,
             selectedProviderId = if (isCustom) null else providerId,
             activeProviderName = providerName,
+            activeProviderIconRes = providerIconRes,
             activeProtocol = protocol,
             activeEndpoint = endpoint,
             upstreamDns = upstream,

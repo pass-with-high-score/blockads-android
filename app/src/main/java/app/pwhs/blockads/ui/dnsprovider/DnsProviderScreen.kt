@@ -130,6 +130,7 @@ fun DnsProviderScreen(
                     protocol = state.activeProtocol,
                     endpoint = state.activeEndpoint,
                     fallbackDns = state.fallbackDns,
+                    providerIconRes = state.activeProviderIconRes,
                     onEditFallback = { viewModel.onIntent(DnsProviderUiIntent.OpenFallbackSheet) },
                     onTestDnsLeak = {
                         leakViewModel.onIntent(app.pwhs.blockads.ui.dnsprovider.leak.DnsLeakTestUiIntent.StartTest)
@@ -171,6 +172,10 @@ fun DnsProviderScreen(
                         currentProtocol = state.activeProtocol,
                         currentEndpoint = state.customDnsDisplay,
                         currentRelayUrl = state.odohRelayUrl,
+                        detectedBrandIconRes = if (state.isCustomDns) state.activeProviderIconRes else null,
+                        detectedBrandName = if (state.isCustomDns) {
+                            state.activeProviderName.takeIf { it != "Custom DNS" }
+                        } else null,
                         onConfigure = { viewModel.onIntent(DnsProviderUiIntent.OpenCustomSheet) }
                     )
                 }

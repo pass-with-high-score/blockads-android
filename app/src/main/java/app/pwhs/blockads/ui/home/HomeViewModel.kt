@@ -271,6 +271,7 @@ class HomeViewModel(
         val isCustom = providerId == AppPreferences.CUSTOM_DNS_PROVIDER_ID ||
             (providerId == null && DnsProviders.getByIp(upstream) == null)
         val activeProvider = if (isCustom) null else DnsProviders.getById(providerId ?: "") ?: DnsProviders.getByIp(upstream)
+        val customBrand = if (isCustom) app.pwhs.blockads.utils.DnsBrandResolver.resolve(doh, upstream) else null
         val endpoint = when (protocol) {
             DnsProtocol.DOH, DnsProtocol.ODOH -> doh
             DnsProtocol.DOH3 -> if (doh.startsWith("h3://", ignoreCase = true)) doh else "h3://${doh.removePrefix("https://")}"
@@ -279,12 +280,12 @@ class HomeViewModel(
             DnsProtocol.PLAIN -> upstream
         }
         ActiveDnsInfo(
-            providerName = activeProvider?.name.orEmpty(),
+            providerName = activeProvider?.name ?: customBrand?.name.orEmpty(),
             protocol = protocol,
             endpoint = endpoint,
             isEncrypted = protocol != DnsProtocol.PLAIN,
             isCustom = isCustom,
-            iconRes = activeProvider?.iconRes,
+            iconRes = activeProvider?.iconRes ?: customBrand?.iconRes,
         )
     }.homeState(ActiveDnsInfo())
 
