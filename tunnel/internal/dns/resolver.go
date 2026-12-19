@@ -72,9 +72,11 @@ type Resolver struct {
 	// HTTP/3 client for DoH3 (RFC 9114 over QUIC)
 	h3Client *http.Client
 	// QUIC connection for DoQ (reusable)
-	quicMu     sync.Mutex
-	quicConn   *quic.Conn
-	quicServer string
+	quicMu        sync.Mutex
+	quicConn      *quic.Conn
+	quicTransport *quic.Transport
+	quicUDPConn   *net.UDPConn
+	quicServer    string
 }
 
 const (

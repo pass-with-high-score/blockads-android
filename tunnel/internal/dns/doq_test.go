@@ -178,7 +178,6 @@ func TestDoQConfigureResetsConnection(t *testing.T) {
 // the UDP socket handed to it, so every reconnect leaks a socket and the
 // transport's read goroutine.
 func TestDoQResetDoesNotLeakSockets(t *testing.T) {
-	t.Skip("known bug: resetQUICConn leaks the quic.Transport and its UDP socket")
 	srv := startDoQ(t, "192.0.2.80")
 	r := NewResolver(nil)
 	defer r.Shutdown()
@@ -263,6 +262,192 @@ func TestParseDoQURL(t *testing.T) {
 		if h != tt.host || p != tt.port {
 			t.Errorf("parseDoQURL(%q) = %q, %q; want %q, %q", tt.in, h, p, tt.host, tt.port)
 		}
+	}
+}
+
+func TestDoQFrameAndUnframeRFC9250(t *testing.T) {
+	req := new(miekgdns.Msg)
+	req.SetQuestion(miekgdns.Fqdn("example.com"), miekgdns.TypeA)
+	req.Id = 0xBEEF
+	raw, err := req.Pack()
+	if err != nil {
+		t.Fatal(err)
+	}
+	origCopy := append([]byte(nil), raw...)
+
+	framedPayload := frameDoQQuery(raw)
+	if len(framedPayload) != 2+len(raw) {
+		t.Fatalf("framed len = %d, want %d", len(framedPayload), 2+len(raw))
+	}
+	if framedPayload[2] != 0 || framedPayload[3] != 0 {
+		t.Errorf("RFC 9250 query ID = 0x%02x%02x, want 0x0000", framedPayload[2], framedPayload[3])
+	}
+	if raw[0] != origCopy[0] || raw[1] != origCopy[1] {
+		t.Errorf("frameDoQQuery mutated caller rawQuery")
+	}
+
+	// Simulate strict RFC 9250 server returning ID = 0.
+	serverResp := answerA("192.0.2.99")(req)
+	serverResp.Id = 0
+	packedResp, err := serverResp.Pack()
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored := unframeDoQResponse(framed(packedResp), origCopy[0], origCopy[1])
+	ans := unpack(t, restored)
+	if ans.Id != 0xBEEF {
+		t.Errorf("restored ID = 0x%04x, want 0xBEEF", ans.Id)
+	}
+	if ip := firstA(t, restored); ip != "192.0.2.99" {
+		t.Errorf("restored IP = %s, want 192.0.2.99", ip)
+	}
+
+	// Also verify unframed response restores ID.
+	restoredUnframed := unframeDoQResponse(packedResp, origCopy[0], origCopy[1])
+	if got := unpack(t, restoredUnframed).Id; got != 0xBEEF {
+		t.Errorf("unframed restored ID = 0x%04x, want 0xBEEF", got)
+	}
+}
+
+func TestDoQRFC9250MessageIDZeroingAndRestore(t *testing.T) {
+	requireTrustedRoot(t)
+	ln, err := quic.ListenAddr("127.0.0.1:0", &tls.Config{
+		Certificates: []tls.Certificate{testCert},
+		NextProtos:   []string{"doq"},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(func() { cancel(); ln.Close() })
+
+	var sawNonZeroID atomic.Bool
+	go func() {
+		for {
+			conn, err := ln.Accept(ctx)
+			if err != nil {
+				return
+			}
+			go func(c *quic.Conn) {
+				for {
+					stream, err := c.AcceptStream(ctx)
+					if err != nil {
+						return
+					}
+					go func(st *quic.Stream) {
+						defer st.Close()
+						data, err := io.ReadAll(st)
+						if err != nil || len(data) < 4 {
+							return
+						}
+						if data[2] != 0 || data[3] != 0 {
+							sawNonZeroID.Store(true)
+							_ = c.CloseWithError(1, "RFC 9250 requires ID=0")
+							return
+						}
+						var m miekgdns.Msg
+						if m.Unpack(data[2:]) != nil {
+							return
+						}
+						resp := answerA("192.0.2.55")(&m)
+						resp.Id = 0
+						raw, _ := resp.Pack()
+						_, _ = st.Write(framed(raw))
+					}(stream)
+				}
+			}(conn)
+		}
+	}()
+
+	r := NewResolver(nil)
+	defer r.Shutdown()
+	req := new(miekgdns.Msg)
+	req.SetQuestion(miekgdns.Fqdn("strict.example"), miekgdns.TypeA)
+	req.Id = 0xCAFE
+	rawReq, _ := req.Pack()
+
+	resp, err := r.queryDoQ(rawReq, ln.Addr().String())
+	if err != nil {
+		t.Fatalf("queryDoQ strict RFC 9250 failed: %v", err)
+	}
+	if sawNonZeroID.Load() {
+		t.Error("server observed non-zero DNS Message ID")
+	}
+	if rawReq[0] != 0xCA || rawReq[1] != 0xFE {
+		t.Error("queryDoQ mutated caller's rawQuery")
+	}
+	if got := unpack(t, resp).Id; got != 0xCAFE {
+		t.Errorf("response ID = 0x%04x, want 0xCAFE", got)
+	}
+}
+
+func TestDoQReadTimeoutRecoversOnRetry(t *testing.T) {
+	requireTrustedRoot(t)
+	ln, err := quic.ListenAddr("127.0.0.1:0", &tls.Config{
+		Certificates: []tls.Certificate{testCert},
+		NextProtos:   []string{"doq"},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(func() { cancel(); ln.Close() })
+
+	var connNum atomic.Int64
+	go func() {
+		for {
+			conn, err := ln.Accept(ctx)
+			if err != nil {
+				return
+			}
+			n := connNum.Add(1)
+			go func(c *quic.Conn, idx int64) {
+				for {
+					stream, err := c.AcceptStream(ctx)
+					if err != nil {
+						return
+					}
+					go func(st *quic.Stream) {
+						defer st.Close()
+						data, err := io.ReadAll(st)
+						if err != nil || len(data) < 4 {
+							return
+						}
+						if idx == 1 {
+							st.CancelRead(0)
+							st.CancelWrite(1)
+							return
+						}
+						var m miekgdns.Msg
+						if m.Unpack(data[2:]) != nil {
+							return
+						}
+						resp := answerA("192.0.2.66")(&m)
+						resp.Id = 0
+						raw, _ := resp.Pack()
+						_, _ = st.Write(framed(raw))
+					}(stream)
+				}
+			}(conn, n)
+		}
+	}()
+
+	r := NewResolver(nil)
+	defer r.Shutdown()
+	req := new(miekgdns.Msg)
+	req.SetQuestion(miekgdns.Fqdn("retry.example"), miekgdns.TypeA)
+	req.Id = 0x1357
+	rawReq, _ := req.Pack()
+
+	resp, err := r.queryDoQ(rawReq, ln.Addr().String())
+	if err != nil {
+		t.Fatalf("expected retry to succeed, got: %v", err)
+	}
+	if ip := firstA(t, resp); ip != "192.0.2.66" {
+		t.Errorf("answer = %s, want 192.0.2.66", ip)
+	}
+	if connNum.Load() != 2 {
+		t.Errorf("expected 2 connections (1 broken + 1 retry), got %d", connNum.Load())
 	}
 }
 
