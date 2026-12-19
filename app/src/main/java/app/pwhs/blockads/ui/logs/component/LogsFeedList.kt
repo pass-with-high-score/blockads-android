@@ -124,7 +124,9 @@ fun LogsFeedList(
 
     LaunchedEffect(filterSignature, grouping) {
         frozenLogs = null
-        listState.scrollToItem(0)
+        if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+            listState.scrollToItem(0)
+        }
     }
 
     LaunchedEffect(isAtTop, logs) {

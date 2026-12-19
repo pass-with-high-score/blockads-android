@@ -2,6 +2,7 @@ package app.pwhs.blockads.ui.logs.component
 
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,7 +40,10 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,6 +101,15 @@ fun LogFilterControlBar(
         grouping != LogGrouping.NONE ||
         queryTypeFilter.isNotEmpty() ||
         isSourceFiltered
+
+    // Keep last active block sources alive while the strip animates out so its height doesn't snap to 8dp on frame 0
+    var lastBlockSources by remember { mutableStateOf<Set<BlockSource>>(emptySet()) }
+    if (isSourceFiltered) {
+        lastBlockSources = selectedBlockSources
+    } else if (hasActiveChips) {
+        lastBlockSources = emptySet()
+    }
+    val displayedSources = if (isSourceFiltered) selectedBlockSources else lastBlockSources
 
     Column(
         modifier = modifier
@@ -158,8 +171,8 @@ fun LogFilterControlBar(
         // Only shown when at least one filter is active — keeps feed spacious by default
         AnimatedVisibility(
             visible = hasActiveChips,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = expandVertically(tween(180)) + fadeIn(tween(150)),
+            exit = shrinkVertically(tween(180)) + fadeOut(tween(120))
         ) {
             val context = LocalContext.current
 
@@ -313,8 +326,8 @@ fun LogFilterControlBar(
                     )
                 }
 
-                if (isSourceFiltered) {
-                    selectedBlockSources.forEach { source ->
+                if (displayedSources.isNotEmpty()) {
+                    displayedSources.forEach { source ->
                         FilterChip(
                             selected = true,
                             onClick = { onToggleBlockSource(source) },

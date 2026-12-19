@@ -35,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -83,10 +85,10 @@ fun LogEntryItem(
         else -> MaterialTheme.colorScheme.primary
     }
 
-    val statusText = when {
-        isWhitelisted -> stringResource(R.string.log_status_whitelisted)
-        effectivelyBlocked -> stringResource(R.string.log_status_blocked)
-        else -> stringResource(R.string.log_status_allowed)
+    val stripeColor = when {
+        isWhitelisted -> WhitelistAmber
+        effectivelyBlocked -> DangerRed
+        else -> Color.Transparent
     }
 
     val statusIcon = when {
@@ -109,6 +111,14 @@ fun LogEntryItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .drawBehind {
+                    if (stripeColor != Color.Transparent) {
+                        drawRect(
+                            color = stripeColor,
+                            size = Size(width = 3.5.dp.toPx(), height = size.height)
+                        )
+                    }
+                }
                 .combinedClickable(
                     onClick = {
                         if (isSelectionMode) onToggleSelection() else onTap()
@@ -117,7 +127,7 @@ fun LogEntryItem(
                         if (!isSelectionMode) onLongPress() else onToggleSelection()
                     }
                 )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(start = 13.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isSelectionMode) {
@@ -305,16 +315,6 @@ fun LogEntryItem(
                         )
                     }
                 }
-            }
-
-            if (!isSelectionMode) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = statusColor,
-                    fontWeight = FontWeight.SemiBold
-                )
             }
         }
     }
