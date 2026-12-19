@@ -1,7 +1,9 @@
 package app.pwhs.blockadstv.data.repository
 
 import android.content.Context
+import app.pwhs.blockadstv.data.dao.CustomDnsRuleDao
 import app.pwhs.blockadstv.data.dao.FilterListDao
+import app.pwhs.blockadstv.data.dao.WhitelistDomainDao
 import app.pwhs.blockadstv.data.entities.FilterList
 import app.pwhs.blockadstv.data.remote.FilterDownloadManager
 import app.pwhs.blockadstv.data.remote.RemoteFilterList
@@ -24,6 +26,8 @@ import java.io.File
 class FilterListRepository(
     private val context: Context,
     private val filterListDao: FilterListDao,
+    private val whitelistDao: WhitelistDomainDao,
+    private val customDnsRuleDao: CustomDnsRuleDao,
     private val client: HttpClient,
     private val downloadManager: FilterDownloadManager,
 ) {
@@ -32,6 +36,7 @@ class FilterListRepository(
         private const val FILTER_LIST_JSON_URL =
             "https://complier.pwhs.app/api/filters/default"
         private const val BUNDLED_ASSET_PATH = "preset/default_filters.json"
+        const val BLOCK_REASON_CUSTOM_RULE = "CUSTOM_RULE"
     }
 
     private val jsonParser = Json {
@@ -76,6 +81,48 @@ class FilterListRepository(
     @Volatile
     private var aiClassifier: AiDomainClassifier? = null
 
+    @Volatile
+    private var whitelistedDomains: Set<String> = emptySet()
+
+    @Volatile
+    private var customAllowDomains: Set<String> = emptySet()
+
+    @Volatile
+    private var customBlockDomains: Set<String> = emptySet()
+
+    suspend fun reloadCustomRules() = withContext(Dispatchers.IO) {
+        whitelistedDomains = whitelistDao.getAllDomains()
+            .map { it.trim().lowercase().trimEnd('.') }
+            .filter { it.isNotEmpty() }
+            .toSet()
+        customAllowDomains = customDnsRuleDao.getAllowDomains()
+            .map { it.trim().lowercase().trimEnd('.') }
+            .filter { it.isNotEmpty() }
+            .toSet()
+        customBlockDomains = customDnsRuleDao.getBlockDomains()
+            .map { it.trim().lowercase().trimEnd('.') }
+            .filter { it.isNotEmpty() }
+            .toSet()
+    }
+
+    private fun normalizeDomain(domain: String): String =
+        domain.trim().lowercase().trimEnd('.')
+
+    private fun matchesDomainOrParent(domain: String, rules: Set<String>): Boolean {
+        if (rules.isEmpty()) return false
+        var current = domain
+        if (rules.contains(current) || rules.contains("*.$current")) return true
+        while (current.contains('.')) {
+            current = current.substringAfter('.')
+            if (rules.contains(current) || rules.contains("*.$current")) return true
+        }
+        return false
+    }
+
+    private fun isDomainAllowed(normalizedDomain: String): Boolean =
+        matchesDomainOrParent(normalizedDomain, whitelistedDomains) ||
+            matchesDomainOrParent(normalizedDomain, customAllowDomains)
+
     private fun isBlockedByAi(domain: String): Boolean {
         if (!aiDomainShieldEnabled) return false
         if (!aiClassifierLoaded) {
@@ -91,11 +138,26 @@ class FilterListRepository(
         aiClassifierLoaded = aiClassifier != null
     }
 
-    // Simplified blocking checks - Go engine handles most blocking via tries
-    fun isBlocked(domain: String): Boolean = isBlockedByAi(domain)
-    fun hasCustomRule(domain: String): Long = if (isBlockedByAi(domain)) 1L else -1L
-    fun getBlockReason(domain: String): String =
-        if (isBlockedByAi(domain)) AiDomainClassifier.BLOCK_REASON_AI_SHIELD else ""
+    fun isBlocked(domain: String): Boolean {
+        val d = normalizeDomain(domain)
+        if (isDomainAllowed(d)) return false
+        return matchesDomainOrParent(d, customBlockDomains) || isBlockedByAi(d)
+    }
+
+    fun hasCustomRule(domain: String): Long {
+        val d = normalizeDomain(domain)
+        if (isDomainAllowed(d)) return 0L
+        if (matchesDomainOrParent(d, customBlockDomains)) return 1L
+        if (isBlockedByAi(d)) return 1L
+        return -1L
+    }
+
+    fun getBlockReason(domain: String): String {
+        val d = normalizeDomain(domain)
+        if (isDomainAllowed(d)) return ""
+        if (matchesDomainOrParent(d, customBlockDomains)) return BLOCK_REASON_CUSTOM_RULE
+        return if (isBlockedByAi(d)) AiDomainClassifier.BLOCK_REASON_AI_SHIELD else ""
+    }
 
     suspend fun seedDefaultsIfNeeded() = withContext(Dispatchers.IO) {
         if (app.pwhs.blockadstv.BuildConfig.IS_STORE) {
@@ -233,6 +295,7 @@ class FilterListRepository(
     suspend fun loadAllEnabledFilters(forceDownload: Boolean = false): Result<Int> = withContext(Dispatchers.IO) {
         loadMutex.withLock {
             try {
+                reloadCustomRules()
                 val enabledLists = filterListDao.getEnabled()
                 Timber.d("Enabled filters: ${enabledLists.size}")
                 if (enabledLists.isEmpty()) {

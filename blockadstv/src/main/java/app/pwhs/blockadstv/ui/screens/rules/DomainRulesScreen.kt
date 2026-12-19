@@ -51,6 +51,7 @@ import app.pwhs.blockadstv.data.datastore.TvPreferences
 import app.pwhs.blockadstv.data.entities.CustomDnsRule
 import app.pwhs.blockadstv.data.entities.RuleType
 import app.pwhs.blockadstv.data.entities.WhitelistDomain
+import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.ui.components.TvTextInput
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen
@@ -66,6 +67,7 @@ fun DomainRulesScreen(
     whitelistDao: WhitelistDomainDao = koinInject(),
     customRuleDao: CustomDnsRuleDao = koinInject(),
     tvPrefs: TvPreferences = koinInject(),
+    filterRepo: FilterListRepository = koinInject(),
 ) {
     val scope = rememberCoroutineScope()
     val whitelistDomains by whitelistDao.getAll().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -145,6 +147,7 @@ fun DomainRulesScreen(
                     if (domain.isNotEmpty()) {
                         scope.launch {
                             whitelistDao.insert(WhitelistDomain(domain = domain))
+                            filterRepo.reloadCustomRules()
                             domainInput = ""
                         }
                     }
@@ -165,6 +168,7 @@ fun DomainRulesScreen(
                                     domain = domain,
                                 )
                             )
+                            filterRepo.reloadCustomRules()
                             domainInput = ""
                         }
                     }
@@ -213,7 +217,10 @@ fun DomainRulesScreen(
                         domain = item.domain,
                         isAllow = true,
                         onDelete = {
-                            scope.launch { whitelistDao.delete(item) }
+                            scope.launch {
+                                whitelistDao.delete(item)
+                                filterRepo.reloadCustomRules()
+                            }
                         },
                     )
                 }
@@ -222,7 +229,10 @@ fun DomainRulesScreen(
                         domain = item.domain,
                         isAllow = false,
                         onDelete = {
-                            scope.launch { customRuleDao.delete(item) }
+                            scope.launch {
+                                customRuleDao.delete(item)
+                                filterRepo.reloadCustomRules()
+                            }
                         },
                     )
                 }

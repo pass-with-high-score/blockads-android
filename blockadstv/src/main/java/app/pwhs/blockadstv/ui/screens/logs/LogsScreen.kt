@@ -57,6 +57,7 @@ import app.pwhs.blockadstv.data.entities.CustomDnsRule
 import app.pwhs.blockadstv.data.entities.DnsLogEntry
 import app.pwhs.blockadstv.data.entities.RuleType
 import app.pwhs.blockadstv.data.entities.WhitelistDomain
+import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.ui.theme.DangerRed
 import app.pwhs.blockadstv.ui.theme.NeonGreen
 import app.pwhs.blockadstv.ui.theme.TextSecondary
@@ -77,6 +78,7 @@ fun LogsScreen(
     dnsLogDao: DnsLogDao = koinInject(),
     whitelistDao: WhitelistDomainDao = koinInject(),
     customRuleDao: CustomDnsRuleDao = koinInject(),
+    filterRepo: FilterListRepository = koinInject(),
 ) {
     val scope = rememberCoroutineScope()
     var selectedFilter by remember { mutableStateOf(LogFilter.ALL) }
@@ -207,6 +209,7 @@ fun LogsScreen(
             onWhitelist = {
                 scope.launch {
                     whitelistDao.insert(WhitelistDomain(domain = entry.domain.lowercase()))
+                    filterRepo.reloadCustomRules()
                     selectedEntryForAction = null
                 }
             },
@@ -219,6 +222,7 @@ fun LogsScreen(
                             domain = entry.domain.lowercase(),
                         )
                     )
+                    filterRepo.reloadCustomRules()
                     selectedEntryForAction = null
                 }
             },
@@ -315,10 +319,14 @@ private fun LogEntryRow(
                 }
                 if (entry.isBlocked && !entry.blockedBy.isNullOrEmpty()) {
                     Spacer(modifier = Modifier.width(8.dp))
-                    val reasonLabel = if (entry.blockedBy.equals("ai_shield", ignoreCase = true)) {
-                        "AI Shield"
-                    } else {
-                        entry.blockedBy
+                    val reasonLabel = when (entry.blockedBy.lowercase()) {
+                        "ai_shield" -> "AI Shield"
+                        "upstream_dns" -> "Upstream DNS"
+                        "custom_rule" -> "Custom Rule"
+                        "filter_list" -> "Filter List"
+                        "security" -> "Security"
+                        "firewall" -> "Firewall"
+                        else -> entry.blockedBy
                     }
                     Text(
                         text = "[$reasonLabel]",

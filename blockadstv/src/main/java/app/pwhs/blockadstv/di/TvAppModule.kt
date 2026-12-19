@@ -42,7 +42,7 @@ val tvAppModule = module {
     // Repositories
     single { FilterDownloadManager(androidContext(), get()) }
     single { app.pwhs.blockadstv.data.remote.AiModelDownloadManager(androidContext(), get()) }
-    single { FilterListRepository(androidContext(), get(), get(), get()) }
+    single { FilterListRepository(androidContext(), get(), get(), get(), get(), get()) }
     single { app.pwhs.blockadstv.utils.SubscriptionManager(get(), get()) }
 
     // ViewModels
