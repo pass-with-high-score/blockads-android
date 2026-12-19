@@ -9,6 +9,7 @@ import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.remote.AiModelDownloadManager
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.utils.AiDomainClassifier
+import app.pwhs.blockads.utils.AnalyticsTracker
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -76,6 +77,7 @@ class AiShieldViewModel(
             if (!enabled) {
                 appPrefs.setAiDomainShieldEnabled(false)
                 filterRepo.aiDomainShieldEnabled = false
+                AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.AI_SHIELD, false)
                 return@launch
             }
             if (!downloadManager.isModelDownloaded()) {
@@ -85,6 +87,7 @@ class AiShieldViewModel(
             appPrefs.setAiDomainShieldEnabled(true)
             filterRepo.aiDomainShieldEnabled = true
             filterRepo.reloadAiClassifier()
+            AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.AI_SHIELD, true)
         }
     }
 
@@ -110,6 +113,7 @@ class AiShieldViewModel(
                 if (enableAfter) {
                     appPrefs.setAiDomainShieldEnabled(true)
                     filterRepo.aiDomainShieldEnabled = true
+                    AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.AI_SHIELD, true)
                 }
                 _effect.tryEmit(
                     AiShieldUiEffect.ShowSnackbar(

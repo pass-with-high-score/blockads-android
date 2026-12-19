@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">아이콘만</string>
     <string name="settings_nav_start_tab">기본 시작 탭</string>
     <string name="settings_nav_start_tab_desc">앱 실행 시 처음 열릴 탭을 선택하세요</string>
+    <string name="updates_title">업데이트</string>
+    <string name="updates_whats_new">새로운 기능</string>
+    <string name="updates_version_available">버전 %s 사용 가능</string>
+    <string name="updates_ready_to_install">업데이트 설치 준비 완료</string>
+    <string name="updates_ready_to_install_version">버전 %s 설치 준비 완료</string>
+    <string name="updates_downloading_bar">다운로드 중… %d%%</string>
+    <string name="updates_go_to_updates">업데이트로 이동</string>
+    <string name="updates_update_app_action">앱 업데이트</string>
+    <string name="updates_install_action">업데이트 설치</string>
+    <string name="updates_check_action">업데이트 확인</string>
+    <string name="updates_component_filters">필터</string>
+    <string name="updates_component_geoip">GeoIP 데이터베이스</string>
+    <string name="updates_component_ai_model">AI Domain Shield 모델</string>
+    <string name="updates_filters_enabled_count">%d개 활성</string>
+    <string name="updates_status_up_to_date">최신 상태</string>
+    <string name="updates_status_updated">업데이트됨</string>
+    <string name="updates_status_not_installed">다운로드되지 않음</string>
+    <string name="updates_status_failed">업데이트 실패</string>
+    <string name="updates_fdroid_managed">F-Droid에서 관리됨</string>
 </resources>

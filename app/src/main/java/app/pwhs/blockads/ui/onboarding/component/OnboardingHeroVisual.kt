@@ -137,36 +137,7 @@ fun OnboardingHeroPane(
                     )
 
                     1 -> OnboardingGlowIcon(
-                        imageVector = Icons.Filled.Dns,
-                        outerSize = 180.dp,
-                        innerSize = 128.dp,
-                        iconSize = 68.dp
-                    )
-
-                    2 -> OnboardingGlowIcon(
                         imageVector = Icons.Filled.VpnKey,
-                        outerSize = 180.dp,
-                        innerSize = 128.dp,
-                        iconSize = 68.dp
-                    )
-
-                    3 -> OnboardingGlowIcon(
-                        imageVector = Icons.Filled.Notifications,
-                        accentColor = AccentBlue,
-                        outerSize = 180.dp,
-                        innerSize = 128.dp,
-                        iconSize = 68.dp
-                    )
-
-                    4 -> OnboardingGlowIcon(
-                        imageVector = Icons.Filled.BatteryChargingFull,
-                        outerSize = 180.dp,
-                        innerSize = 128.dp,
-                        iconSize = 68.dp
-                    )
-
-                    5 -> OnboardingGlowIcon(
-                        imageVector = Icons.Filled.BugReport,
                         outerSize = 180.dp,
                         innerSize = 128.dp,
                         iconSize = 68.dp

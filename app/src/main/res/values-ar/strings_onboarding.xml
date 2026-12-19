@@ -28,4 +28,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">تطبيق BlockAds يضع الخصوصية أولاً. نود الحصول على إذنك لجمع تقارير الأعطال المجهولة لمساعدتنا في إصلاح الأخطاء على الفور.\n\nهذا اختياري تمامًا، ولا يحتوي على معلومات تعريف شخصية (PII)، ويمكن تعطيله في أي وقت من الإعدادات.</string>
     <string name="onboarding_crash_report_btn_yes">نعم، سأساعد في تحسين BlockAds</string>
     <string name="onboarding_crash_report_btn_no">لا، شكرًا</string>
+    <string name="onboarding_setup_title">إعداد سريع</string>
+    <string name="onboarding_setup_desc">امنح الأذونات واختر خادم DNS المفضل لديك في مكان واحد</string>
+    <string name="onboarding_permissions_section">الأذونات</string>
+    <string name="onboarding_dns_section">خادم DNS</string>
+    <string name="onboarding_crash_sent_summary">يُرسل: إصدار التطبيق، طراز الجهاز، إصدار Android، تتبع الخطأ</string>
+    <string name="onboarding_crash_never_sent_summary">لا يُرسل أبداً: النطاقات، سجل التصفح، عناوين IP، البيانات الشخصية</string>
+    <string name="onboarding_crash_preview_sample">معاينة نموذج التقرير</string>
+    <string name="onboarding_crash_sample_title">نموذج تقرير العطل</string>
+    <string name="post_crash_title">أُغلق BlockAds بشكل غير متوقع</string>
+    <string name="post_crash_desc">هل تريد إرسال تقرير عطل مجهول للمساعدة في إصلاح المشكلة بسرعة؟ لا يشمل أي نطاقات أو سجل تصفح.</string>
+    <string name="post_crash_preview_toggle">معاينة التقرير</string>
+    <string name="post_crash_send_once">إرسال هذه المرة</string>
+    <string name="post_crash_send_always">إرسال وتفعيل دائماً</string>
+    <string name="post_crash_dismiss">تجاهل</string>
 </resources>

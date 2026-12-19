@@ -364,5 +364,15 @@ val appModule = module {
             application = androidApplication()
         )
     }
+    viewModel {
+        app.pwhs.blockads.ui.updates.UpdatesViewModel(
+            updateController = get(),
+            filterListRepository = get(),
+            filterListDao = get(),
+            geoIpManager = get(),
+            aiModelDownloadManager = get(),
+            appPrefs = get(),
+        )
+    }
 }
 

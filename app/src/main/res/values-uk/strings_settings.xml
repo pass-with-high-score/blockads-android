@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">Лише іконки</string>
     <string name="settings_nav_start_tab">Початкова вкладка</string>
     <string name="settings_nav_start_tab_desc">Оберіть вкладку, що відкриватиметься під час запуску</string>
+    <string name="updates_title">Оновлення</string>
+    <string name="updates_whats_new">Що нового?</string>
+    <string name="updates_version_available">Доступна версія %s</string>
+    <string name="updates_ready_to_install">Оновлення готове до встановлення</string>
+    <string name="updates_ready_to_install_version">Версія %s готова до встановлення</string>
+    <string name="updates_downloading_bar">Завантаження… %d%%</string>
+    <string name="updates_go_to_updates">Перейти до оновлень</string>
+    <string name="updates_update_app_action">Оновити додаток</string>
+    <string name="updates_install_action">Встановити оновлення</string>
+    <string name="updates_check_action">Перевірити оновлення</string>
+    <string name="updates_component_filters">Фільтри</string>
+    <string name="updates_component_geoip">База даних GeoIP</string>
+    <string name="updates_component_ai_model">Модель AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">Увімкнено: %d</string>
+    <string name="updates_status_up_to_date">Актуально</string>
+    <string name="updates_status_updated">Оновлено</string>
+    <string name="updates_status_not_installed">Не завантажено</string>
+    <string name="updates_status_failed">Помилка оновлення</string>
+    <string name="updates_fdroid_managed">Керується через F-Droid</string>
 </resources>

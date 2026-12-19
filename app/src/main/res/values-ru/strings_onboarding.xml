@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds ставит конфиденциальность на первое место. Мы просим вашего разрешения на сбор анонимных отчетов об ошибках, чтобы мы могли быстро их исправлять.\n\nЭто строго ДОБРОВОЛЬНО, НЕ содержит персональных данных (PII) и может быть отключено в любое время в Настройках.</string>
     <string name="onboarding_crash_report_btn_yes">Да, помочь улучшить BlockAds</string>
     <string name="onboarding_crash_report_btn_no">Нет, спасибо</string>
+    <string name="onboarding_setup_title">Быстрая настройка</string>
+    <string name="onboarding_setup_desc">Выдайте разрешения и выберите DNS на одном экране</string>
+    <string name="onboarding_permissions_section">Разрешения</string>
+    <string name="onboarding_dns_section">DNS-сервер</string>
+    <string name="onboarding_crash_sent_summary">Отправляется: Версия приложения, модель, Android, стек ошибки</string>
+    <string name="onboarding_crash_never_sent_summary">Никогда не отправляется: Домены, история, IP-адреса, личные данные</string>
+    <string name="onboarding_crash_preview_sample">Посмотреть пример отчёта</string>
+    <string name="onboarding_crash_sample_title">Пример отчёта о сбое</string>
+    <string name="post_crash_title">BlockAds неожиданно закрылся</string>
+    <string name="post_crash_desc">Отправить анонимный отчёт о сбое, чтобы быстрее исправить ошибку? Без доменов и истории.</string>
+    <string name="post_crash_preview_toggle">Посмотреть отчёт</string>
+    <string name="post_crash_send_once">Отправить один раз</string>
+    <string name="post_crash_send_always">Отправить и всегда включать</string>
+    <string name="post_crash_dismiss">Закрыть</string>
 </resources>

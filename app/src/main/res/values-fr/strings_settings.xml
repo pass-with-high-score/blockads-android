@@ -526,4 +526,23 @@
     <string name="settings_nav_label_mode_hidden">Icônes uniquement</string>
     <string name="settings_nav_start_tab">Onglet de démarrage par défaut</string>
     <string name="settings_nav_start_tab_desc">Choisissez l\'onglet affiché à l\'ouverture de l\'application</string>
+    <string name="updates_title">Mises à jour</string>
+    <string name="updates_whats_new">Nouveautés</string>
+    <string name="updates_version_available">La version %s est disponible</string>
+    <string name="updates_ready_to_install">Mise à jour prête à installer</string>
+    <string name="updates_ready_to_install_version">La version %s est prête à installer</string>
+    <string name="updates_downloading_bar">Téléchargement… %d%%</string>
+    <string name="updates_go_to_updates">Aller aux mises à jour</string>
+    <string name="updates_update_app_action">Mettre à jour</string>
+    <string name="updates_install_action">Installer la mise à jour</string>
+    <string name="updates_check_action">Vérifier les mises à jour</string>
+    <string name="updates_component_filters">Filtres</string>
+    <string name="updates_component_geoip">Base de données GeoIP</string>
+    <string name="updates_component_ai_model">Modèle AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">%d activé(s)</string>
+    <string name="updates_status_up_to_date">À jour</string>
+    <string name="updates_status_updated">Mis à jour</string>
+    <string name="updates_status_not_installed">Non téléchargé</string>
+    <string name="updates_status_failed">Échec de la mise à jour</string>
+    <string name="updates_fdroid_managed">Géré via F-Droid</string>
 </resources>

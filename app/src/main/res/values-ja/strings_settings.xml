@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">アイコンのみ</string>
     <string name="settings_nav_start_tab">起動時のタブ</string>
     <string name="settings_nav_start_tab_desc">アプリ起動時に最初に開くタブを選択します</string>
+    <string name="updates_title">アップデート</string>
+    <string name="updates_whats_new">新機能</string>
+    <string name="updates_version_available">バージョン %s が利用可能です</string>
+    <string name="updates_ready_to_install">インストールの準備ができました</string>
+    <string name="updates_ready_to_install_version">バージョン %s のインストール準備ができました</string>
+    <string name="updates_downloading_bar">ダウンロード中… %d%%</string>
+    <string name="updates_go_to_updates">アップデートへ移動</string>
+    <string name="updates_update_app_action">アプリを更新</string>
+    <string name="updates_install_action">アップデートをインストール</string>
+    <string name="updates_check_action">アップデートを確認</string>
+    <string name="updates_component_filters">フィルター</string>
+    <string name="updates_component_geoip">GeoIP データベース</string>
+    <string name="updates_component_ai_model">AI Domain Shield モデル</string>
+    <string name="updates_filters_enabled_count">%d 件有効</string>
+    <string name="updates_status_up_to_date">最新です</string>
+    <string name="updates_status_updated">更新済み</string>
+    <string name="updates_status_not_installed">未ダウンロード</string>
+    <string name="updates_status_failed">更新に失敗しました</string>
+    <string name="updates_fdroid_managed">F-Droid で管理</string>
 </resources>

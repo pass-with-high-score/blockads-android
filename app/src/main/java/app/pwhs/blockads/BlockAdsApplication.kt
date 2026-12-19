@@ -20,6 +20,7 @@ import timber.log.Timber
 import timber.log.Timber.DebugTree
 import app.pwhs.blockads.utils.CrashReportingManager
 import app.pwhs.blockads.utils.FileLoggingTree
+import app.pwhs.blockads.utils.LocalCrashCapture
 
 
 class BlockAdsApplication : Application() {
@@ -29,6 +30,7 @@ class BlockAdsApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        LocalCrashCapture.install(this)
         startKoin {
             androidLogger()
             androidContext(this@BlockAdsApplication)

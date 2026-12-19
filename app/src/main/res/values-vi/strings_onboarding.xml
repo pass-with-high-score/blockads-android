@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds luôn đặt quyền riêng tư lên hàng đầu. Chúng tôi xin phép thu thập báo cáo sự cố ẩn danh và thống kê mức độ dùng tính năng để giúp khắc phục lỗi và cải thiện ứng dụng.\n\nĐiều này hoàn toàn TỰ NGUYỆN, KHÔNG bao giờ thu thập tên miền, IP, tên Wi-Fi hay thông tin cá nhân (PII) và có thể tắt bất cứ lúc nào trong Cài đặt.</string>
     <string name="onboarding_crash_report_btn_yes">Đồng ý, giúp cải thiện BlockAds</string>
     <string name="onboarding_crash_report_btn_no">Không, cảm ơn</string>
+    <string name="onboarding_setup_title">Thiết lập nhanh</string>
+    <string name="onboarding_setup_desc">Cấp quyền và chọn DNS ưu thích ngay tại một màn</string>
+    <string name="onboarding_permissions_section">Quyền cần thiết</string>
+    <string name="onboarding_dns_section">Máy chủ DNS</string>
+    <string name="onboarding_crash_sent_summary">Chỉ gửi: Phiên bản app, dòng máy, Android SDK, stack trace lỗi</string>
+    <string name="onboarding_crash_never_sent_summary">KHÔNG gửi: Tên miền, lịch sử truy cập, địa chỉ IP, dữ liệu cá nhân</string>
+    <string name="onboarding_crash_preview_sample">Xem mẫu báo cáo</string>
+    <string name="onboarding_crash_sample_title">Mẫu báo cáo lỗi</string>
+    <string name="post_crash_title">BlockAds vừa đóng đột ngột</string>
+    <string name="post_crash_desc">Gửi báo cáo lỗi ẩn danh để giúp khắc phục nhanh hơn? Không bao gồm tên miền hay lịch sử duyệt web.</string>
+    <string name="post_crash_preview_toggle">Xem nội dung báo cáo</string>
+    <string name="post_crash_send_once">Gửi lần này</string>
+    <string name="post_crash_send_always">Gửi &amp; luôn bật</string>
+    <string name="post_crash_dismiss">Bỏ qua</string>
 </resources>

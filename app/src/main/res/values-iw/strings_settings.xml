@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">סמלים בלבד</string>
     <string name="settings_nav_start_tab">כרטיסיית פתיחה</string>
     <string name="settings_nav_start_tab_desc">בחר איזו כרטיסייה תיפתח בהפעלת האפליקציה</string>
+    <string name="updates_title">עדכונים</string>
+    <string name="updates_whats_new">מה חדש?</string>
+    <string name="updates_version_available">גרסה %s זמינה</string>
+    <string name="updates_ready_to_install">העדכון מוכן להתקנה</string>
+    <string name="updates_ready_to_install_version">גרסה %s מוכנה להתקנה</string>
+    <string name="updates_downloading_bar">מוריד… %d%%</string>
+    <string name="updates_go_to_updates">עבור לעדכונים</string>
+    <string name="updates_update_app_action">עדכן אפליקציה</string>
+    <string name="updates_install_action">התקן עדכון</string>
+    <string name="updates_check_action">בדוק עדכונים</string>
+    <string name="updates_component_filters">מסננים</string>
+    <string name="updates_component_geoip">מסד נתונים GeoIP</string>
+    <string name="updates_component_ai_model">מודל AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">%d מופעלים</string>
+    <string name="updates_status_up_to_date">מעודכן</string>
+    <string name="updates_status_updated">עודכן</string>
+    <string name="updates_status_not_installed">לא הורד</string>
+    <string name="updates_status_failed">העדכון נכשל</string>
+    <string name="updates_fdroid_managed">מנוהל דרך F-Droid</string>
 </resources>

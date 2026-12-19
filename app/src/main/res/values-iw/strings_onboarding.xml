@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">הפרטיות נמצאת בראש סדר העדיפויות של BlockAds. נשמח לקבל את רשותך לאסוף דוחות קריסה אנונימיים כדי לעזור לנו לתקן באגים במהירות.\n\nפעולה זו היא לבחירתך בלבד (OPT-IN), אינה מכילה מידע מזהה אישי (PII), וניתן לבטל אותה בכל עת בהגדרות.</string>
     <string name="onboarding_crash_report_btn_yes">כן, אשמח לעזור לשפר את BlockAds</string>
     <string name="onboarding_crash_report_btn_no">לא, תודה</string>
+    <string name="onboarding_setup_title">הגדרה מהירה</string>
+    <string name="onboarding_setup_desc">הענק הרשאות ובחר שרת DNS מועדף במקום אחד</string>
+    <string name="onboarding_permissions_section">הרשאות</string>
+    <string name="onboarding_dns_section">שרת DNS</string>
+    <string name="onboarding_crash_sent_summary">נשלח: גרסת אפליקציה, דגם מכשיר, גרסת Android, עקבות שגיאה</string>
+    <string name="onboarding_crash_never_sent_summary">לעולם לא נשלח: דומיינים, היסטוריה, כתובות IP, מידע אישי</string>
+    <string name="onboarding_crash_preview_sample">תצוגה מקדימה של דוח לדוגמה</string>
+    <string name="onboarding_crash_sample_title">דוח קריסה לדוגמה</string>
+    <string name="post_crash_title">BlockAds נסגר באופן בלתי צפוי</string>
+    <string name="post_crash_desc">לשלוח דוח קריסה אנונימי לתיקון מהיר יותר? ללא דומיינים או היסטוריית גלישה.</string>
+    <string name="post_crash_preview_toggle">תצוגה מקדימה של הדוח</string>
+    <string name="post_crash_send_once">שלח פעם אחת</string>
+    <string name="post_crash_send_always">שלח והפעל תמיד</string>
+    <string name="post_crash_dismiss">סגור</string>
 </resources>

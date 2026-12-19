@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.pwhs.blockads.data.datastore.AppPreferences
+import app.pwhs.blockads.utils.AnalyticsTracker
 import app.pwhs.blockads.ui.browser.elementrules.ElementRulesScreen
 import app.pwhs.blockads.ui.theme.BlockadsTheme
 import app.pwhs.blockads.utils.LocaleHelper
@@ -76,6 +77,11 @@ class BrowserActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AnalyticsTracker.trackFeature(
+            AnalyticsTracker.TrackedFeature.IN_APP_BROWSER,
+            AnalyticsTracker.FeatureAction.OPENED,
+        )
+        AnalyticsTracker.trackScreenView(AnalyticsTracker.TrackedScreen.BROWSER)
 
         android.webkit.WebView.setWebContentsDebuggingEnabled(true)
 

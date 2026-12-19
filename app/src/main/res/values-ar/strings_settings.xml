@@ -477,4 +477,23 @@
     <string name="settings_nav_label_mode_hidden">الأيقونات فقط</string>
     <string name="settings_nav_start_tab">تبويب البداية الافتراضي</string>
     <string name="settings_nav_start_tab_desc">اختر التبويب الذي يفتح عند تشغيل التطبيق</string>
+    <string name="updates_title">التحديثات</string>
+    <string name="updates_whats_new">ما الجديد؟</string>
+    <string name="updates_version_available">الإصدار %s متاح</string>
+    <string name="updates_ready_to_install">التحديث جاهز للتثبيت</string>
+    <string name="updates_ready_to_install_version">الإصدار %s جاهز للتثبيت</string>
+    <string name="updates_downloading_bar">جارٍ التنزيل… %d%%</string>
+    <string name="updates_go_to_updates">الانتقال إلى التحديثات</string>
+    <string name="updates_update_app_action">تحديث التطبيق</string>
+    <string name="updates_install_action">تثبيت التحديث</string>
+    <string name="updates_check_action">التحقق من التحديثات</string>
+    <string name="updates_component_filters">الفلاتر</string>
+    <string name="updates_component_geoip">قاعدة بيانات GeoIP</string>
+    <string name="updates_component_ai_model">نموذج AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">%d مُفعّل</string>
+    <string name="updates_status_up_to_date">محدّث</string>
+    <string name="updates_status_updated">تم التحديث</string>
+    <string name="updates_status_not_installed">غير مُنزّل</string>
+    <string name="updates_status_failed">فشل التحديث</string>
+    <string name="updates_fdroid_managed">يُدار عبر F-Droid</string>
 </resources>

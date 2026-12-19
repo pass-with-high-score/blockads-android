@@ -28,4 +28,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds tamamen gizlilik odaklıdır. Hataları hızlı bir şekilde düzeltmemize yardımcı olmak için anonim çökme raporları toplama izninizi rica ediyoruz.\n\nBu kesinlikle İSTEĞE BAĞLIDIR, kişisel olarak tanımlanabilir hiçbir bilgi (PII) İÇERMEZ ve Ayarlar\'dan istendiği zaman devre dışı bırakılabilir.</string>
     <string name="onboarding_crash_report_btn_yes">Evet, BlockAds\'i geliştirmeye yardım et</string>
     <string name="onboarding_crash_report_btn_no">Hayır, teşekkürler</string>
+    <string name="onboarding_setup_title">Hızlı Kurulum</string>
+    <string name="onboarding_setup_desc">İzinleri verin ve tercih ettiğiniz DNS\'i tek ekranda seçin</string>
+    <string name="onboarding_permissions_section">İzinler</string>
+    <string name="onboarding_dns_section">DNS Sunucusu</string>
+    <string name="onboarding_crash_sent_summary">Gönderilenler: Uygulama sürümü, cihaz modeli, Android sürümü, hata izi</string>
+    <string name="onboarding_crash_never_sent_summary">Asla gönderilmez: Alan adları, geçmiş, IP adresleri, kişisel veriler</string>
+    <string name="onboarding_crash_preview_sample">Örnek raporu önizle</string>
+    <string name="onboarding_crash_sample_title">Örnek Çökme Raporu</string>
+    <string name="post_crash_title">BlockAds beklenmedik şekilde kapandı</string>
+    <string name="post_crash_desc">Daha hızlı düzeltilmesi için anonim bir çökme raporu gönderilsin mi? Alan adı veya geçmiş içermez.</string>
+    <string name="post_crash_preview_toggle">Raporu önizle</string>
+    <string name="post_crash_send_once">Bir kez gönder</string>
+    <string name="post_crash_send_always">Gönder ve her zaman aç</string>
+    <string name="post_crash_dismiss">Kapat</string>
 </resources>

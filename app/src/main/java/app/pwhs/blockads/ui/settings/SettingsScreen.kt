@@ -106,6 +106,7 @@ fun SettingsScreen(
     onNavigateToFilterSetup: () -> Unit = { },
     onNavigateToFirewall: () -> Unit = { },
     onNavigateToDomainRules: () -> Unit = { },
+    onNavigateToUpdates: () -> Unit = { },
     hasVpnInBottomBar: Boolean = false,
     hasFilterInBottomBar: Boolean = false,
     hasFirewallInBottomBar: Boolean = true,
@@ -344,6 +345,7 @@ fun SettingsScreen(
                             if (isListDetail) activeDetailPane = SettingsDetailPane.ABOUT
                             else onNavigateToAbout()
                         },
+                        onNavigateToUpdates = onNavigateToUpdates,
                         onOpenUpdateChannel = if (isListDetail) {
                             { activeDetailPane = SettingsDetailPane.UPDATE_CHANNEL }
                         } else null

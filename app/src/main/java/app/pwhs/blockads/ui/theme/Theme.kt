@@ -33,6 +33,9 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF161B22),
     surfaceContainerHigh = Color(0xFF21262D),
     surfaceContainerHighest = Color(0xFF30363D),
+    inverseSurface = Color(0xFF21262D),
+    inverseOnSurface = TextPrimary,
+    inversePrimary = NeonGreen,
     outline = TextTertiary,
     error = DangerRed,
     onError = Color.White
@@ -59,6 +62,9 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainer = Color(0xFFEFF2F5),
     surfaceContainerHigh = Color(0xFFE6EAEF),
     surfaceContainerHighest = Color(0xFFDDE3EA),
+    inverseSurface = Color(0xFF1E293B),
+    inverseOnSurface = Color.White,
+    inversePrimary = NeonGreen,
     outline = LightTextSecondary,
     error = DangerRedDim,
     onError = Color.White
@@ -85,6 +91,9 @@ private val OledColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF121215),
     surfaceContainerHigh = Color(0xFF1A1A1F),
     surfaceContainerHighest = Color(0xFF25252B),
+    inverseSurface = Color(0xFF1A1A1F),
+    inverseOnSurface = TextPrimary,
+    inversePrimary = NeonGreen,
     outline = Color(0xFF44444C),
     outlineVariant = Color(0xFF34343C),
     error = DangerRed,
@@ -149,6 +158,8 @@ fun BlockadsTheme(
                     surfaceContainer = Color(0xFF121215),
                     surfaceContainerHigh = Color(0xFF1A1A1F),
                     surfaceContainerHighest = Color(0xFF25252B),
+                    inverseSurface = Color(0xFF1A1A1F),
+                    inverseOnSurface = TextPrimary,
                     outline = Color(0xFF44444C),
                     outlineVariant = Color(0xFF34343C)
                 )
@@ -162,12 +173,14 @@ fun BlockadsTheme(
             if (darkTheme) {
                 baseDarkScheme.copy(
                     primary = primary,
-                    primaryContainer = primaryDim
+                    primaryContainer = primaryDim,
+                    inversePrimary = primary
                 )
             } else {
                 LightColorScheme.copy(
                     primary = primaryDim,
-                    primaryContainer = primary
+                    primaryContainer = primary,
+                    inversePrimary = primary
                 )
             }
         }

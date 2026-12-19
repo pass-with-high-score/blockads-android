@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">O BlockAds prioriza a privacidade. Gostaríamos da sua permissão para coletar relatórios anônimos de falhas e nos ajudar a corrigir bugs rapidamente.\n\nIsto é estritamente OPCIONAL, NÃO contém informações de identificação pessoal (PII) e pode ser desativado a qualquer momento nas Configurações.</string>
     <string name="onboarding_crash_report_btn_yes">Sim, ajudar a melhorar</string>
     <string name="onboarding_crash_report_btn_no">Não, obrigado</string>
+    <string name="onboarding_setup_title">Configuração rápida</string>
+    <string name="onboarding_setup_desc">Conceda permissões e escolha seu DNS em um só lugar</string>
+    <string name="onboarding_permissions_section">Permissões</string>
+    <string name="onboarding_dns_section">Servidor DNS</string>
+    <string name="onboarding_crash_sent_summary">Enviado: Versão do app, modelo, Android, stack trace do erro</string>
+    <string name="onboarding_crash_never_sent_summary">Nunca enviado: Domínios, histórico, endereços IP, dados pessoais</string>
+    <string name="onboarding_crash_preview_sample">Ver relatório de exemplo</string>
+    <string name="onboarding_crash_sample_title">Relatório de falha de exemplo</string>
+    <string name="post_crash_title">O BlockAds fechou inesperadamente</string>
+    <string name="post_crash_desc">Enviar um relatório anônimo para ajudar a corrigir mais rápido? Sem domínios nem histórico.</string>
+    <string name="post_crash_preview_toggle">Visualizar relatório</string>
+    <string name="post_crash_send_once">Enviar desta vez</string>
+    <string name="post_crash_send_always">Enviar e sempre ativar</string>
+    <string name="post_crash_dismiss">Dispensar</string>
 </resources>

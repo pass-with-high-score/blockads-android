@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds ставить конфіденційність на перше місце. Ми просимо вашого дозволу на збір анонімних звітів про помилки, щоб ми могли швидко їх виправляти.\n\nЦе строго ДОБРОВІЛЬНО, НЕ містить персональних даних (PII) і може бути вимкнено в будь-який час у Налаштуваннях.</string>
     <string name="onboarding_crash_report_btn_yes">Так, допомогти покращити BlockAds</string>
     <string name="onboarding_crash_report_btn_no">Ні, дякую</string>
+    <string name="onboarding_setup_title">Швидке налаштування</string>
+    <string name="onboarding_setup_desc">Надайте дозволи та виберіть DNS на одному екрані</string>
+    <string name="onboarding_permissions_section">Дозволи</string>
+    <string name="onboarding_dns_section">DNS-сервер</string>
+    <string name="onboarding_crash_sent_summary">Надсилається: Версія додатка, модель, Android, стек помилки</string>
+    <string name="onboarding_crash_never_sent_summary">Ніколи не надсилається: Домени, історія, IP-адреси, особисті дані</string>
+    <string name="onboarding_crash_preview_sample">Переглянути приклад звіту</string>
+    <string name="onboarding_crash_sample_title">Приклад звіту про збій</string>
+    <string name="post_crash_title">BlockAds несподівано закрився</string>
+    <string name="post_crash_desc">Надіслати анонімний звіт про збій для швидшого виправлення? Без доменів та історії.</string>
+    <string name="post_crash_preview_toggle">Переглянути звіт</string>
+    <string name="post_crash_send_once">Надіслати один раз</string>
+    <string name="post_crash_send_always">Надіслати й завжди вмикати</string>
+    <string name="post_crash_dismiss">Закрити</string>
 </resources>

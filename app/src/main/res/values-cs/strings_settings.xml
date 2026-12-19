@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">Pouze ikony</string>
     <string name="settings_nav_start_tab">Výchozí úvodní karta</string>
     <string name="settings_nav_start_tab_desc">Vyberte kartu, která se otevře při spuštění aplikace</string>
+    <string name="updates_title">Aktualizace</string>
+    <string name="updates_whats_new">Co je nového?</string>
+    <string name="updates_version_available">K dispozici je verze %s</string>
+    <string name="updates_ready_to_install">Aktualizace je připravena k instalaci</string>
+    <string name="updates_ready_to_install_version">Verze %s je připravena k instalaci</string>
+    <string name="updates_downloading_bar">Stahování… %d%%</string>
+    <string name="updates_go_to_updates">Přejít na aktualizace</string>
+    <string name="updates_update_app_action">Aktualizovat aplikaci</string>
+    <string name="updates_install_action">Nainstalovat aktualizaci</string>
+    <string name="updates_check_action">Zkontrolovat aktualizace</string>
+    <string name="updates_component_filters">Filtry</string>
+    <string name="updates_component_geoip">Databáze GeoIP</string>
+    <string name="updates_component_ai_model">Model AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">Zapnuto: %d</string>
+    <string name="updates_status_up_to_date">Aktuální</string>
+    <string name="updates_status_updated">Aktualizováno</string>
+    <string name="updates_status_not_installed">Nestaženo</string>
+    <string name="updates_status_failed">Aktualizace selhala</string>
+    <string name="updates_fdroid_managed">Spravováno přes F-Droid</string>
 </resources>

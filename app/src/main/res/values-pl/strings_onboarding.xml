@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds stawia prywatność na pierwszym miejscu. Prosimy o zgodę na zbieranie anonimowych raportów o błędach, co pomoże nam szybko naprawiać usterki.\n\nTa opcja jest całkowicie DOBROWOLNA, NIE zawiera żadnych danych osobowych (PII) i może być w każdej chwili wyłączona w Ustawieniach.</string>
     <string name="onboarding_crash_report_btn_yes">Tak, pomogę ulepszyć BlockAds</string>
     <string name="onboarding_crash_report_btn_no">Nie, dziękuję</string>
+    <string name="onboarding_setup_title">Szybka konfiguracja</string>
+    <string name="onboarding_setup_desc">Przyznaj uprawnienia i wybierz DNS w jednym miejscu</string>
+    <string name="onboarding_permissions_section">Uprawnienia</string>
+    <string name="onboarding_dns_section">Serwer DNS</string>
+    <string name="onboarding_crash_sent_summary">Wysyłane: Wersja aplikacji, model urządzenia, Android, ślad stosu</string>
+    <string name="onboarding_crash_never_sent_summary">Nigdy nie wysyłane: Domeny, historia, adresy IP, dane osobowe</string>
+    <string name="onboarding_crash_preview_sample">Podgląd przykładowego raportu</string>
+    <string name="onboarding_crash_sample_title">Przykładowy raport błędu</string>
+    <string name="post_crash_title">BlockAds został nieoczekiwanie zamknięty</string>
+    <string name="post_crash_desc">Wysłać anonimowy raport o awarii, aby szybciej naprawić problem? Bez domen ani historii przeglądania.</string>
+    <string name="post_crash_preview_toggle">Podgląd raportu</string>
+    <string name="post_crash_send_once">Wyślij raz</string>
+    <string name="post_crash_send_always">Wyślij i zawsze włączaj</string>
+    <string name="post_crash_dismiss">Zamknij</string>
 </resources>

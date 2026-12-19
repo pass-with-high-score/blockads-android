@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">仅图标</string>
     <string name="settings_nav_start_tab">默认启动标签页</string>
     <string name="settings_nav_start_tab_desc">选择打开应用时默认显示的标签页</string>
+    <string name="updates_title">更新</string>
+    <string name="updates_whats_new">更新内容</string>
+    <string name="updates_version_available">发现新版本 %s</string>
+    <string name="updates_ready_to_install">更新已准备好安装</string>
+    <string name="updates_ready_to_install_version">版本 %s 已准备好安装</string>
+    <string name="updates_downloading_bar">正在下载… %d%%</string>
+    <string name="updates_go_to_updates">前往更新</string>
+    <string name="updates_update_app_action">更新应用</string>
+    <string name="updates_install_action">安装更新</string>
+    <string name="updates_check_action">检查更新</string>
+    <string name="updates_component_filters">过滤规则</string>
+    <string name="updates_component_geoip">GeoIP 数据库</string>
+    <string name="updates_component_ai_model">AI Domain Shield 模型</string>
+    <string name="updates_filters_enabled_count">已启用 %d 个</string>
+    <string name="updates_status_up_to_date">已是最新</string>
+    <string name="updates_status_updated">已更新</string>
+    <string name="updates_status_not_installed">尚未下载</string>
+    <string name="updates_status_failed">更新失败</string>
+    <string name="updates_fdroid_managed">通过 F-Droid 管理</string>
 </resources>

@@ -36,10 +36,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,13 +67,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.ui.onboarding.component.CompletionStep
-import app.pwhs.blockads.ui.onboarding.component.CrashReportingStep
-import app.pwhs.blockads.ui.onboarding.component.DnsServerStep
 import app.pwhs.blockads.ui.onboarding.component.OnboardingHeroPane
 import app.pwhs.blockads.ui.onboarding.component.OnboardingPageContent
-import app.pwhs.blockads.ui.onboarding.component.PermissionStep
+import app.pwhs.blockads.ui.onboarding.component.QuickSetupStep
 import app.pwhs.blockads.ui.onboarding.data.OnboardingPage
-import app.pwhs.blockads.ui.theme.AccentBlue
 import app.pwhs.blockads.utils.AppConstants.TOTAL_PAGES
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -92,6 +86,7 @@ fun OnboardingScreen(
     val scope = rememberCoroutineScope()
 
     val selectedDnsProvider by viewModel.selectedDnsProvider.collectAsStateWithLifecycle()
+    val crashReportingOptIn by viewModel.crashReportingOptIn.collectAsStateWithLifecycle()
 
     val pagerState = rememberPagerState(pageCount = { TOTAL_PAGES })
     val isLastPage = pagerState.currentPage == TOTAL_PAGES - 1
@@ -144,9 +139,9 @@ fun OnboardingScreen(
         intent1.resolveActivity(context.packageManager) != null || intent2.resolveActivity(context.packageManager) != null
     }
 
-    fun skipToHome() {
+    fun finishOnboarding(skipped: Boolean) {
         scope.launch {
-            viewModel.completeOnboarding()
+            viewModel.completeOnboarding(skipped = skipped)
             onNavigateToHome()
         }
     }
@@ -162,7 +157,7 @@ fun OnboardingScreen(
                         enter = fadeIn(),
                         exit = fadeOut()
                     ) {
-                        TextButton(onClick = { skipToHome() }) {
+                        TextButton(onClick = { finishOnboarding(skipped = true) }) {
                             Text(
                                 text = stringResource(R.string.onboarding_skip),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -187,107 +182,62 @@ fun OnboardingScreen(
                         page = OnboardingPage(
                             icon = Icons.Filled.Shield,
                             title = stringResource(R.string.onboarding_title_1),
-                            description = stringResource(R.string.onboarding_desc_1)
+                            description = stringResource(R.string.onboarding_desc_1),
                         ),
-                        isTwoPane = isTwoPane
-                    )
-                    // Step 2: DNS server
-                    1 -> DnsServerStep(
-                        selectedProvider = selectedDnsProvider,
-                        onProviderSelect = { viewModel.selectDnsProvider(it) },
-                        isTwoPane = isTwoPane
-                    )
-                    // Step 3: VPN permission
-                    2 -> PermissionStep(
-                        icon = Icons.Filled.VpnKey,
-                        title = stringResource(R.string.onboarding_vpn_title),
-                        description = stringResource(R.string.onboarding_vpn_desc),
-                        buttonText = stringResource(R.string.onboarding_vpn_grant),
-                        isGranted = vpnPermissionGranted,
-                        grantedText = stringResource(R.string.onboarding_permission_granted),
                         isTwoPane = isTwoPane,
-                        onRequestPermission = {
+                    )
+                    // Step 2: Permissions checklist + quick DNS picker
+                    1 -> QuickSetupStep(
+                        vpnPermissionGranted = vpnPermissionGranted,
+                        onRequestVpnPermission = {
                             val intent = VpnService.prepare(context)
                             if (intent != null) {
                                 vpnPermissionLauncher.launch(intent)
                             } else {
                                 vpnPermissionGranted = true
                             }
-                        }
-                    )
-                    // Step 4: Notification permission (Android 13+)
-                    3 -> PermissionStep(
-                        icon = Icons.Filled.Notifications,
-                        title = stringResource(R.string.onboarding_notification_title),
-                        description = stringResource(R.string.onboarding_notification_desc),
-                        buttonText = stringResource(R.string.onboarding_notification_grant),
-                        accentColor = AccentBlue,
-                        isGranted = notificationPermissionGranted,
-                        grantedText = stringResource(R.string.onboarding_permission_granted),
-                        isTwoPane = isTwoPane,
-                        onRequestPermission = {
+                        },
+                        showNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+                        notificationPermissionGranted = notificationPermissionGranted,
+                        onRequestNotificationPermission = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationPermissionLauncher.launch(
-                                    Manifest.permission.POST_NOTIFICATIONS
-                                )
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
                                 notificationPermissionGranted = true
                             }
-                        }
-                    )
-                    // Step 5: Battery optimization
-                    4 -> PermissionStep(
-                        icon = Icons.Filled.BatteryChargingFull,
-                        title = stringResource(R.string.onboarding_battery_title),
-                        description = stringResource(R.string.onboarding_battery_desc),
-                        buttonText = if (isBatteryOptSupported) {
-                            stringResource(R.string.onboarding_battery_grant)
-                        } else {
-                            stringResource(R.string.onboarding_battery_unsupported)
                         },
-                        accentColor = MaterialTheme.colorScheme.primary,
-                        isGranted = batteryOptimizationExcluded,
-                        grantedText = stringResource(R.string.onboarding_permission_granted),
-                        isSupported = isBatteryOptSupported,
-                        isTwoPane = isTwoPane,
-                        onRequestPermission = {
+                        isBatteryOptSupported = isBatteryOptSupported,
+                        batteryOptimizationExcluded = batteryOptimizationExcluded,
+                        onRequestBatteryOptimization = {
                             try {
                                 @Suppress("BatteryLife")
-                                val intent =
-                                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                        data = "package:${context.packageName}".toUri()
-                                    }
+                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                    data = "package:${context.packageName}".toUri()
+                                }
                                 batteryOptLauncher.launch(intent)
-                            } catch (e: Exception) {
-                                try {
-                                    val fallbackIntent =
-                                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                    batteryOptLauncher.launch(fallbackIntent)
-                                } catch (e2: Exception) {
-                                    e2.printStackTrace()
+                            } catch (_: Exception) {
+                                runCatching {
+                                    batteryOptLauncher.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                                 }
                             }
-                        }
-                    )
-                    // Step 6: Crash Reporting Options
-                    5 -> CrashReportingStep(
-                        onOptInChoiceMade = { isOptIn ->
-                            viewModel.setCrashReportingEnabled(isOptIn)
-                            scope.launch {
-                                pagerState.animateScrollToPage(6)
-                            }
                         },
-                        isTwoPane = isTwoPane
+                        selectedProvider = selectedDnsProvider,
+                        onProviderSelect = { viewModel.selectDnsProvider(it) },
+                        isTwoPane = isTwoPane,
                     )
-                    // Completion
-                    6 -> CompletionStep(isTwoPane = isTwoPane)
+                    // Step 3: Ready + transparent crash reporting opt-in
+                    else -> CompletionStep(
+                        crashReportingEnabled = crashReportingOptIn,
+                        onToggleCrashReporting = { viewModel.setCrashReportingEnabled(it) },
+                        isTwoPane = isTwoPane,
+                    )
                 }
             }
         }
 
         val onNextClick: () -> Unit = {
             if (isLastPage) {
-                skipToHome()
+                finishOnboarding(skipped = false)
             } else {
                 scope.launch {
                     pagerState.animateScrollToPage(pagerState.currentPage + 1)
@@ -349,7 +299,7 @@ fun OnboardingScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = Color.White
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
                                 Text(
@@ -384,7 +334,7 @@ fun OnboardingScreen(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = Color.White
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text(

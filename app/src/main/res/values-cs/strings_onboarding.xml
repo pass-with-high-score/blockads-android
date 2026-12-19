@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds klade soukromí na první místo. Rádi bychom vás požádali o svolení shromažďovat anonymní zprávy o chybách, které nám pomohou rychle řešit problémy.\n\nTato volba je přísně DOBROVOLNÁ, neobsahuje ŽÁDNÉ osobní identifikační údaje (PII) a lze ji kdykoli vypnout v Nastavení.</string>
     <string name="onboarding_crash_report_btn_yes">Ano, chci pomoci vylepšit BlockAds</string>
     <string name="onboarding_crash_report_btn_no">Ne, děkuji</string>
+    <string name="onboarding_setup_title">Rychlé nastavení</string>
+    <string name="onboarding_setup_desc">Udělte oprávnění a vyberte preferovaný DNS na jednom místě</string>
+    <string name="onboarding_permissions_section">Oprávnění</string>
+    <string name="onboarding_dns_section">DNS server</string>
+    <string name="onboarding_crash_sent_summary">Odesílá se: Verze aplikace, model zařízení, verze Androidu, stack trace</string>
+    <string name="onboarding_crash_never_sent_summary">Nikdy se neodesílá: Domény, historie, IP adresy, osobní údaje</string>
+    <string name="onboarding_crash_preview_sample">Zobrazit vzor hlášení</string>
+    <string name="onboarding_crash_sample_title">Ukázkové hlášení chyby</string>
+    <string name="post_crash_title">BlockAds byl neočekávaně ukončen</string>
+    <string name="post_crash_desc">Odeslat anonymní hlášení o pádu pro rychlejší opravu? Neobsahuje žádné domény ani historii prohlížení.</string>
+    <string name="post_crash_preview_toggle">Zobrazit hlášení</string>
+    <string name="post_crash_send_once">Odeslat jednou</string>
+    <string name="post_crash_send_always">Odeslat a vždy povolit</string>
+    <string name="post_crash_dismiss">Zavřít</string>
 </resources>

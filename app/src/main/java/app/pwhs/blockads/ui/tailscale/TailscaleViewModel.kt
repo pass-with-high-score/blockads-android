@@ -9,6 +9,7 @@ import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.service.VpnState
 import app.pwhs.blockads.service.tailscale.TailscalePeerNotifier
+import app.pwhs.blockads.utils.AnalyticsTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -166,6 +167,7 @@ class TailscaleViewModel(
     private fun toggleTailscale(enabled: Boolean) {
         viewModelScope.launch {
             appPrefs.tailscale.setEnabled(enabled)
+            AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.TAILSCALE, enabled)
             val stateJson = appPrefs.tailscale.getStateJsonSnapshot()
             val hasKeys = stateJson.contains("node_key") && stateJson.contains("machine_key")
 

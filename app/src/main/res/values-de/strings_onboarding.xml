@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds ist zu 100% datenschutzorientiert. Wir bitten um deine Erlaubnis, anonyme Absturzberichte zu sammeln, um Fehler schnell beheben zu können.\n\nDies ist streng OPTIONAL (Opt-in), enthält KEINE personenbezogenen Daten (PII) und kann jederzeit in den Einstellungen deaktiviert werden.</string>
     <string name="onboarding_crash_report_btn_yes">Ja, BlockAds verbessern</string>
     <string name="onboarding_crash_report_btn_no">Nein, danke</string>
+    <string name="onboarding_setup_title">Schnelleinrichtung</string>
+    <string name="onboarding_setup_desc">Berechtigungen erteilen und bevorzugten DNS an einem Ort wählen</string>
+    <string name="onboarding_permissions_section">Berechtigungen</string>
+    <string name="onboarding_dns_section">DNS-Server</string>
+    <string name="onboarding_crash_sent_summary">Gesendet: App-Version, Gerätemodell, Android-Version, Stacktrace</string>
+    <string name="onboarding_crash_never_sent_summary">Nie gesendet: Domains, Verlauf, IP-Adressen, persönliche Daten</string>
+    <string name="onboarding_crash_preview_sample">Beispielbericht ansehen</string>
+    <string name="onboarding_crash_sample_title">Beispiel-Absturzbericht</string>
+    <string name="post_crash_title">BlockAds wurde unerwartet beendet</string>
+    <string name="post_crash_desc">Einen anonymen Absturzbericht senden, um das Problem schneller zu beheben? Ohne Domains oder Verlauf.</string>
+    <string name="post_crash_preview_toggle">Bericht anzeigen</string>
+    <string name="post_crash_send_once">Einmal senden</string>
+    <string name="post_crash_send_always">Senden &amp; immer aktivieren</string>
+    <string name="post_crash_dismiss">Verwerfen</string>
 </resources>

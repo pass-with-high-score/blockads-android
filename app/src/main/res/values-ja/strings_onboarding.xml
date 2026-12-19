@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAdsはプライバシーを第一に考えています。バグを迅速に修正するため、匿名のクラッシュレポートを収集する許可を頂けないでしょうか。\n\nこれは完全に任意（オプトイン）であり、個人を特定できる情報（PII）は一切含まれません。設定からいつでも無効にできます。</string>
     <string name="onboarding_crash_report_btn_yes">はい、改善に協力します</string>
     <string name="onboarding_crash_report_btn_no">いいえ、結構です</string>
+    <string name="onboarding_setup_title">クイックセットアップ</string>
+    <string name="onboarding_setup_desc">権限の許可とDNSの選択を1画面で完了できます</string>
+    <string name="onboarding_permissions_section">権限</string>
+    <string name="onboarding_dns_section">DNS サーバー</string>
+    <string name="onboarding_crash_sent_summary">送信内容：アプリバージョン、端末モデル、Androidバージョン、スタックトレース</string>
+    <string name="onboarding_crash_never_sent_summary">送信されない内容：ドメイン、閲覧履歴、IPアドレス、個人情報</string>
+    <string name="onboarding_crash_preview_sample">レポートサンプルを表示</string>
+    <string name="onboarding_crash_sample_title">クラッシュレポートのサンプル</string>
+    <string name="post_crash_title">BlockAds が予期せず終了しました</string>
+    <string name="post_crash_desc">問題修正のため匿名のクラッシュレポートを送信しますか？ドメインや閲覧履歴は含まれません。</string>
+    <string name="post_crash_preview_toggle">レポート内容を確認</string>
+    <string name="post_crash_send_once">今回のみ送信</string>
+    <string name="post_crash_send_always">送信して常に有効にする</string>
+    <string name="post_crash_dismiss">閉じる</string>
 </resources>

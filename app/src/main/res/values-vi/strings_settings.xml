@@ -497,5 +497,24 @@
     <string name="settings_nav_label_mode_hidden">Chỉ biểu tượng</string>
     <string name="settings_nav_start_tab">Tab mặc định khi mở app</string>
     <string name="settings_nav_start_tab_desc">Chọn tab sẽ hiển thị đầu tiên khi khởi động ứng dụng</string>
+    <string name="updates_title">Cập nhật</string>
+    <string name="updates_whats_new">Có gì mới?</string>
+    <string name="updates_version_available">Đã có phiên bản %s</string>
+    <string name="updates_ready_to_install">Bản cập nhật đã sẵn sàng cài đặt</string>
+    <string name="updates_ready_to_install_version">Phiên bản %s đã sẵn sàng cài đặt</string>
+    <string name="updates_downloading_bar">Đang tải… %d%%</string>
+    <string name="updates_go_to_updates">Đi tới Cập nhật</string>
+    <string name="updates_update_app_action">Cập nhật ứng dụng</string>
+    <string name="updates_install_action">Cài đặt bản cập nhật</string>
+    <string name="updates_check_action">Kiểm tra cập nhật</string>
+    <string name="updates_component_filters">Bộ lọc</string>
+    <string name="updates_component_geoip">Cơ sở dữ liệu GeoIP</string>
+    <string name="updates_component_ai_model">Mô hình AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">Đang bật %d bộ lọc</string>
+    <string name="updates_status_up_to_date">Đã mới nhất</string>
+    <string name="updates_status_updated">Đã cập nhật</string>
+    <string name="updates_status_not_installed">Chưa tải về</string>
+    <string name="updates_status_failed">Cập nhật thất bại</string>
+    <string name="updates_fdroid_managed">Quản lý qua F-Droid</string>
 </resources>
 

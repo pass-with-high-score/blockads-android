@@ -477,4 +477,23 @@ Veri toplama yok. İzleme yok.&quot;</string>
     <string name="settings_nav_label_mode_hidden">Yalnızca simgeler</string>
     <string name="settings_nav_start_tab">Varsayılan Başlangıç Sekmesi</string>
     <string name="settings_nav_start_tab_desc">Uygulama açıldığında gösterilecek sekmeyi seçin</string>
+    <string name="updates_title">Güncellemeler</string>
+    <string name="updates_whats_new">Yenilikler</string>
+    <string name="updates_version_available">%s sürümü mevcut</string>
+    <string name="updates_ready_to_install">Güncelleme yüklemeye hazır</string>
+    <string name="updates_ready_to_install_version">%s sürümü yüklemeye hazır</string>
+    <string name="updates_downloading_bar">İndiriliyor… %d%%</string>
+    <string name="updates_go_to_updates">Güncellemelere git</string>
+    <string name="updates_update_app_action">Uygulamayı güncelle</string>
+    <string name="updates_install_action">Güncellemeyi yükle</string>
+    <string name="updates_check_action">Güncellemeleri denetle</string>
+    <string name="updates_component_filters">Filtreler</string>
+    <string name="updates_component_geoip">GeoIP veritabanı</string>
+    <string name="updates_component_ai_model">AI Domain Shield modeli</string>
+    <string name="updates_filters_enabled_count">%d etkin</string>
+    <string name="updates_status_up_to_date">Güncel</string>
+    <string name="updates_status_updated">Güncellendi</string>
+    <string name="updates_status_not_installed">İndirilmedi</string>
+    <string name="updates_status_failed">Güncelleme başarısız</string>
+    <string name="updates_fdroid_managed">F-Droid üzerinden yönetiliyor</string>
 </resources>

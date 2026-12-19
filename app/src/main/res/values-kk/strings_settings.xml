@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">Тек белгішелер</string>
     <string name="settings_nav_start_tab">Әдепкі бастапқы қойынды</string>
     <string name="settings_nav_start_tab_desc">Қолданба ашылғанда көрінетін қойындыны таңдаңыз</string>
+    <string name="updates_title">Жаңартулар</string>
+    <string name="updates_whats_new">Не жаңалық?</string>
+    <string name="updates_version_available">%s нұсқасы қолжетімді</string>
+    <string name="updates_ready_to_install">Жаңарту орнатуға дайын</string>
+    <string name="updates_ready_to_install_version">%s нұсқасы орнатуға дайын</string>
+    <string name="updates_downloading_bar">Жүктелуде… %d%%</string>
+    <string name="updates_go_to_updates">Жаңартуларға өту</string>
+    <string name="updates_update_app_action">Қолданбаны жаңарту</string>
+    <string name="updates_install_action">Жаңартуды орнату</string>
+    <string name="updates_check_action">Жаңартуларды тексеру</string>
+    <string name="updates_component_filters">Сүзгілер</string>
+    <string name="updates_component_geoip">GeoIP дерекқоры</string>
+    <string name="updates_component_ai_model">AI Domain Shield моделі</string>
+    <string name="updates_filters_enabled_count">%d қосулы</string>
+    <string name="updates_status_up_to_date">Жаңартылған</string>
+    <string name="updates_status_updated">Жаңартылды</string>
+    <string name="updates_status_not_installed">Жүктелмеген</string>
+    <string name="updates_status_failed">Жаңарту сәтсіз</string>
+    <string name="updates_fdroid_managed">F-Droid арқылы басқарылады</string>
 </resources>

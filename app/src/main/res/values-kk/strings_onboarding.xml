@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds толығымен құпиялылыққа негізделген. Қателерді жедел түзетуге көмектесу үшін анонимді құлау есептерін жинауға рұқсатыңызды сұраймыз.\n\nБұл толығымен ЕРІКТІ, жеке басты анықтайтын ешбір ақпаратты (PII) қамтымайды және «Параметрлер» бөлімінде кез келген уақытта өшірілуі мүмкін.</string>
     <string name="onboarding_crash_report_btn_yes">Иә, BlockAds-ты жақсартуға көмектесемін</string>
     <string name="onboarding_crash_report_btn_no">Жоқ, рахмет</string>
+    <string name="onboarding_setup_title">Жылдам баптау</string>
+    <string name="onboarding_setup_desc">Рұқсаттарды беріп, DNS серверін бір жерде таңдаңыз</string>
+    <string name="onboarding_permissions_section">Рұқсаттар</string>
+    <string name="onboarding_dns_section">DNS сервері</string>
+    <string name="onboarding_crash_sent_summary">Жіберіледі: Қолданба нұсқасы, құрылғы үлгісі, Android нұсқасы, қате ізі</string>
+    <string name="onboarding_crash_never_sent_summary">Ешқашан жіберілмейді: Домендер, тарих, IP мекенжайлар, жеке деректер</string>
+    <string name="onboarding_crash_preview_sample">Есеп үлгісін көру</string>
+    <string name="onboarding_crash_sample_title">Қате есебінің үлгісі</string>
+    <string name="post_crash_title">BlockAds күтпеген жерден жабылды</string>
+    <string name="post_crash_desc">Мәселені тез түзету үшін анонимді қате есебін жібересіз бе? Домендер мен тарих қамтылмайды.</string>
+    <string name="post_crash_preview_toggle">Есепті алдын ала қарау</string>
+    <string name="post_crash_send_once">Бір рет жіберу</string>
+    <string name="post_crash_send_always">Жіберу және әрқашан қосу</string>
+    <string name="post_crash_dismiss">Жабу</string>
 </resources>

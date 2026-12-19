@@ -114,3 +114,6 @@ data object TailscaleKey : NavKey
 
 @Serializable
 data object FirewallSettingsKey : NavKey
+
+@Serializable
+data object UpdatesKey : NavKey

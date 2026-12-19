@@ -74,6 +74,7 @@ interface AppUpdateController {
 
     suspend fun checkForUpdate(channel: UpdateChannel, manual: Boolean)
     suspend fun startUpdate(activity: Activity)
+    fun cancelDownload() {}
     fun completeUpdate()
     fun openUpdateDialog()
     fun dismissBanner()

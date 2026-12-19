@@ -81,7 +81,9 @@ import app.pwhs.blockads.ui.data.ProxyEditKey
 import app.pwhs.blockads.ui.data.VpnSettingsKey
 import app.pwhs.blockads.ui.data.WireGuardImportKey
 import app.pwhs.blockads.ui.data.TailscaleKey
+import app.pwhs.blockads.ui.data.UpdatesKey
 import app.pwhs.blockads.ui.tailscale.TailscaleScreen
+import app.pwhs.blockads.ui.updates.UpdatesScreen
 import app.pwhs.blockads.ui.proxyvpn.edit.ProxyEditScreen
 import app.pwhs.blockads.ui.dnsprovider.DnsProviderScreen
 import app.pwhs.blockads.ui.domainrules.DomainRulesScreen
@@ -97,6 +99,7 @@ import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
 import app.pwhs.blockads.ui.component.LocalLiquidGlassBackdrop
 import app.pwhs.blockads.ui.component.LocalLiquidGlassPreset
 import app.pwhs.blockads.ui.component.LocalTabReselectTrigger
+import app.pwhs.blockads.ui.component.PostCrashReportSheet
 import app.pwhs.blockads.ui.component.liquidGlassBackdropSource
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.ui.component.rememberLiquidGlassBackdropState
@@ -118,8 +121,16 @@ import app.pwhs.blockads.ui.update.findActivity
 import app.pwhs.blockads.ui.vpnsettings.VpnSettingsScreen
 import app.pwhs.blockads.update.AppUpdateController
 import app.pwhs.blockads.update.UpdateChannel
+import app.pwhs.blockads.update.UpdateState
+import app.pwhs.blockads.utils.AnalyticsTracker
+import app.pwhs.blockads.utils.CrashReportingManager
+import app.pwhs.blockads.utils.LocalCrashCapture
+import app.pwhs.blockads.utils.PendingCrashReport
+import app.pwhs.blockads.ui.data.resolveTrackedScreen
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -134,6 +145,13 @@ fun HomeApp(
     val updateState by updateController.state.collectAsStateWithLifecycle()
     val showUpdateDialog by updateController.dialogVisible.collectAsStateWithLifecycle()
     val updateScope = androidx.compose.runtime.rememberCoroutineScope()
+    var pendingCrashReport by remember { mutableStateOf<PendingCrashReport?>(null) }
+
+    LaunchedEffect(Unit) {
+        pendingCrashReport = withContext(Dispatchers.IO) {
+            LocalCrashCapture.readPending(context)
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (updateController.supportsInAppUpdate) {
@@ -205,6 +223,10 @@ fun HomeApp(
     }
 
     val currentBackStack = backStackFor(currentTab)
+    val activeNavKey = currentBackStack.lastOrNull()
+    LaunchedEffect(currentTab, activeNavKey) {
+        AnalyticsTracker.trackScreenView(resolveTrackedScreen(activeNavKey, currentTab))
+    }
 
     val bottomBarScreens = remember(bottomNavTabsRaw, secondaryTab) {
         BottomBarScreen.resolveBottomBarScreens(bottomNavTabsRaw, secondaryTab, BuildConfig.IS_STORE)
@@ -340,6 +362,10 @@ fun HomeApp(
                         },
                         onNavigateToBrowser = { url ->
                             context.startActivity(BrowserActivity.createIntent(context, url))
+                        },
+                        onNavigateToUpdates = {
+                            showBottomBar = false
+                            homeStack.add(UpdatesKey)
                         },
                         onNavigateToDomainRules = {
                             showBottomBar = false
@@ -495,6 +521,10 @@ fun HomeApp(
                         onNavigateToDomainRules = {
                             showBottomBar = false
                             settingsStack.add(DomainRulesKey)
+                        },
+                        onNavigateToUpdates = {
+                            showBottomBar = false
+                            settingsStack.add(UpdatesKey)
                         },
                         hasVpnInBottomBar = bottomBarScreens.contains(BottomBarScreen.Proxy),
                         hasFilterInBottomBar = bottomBarScreens.contains(BottomBarScreen.FilterSetup),
@@ -879,6 +909,13 @@ fun HomeApp(
                         }
                     )
                 }
+                entry<UpdatesKey> {
+                    UpdatesScreen(
+                        onNavigateBack = {
+                            safePop(currentBackStack)
+                        }
+                    )
+                }
             }
             )
         }
@@ -980,7 +1017,10 @@ fun HomeApp(
         }
     }
 
-    if (updateController.supportsInAppUpdate && showUpdateDialog) {
+    // Only force a global modal dialog for mandatory immediate updates; regular updates live in UpdatesScreen.
+    val isMandatoryImmediate = updateState is UpdateState.Available &&
+        (updateState as UpdateState.Available).info.isImmediate
+    if (updateController.supportsInAppUpdate && showUpdateDialog && isMandatoryImmediate) {
         AppUpdateDialog(
             state = updateState,
             onStartUpdate = {
@@ -990,6 +1030,31 @@ fun HomeApp(
             onCompleteUpdate = { updateController.completeUpdate() },
             onDismiss = { skip ->
                 updateScope.launch { updateController.dismissUpdate(skip) }
+            },
+        )
+    }
+
+    pendingCrashReport?.let { report ->
+        PostCrashReportSheet(
+            report = report,
+            onSendOnce = {
+                pendingCrashReport = null
+                updateScope.launch(Dispatchers.IO) {
+                    CrashReportingManager.sendOneTimeCrashReport(context, report, keepEnabled = false)
+                    LocalCrashCapture.clearPending(context)
+                }
+            },
+            onSendAlways = {
+                pendingCrashReport = null
+                updateScope.launch(Dispatchers.IO) {
+                    appPrefs.setCrashReportingEnabled(true)
+                    CrashReportingManager.sendOneTimeCrashReport(context, report, keepEnabled = true)
+                    LocalCrashCapture.clearPending(context)
+                }
+            },
+            onDismiss = {
+                pendingCrashReport = null
+                LocalCrashCapture.clearPending(context)
             },
         )
     }

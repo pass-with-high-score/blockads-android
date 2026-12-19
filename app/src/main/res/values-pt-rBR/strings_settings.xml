@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">Somente ícones</string>
     <string name="settings_nav_start_tab">Aba inicial padrão</string>
     <string name="settings_nav_start_tab_desc">Escolha qual aba abrir ao iniciar o aplicativo</string>
+    <string name="updates_title">Atualizações</string>
+    <string name="updates_whats_new">Novidades</string>
+    <string name="updates_version_available">A versão %s está disponível</string>
+    <string name="updates_ready_to_install">Atualização pronta para instalar</string>
+    <string name="updates_ready_to_install_version">A versão %s está pronta para instalar</string>
+    <string name="updates_downloading_bar">Baixando… %d%%</string>
+    <string name="updates_go_to_updates">Ir para Atualizações</string>
+    <string name="updates_update_app_action">Atualizar app</string>
+    <string name="updates_install_action">Instalar atualização</string>
+    <string name="updates_check_action">Verificar atualizações</string>
+    <string name="updates_component_filters">Filtros</string>
+    <string name="updates_component_geoip">Banco de dados GeoIP</string>
+    <string name="updates_component_ai_model">Modelo AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">%d ativos</string>
+    <string name="updates_status_up_to_date">Atualizado</string>
+    <string name="updates_status_updated">Atualizado</string>
+    <string name="updates_status_not_installed">Não baixado</string>
+    <string name="updates_status_failed">Falha ao atualizar</string>
+    <string name="updates_fdroid_managed">Gerenciado via F-Droid</string>
 </resources>

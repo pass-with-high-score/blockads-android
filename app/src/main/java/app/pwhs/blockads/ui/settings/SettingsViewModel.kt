@@ -23,6 +23,7 @@ import app.pwhs.blockads.data.entities.RuleType
 import app.pwhs.blockads.data.entities.SettingsBackup
 import app.pwhs.blockads.data.entities.WhitelistDomain
 import app.pwhs.blockads.data.repository.FilterListRepository
+import app.pwhs.blockads.utils.AnalyticsTracker
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.ui.event.UiEvent
@@ -189,6 +190,7 @@ class SettingsViewModel(
             if (!enabled) {
                 appPrefs.setAiDomainShieldEnabled(false)
                 filterRepo.aiDomainShieldEnabled = false
+                AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.AI_SHIELD, false)
                 return@launch
             }
             val manager = aiModelDownloadManager
@@ -196,6 +198,7 @@ class SettingsViewModel(
                 appPrefs.setAiDomainShieldEnabled(true)
                 filterRepo.aiDomainShieldEnabled = true
                 filterRepo.reloadAiClassifier()
+                AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.AI_SHIELD, true)
                 // Silently check for OTA model updates in background
                 if (manager != null) {
                     launch(Dispatchers.IO) {
@@ -216,6 +219,7 @@ class SettingsViewModel(
                 appPrefs.setAiDomainShieldEnabled(true)
                 filterRepo.aiDomainShieldEnabled = true
                 filterRepo.reloadAiClassifier()
+                AnalyticsTracker.trackFeatureToggle(AnalyticsTracker.TrackedFeature.AI_SHIELD, true)
             }.onFailure {
                 appPrefs.setAiDomainShieldEnabled(false)
                 filterRepo.aiDomainShieldEnabled = false

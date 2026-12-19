@@ -2,17 +2,16 @@ package app.pwhs.blockads.ui.onboarding
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.data.entities.DnsProviders
 import app.pwhs.blockads.utils.AnalyticsTracker
-import kotlinx.coroutines.flow.first
+import app.pwhs.blockads.utils.CrashReportingManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import androidx.lifecycle.viewModelScope
 
 class OnboardingViewModel(
     private val appPrefs: AppPreferences,
@@ -22,19 +21,22 @@ class OnboardingViewModel(
     private val _selectedDnsProvider = MutableStateFlow(DnsProviders.SYSTEM)
     val selectedDnsProvider: StateFlow<DnsProvider> = _selectedDnsProvider.asStateFlow()
 
+    private val _crashReportingOptIn = MutableStateFlow(defaultCrashReportingOptIn())
+    val crashReportingOptIn: StateFlow<Boolean> = _crashReportingOptIn.asStateFlow()
+
     fun selectDnsProvider(provider: DnsProvider) {
         _selectedDnsProvider.value = provider
     }
 
     fun setCrashReportingEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            appPrefs.setCrashReportingEnabled(enabled)
-            // also toggle it immediately so it starts or stops
-            app.pwhs.blockads.utils.CrashReportingManager.toggleSentry(getApplication(), enabled)
-        }
+        _crashReportingOptIn.value = enabled
     }
 
-    suspend fun completeOnboarding() {
+    suspend fun completeOnboarding(skipped: Boolean = false) {
+        val effectiveOptIn = if (skipped) false else _crashReportingOptIn.value
+        appPrefs.setCrashReportingEnabled(effectiveOptIn)
+        CrashReportingManager.toggleSentry(getApplication(), effectiveOptIn)
+
         // Save DNS provider
         val provider = _selectedDnsProvider.value
         appPrefs.setDnsProviderId(provider.id)
@@ -56,11 +58,16 @@ class OnboardingViewModel(
 
         // Mark onboarding as completed
         appPrefs.setOnboardingCompleted(true)
-        val optedIn = appPrefs.crashReportingEnabled.first()
-        AnalyticsTracker.trackOnboarding(AnalyticsTracker.OnboardingAction.COMPLETED, optIn = optedIn)
+        AnalyticsTracker.trackOnboarding(
+            action = if (skipped) AnalyticsTracker.OnboardingAction.SKIPPED else AnalyticsTracker.OnboardingAction.COMPLETED,
+            optIn = effectiveOptIn,
+        )
     }
 
     companion object {
+        // Only F-Droid stays strictly off by default; GitHub/Store pre-toggle until confirmed via Get Started.
+        internal fun defaultCrashReportingOptIn(flavor: String = BuildConfig.FLAVOR): Boolean =
+            flavor != "fdroid"
         /**
          * Select a fallback DNS provider different from the primary one.
          * Uses privacy-friendly Quad9 ↔ AdGuard pairing for standard fallbacks.

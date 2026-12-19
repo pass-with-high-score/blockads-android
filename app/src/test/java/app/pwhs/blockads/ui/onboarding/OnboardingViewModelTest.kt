@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,6 +35,12 @@ class OnboardingViewModelTest {
         every { crashReportingEnabled } returns flowOf(false)
     }
     private val vm by lazy { OnboardingViewModel(appPrefs, mockk<Application>(relaxed = true)) }
+
+    @Before
+    fun setUp() {
+        mockkObject(CrashReportingManager)
+        every { CrashReportingManager.toggleSentry(any(), any()) } just Runs
+    }
 
     @After
     fun tearDown() = unmockkAll()
@@ -73,11 +82,30 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `crash reporting choice is saved and applied immediately`() {
-        mockkObject(CrashReportingManager)
-        every { CrashReportingManager.toggleSentry(any(), any()) } just Runs
+    fun `default crash reporting opt-in is enabled on github and store and disabled on fdroid`() {
+        assertTrue(OnboardingViewModel.defaultCrashReportingOptIn("github"))
+        assertTrue(OnboardingViewModel.defaultCrashReportingOptIn("store"))
+        assertFalse(OnboardingViewModel.defaultCrashReportingOptIn("fdroid"))
+    }
+
+    @Test
+    fun `crash reporting choice is deferred until completeOnboarding`() = runTest {
+        assertEquals(OnboardingViewModel.defaultCrashReportingOptIn(), vm.crashReportingOptIn.value)
         vm.setCrashReportingEnabled(true)
+        assertEquals(true, vm.crashReportingOptIn.value)
+        coVerify(exactly = 0) { appPrefs.setCrashReportingEnabled(any()) }
+        verify(exactly = 0) { CrashReportingManager.toggleSentry(any(), any()) }
+
+        vm.completeOnboarding(skipped = false)
         coVerify { appPrefs.setCrashReportingEnabled(true) }
         verify { CrashReportingManager.toggleSentry(any(), true) }
+    }
+
+    @Test
+    fun `skipping onboarding disables crash reporting even when pre-toggled on`() = runTest {
+        vm.setCrashReportingEnabled(true)
+        vm.completeOnboarding(skipped = true)
+        coVerify { appPrefs.setCrashReportingEnabled(false) }
+        verify { CrashReportingManager.toggleSentry(any(), false) }
     }
 }

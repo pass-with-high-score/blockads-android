@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">ไอคอนเท่านั้น</string>
     <string name="settings_nav_start_tab">แท็บเริ่มต้น</string>
     <string name="settings_nav_start_tab_desc">เลือกแท็บที่จะเปิดเมื่อเริ่มแอป</string>
+    <string name="updates_title">อัปเดต</string>
+    <string name="updates_whats_new">มีอะไรใหม่?</string>
+    <string name="updates_version_available">มีเวอร์ชัน %s ให้ใช้งาน</string>
+    <string name="updates_ready_to_install">อัปเดตพร้อมติดตั้งแล้ว</string>
+    <string name="updates_ready_to_install_version">เวอร์ชัน %s พร้อมติดตั้งแล้ว</string>
+    <string name="updates_downloading_bar">กำลังดาวน์โหลด… %d%%</string>
+    <string name="updates_go_to_updates">ไปที่อัปเดต</string>
+    <string name="updates_update_app_action">อัปเดตแอป</string>
+    <string name="updates_install_action">ติดตั้งอัปเดต</string>
+    <string name="updates_check_action">ตรวจสอบอัปเดต</string>
+    <string name="updates_component_filters">ตัวกรอง</string>
+    <string name="updates_component_geoip">ฐานข้อมูล GeoIP</string>
+    <string name="updates_component_ai_model">โมเดล AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">เปิดใช้งาน %d รายการ</string>
+    <string name="updates_status_up_to_date">เป็นปัจจุบันแล้ว</string>
+    <string name="updates_status_updated">อัปเดตแล้ว</string>
+    <string name="updates_status_not_installed">ยังไม่ได้ดาวน์โหลด</string>
+    <string name="updates_status_failed">อัปเดตไม่สำเร็จ</string>
+    <string name="updates_fdroid_managed">จัดการผ่าน F-Droid</string>
 </resources>

@@ -476,4 +476,23 @@
     <string name="settings_nav_label_mode_hidden">Ikon saja</string>
     <string name="settings_nav_start_tab">Tab Awal Default</string>
     <string name="settings_nav_start_tab_desc">Pilih tab yang dibuka saat aplikasi diluncurkan</string>
+    <string name="updates_title">Pembaruan</string>
+    <string name="updates_whats_new">Apa yang baru?</string>
+    <string name="updates_version_available">Versi %s tersedia</string>
+    <string name="updates_ready_to_install">Pembaruan siap dipasang</string>
+    <string name="updates_ready_to_install_version">Versi %s siap dipasang</string>
+    <string name="updates_downloading_bar">Mengunduh… %d%%</string>
+    <string name="updates_go_to_updates">Buka Pembaruan</string>
+    <string name="updates_update_app_action">Perbarui aplikasi</string>
+    <string name="updates_install_action">Pasang pembaruan</string>
+    <string name="updates_check_action">Periksa pembaruan</string>
+    <string name="updates_component_filters">Filter</string>
+    <string name="updates_component_geoip">Database GeoIP</string>
+    <string name="updates_component_ai_model">Model AI Domain Shield</string>
+    <string name="updates_filters_enabled_count">%d aktif</string>
+    <string name="updates_status_up_to_date">Sudah terbaru</string>
+    <string name="updates_status_updated">Diperbarui</string>
+    <string name="updates_status_not_installed">Belum diunduh</string>
+    <string name="updates_status_failed">Pembaruan gagal</string>
+    <string name="updates_fdroid_managed">Dikelola melalui F-Droid</string>
 </resources>

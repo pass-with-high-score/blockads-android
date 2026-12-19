@@ -39,6 +39,7 @@ import org.koin.compose.koinInject
 fun InformationSection(
     onNavigateToAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToUpdates: () -> Unit = {},
     onOpenUpdateChannel: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -64,28 +65,25 @@ fun InformationSection(
         )
         Spacer(modifier = Modifier.height(10.dp))
         SettingsCard {
-            if (updateController.supportsInAppUpdate) {
-                val updateDesc = when (updateState) {
-                    is UpdateState.Checking -> stringResource(R.string.update_checking)
-                    is UpdateState.UpToDate -> stringResource(R.string.update_up_to_date)
-                    else -> stringResource(R.string.update_check_desc)
-                }
-                SettingItem(
-                    icon = Icons.Default.SystemUpdate,
-                    iconTint = Color(0xFF0EA5E9),
-                    title = stringResource(R.string.update_check_title),
-                    desc = updateDesc,
-                    onClick = {
-                        scope.launch {
-                            updateController.checkForUpdate(currentChannel, manual = true)
-                        }
-                    }
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = dividerColor
-                )
+            val updateDesc = when (updateState) {
+                is UpdateState.Checking -> stringResource(R.string.update_checking)
+                is UpdateState.Available -> stringResource(R.string.updates_version_available, (updateState as UpdateState.Available).info.versionName)
+                is UpdateState.Downloaded,
+                is UpdateState.PlayReadyToInstall -> stringResource(R.string.updates_ready_to_install)
+                is UpdateState.UpToDate -> stringResource(R.string.updates_status_up_to_date)
+                else -> stringResource(R.string.update_check_desc)
             }
+            SettingItem(
+                icon = Icons.Default.SystemUpdate,
+                iconTint = Color(0xFF0EA5E9),
+                title = stringResource(R.string.updates_title),
+                desc = updateDesc,
+                onClick = onNavigateToUpdates,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = dividerColor
+            )
             if (updateController.supportsChannelSelection) {
                 val channelLabel = when (currentChannel) {
                     UpdateChannel.STABLE -> stringResource(R.string.update_channel_stable)

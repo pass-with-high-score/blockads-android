@@ -191,6 +191,25 @@ class GitHubUpdateControllerTest {
         assertEquals(UpdateState.Idle, controller.state.value)
     }
 
+    @Test
+    fun `cancelDownload restores available state without surfacing an error`() = runBlocking {
+        val client = HttpClient(MockEngine {
+            respond(
+                content = releaseJson(),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        })
+        val controller = GitHubUpdateController(context, client, prefs)
+
+        controller.checkForUpdate(UpdateChannel.STABLE, manual = true)
+        assertTrue(controller.state.value is UpdateState.Available)
+
+        controller.cancelDownload()
+        assertFalse(controller.dialogVisible.value)
+        assertTrue(controller.state.value is UpdateState.Available)
+    }
+
     private class FakeUpdatePreferencesStore : UpdatePreferencesStore {
         private val channelFlow = MutableStateFlow<String?>(null)
         private var lastCheckMs: Long = 0L

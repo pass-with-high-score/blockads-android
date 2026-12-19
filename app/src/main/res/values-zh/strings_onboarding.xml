@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds 完全以隐私为先。我们希望获得您的许可来收集匿名崩溃报告，以帮助我们及时修复错误。\n\n这完全是自愿的，不包含任何个人身份信息 (PII)，并且可以随时在设置中禁用。</string>
     <string name="onboarding_crash_report_btn_yes">是的，帮助改进 BlockAds</string>
     <string name="onboarding_crash_report_btn_no">不，谢谢</string>
+    <string name="onboarding_setup_title">快速设置</string>
+    <string name="onboarding_setup_desc">在一个页面完成权限授权与 DNS 选择</string>
+    <string name="onboarding_permissions_section">权限</string>
+    <string name="onboarding_dns_section">DNS 服务器</string>
+    <string name="onboarding_crash_sent_summary">仅发送：应用版本、设备型号、Android 版本、崩溃堆栈</string>
+    <string name="onboarding_crash_never_sent_summary">绝不发送：域名、浏览历史、IP 地址、个人数据</string>
+    <string name="onboarding_crash_preview_sample">预览报告示例</string>
+    <string name="onboarding_crash_sample_title">崩溃报告示例</string>
+    <string name="post_crash_title">BlockAds 意外关闭</string>
+    <string name="post_crash_desc">发送匿名崩溃报告以帮助更快修复问题？不包含任何域名或浏览记录。</string>
+    <string name="post_crash_preview_toggle">预览报告内容</string>
+    <string name="post_crash_send_once">仅发送这一次</string>
+    <string name="post_crash_send_always">发送并始终启用</string>
+    <string name="post_crash_dismiss">忽略</string>
 </resources>

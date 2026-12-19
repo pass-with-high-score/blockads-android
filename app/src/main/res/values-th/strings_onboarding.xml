@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds ให้ความสำคัญกับความเป็นส่วนตัวเป็นอันดับแรก เราขออนุญาตเก็บรวบรวมรายงานข้อขัดข้องแบบไม่ระบุตัวตนเพื่อช่วยให้เราแก้ไขข้อบกพร่องได้อย่างรวดเร็ว\n\nการดำเนินการนี้เป็นไปตามความสมัครใจ (OPT-IN) จะไม่มีข้อมูลที่สามารถระบุตัวบุคคลได้ (PII) และสามารถปิดใช้งานได้ตลอดเวลาในการตั้งค่า</string>
     <string name="onboarding_crash_report_btn_yes">ใช่ ฉันต้องการช่วยปรับปรุง</string>
     <string name="onboarding_crash_report_btn_no">ไม่ล่ะ ขอบคุณ</string>
+    <string name="onboarding_setup_title">ตั้งค่าด่วน</string>
+    <string name="onboarding_setup_desc">ให้สิทธิ์และเลือกเซิร์ฟเวอร์ DNS ได้ในหน้าเดียว</string>
+    <string name="onboarding_permissions_section">สิทธิ์การใช้งาน</string>
+    <string name="onboarding_dns_section">เซิร์ฟเวอร์ DNS</string>
+    <string name="onboarding_crash_sent_summary">ข้อมูลที่ส่ง: เวอร์ชันแอป รุ่นอุปกรณ์ เวอร์ชัน Android และ stack trace</string>
+    <string name="onboarding_crash_never_sent_summary">ไม่ส่งเด็ดขาด: โดเมน ประวัติการเข้าชม ที่อยู่ IP ข้อมูลส่วนตัว</string>
+    <string name="onboarding_crash_preview_sample">ดูตัวอย่างรายงาน</string>
+    <string name="onboarding_crash_sample_title">ตัวอย่างรายงานข้อผิดพลาด</string>
+    <string name="post_crash_title">BlockAds ปิดตัวลงโดยไม่คาดคิด</string>
+    <string name="post_crash_desc">ส่งรายงานข้อผิดพลาดแบบไม่ระบุตัวตนเพื่อช่วยแก้ไขได้เร็วขึ้นหรือไม่? ไม่มีโดเมนหรือประวัติการใช้งาน</string>
+    <string name="post_crash_preview_toggle">ดูรายละเอียดรายงาน</string>
+    <string name="post_crash_send_once">ส่งครั้งนี้</string>
+    <string name="post_crash_send_always">ส่งและเปิดใช้เสมอ</string>
+    <string name="post_crash_dismiss">ปิด</string>
 </resources>

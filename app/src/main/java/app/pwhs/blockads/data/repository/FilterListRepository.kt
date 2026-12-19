@@ -7,6 +7,8 @@ import app.pwhs.blockads.data.dao.WhitelistDomainDao
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.remote.FilterDownloadManager
 import app.pwhs.blockads.utils.AiDomainClassifier
+import app.pwhs.blockads.utils.AnalyticsTracker
+import io.sentry.SpanStatus
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
@@ -591,6 +593,8 @@ class FilterListRepository(
     suspend fun forceUpdateAllEnabledFilters(
         onProgress: ((completed: Int, total: Int) -> Unit)? = null
     ): Result<Int> = withContext(Dispatchers.IO) {
+        val startNs = System.nanoTime()
+        val tx = AnalyticsTracker.startTransaction("filter.update_all", "filter.sync")
         try {
             // Sync the latest metadata for all built-in filters to the DB
             fetchAndSyncRemoteFilterLists()
@@ -622,8 +626,24 @@ class FilterListRepository(
             // Reload into the Go engine
             invalidateCompiledSidecarCache()
             loadAllEnabledFilters()
+            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+            tx?.status = SpanStatus.OK
+            tx?.finish()
+            AnalyticsTracker.trackUpdate(
+                AnalyticsTracker.UpdateComponent.FILTERS,
+                AnalyticsTracker.UpdateOutcome.UPDATED,
+                durationMs = elapsedMs,
+            )
             Result.success(totalCount)
         } catch (e: Exception) {
+            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+            tx?.status = SpanStatus.INTERNAL_ERROR
+            tx?.finish()
+            AnalyticsTracker.trackUpdate(
+                AnalyticsTracker.UpdateComponent.FILTERS,
+                AnalyticsTracker.UpdateOutcome.FAILED,
+                durationMs = elapsedMs,
+            )
             Timber.e(e, "Failed to force update all enabled filters")
             Result.failure(e)
         }

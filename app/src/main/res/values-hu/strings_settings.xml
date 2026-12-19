@@ -498,4 +498,23 @@
     <string name="settings_nav_label_mode_hidden">Csak ikonok</string>
     <string name="settings_nav_start_tab">Alapértelmezett kezdőfül</string>
     <string name="settings_nav_start_tab_desc">Válaszd ki az alkalmazás indításakor megnyíló fület</string>
+    <string name="updates_title">Frissítések</string>
+    <string name="updates_whats_new">Újdonságok</string>
+    <string name="updates_version_available">Elérhető a(z) %s verzió</string>
+    <string name="updates_ready_to_install">A frissítés telepítésre kész</string>
+    <string name="updates_ready_to_install_version">A(z) %s verzió telepítésre kész</string>
+    <string name="updates_downloading_bar">Letöltés… %d%%</string>
+    <string name="updates_go_to_updates">Ugrás a frissítésekhez</string>
+    <string name="updates_update_app_action">Alkalmazás frissítése</string>
+    <string name="updates_install_action">Frissítés telepítése</string>
+    <string name="updates_check_action">Frissítések keresése</string>
+    <string name="updates_component_filters">Szűrők</string>
+    <string name="updates_component_geoip">GeoIP adatbázis</string>
+    <string name="updates_component_ai_model">AI Domain Shield modell</string>
+    <string name="updates_filters_enabled_count">%d engedélyezve</string>
+    <string name="updates_status_up_to_date">Naprakész</string>
+    <string name="updates_status_updated">Frissítve</string>
+    <string name="updates_status_not_installed">Nincs letöltve</string>
+    <string name="updates_status_failed">Frissítés sikertelen</string>
+    <string name="updates_fdroid_managed">F-Droid által kezelve</string>
 </resources>

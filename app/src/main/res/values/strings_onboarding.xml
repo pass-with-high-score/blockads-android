@@ -26,4 +26,18 @@
     <string name="onboarding_crash_report_desc" formatted="false">BlockAds is completely privacy-first. We would like your permission to collect anonymous crash reports and basic feature usage metrics to help us fix bugs and improve the app.\n\nThis is strictly OPT-IN, never collects domains, IPs, Wi-Fi names, or personal data (PII), and can be disabled anytime in Settings.</string>
     <string name="onboarding_crash_report_btn_yes">Yes, help improve BlockAds</string>
     <string name="onboarding_crash_report_btn_no">No, thanks</string>
+    <string name="onboarding_setup_title">Quick Setup</string>
+    <string name="onboarding_setup_desc">Grant permissions and pick your preferred DNS in one place</string>
+    <string name="onboarding_permissions_section">Permissions</string>
+    <string name="onboarding_dns_section">DNS Server</string>
+    <string name="onboarding_crash_sent_summary">Sent: App version, device model, Android version, crash stack trace</string>
+    <string name="onboarding_crash_never_sent_summary">Never sent: Domains, browsing history, IP addresses, personal data</string>
+    <string name="onboarding_crash_preview_sample">Preview sample report</string>
+    <string name="onboarding_crash_sample_title">Sample Crash Report</string>
+    <string name="post_crash_title">BlockAds closed unexpectedly</string>
+    <string name="post_crash_desc">Send an anonymous crash report to help fix this faster? No domains or browsing history are included.</string>
+    <string name="post_crash_preview_toggle">Preview report</string>
+    <string name="post_crash_send_once">Send once</string>
+    <string name="post_crash_send_always">Send &amp; always enable</string>
+    <string name="post_crash_dismiss">Dismiss</string>
 </resources>

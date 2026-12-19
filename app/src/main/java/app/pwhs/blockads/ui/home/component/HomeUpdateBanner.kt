@@ -2,12 +2,14 @@ package app.pwhs.blockads.ui.home.component
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,32 +19,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.InstallMobile
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.ArrowCircleUp
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.theme.BlockadsTheme
 import app.pwhs.blockads.ui.update.findActivity
@@ -50,195 +53,193 @@ import app.pwhs.blockads.update.AppUpdateController
 import app.pwhs.blockads.update.UpdateInfo
 import app.pwhs.blockads.update.UpdateState
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
 @Composable
-fun HomeUpdateBannerSlot(
+fun HomeUpdateFloatingSlot(
+    visible: Boolean,
+    updateController: AppUpdateController,
+    updateState: UpdateState,
+    onNavigateToUpdates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val updateController: AppUpdateController = koinInject()
-    if (!updateController.supportsInAppUpdate) return
-
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val updateState by updateController.state.collectAsStateWithLifecycle()
-    val bannerDismissed by updateController.bannerDismissed.collectAsStateWithLifecycle()
-
-    val shouldShow = !bannerDismissed && (
-        updateState is UpdateState.Available ||
-            updateState is UpdateState.Downloading ||
-            updateState is UpdateState.Downloaded ||
-            updateState is UpdateState.PlayReadyToInstall
-        )
 
     AnimatedVisibility(
-        visible = shouldShow,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
+        visible = visible,
+        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+        modifier = modifier,
     ) {
-        HomeUpdateBanner(
+        HomeUpdateFloatingBar(
             state = updateState,
-            onOpenDetails = { updateController.openUpdateDialog() },
-            onPrimaryAction = {
+            onGoToUpdates = onNavigateToUpdates,
+            onInstall = {
                 when (updateState) {
                     is UpdateState.PlayReadyToInstall -> updateController.completeUpdate()
-                    is UpdateState.Available,
                     is UpdateState.Downloaded -> {
-                        val activity = context.findActivity() ?: return@HomeUpdateBanner
+                        val activity = context.findActivity() ?: return@HomeUpdateFloatingBar
                         scope.launch { updateController.startUpdate(activity) }
                     }
-                    else -> Unit
+                    else -> onNavigateToUpdates()
                 }
             },
             onDismiss = { updateController.dismissBanner() },
-            modifier = modifier,
         )
     }
 }
 
 @Composable
-fun HomeUpdateBanner(
+fun HomeUpdateFloatingBar(
     state: UpdateState,
-    onOpenDetails: () -> Unit,
-    onPrimaryAction: () -> Unit,
+    onGoToUpdates: () -> Unit,
+    onInstall: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor = MaterialTheme.colorScheme.primaryContainer
-    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-
-    val isDismissible = when (state) {
-        is UpdateState.Available -> !state.info.isImmediate
-        is UpdateState.Downloaded,
-        is UpdateState.PlayReadyToInstall -> true
-        else -> false
+    val isDownloading = state is UpdateState.Downloading
+    val isReady = state is UpdateState.Downloaded || state is UpdateState.PlayReadyToInstall
+    val title = when (state) {
+        is UpdateState.Available -> stringResource(R.string.updates_version_available, state.info.versionName)
+        is UpdateState.Downloading -> {
+            val pct = (state.progress * 100f).roundToInt().coerceIn(0, 100)
+            stringResource(R.string.updates_downloading_bar, pct)
+        }
+        is UpdateState.Downloaded -> {
+            val name = state.info?.versionName
+            if (!name.isNullOrBlank()) stringResource(R.string.updates_ready_to_install_version, name)
+            else stringResource(R.string.updates_ready_to_install)
+        }
+        is UpdateState.PlayReadyToInstall -> stringResource(R.string.updates_ready_to_install)
+        else -> return
     }
-
-    val isClickable = state is UpdateState.Available ||
-        state is UpdateState.Downloading ||
-        state is UpdateState.Downloaded
-
-    val changelogText = when (state) {
-        is UpdateState.Available -> state.info.changelog.trim()
-        is UpdateState.Downloaded -> state.info?.changelog?.trim().orEmpty()
-        else -> ""
+    val contentIcon = when {
+        isDownloading -> Icons.Rounded.Download
+        isReady -> Icons.Rounded.InstallMobile
+        else -> Icons.Rounded.ArrowCircleUp
     }
+    val actionRes = if (isReady) R.string.update_action_install else R.string.https_settings_update_action
 
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp)
-            .then(if (isClickable) Modifier.clickable(onClick = onOpenDetails) else Modifier),
+        onClick = onGoToUpdates,
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                val icon = when (state) {
-                    is UpdateState.Downloading -> Icons.Default.Download
-                    is UpdateState.Downloaded -> Icons.Default.InstallMobile
-                    else -> Icons.Default.SystemUpdate
-                }
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-
-                val title = when (state) {
-                    is UpdateState.Available ->
-                        stringResource(R.string.update_available_title, state.info.versionName)
-                    is UpdateState.Downloading -> {
-                        val percent = (state.progress * 100f).roundToInt().coerceIn(0, 100)
-                        stringResource(R.string.update_downloading, percent)
-                    }
-                    is UpdateState.Downloaded -> {
-                        val version = state.info?.versionName
-                        if (!version.isNullOrBlank()) {
-                            "${stringResource(R.string.update_ready_install)} ($version)"
-                        } else {
-                            stringResource(R.string.update_ready_install)
-                        }
-                    }
-                    is UpdateState.PlayReadyToInstall ->
-                        stringResource(R.string.update_ready_install)
-                    else -> ""
-                }
-
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-
-                if (isDismissible) {
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(32.dp),
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.vpn_revoked_action_dismiss),
-                            tint = contentColor.copy(alpha = 0.7f),
-                            modifier = Modifier.size(18.dp),
+                            imageVector = Icons.Rounded.ArrowCircleUp,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.updates_title),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(26.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.vpn_revoked_action_dismiss),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
 
-            if (state is UpdateState.Downloading) {
-                Spacer(modifier = Modifier.height(10.dp))
-                LinearProgressIndicator(
-                    progress = { state.progress },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = contentColor.copy(alpha = 0.2f),
-                )
-            } else {
-                val bodyText = changelogText.ifBlank {
-                    stringResource(R.string.update_available_default_notes)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = bodyText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = contentColor.copy(alpha = 0.85f),
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Spacer(modifier = Modifier.height(8.dp))
 
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    val actionLabel = when (state) {
-                        is UpdateState.Downloaded -> stringResource(R.string.update_action_install)
-                        is UpdateState.PlayReadyToInstall -> stringResource(R.string.update_action_restart)
-                        else -> stringResource(R.string.update_action_now)
+                    Icon(
+                        imageVector = contentIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (state is UpdateState.Downloading) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        LinearProgressIndicator(
+                            progress = { state.progress.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(
+                                if (isReady) R.string.update_notification_tap_to_install
+                                else R.string.update_available_default_notes
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = if (isReady) 1 else 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Button(
-                        onClick = onPrimaryAction,
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
+                }
+
+                if (!isDownloading) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    FilledTonalButton(
+                        onClick = { if (isReady) onInstall() else onGoToUpdates() },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(32.dp),
                     ) {
                         Text(
-                            text = actionLabel,
+                            text = stringResource(actionRes),
                             style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -247,58 +248,27 @@ fun HomeUpdateBanner(
     }
 }
 
-@Preview(name = "Available - Light", showBackground = true)
-@Preview(name = "Available - Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Preview(showBackground = true)
+@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
 @Composable
-private fun HomeUpdateBannerAvailablePreview() {
+private fun HomeUpdateFloatingBarPreview() {
     BlockadsTheme {
-        Column(
+        HomeUpdateFloatingBar(
+            state = UpdateState.Available(
+                UpdateInfo(
+                    versionName = "v7.3.0-beta.5",
+                    tagName = "beta-7.3.0-5",
+                    changelog = "Improvements",
+                    downloadUrl = "",
+                    assetName = "app.apk",
+                    assetSizeBytes = 0L,
+                    publishedAtMillis = 0L,
+                )
+            ),
+            onGoToUpdates = {},
+            onInstall = {},
+            onDismiss = {},
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            HomeUpdateBanner(
-                state = UpdateState.Available(
-                    UpdateInfo(
-                        versionName = "v7.2.2",
-                        tagName = "v7.2.2",
-                        changelog = "• Quick import .conf and .txt config files\n• Auto-restart VPN when Private DNS changes\n• Fixed Tailscale LAN access on mobile data",
-                        downloadUrl = "",
-                        assetName = "app-github-arm64-v8a-release.apk",
-                        assetSizeBytes = 25_000_000L,
-                        publishedAtMillis = 0L,
-                    )
-                ),
-                onOpenDetails = {},
-                onPrimaryAction = {},
-                onDismiss = {},
-            )
-            HomeUpdateBanner(
-                state = UpdateState.Downloaded(
-                    filePath = "/cache/updates/v7.2.2__app.apk",
-                    info = UpdateInfo(
-                        versionName = "v7.2.2",
-                        tagName = "v7.2.2",
-                        changelog = "• Quick import .conf and .txt config files\n• Auto-restart VPN when Private DNS changes",
-                        downloadUrl = "",
-                        assetName = "app-github-arm64-v8a-release.apk",
-                        assetSizeBytes = 25_000_000L,
-                        publishedAtMillis = 0L,
-                    ),
-                ),
-                onOpenDetails = {},
-                onPrimaryAction = {},
-                onDismiss = {},
-            )
-            HomeUpdateBanner(
-                state = UpdateState.Downloading(
-                    progress = 0.62f,
-                    downloadedBytes = 15_500_000L,
-                    totalBytes = 25_000_000L,
-                ),
-                onOpenDetails = {},
-                onPrimaryAction = {},
-                onDismiss = {},
-            )
-        }
+        )
     }
 }

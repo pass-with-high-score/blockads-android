@@ -11,6 +11,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,11 +19,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.ArrowCircleUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -66,6 +69,8 @@ fun HomeAppBar(
     onNavigateToStatisticsScreen: () -> Unit,
     onNavigateToLogScreen: () -> Unit,
     onNavigateToBrowser: (String) -> Unit = {},
+    hasAppUpdate: Boolean = false,
+    onNavigateToUpdates: () -> Unit = {},
     isEditing: Boolean = false,
     onToggleEdit: () -> Unit = {},
     onResetWidgets: () -> Unit = {},
@@ -240,6 +245,31 @@ fun HomeAppBar(
                             )
                         }
                     } else {
+                        if (hasAppUpdate) {
+                            IconButton(onClick = onNavigateToUpdates) {
+                                Box(modifier = Modifier.size(28.dp)) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ArrowCircleUp,
+                                        contentDescription = stringResource(R.string.updates_title),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .align(Alignment.Center),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(9.dp)
+                                            .align(Alignment.TopEnd)
+                                            .background(Color(0xFFF59E0B), CircleShape)
+                                            .border(
+                                                width = 1.5.dp,
+                                                color = MaterialTheme.colorScheme.background,
+                                                shape = CircleShape,
+                                            ),
+                                    )
+                                }
+                            }
+                        }
                         IconButton(onClick = { onNavigateToBrowser("https://m.youtube.com") }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_browser),
