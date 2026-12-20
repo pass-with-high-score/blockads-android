@@ -28,12 +28,15 @@ import app.pwhs.blockads.ui.proxyvpn.ProxyVpnViewModel
 import app.pwhs.blockads.ui.httpsfiltering.HttpsFilteringViewModel
 import app.pwhs.blockads.ui.httpsfiltering.wizard.CertInstallationWizardViewModel
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
-import io.ktor.client.engine.cio.endpoint
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.http.HttpMethod
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -44,12 +47,21 @@ val appModule = module {
 
     // HTTP Client
     single {
-        HttpClient(CIO) {
+        HttpClient(OkHttp) {
             engine {
-                requestTimeout = 60_000
-                endpoint {
-                    connectTimeout = 30_000
+                config {
+                    connectTimeout(30, TimeUnit.SECONDS)
+                    readTimeout(60, TimeUnit.SECONDS)
+                    writeTimeout(60, TimeUnit.SECONDS)
+                    retryOnConnectionFailure(true)
                 }
+            }
+
+            install(HttpRequestRetry) {
+                retryOnExceptionIf(maxRetries = 2) { request, cause ->
+                    request.method == HttpMethod.Get && cause is IOException
+                }
+                exponentialDelay(base = 2.0, baseDelayMs = 500)
             }
 
             install(Logging) {
@@ -65,6 +77,7 @@ val appModule = module {
             install(HttpTimeout) {
                 requestTimeoutMillis = 60_000
                 connectTimeoutMillis = 30_000
+                socketTimeoutMillis = 60_000
             }
 
             install(io.ktor.client.plugins.websocket.WebSockets)

@@ -6,8 +6,12 @@ import app.pwhs.blockadstv.data.remote.FilterDownloadManager
 import app.pwhs.blockadstv.data.repository.FilterListRepository
 import app.pwhs.blockadstv.ui.screens.home.TvHomeViewModel
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
-import io.ktor.client.engine.cio.endpoint
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.http.HttpMethod
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -15,12 +19,27 @@ import org.koin.dsl.module
 val tvAppModule = module {
     // HTTP client
     single {
-        HttpClient(CIO) {
+        HttpClient(OkHttp) {
             engine {
-                requestTimeout = 60_000
-                endpoint {
-                    connectTimeout = 30_000
+                config {
+                    connectTimeout(30, TimeUnit.SECONDS)
+                    readTimeout(60, TimeUnit.SECONDS)
+                    writeTimeout(60, TimeUnit.SECONDS)
+                    retryOnConnectionFailure(true)
                 }
+            }
+
+            install(HttpRequestRetry) {
+                retryOnExceptionIf(maxRetries = 2) { request, cause ->
+                    request.method == HttpMethod.Get && cause is IOException
+                }
+                exponentialDelay(base = 2.0, baseDelayMs = 500)
+            }
+
+            install(HttpTimeout) {
+                requestTimeoutMillis = 60_000
+                connectTimeoutMillis = 30_000
+                socketTimeoutMillis = 60_000
             }
         }
     }

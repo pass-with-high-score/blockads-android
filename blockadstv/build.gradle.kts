@@ -202,7 +202,7 @@ dependencies {
 
     // Ktor HTTP client
     implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.cio)
+    implementation(libs.ktor.client.okhttp)
 
     // Logging
     implementation(libs.timber)
