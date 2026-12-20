@@ -2,10 +2,13 @@ package tailscale
 
 import (
 	"bytes"
+	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -87,5 +90,94 @@ func TestPeerAPITaildropPut(t *testing.T) {
 
 	if rec3.Code != http.StatusOK {
 		t.Errorf("expected 200 OK on GET, got %d", rec3.Code)
+	}
+}
+
+func TestPeerSupportsTaildrop(t *testing.T) {
+	if peerSupportsTaildrop(nil) {
+		t.Fatal("expected nil peer to return false")
+	}
+	if peerSupportsTaildrop(&Node{}) {
+		t.Fatal("expected peer without Hostinfo to return false")
+	}
+	if peerSupportsTaildrop(&Node{Hostinfo: &Hostinfo{Services: []Service{{Proto: "peerapi4", Port: 0}}}}) {
+		t.Fatal("expected port 0 to return false")
+	}
+	if peerSupportsTaildrop(&Node{Hostinfo: &Hostinfo{Services: []Service{{Proto: "ssh", Port: 22}}}}) {
+		t.Fatal("expected non-peerapi service to return false")
+	}
+	if !peerSupportsTaildrop(&Node{Hostinfo: &Hostinfo{Services: []Service{{Proto: "peerapi4", Port: 41641}}}}) {
+		t.Fatal("expected peerapi4 service to return true")
+	}
+	if !peerSupportsTaildrop(&Node{Hostinfo: &Hostinfo{Services: []Service{{Proto: "peerapi6", Port: 41642}}}}) {
+		t.Fatal("expected peerapi6 service to return true")
+	}
+}
+
+func TestSendTaildropValidationAndCancel(t *testing.T) {
+	online := true
+	m := &Manager{
+		peersByID: map[int64]*Node{
+			1: {
+				ID:        1,
+				Online:    &online,
+				Addresses: []string{"100.81.240.85/32"},
+				Hostinfo:  &Hostinfo{},
+			},
+			2: {
+				ID:         2,
+				Online:     &online,
+				KeyExpired: true,
+				Addresses:  []string{"100.81.240.86/32"},
+				Hostinfo:   &Hostinfo{Services: []Service{{Proto: "peerapi4", Port: 41641}}},
+			},
+		},
+		activeTransfers: make(map[string]context.CancelFunc),
+	}
+
+	err := m.SendTaildropFileWithProgress("t1", "1", "a.txt", "/nonexistent", nil)
+	if err == nil || !strings.Contains(err.Error(), "does not support Taildrop") {
+		t.Fatalf("expected unsupported error, got %v", err)
+	}
+
+	err = m.SendTaildropFileWithProgress("t2", "2", "a.txt", "/nonexistent", nil)
+	if err == nil || !strings.Contains(err.Error(), "key has expired") {
+		t.Fatalf("expected key expired error, got %v", err)
+	}
+
+	canceled := false
+	m.registerTransferCancel("job-1", func() { canceled = true })
+	if !m.CancelTaildropTransfer("job-1") {
+		t.Fatal("expected CancelTaildropTransfer to return true")
+	}
+	if !canceled {
+		t.Fatal("expected cancel func to be called")
+	}
+	if m.CancelTaildropTransfer("job-1") {
+		t.Fatal("expected second cancel to return false")
+	}
+}
+
+func TestProgressReader(t *testing.T) {
+	data := bytes.Repeat([]byte("a"), 1024)
+	var lastSent, lastTotal int64
+	calls := 0
+	pr := &progressReader{
+		r:     bytes.NewReader(data),
+		total: int64(len(data)),
+		onProgress: func(sent, total int64) {
+			calls++
+			lastSent = sent
+			lastTotal = total
+		},
+	}
+	if _, err := io.ReadAll(pr); err != nil {
+		t.Fatalf("ReadAll: %v", err)
+	}
+	if calls == 0 {
+		t.Fatal("expected at least one progress callback")
+	}
+	if lastSent != int64(len(data)) || lastTotal != int64(len(data)) {
+		t.Fatalf("expected (%d, %d), got (%d, %d)", len(data), len(data), lastSent, lastTotal)
 	}
 }

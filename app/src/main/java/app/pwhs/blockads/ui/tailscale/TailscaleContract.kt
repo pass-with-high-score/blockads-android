@@ -1,5 +1,7 @@
 package app.pwhs.blockads.ui.tailscale
 
+import app.pwhs.blockads.service.tailscale.TaildropTransferTask
+
 data class TailscalePeer(
     val id: Long,
     val name: String,
@@ -15,7 +17,11 @@ data class TailscalePeer(
     val keyExpired: Boolean = false,
     val curAddr: String = "",
     val relay: String = "",
+    val supportsTaildrop: Boolean = true,
+    val lastSeen: Long = 0L,
     val lastPingMs: Long? = null,
+    val lastPingDirect: Boolean? = null,
+    val lastPingRelay: String? = null,
     val isPingLoading: Boolean = false,
     val pingError: String? = null,
 )
@@ -35,6 +41,9 @@ data class TailscaleUiState(
     val errorMessage: String = "",
     val selfIp: String = "",
     val magicDnsName: String = "",
+    val userLoginName: String = "",
+    val userDisplayName: String = "",
+    val userProfilePicUrl: String = "",
     val controlUrl: String = "https://controlplane.tailscale.com",
     val authKey: String = "",
     val peers: List<TailscalePeer> = emptyList(),
@@ -47,8 +56,7 @@ data class TailscaleUiState(
     val pinnedPeerIds: Set<Long> = emptySet(),
     val taildropDirUri: String = "",
     val taildropDirName: String = "Downloads/Taildrop",
-    val isSendingFile: Boolean = false,
-    val sendingFileName: String? = null,
+    val activeTransfer: TaildropTransferTask? = null,
 ) {
     val hasCustomTaildropDir: Boolean
         get() = taildropDirUri.isNotEmpty()
@@ -72,6 +80,9 @@ sealed interface TailscaleUiIntent {
     data class SetTaildropDirectory(val uri: String, val displayName: String) : TailscaleUiIntent
     data object ResetTaildropDirectory : TailscaleUiIntent
     data class SendFileToPeer(val peer: TailscalePeer, val uri: android.net.Uri) : TailscaleUiIntent
+    data object CancelFileTransfer : TailscaleUiIntent
+    data object RetryFileTransfer : TailscaleUiIntent
+    data object DismissTransferStatus : TailscaleUiIntent
     data class CopyToClipboard(val text: String, val label: String) : TailscaleUiIntent
 }
 

@@ -218,7 +218,6 @@ fun TailscaleScreen(
                     TailscaleStatusCard(
                         uiState = uiState,
                         onToggleEnabled = { viewModel.processIntent(TailscaleUiIntent.ToggleEnabled(it)) },
-                        onDisconnect = { viewModel.processIntent(TailscaleUiIntent.Logout) },
                         onStartVpn = { viewModel.processIntent(TailscaleUiIntent.StartVpn) },
                         onSelectSelfPeer = selfPeer?.let { sp ->
                             { viewModel.processIntent(TailscaleUiIntent.SelectPeerForDetail(sp)) }
@@ -227,6 +226,22 @@ fun TailscaleScreen(
                 }
 
                 if (uiState.isEnabled && uiState.peers.isNotEmpty()) {
+                    val activeTransfer = uiState.activeTransfer
+                    if (activeTransfer != null) {
+                        item {
+                            TailscaleActiveTransferBanner(
+                                transfer = activeTransfer,
+                                onOpenPeer = {
+                                    val targetPeer = uiState.peers.find { it.id == activeTransfer.peerId }
+                                    if (targetPeer != null) {
+                                        viewModel.processIntent(TailscaleUiIntent.SelectPeerForDetail(targetPeer))
+                                    }
+                                },
+                                onCancel = { viewModel.processIntent(TailscaleUiIntent.CancelFileTransfer) },
+                                onDismiss = { viewModel.processIntent(TailscaleUiIntent.DismissTransferStatus) },
+                            )
+                        }
+                    }
                     item {
                         Text(
                             text = stringResource(R.string.tailscale_peers),
@@ -304,6 +319,10 @@ fun TailscaleScreen(
                 },
                 onResetTaildropDirectory = {
                     viewModel.processIntent(TailscaleUiIntent.ResetTaildropDirectory)
+                },
+                onLogout = {
+                    showSettingsSheet = false
+                    viewModel.processIntent(TailscaleUiIntent.Logout)
                 }
             )
         }
@@ -319,12 +338,14 @@ fun TailscaleScreen(
             }
             TailscalePeerDetailSheet(
                 peer = selectedPeer,
-                isSendingFile = uiState.isSendingFile,
-                sendingFileName = uiState.sendingFileName,
+                activeTransfer = uiState.activeTransfer,
                 onDismiss = { viewModel.processIntent(TailscaleUiIntent.SelectPeerForDetail(null)) },
                 onTogglePin = { viewModel.processIntent(TailscaleUiIntent.TogglePinPeer(it)) },
                 onPing = { id, target -> viewModel.processIntent(TailscaleUiIntent.PingPeer(id, target)) },
                 onSendFile = { filePickerLauncher.launch(arrayOf("*/*")) },
+                onCancelTransfer = { viewModel.processIntent(TailscaleUiIntent.CancelFileTransfer) },
+                onRetryTransfer = { viewModel.processIntent(TailscaleUiIntent.RetryFileTransfer) },
+                onDismissTransferStatus = { viewModel.processIntent(TailscaleUiIntent.DismissTransferStatus) },
                 onCopy = { text, label -> viewModel.processIntent(TailscaleUiIntent.CopyToClipboard(text, label)) }
             )
         }

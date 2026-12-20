@@ -22,9 +22,12 @@ type Status struct {
 	SelfNode      *Node       `json:"self_node,omitempty"`
 	TailscaleIPs  []string    `json:"tailscale_ips,omitempty"`
 	MagicDNSName  string      `json:"magic_dns_name,omitempty"`
-	Peers         []PeerInfo  `json:"peers,omitempty"`
-	ExitNodes     []ExitNode  `json:"exit_nodes,omitempty"`
-	ActiveExitID  int64       `json:"active_exit_id,omitempty"`
+	Peers             []PeerInfo `json:"peers,omitempty"`
+	ExitNodes         []ExitNode `json:"exit_nodes,omitempty"`
+	ActiveExitID      int64      `json:"active_exit_id,omitempty"`
+	UserLoginName     string     `json:"user_login_name,omitempty"`
+	UserDisplayName   string     `json:"user_display_name,omitempty"`
+	UserProfilePicURL string     `json:"user_profile_pic_url,omitempty"`
 }
 
 // PeerInfo is a summary of a peer device for the UI.
@@ -41,8 +44,9 @@ type PeerInfo struct {
 	IsSelf     bool     `json:"is_self"`
 	KeyExpiry  int64    `json:"key_expiry,omitempty"`
 	KeyExpired bool     `json:"key_expired,omitempty"`
-	CurAddr    string   `json:"cur_addr,omitempty"`
-	Relay      string   `json:"relay,omitempty"`
+	CurAddr          string   `json:"cur_addr,omitempty"`
+	Relay            string   `json:"relay,omitempty"`
+	SupportsTaildrop bool     `json:"supports_taildrop"`
 }
 
 // ExitNode represents a peer capable of acting as an Internet exit node.
@@ -62,6 +66,7 @@ type Manager struct {
 	status       Status
 
 	peersByID     map[int64]*Node
+	userProfiles  map[int64]*UserProfile
 	dnsRecords    map[string]net.IP // lowercase fqdn -> IP
 	dnsConfig     *DNSConfig
 	activeExitID  int64
@@ -77,6 +82,9 @@ type Manager struct {
 	taildropDir      string
 	peerAPIServer    *PeerAPIServer
 	exitDNSHandler   func(context.Context, string, []byte) ([]byte, error)
+
+	activeTransfersMu sync.Mutex
+	activeTransfers   map[string]context.CancelFunc
 }
 
 // NewManager creates a Tailscale Manager.
@@ -86,11 +94,13 @@ func NewManager(state *State, protectFn func(fd int) bool) *Manager {
 		logf("[Tailscale] failed to init dataplane: %v", err)
 	}
 	return &Manager{
-		state:      state,
-		protectFn:  protectFn,
-		peersByID:  make(map[int64]*Node),
-		dnsRecords: make(map[string]net.IP),
-		dataPlane:  dp,
+		state:           state,
+		protectFn:       protectFn,
+		peersByID:       make(map[int64]*Node),
+		userProfiles:    make(map[int64]*UserProfile),
+		dnsRecords:      make(map[string]net.IP),
+		dataPlane:       dp,
+		activeTransfers: make(map[string]context.CancelFunc),
 		status: Status{
 			State: "DISCONNECTED",
 		},
@@ -323,6 +333,25 @@ func (m *Manager) handleMapResponse(resp *MapResponse) {
 		m.status.Error = ""
 	}
 
+	if len(resp.UserProfiles) > 0 {
+		if m.userProfiles == nil {
+			m.userProfiles = make(map[int64]*UserProfile)
+		}
+		for _, up := range resp.UserProfiles {
+			if up != nil && up.ID != 0 {
+				m.userProfiles[up.ID] = up
+			}
+		}
+	}
+
+	if m.status.SelfNode != nil && m.status.SelfNode.User != 0 {
+		if up := m.userProfiles[m.status.SelfNode.User]; up != nil {
+			m.status.UserLoginName = up.LoginName
+			m.status.UserDisplayName = up.DisplayName
+			m.status.UserProfilePicURL = up.ProfilePicURL
+		}
+	}
+
 	if resp.DERPMap != nil {
 		m.derpMap = resp.DERPMap
 		logf("[Tailscale/DERP] Received DERPMap with %d regions", len(resp.DERPMap.Regions))
@@ -525,20 +554,21 @@ func (m *Manager) handleMapResponse(resp *MapResponse) {
 		}
 
 		peerSummaries = append(peerSummaries, PeerInfo{
-			ID:         p.ID,
-			Name:       cleanName,
-			IPs:        pIPs,
-			IPv4:       v4Str,
-			IPv6:       v6Str,
-			OS:         osName,
-			Online:     online,
-			LastSeen:   lastSeen,
-			IsExit:     isExit,
-			IsSelf:     isSelf,
-			KeyExpiry:  keyExpiry,
-			KeyExpired: keyExpired,
-			CurAddr:    curAddr,
-			Relay:      relay,
+			ID:               p.ID,
+			Name:             cleanName,
+			IPs:              pIPs,
+			IPv4:             v4Str,
+			IPv6:             v6Str,
+			OS:               osName,
+			Online:           online,
+			LastSeen:         lastSeen,
+			IsExit:           isExit,
+			IsSelf:           isSelf,
+			KeyExpiry:        keyExpiry,
+			KeyExpired:       keyExpired,
+			CurAddr:          curAddr,
+			Relay:            relay,
+			SupportsTaildrop: peerSupportsTaildrop(p),
 		})
 
 		if isExit && firstV4 != nil {

@@ -483,6 +483,7 @@ func (m *Manager) Stop() {
 		m.client = nil
 	}
 	m.stopPeerAPILocked()
+	m.cancelAllTransfers()
 	dp := m.dataPlane
 	m.dataPlane = nil
 	m.status.State = "DISCONNECTED"

@@ -431,6 +431,24 @@ class GoTunnelAdapter(
     fun sendTailscaleFile(target: String, fileName: String, filePath: String): Result<Unit> =
         runCatching { engine.sendTailscaleFile(target, fileName, filePath) }
 
+    fun sendTailscaleFileWithProgress(
+        transferId: String,
+        target: String,
+        fileName: String,
+        filePath: String,
+        onProgress: (bytesSent: Long, totalBytes: Long) -> Unit,
+    ): Result<Unit> = runCatching {
+        val cb = object : tunnel.TaildropSendProgressCallback {
+            override fun onProgress(id: String, bytesSent: Long, totalBytes: Long) {
+                onProgress(bytesSent, totalBytes)
+            }
+        }
+        engine.sendTailscaleFileWithProgress(transferId, target, fileName, filePath, cb)
+    }
+
+    fun cancelTailscaleFileTransfer(transferId: String): Boolean =
+        runCatching { engine.cancelTailscaleFileTransfer(transferId) }.getOrDefault(false)
+
     fun startTailscaleAuth(host: String): String =
         runCatching { engine.startTailscaleAuth(host) }.getOrDefault("")
 

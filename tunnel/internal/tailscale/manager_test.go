@@ -248,3 +248,41 @@ func TestManagerSubnetRouterPrimaryRoutesAndPatches(t *testing.T) {
 		t.Fatalf("expected peer 20 to retain subnet route and update HomeDERP=9 after patch, got %+v", p)
 	}
 }
+
+func TestManagerUserProfilePopulatedInStatus(t *testing.T) {
+	st, err := NewState("https://controlplane.tailscale.com")
+	if err != nil {
+		t.Fatalf("NewState failed: %v", err)
+	}
+	mgr := NewManager(st, nil)
+	mgr.handleMapResponse(&MapResponse{
+		Node: &Node{
+			ID:        1,
+			User:      42,
+			Name:      "phone.tail.ts.net.",
+			Addresses: []string{"100.64.0.1/32"},
+		},
+		UserProfiles: []*UserProfile{
+			{
+				ID:            42,
+				LoginName:     "alice@example.com",
+				DisplayName:   "Alice Example",
+				ProfilePicURL: "https://example.com/avatar.png",
+			},
+		},
+	})
+
+	var status Status
+	if err := json.Unmarshal([]byte(mgr.GetStatusJSON()), &status); err != nil {
+		t.Fatalf("unmarshal status JSON failed: %v", err)
+	}
+	if status.UserLoginName != "alice@example.com" {
+		t.Fatalf("expected login name alice@example.com, got %q", status.UserLoginName)
+	}
+	if status.UserDisplayName != "Alice Example" {
+		t.Fatalf("expected display name Alice Example, got %q", status.UserDisplayName)
+	}
+	if status.UserProfilePicURL != "https://example.com/avatar.png" {
+		t.Fatalf("expected profile pic URL, got %q", status.UserProfilePicURL)
+	}
+}

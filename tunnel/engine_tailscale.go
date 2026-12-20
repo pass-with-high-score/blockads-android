@@ -252,6 +252,11 @@ func (e *Engine) SetTailscaleTaildropDir(dir string) {
 	}
 }
 
+// TaildropSendProgressCallback receives throttled progress updates during an outgoing Taildrop transfer.
+type TaildropSendProgressCallback interface {
+	OnProgress(transferID string, bytesSent int64, totalBytes int64)
+}
+
 // SendTailscaleFile sends a local file to a peer over Taildrop.
 func (e *Engine) SendTailscaleFile(target string, fileName string, filePath string) error {
 	mgr := e.tsManager.Load()
@@ -259,6 +264,30 @@ func (e *Engine) SendTailscaleFile(target string, fileName string, filePath stri
 		return fmt.Errorf("tailscale not initialized")
 	}
 	return mgr.SendTaildropFile(target, fileName, filePath)
+}
+
+// SendTailscaleFileWithProgress sends a local file over Taildrop with progress reporting and cancellation.
+func (e *Engine) SendTailscaleFileWithProgress(transferID string, target string, fileName string, filePath string, cb TaildropSendProgressCallback) error {
+	mgr := e.tsManager.Load()
+	if mgr == nil {
+		return fmt.Errorf("tailscale not initialized")
+	}
+	var onProgress func(int64, int64)
+	if cb != nil {
+		onProgress = func(sent, total int64) {
+			cb.OnProgress(transferID, sent, total)
+		}
+	}
+	return mgr.SendTaildropFileWithProgress(transferID, target, fileName, filePath, onProgress)
+}
+
+// CancelTailscaleFileTransfer cancels an active outgoing Taildrop transfer by ID.
+func (e *Engine) CancelTailscaleFileTransfer(transferID string) bool {
+	mgr := e.tsManager.Load()
+	if mgr == nil {
+		return false
+	}
+	return mgr.CancelTaildropTransfer(transferID)
 }
 
 // dialTailscale routes a TCP connection through the Tailscale DataPlane when the destination

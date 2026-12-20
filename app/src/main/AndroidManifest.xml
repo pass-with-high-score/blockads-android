@@ -180,6 +180,10 @@
             android:name=".service.FirewallPromptReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".service.tailscale.TaildropCancelReceiver"
+            android:exported="false" />
+
         <!-- Tasker / Automation integration -->
         <receiver
             android:name=".receiver.TaskerReceiver"

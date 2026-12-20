@@ -7,6 +7,9 @@ data class ParsedTailscaleStatus(
     val error: String = "",
     val selfIp: String?,
     val magicDnsName: String,
+    val userLoginName: String = "",
+    val userDisplayName: String = "",
+    val userProfilePicUrl: String = "",
     val peers: List<TailscalePeer>,
     val exitNodes: List<TailscaleExitNodeItem>,
 )
@@ -29,6 +32,9 @@ object TailscaleStatusParser {
             }
         }
         val dnsName = obj.optString("magic_dns_name", "")
+        val userLoginName = obj.optString("user_login_name", "")
+        val userDisplayName = obj.optString("user_display_name", "")
+        val userProfilePicUrl = obj.optString("user_profile_pic_url", "")
         val selfNodeObj = obj.optJSONObject("self_node")
         val selfNodeId = selfNodeObj?.optLong("id") ?: 0L
         val selfIp = ipsList.firstOrNull()
@@ -64,7 +70,11 @@ object TailscaleStatusParser {
                         keyExpired = p.optBoolean("key_expired"),
                         curAddr = p.optString("cur_addr"),
                         relay = p.optString("relay"),
+                        supportsTaildrop = p.optBoolean("supports_taildrop", true),
+                        lastSeen = p.optLong("last_seen", 0L),
                         lastPingMs = existing?.lastPingMs,
+                        lastPingDirect = existing?.lastPingDirect,
+                        lastPingRelay = existing?.lastPingRelay,
                         isPingLoading = existing?.isPingLoading ?: false,
                         pingError = existing?.pingError
                     )
@@ -104,6 +114,9 @@ object TailscaleStatusParser {
             error = error,
             selfIp = ipsList.firstOrNull(),
             magicDnsName = dnsName,
+            userLoginName = userLoginName,
+            userDisplayName = userDisplayName,
+            userProfilePicUrl = userProfilePicUrl,
             peers = sortedPeers,
             exitNodes = exitList
         )

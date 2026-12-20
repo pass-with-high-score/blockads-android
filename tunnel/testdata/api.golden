@@ -62,6 +62,7 @@ type DomainChecker interface
 	method DomainChecker.IsBlocked(domain string) bool
 type Engine struct
 	method Engine.AppendRemoteFilterRules(tag string, content string) (int, error)
+	method Engine.CancelTailscaleFileTransfer(transferID string) bool
 	method Engine.ClearQuanXConfig()
 	method Engine.ClearRulesetConfig()
 	method Engine.ConfigureTailscale(stateJSON string, controlURL string, authKey string) string
@@ -97,6 +98,7 @@ type Engine struct
 	method Engine.ResolveIP(host string) ([]byte, error)
 	method Engine.RulesetRuleCount() int
 	method Engine.SendTailscaleFile(target string, fileName string, filePath string) error
+	method Engine.SendTailscaleFileWithProgress(transferID string, target string, fileName string, filePath string, cb TaildropSendProgressCallback) error
 	method Engine.ServeDNS(w github.com/miekg/dns.ResponseWriter, r *github.com/miekg/dns.Msg)
 	method Engine.SetAdPathPatterns(patternsCsv string)
 	method Engine.SetAppDomainChecker(checker AppDomainChecker)
@@ -351,6 +353,8 @@ type Stats struct
 	field Stats.BlockedQueries int64
 type TaildropReceiver interface
 	method TaildropReceiver.OnFileReceived(fileName string, tempPath string, size int64) bool
+type TaildropSendProgressCallback interface
+	method TaildropSendProgressCallback.OnProgress(transferID string, bytesSent int64, totalBytes int64)
 type TcpFlowHandler = internal/mitm.TcpFlowHandler
 type TcpIpStack struct
 	method TcpIpStack.HandleTCP(conn github.com/xjasonlyu/tun2socks/v2/core/adapter.TCPConn)

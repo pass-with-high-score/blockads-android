@@ -63,7 +63,6 @@ import app.pwhs.blockads.R
 fun TailscaleStatusCard(
     uiState: TailscaleUiState,
     onToggleEnabled: (Boolean) -> Unit,
-    onDisconnect: () -> Unit,
     onStartVpn: () -> Unit,
     modifier: Modifier = Modifier,
     onSelectSelfPeer: (() -> Unit)? = null
@@ -167,8 +166,44 @@ fun TailscaleStatusCard(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
 
+            if (uiState.isEnabled && (uiState.userLoginName.isNotEmpty() || uiState.userDisplayName.isNotEmpty())) {
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TailscaleUserAvatar(
+                        profilePicUrl = uiState.userProfilePicUrl,
+                        displayName = uiState.userDisplayName,
+                        loginName = uiState.userLoginName,
+                        size = 40.dp,
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = uiState.userDisplayName.ifBlank { uiState.userLoginName },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (uiState.userDisplayName.isNotBlank() && uiState.userLoginName.isNotBlank()) {
+                            Text(
+                                text = uiState.userLoginName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
             if (uiState.isEnabled && uiState.selfIp.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
@@ -210,17 +245,6 @@ fun TailscaleStatusCard(
                         )
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(
-                onClick = onDisconnect,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                )
-            ) {
-                Text(stringResource(R.string.tailscale_disconnect))
             }
         }
     }
@@ -523,19 +547,37 @@ fun TailscalePeerItem(
                         )
                     }
                 }
-                if (peer.isSelf) {
+                if (peer.isSelf || peer.keyExpired) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(4.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.tailscale_this_device),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            fontWeight = FontWeight.Medium
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (peer.isSelf) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(4.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.tailscale_this_device),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                        if (peer.keyExpired) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(4.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.tailscale_key_expired),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(2.dp))
@@ -553,11 +595,16 @@ fun TailscalePeerItem(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
+            val peerDotColor = when {
+                peer.keyExpired -> Color(0xFFF59E0B)
+                peer.online -> Color(0xFF22C55E)
+                else -> MaterialTheme.colorScheme.outlineVariant
+            }
             Box(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(if (peer.online) Color(0xFF22C55E) else MaterialTheme.colorScheme.outlineVariant)
+                    .background(peerDotColor)
             )
         }
         if (showDivider) {

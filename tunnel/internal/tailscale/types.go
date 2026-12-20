@@ -57,8 +57,9 @@ type RegisterResponse struct {
 	AuthURL           string `json:"AuthURL,omitempty"`
 	Error             string `json:"Error,omitempty"`
 	Login             struct {
-		LoginName   string `json:"LoginName"`
-		DisplayName string `json:"DisplayName"`
+		LoginName     string `json:"LoginName"`
+		DisplayName   string `json:"DisplayName"`
+		ProfilePicURL string `json:"ProfilePicURL,omitempty"`
 	} `json:"Login"`
 	NodeKey string `json:"NodeKey,omitempty"`
 }
@@ -158,15 +159,24 @@ type PeerChange struct {
 	DiscoKey   string     `json:"DiscoKey,omitempty"`
 }
 
+// UserProfile holds account identity metadata pushed by the control plane.
+type UserProfile struct {
+	ID            int64  `json:"ID"`
+	LoginName     string `json:"LoginName,omitempty"`
+	DisplayName   string `json:"DisplayName,omitempty"`
+	ProfilePicURL string `json:"ProfilePicURL,omitempty"`
+}
+
 // MapResponse represents an update stream frame from POST /machine/map.
 type MapResponse struct {
-	KeepAlive         bool          `json:"KeepAlive,omitempty"`
-	Node              *Node         `json:"Node,omitempty"`
-	Peers             []*Node       `json:"Peers,omitempty"`
-	PeersChanged      []*Node       `json:"PeersChanged,omitempty"`
-	PeersRemoved      []int64       `json:"PeersRemoved,omitempty"`
-	PeersChangedPatch []*PeerChange `json:"PeersChangedPatch,omitempty"`
-	DERPMap           *DERPMap      `json:"DERPMap,omitempty"`
-	DNSConfig         *DNSConfig    `json:"DNSConfig,omitempty"`
-	Domain            string        `json:"Domain,omitempty"`
+	KeepAlive         bool           `json:"KeepAlive,omitempty"`
+	Node              *Node          `json:"Node,omitempty"`
+	Peers             []*Node        `json:"Peers,omitempty"`
+	PeersChanged      []*Node        `json:"PeersChanged,omitempty"`
+	PeersRemoved      []int64        `json:"PeersRemoved,omitempty"`
+	PeersChangedPatch []*PeerChange  `json:"PeersChangedPatch,omitempty"`
+	DERPMap           *DERPMap       `json:"DERPMap,omitempty"`
+	DNSConfig         *DNSConfig     `json:"DNSConfig,omitempty"`
+	UserProfiles      []*UserProfile `json:"UserProfiles,omitempty"`
+	Domain            string         `json:"Domain,omitempty"`
 }

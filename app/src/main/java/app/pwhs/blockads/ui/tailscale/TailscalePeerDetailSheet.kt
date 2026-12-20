@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,15 +18,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.NetworkCheck
-import androidx.compose.material.icons.filled.PinDrop
 import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,13 +42,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
+import app.pwhs.blockads.service.tailscale.TaildropTransferTask
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -60,16 +56,19 @@ import java.util.Date
 @Composable
 fun TailscalePeerDetailSheet(
     peer: TailscalePeer,
-    isSendingFile: Boolean,
-    sendingFileName: String?,
+    activeTransfer: TaildropTransferTask?,
     onDismiss: () -> Unit,
     onTogglePin: (Long) -> Unit,
     onPing: (Long, String) -> Unit,
     onSendFile: (TailscalePeer) -> Unit,
+    onCancelTransfer: () -> Unit,
+    onRetryTransfer: () -> Unit,
+    onDismissTransferStatus: () -> Unit,
     onCopy: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val shortName = peer.name.substringBefore('.').ifBlank { peer.name }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -79,8 +78,9 @@ fun TailscalePeerDetailSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp)
+                .padding(bottom = 24.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -106,10 +106,10 @@ fun TailscalePeerDetailSheet(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = peer.name,
+                        text = shortName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -166,6 +166,32 @@ fun TailscalePeerDetailSheet(
 
             HorizontalDivider()
 
+            if (peer.keyExpired) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ErrorOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.tailscale_key_expired_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
+            }
+
             // IP Addresses Section
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -218,7 +244,7 @@ fun TailscalePeerDetailSheet(
                     val routeValue = when {
                         peer.curAddr.isNotEmpty() -> "${stringResource(R.string.tailscale_route_direct)} (${peer.curAddr})"
                         peer.relay.isNotEmpty() -> "${stringResource(R.string.tailscale_route_relay)} (${peer.relay})"
-                        else -> stringResource(R.string.tailscale_route_relay)
+                        else -> stringResource(R.string.tailscale_route_unknown)
                     }
                     DetailRow(
                         label = stringResource(R.string.tailscale_route_type),
@@ -275,6 +301,13 @@ fun TailscalePeerDetailSheet(
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
+                            peer.keyExpired -> {
+                                Text(
+                                    text = stringResource(R.string.tailscale_key_expired_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
                             peer.isPingLoading -> {
                                 Text(
                                     text = stringResource(R.string.tailscale_pinging),
@@ -283,8 +316,13 @@ fun TailscalePeerDetailSheet(
                                 )
                             }
                             peer.lastPingMs != null -> {
+                                val routeSuffix = when {
+                                    peer.lastPingDirect == true -> " • ${stringResource(R.string.tailscale_route_direct)}"
+                                    !peer.lastPingRelay.isNullOrBlank() -> " • ${stringResource(R.string.tailscale_route_relay)} (${peer.lastPingRelay})"
+                                    else -> ""
+                                }
                                 Text(
-                                    text = "${peer.lastPingMs} ms",
+                                    text = "${peer.lastPingMs} ms$routeSuffix",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF16A34A)
@@ -307,7 +345,7 @@ fun TailscalePeerDetailSheet(
                         }
                     }
 
-                    val canPing = peer.online && !peer.isSelf
+                    val canPing = peer.online && !peer.isSelf && !peer.keyExpired
                     OutlinedButton(
                         onClick = {
                             onPing(peer.id, peer.id.toString())
@@ -319,7 +357,11 @@ fun TailscalePeerDetailSheet(
                         } else {
                             Icon(Icons.Default.NetworkCheck, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.tailscale_ping))
+                            Text(
+                                stringResource(
+                                    if (peer.pingError != null) R.string.tailscale_retry else R.string.tailscale_ping
+                                )
+                            )
                         }
                     }
                 }
@@ -327,57 +369,14 @@ fun TailscalePeerDetailSheet(
 
             // Send File (Taildrop) Card
             if (!peer.isSelf) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.tailscale_send_file),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = when {
-                                    isSendingFile && !sendingFileName.isNullOrBlank() ->
-                                        stringResource(R.string.tailscale_sending_file, sendingFileName)
-                                    !peer.online -> stringResource(R.string.tailscale_send_file_offline)
-                                    else -> stringResource(R.string.tailscale_send_file_desc)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = when {
-                                    isSendingFile -> MaterialTheme.colorScheme.primary
-                                    !peer.online -> MaterialTheme.colorScheme.error
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        OutlinedButton(
-                            onClick = { onSendFile(peer) },
-                            enabled = peer.online && !isSendingFile
-                        ) {
-                            if (isSendingFile) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            } else {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.tailscale_send_file_btn))
-                            }
-                        }
-                    }
-                }
+                TailscalePeerSendFileCard(
+                    peer = peer,
+                    activeTransfer = activeTransfer,
+                    onChooseFile = { onSendFile(peer) },
+                    onCancel = onCancelTransfer,
+                    onRetry = onRetryTransfer,
+                    onDismissStatus = onDismissTransferStatus,
+                )
             }
 
             // Copy All Button

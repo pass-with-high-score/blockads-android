@@ -65,8 +65,116 @@ func (m *Manager) stopPeerAPILocked() {
 	}
 }
 
+// peerSupportsTaildrop reports whether a peer advertises a PeerAPI endpoint (peerapi4 or peerapi6).
+func peerSupportsTaildrop(p *Node) bool {
+	if p == nil || p.Hostinfo == nil {
+		return false
+	}
+	for _, svc := range p.Hostinfo.Services {
+		if (svc.Proto == "peerapi4" || svc.Proto == "peerapi6") && svc.Port > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func peerAPIPortForProto(p *Node, protoName string) uint16 {
+	if p == nil || p.Hostinfo == nil {
+		return 0
+	}
+	for _, svc := range p.Hostinfo.Services {
+		if svc.Proto == protoName && svc.Port > 0 {
+			return svc.Port
+		}
+	}
+	return 0
+}
+
+type progressReader struct {
+	r          io.Reader
+	total      int64
+	sent       int64
+	lastReport time.Time
+	onProgress func(bytesSent, totalBytes int64)
+}
+
+func (pr *progressReader) Read(p []byte) (int, error) {
+	n, err := pr.r.Read(p)
+	if n > 0 {
+		pr.sent += int64(n)
+		now := time.Now()
+		if pr.onProgress != nil && (pr.lastReport.IsZero() || now.Sub(pr.lastReport) >= 200*time.Millisecond || (pr.total > 0 && pr.sent >= pr.total)) {
+			pr.lastReport = now
+			pr.onProgress(pr.sent, pr.total)
+		}
+	}
+	if err == io.EOF && pr.onProgress != nil {
+		pr.lastReport = time.Now()
+		pr.onProgress(pr.sent, pr.total)
+	}
+	return n, err
+}
+
+func (m *Manager) registerTransferCancel(transferID string, cancel context.CancelFunc) {
+	if transferID == "" {
+		return
+	}
+	m.activeTransfersMu.Lock()
+	if m.activeTransfers == nil {
+		m.activeTransfers = make(map[string]context.CancelFunc)
+	}
+	m.activeTransfers[transferID] = cancel
+	m.activeTransfersMu.Unlock()
+}
+
+func (m *Manager) unregisterTransferCancel(transferID string) {
+	if transferID == "" {
+		return
+	}
+	m.activeTransfersMu.Lock()
+	delete(m.activeTransfers, transferID)
+	m.activeTransfersMu.Unlock()
+}
+
+func (m *Manager) cancelAllTransfers() {
+	m.activeTransfersMu.Lock()
+	cancels := make([]context.CancelFunc, 0, len(m.activeTransfers))
+	for id, fn := range m.activeTransfers {
+		cancels = append(cancels, fn)
+		delete(m.activeTransfers, id)
+	}
+	m.activeTransfersMu.Unlock()
+	for _, fn := range cancels {
+		fn()
+	}
+}
+
+// CancelTaildropTransfer cancels an active outgoing Taildrop transfer by ID.
+func (m *Manager) CancelTaildropTransfer(transferID string) bool {
+	if transferID == "" {
+		return false
+	}
+	m.activeTransfersMu.Lock()
+	fn, ok := m.activeTransfers[transferID]
+	if ok {
+		delete(m.activeTransfers, transferID)
+	}
+	m.activeTransfersMu.Unlock()
+	if ok && fn != nil {
+		fn()
+		return true
+	}
+	return false
+}
+
 // SendTaildropFile sends a local file to a peer's PeerAPI Taildrop endpoint over the Tailscale netstack.
 func (m *Manager) SendTaildropFile(target string, fileName string, filePath string) error {
+	return m.SendTaildropFileWithProgress("", target, fileName, filePath, nil)
+}
+
+// SendTaildropFileWithProgress sends a local file to a peer's PeerAPI Taildrop endpoint
+// with optional progress reporting and cancellation support via transferID.
+func (m *Manager) SendTaildropFileWithProgress(transferID string, target string, fileName string, filePath string, onProgress func(int64, int64)) error {
 	m.mu.RLock()
 	dp := m.dataPlane
 	var targetPeer *Node
@@ -96,6 +204,12 @@ func (m *Manager) SendTaildropFile(target string, fileName string, filePath stri
 	if targetPeer.Online != nil && !*targetPeer.Online {
 		return errors.New("peer is offline")
 	}
+	if targetPeer.KeyExpired {
+		return errors.New("peer key has expired")
+	}
+	if !peerSupportsTaildrop(targetPeer) {
+		return errors.New("peer does not support Taildrop")
+	}
 	if dp == nil {
 		return errors.New("dataplane not ready")
 	}
@@ -116,24 +230,22 @@ func (m *Manager) SendTaildropFile(target string, fileName string, filePath stri
 		}
 	}
 
-	dstIP := ipv4
-	protoName := "peerapi4"
-	if dstIP == nil {
-		dstIP = ipv6
-		protoName = "peerapi6"
-	}
-	if dstIP == nil {
-		return errors.New("peer has no Tailscale IP address")
-	}
-
-	peerPort := DefaultPeerAPIPort
-	if targetPeer.Hostinfo != nil {
-		for _, svc := range targetPeer.Hostinfo.Services {
-			if svc.Proto == protoName && svc.Port > 0 {
-				peerPort = svc.Port
-				break
-			}
+	var dstIP net.IP
+	var peerPort uint16
+	if ipv4 != nil {
+		if p := peerAPIPortForProto(targetPeer, "peerapi4"); p > 0 {
+			dstIP = ipv4
+			peerPort = p
 		}
+	}
+	if dstIP == nil && ipv6 != nil {
+		if p := peerAPIPortForProto(targetPeer, "peerapi6"); p > 0 {
+			dstIP = ipv6
+			peerPort = p
+		}
+	}
+	if dstIP == nil || peerPort == 0 {
+		return errors.New("peer does not support Taildrop")
 	}
 
 	f, err := os.Open(filePath)
@@ -153,10 +265,23 @@ func (m *Manager) SendTaildropFile(target string, fileName string, filePath stri
 	}
 
 	endpoint := fmt.Sprintf("http://%s/v0/put/%s", net.JoinHostPort(dstIP.String(), strconv.Itoa(int(peerPort))), url.PathEscape(cleanName))
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	m.registerTransferCancel(transferID, cancel)
+	defer func() {
+		cancel()
+		m.unregisterTransferCancel(transferID)
+	}()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, endpoint, f)
+	var body io.Reader = f
+	if onProgress != nil {
+		body = &progressReader{
+			r:          f,
+			total:      stat.Size(),
+			onProgress: onProgress,
+		}
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, endpoint, body)
 	if err != nil {
 		return fmt.Errorf("create request: %w", err)
 	}
@@ -178,8 +303,8 @@ func (m *Manager) SendTaildropFile(target string, fileName string, filePath stri
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("peer rejected file (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return fmt.Errorf("peer rejected file (%d): %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
 	}
 
 	logf("[Tailscale/PeerAPI] Sent Taildrop file %s (%d bytes) to %s:%d", cleanName, stat.Size(), dstIP, peerPort)

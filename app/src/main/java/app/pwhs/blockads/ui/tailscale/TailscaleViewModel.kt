@@ -8,6 +8,7 @@ import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.service.AdBlockVpnService
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.service.VpnState
+import app.pwhs.blockads.service.tailscale.TaildropTransferManager
 import app.pwhs.blockads.service.tailscale.TailscalePeerNotifier
 import app.pwhs.blockads.utils.AnalyticsTracker
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,8 @@ import org.koin.core.component.inject
 import timber.log.Timber
 
 class TailscaleViewModel(
-    application: Application
+    application: Application,
+    private val taildropTransferManager: TaildropTransferManager,
 ) : AndroidViewModel(application), KoinComponent {
 
     private val appPrefs: AppPreferences by inject()
@@ -50,6 +52,15 @@ class TailscaleViewModel(
 
     init {
         loadPreferences()
+        observeTransferState()
+    }
+
+    private fun observeTransferState() {
+        viewModelScope.launch {
+            taildropTransferManager.currentTransfer.collect { transfer ->
+                _uiState.update { it.copy(activeTransfer = transfer) }
+            }
+        }
     }
 
     private fun loadPreferences() {
@@ -160,6 +171,9 @@ class TailscaleViewModel(
             is TailscaleUiIntent.SetTaildropDirectory -> setTaildropDirectory(intent.uri, intent.displayName)
             is TailscaleUiIntent.ResetTaildropDirectory -> resetTaildropDirectory()
             is TailscaleUiIntent.SendFileToPeer -> sendFileToPeer(intent.peer, intent.uri)
+            is TailscaleUiIntent.CancelFileTransfer -> taildropTransferManager.cancelCurrent()
+            is TailscaleUiIntent.RetryFileTransfer -> { taildropTransferManager.retryLast() }
+            is TailscaleUiIntent.DismissTransferStatus -> taildropTransferManager.dismissFinished()
             is TailscaleUiIntent.CopyToClipboard -> copyToClipboard(intent.text, intent.label)
         }
     }
@@ -505,73 +519,8 @@ class TailscaleViewModel(
     }
 
     private fun sendFileToPeer(peer: TailscalePeer, uri: android.net.Uri) {
-        val adapter = ServiceController.activeTunnelAdapter ?: return
-        val app = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
-            val fileName = resolveFileName(app, uri)
-            _uiState.update { it.copy(isSendingFile = true, sendingFileName = fileName) }
-            val tempDir = java.io.File(app.cacheDir, "taildrop_out").apply { mkdirs() }
-            val tempFile = java.io.File(tempDir, "send_${System.currentTimeMillis()}_$fileName")
-            try {
-                app.contentResolver.openInputStream(uri)?.use { input ->
-                    tempFile.outputStream().use { output -> input.copyTo(output) }
-                } ?: error("Cannot open selected file")
-
-                val target = peer.id.toString()
-                adapter.sendTailscaleFile(target, fileName, tempFile.absolutePath)
-                    .onSuccess {
-                        _uiEffect.emit(
-                            TailscaleUiEffect.ShowSnackbar(
-                                app.getString(R.string.tailscale_send_file_success, fileName, peer.name)
-                            )
-                        )
-                    }
-                    .onFailure { err ->
-                        _uiEffect.emit(
-                            TailscaleUiEffect.ShowSnackbar(
-                                app.getString(
-                                    R.string.tailscale_send_file_failed,
-                                    fileName,
-                                    err.message ?: "Unknown error"
-                                )
-                            )
-                        )
-                    }
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to send Taildrop file")
-                _uiEffect.emit(
-                    TailscaleUiEffect.ShowSnackbar(
-                        app.getString(
-                            R.string.tailscale_send_file_failed,
-                            fileName,
-                            e.message ?: "Unknown error"
-                        )
-                    )
-                )
-            } finally {
-                tempFile.delete()
-                _uiState.update { it.copy(isSendingFile = false, sendingFileName = null) }
-            }
-        }
-    }
-
-    private fun resolveFileName(app: Application, uri: android.net.Uri): String {
-        app.contentResolver.query(
-            uri,
-            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
-            null,
-            null,
-            null
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                if (idx >= 0) {
-                    val name = cursor.getString(idx)
-                    if (!name.isNullOrBlank()) return name
-                }
-            }
-        }
-        return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: "file"
+        val shortName = peer.name.substringBefore('.').ifBlank { peer.name }
+        taildropTransferManager.startSend(peer.id, shortName, uri)
     }
 
     private fun pingPeer(peerId: Long, target: String) {
@@ -590,28 +539,58 @@ class TailscaleViewModel(
             val adapter = ServiceController.activeTunnelAdapter
             val rawJson = adapter?.pingTailscalePeer(target) ?: ""
             var rtt: Long? = null
+            var isDirect: Boolean? = null
+            var relay: String? = null
             var errorStr: String? = null
             if (rawJson.isNotEmpty()) {
                 val obj = JSONObject(rawJson)
                 if (obj.has("latency_ms")) {
                     rtt = obj.optLong("latency_ms")
+                    isDirect = obj.optBoolean("direct", false)
+                    relay = obj.optString("relay").takeIf { it.isNotBlank() }
                 } else if (obj.has("error")) {
-                    errorStr = obj.optString("error")
+                    val rawError = obj.optString("error")
+                    errorStr = mapPingError(rawError)
                 }
             } else {
-                errorStr = "Tunnel not active"
+                errorStr = getApplication<Application>().getString(R.string.tailscale_vpn_not_running)
             }
 
             _uiState.update { state ->
                 val updated = state.peers.map {
-                    if (it.id == peerId) it.copy(isPingLoading = false, lastPingMs = rtt, pingError = errorStr) else it
+                    if (it.id == peerId) {
+                        it.copy(
+                            isPingLoading = false,
+                            lastPingMs = rtt,
+                            lastPingDirect = isDirect,
+                            lastPingRelay = relay,
+                            pingError = errorStr,
+                        )
+                    } else {
+                        it
+                    }
                 }
                 state.copy(
                     peers = updated,
                     selectedPeerForDetail = state.selectedPeerForDetail?.takeIf { it.id == peerId }
-                        ?.copy(isPingLoading = false, lastPingMs = rtt, pingError = errorStr) ?: state.selectedPeerForDetail
+                        ?.copy(
+                            isPingLoading = false,
+                            lastPingMs = rtt,
+                            lastPingDirect = isDirect,
+                            lastPingRelay = relay,
+                            pingError = errorStr,
+                        ) ?: state.selectedPeerForDetail
                 )
             }
+        }
+    }
+
+    private fun mapPingError(raw: String): String {
+        val lower = raw.lowercase()
+        return if (lower.contains("timeout") || lower.contains("timed out") || lower.contains("no reply") || lower.contains("deadline exceeded")) {
+            getApplication<Application>().getString(R.string.tailscale_ping_no_reply)
+        } else {
+            raw
         }
     }
 
@@ -728,6 +707,9 @@ class TailscaleViewModel(
                     isLoggedIn = it.isLoggedIn || isNowConnected,
                     selfIp = parsed.selfIp ?: it.selfIp,
                     magicDnsName = parsed.magicDnsName.ifEmpty { it.magicDnsName },
+                    userLoginName = parsed.userLoginName.ifEmpty { it.userLoginName },
+                    userDisplayName = parsed.userDisplayName.ifEmpty { it.userDisplayName },
+                    userProfilePicUrl = parsed.userProfilePicUrl.ifEmpty { it.userProfilePicUrl },
                     peers = parsed.peers,
                     exitNodes = parsed.exitNodes,
                     activeExitNodeId = if (staleExitCleared) 0L else it.activeExitNodeId,
