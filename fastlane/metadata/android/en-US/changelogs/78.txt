@@ -1,0 +1,6 @@
+- Added instant multi-language search in Settings
+- Unified option picker dialogs with radio buttons and fixed rounded ripple clipping
+- Switched filter downloads to OkHttp with retry to fix built-in rule connection resets
+- Fixed native crashes during filter updates with atomic writes and safe memory-mapped reloads
+- Fixed startup crashes on reboot/Direct Boot and worker cancellation errors
+- Enhanced post-crash reports with optional diagnostic logs, crash dumps, and config
