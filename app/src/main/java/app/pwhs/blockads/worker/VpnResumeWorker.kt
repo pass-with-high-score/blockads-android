@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import app.pwhs.blockads.service.AdBlockVpnService
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
 class VpnResumeWorker(
@@ -28,6 +29,8 @@ class VpnResumeWorker(
                 applicationContext.startService(intent)
             }
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to resume VPN")
             Result.retry()

@@ -10,6 +10,7 @@ import app.pwhs.blockads.data.datastore.AppPreferences
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -63,6 +64,8 @@ class ConfigUpdateWorker(
                         updatedCount++
                         Timber.d("Config updated: %s", cfg.name)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to update remote config: %s (%s)", cfg.name, url)
                 }
@@ -70,6 +73,8 @@ class ConfigUpdateWorker(
 
             Timber.i("Config update completed: %d of %d configs updated", updatedCount, remoteConfigs.size)
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Config update worker failed")
             Result.retry()

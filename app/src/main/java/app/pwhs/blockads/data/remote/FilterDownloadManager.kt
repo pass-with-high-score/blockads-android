@@ -2,10 +2,12 @@ package app.pwhs.blockads.data.remote
 
 import android.content.Context
 import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.blockads.utils.FileAtomicReplace
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -110,6 +112,8 @@ class FilterDownloadManager(
             } else {
                 Result.failure(Exception("Failed to download core filter files (.bloom or .trie) for ${filter.id}"))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Error downloading filter list ${filter.id}")
             Result.failure(e)
@@ -160,15 +164,15 @@ class FilterDownloadManager(
                     }
                     targetFile?.let { out ->
                         zip.getInputStream(entry).use { input ->
-                            FileOutputStream(out).use { output ->
-                                input.copyTo(output)
-                            }
+                            FileAtomicReplace.atomicWriteStream(input, out)
                         }
                     }
                 }
             }
             Timber.d("Successfully extracted zip for filter")
             true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to download and extract filter zip: $url")
             false
@@ -222,6 +226,8 @@ class FilterDownloadManager(
                 tempFile.delete()
                 null
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to download $url")
             null

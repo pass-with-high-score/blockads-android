@@ -14,10 +14,12 @@ import app.pwhs.blockads.data.dao.FilterListDao
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.utils.FileAtomicReplace
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.CancellationException
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import timber.log.Timber
@@ -161,20 +163,20 @@ class FilterCompileWorker(
                 id
             }
 
-            // Move compiled files to final location
-            File(remoteFilterDir, "$filterId.trie").let { tempTrie.copyTo(it, overwrite = true) }
-            File(remoteFilterDir, "$filterId.bloom").let { tempBloom.copyTo(it, overwrite = true) }
+            // Move compiled files atomically so live mmap readers never see truncated files
+            FileAtomicReplace.atomicCopy(tempTrie, File(remoteFilterDir, "$filterId.trie"))
+            FileAtomicReplace.atomicCopy(tempBloom, File(remoteFilterDir, "$filterId.bloom"))
             if (hasCss) {
-                tempCss.copyTo(File(remoteFilterDir, "$filterId.css"), overwrite = true)
+                FileAtomicReplace.atomicCopy(tempCss, File(remoteFilterDir, "$filterId.css"))
             }
             if (hasScriptlets) {
-                tempScriptlets.copyTo(File(remoteFilterDir, "$filterId.scriptlets"), overwrite = true)
+                FileAtomicReplace.atomicCopy(tempScriptlets, File(remoteFilterDir, "$filterId.scriptlets"))
             }
             if (tempModules.exists() && tempModules.length() > 0) {
-                tempModules.copyTo(File(remoteFilterDir, "$filterId.modules.json"), overwrite = true)
+                FileAtomicReplace.atomicCopy(tempModules, File(remoteFilterDir, "$filterId.modules.json"))
             }
             if (tempIps.exists() && tempIps.length() > 0) {
-                tempIps.copyTo(File(remoteFilterDir, "$filterId.ips"), overwrite = true)
+                FileAtomicReplace.atomicCopy(tempIps, File(remoteFilterDir, "$filterId.ips"))
             }
 
             // Reload engine
@@ -188,6 +190,8 @@ class FilterCompileWorker(
                 KEY_RESULT_RULE_COUNT to ruleCount,
                 KEY_RESULT_FILTER_ID to filterId
             ))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "FilterCompileWorker failed")
             showResultNotification(name, false, e.message ?: "Compilation failed")

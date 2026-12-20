@@ -14,6 +14,7 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.dao.DnsLogDao
 import app.pwhs.blockads.utils.startOfDayMillis
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -53,6 +54,8 @@ class DailySummaryWorker(
                 if (pruned > 0) {
                     Timber.d("Daily maintenance: pruned $pruned stale DNS logs older than $retentionDays days")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "Failed to prune stale logs")
             }
@@ -61,6 +64,8 @@ class DailySummaryWorker(
             DailySummaryScheduler.scheduleDailySummary(applicationContext)
 
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Daily summary worker failed")
             Result.retry()
