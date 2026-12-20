@@ -1,5 +1,13 @@
 package app.pwhs.blockads.service
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import app.pwhs.blockads.testutil.FakeRootShell
+import app.pwhs.blockads.testutil.FakeRootShell.FakeResult
+import app.pwhs.blockads.utils.LibsuRootShell
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,6 +16,11 @@ import org.junit.Ignore
 import org.junit.Test
 
 class IptablesCommandsTest {
+
+    @After
+    fun tearDown() {
+        IptablesManager.shell = LibsuRootShell
+    }
 
     @Test
     fun `ipv4 rules exempt own and whitelisted uids before redirecting DNS`() {
@@ -51,7 +64,59 @@ class IptablesCommandsTest {
         assertTrue(cmds.contains("iptables -w -t nat -X BLOCKADS_HTTP 2>/dev/null"))
         assertTrue(cmds.contains("iptables -w -t filter -X BLOCKADS_HTTP_FILTER 2>/dev/null"))
         assertTrue(cmds.contains("ip6tables -w -t filter -X BLOCKADS_HTTP6 2>/dev/null"))
+        assertTrue(cmds.contains("iptables -w -t mangle -X BLOCKADS_DNS4_OUT 2>/dev/null"))
+        assertTrue(cmds.contains("iptables -w -t mangle -X BLOCKADS_DNS4_PRE 2>/dev/null"))
+        assertTrue(cmds.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_OUT 2>/dev/null"))
+        assertTrue(cmds.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_PRE 2>/dev/null"))
         assertEquals("settings put global private_dns_mode opportunistic", cmds.last())
+    }
+
+    @Test
+    fun `ipv4 tproxy commands set up policy route and mangle rules exempting own, whitelisted, and loopback`() {
+        val cmds = IptablesManager.buildIpv4TproxyCommands(uid = 10123, whitelistUids = listOf(10200), tproxyPort = 15355)
+        assertEquals(
+            listOf(
+                "ip -4 route replace local 0.0.0.0/0 dev lo table 153",
+                "ip -4 rule add pref 10500 fwmark 0x200000/0x200000 lookup 153",
+                "iptables -w -t mangle -N BLOCKADS_DNS4_OUT 2>/dev/null || true",
+                "iptables -w -t mangle -A BLOCKADS_DNS4_OUT -m owner --uid-owner 10123 -j RETURN",
+                "iptables -w -t mangle -A BLOCKADS_DNS4_OUT -m mark --mark 0x400000/0x400000 -j RETURN",
+                "iptables -w -t mangle -A BLOCKADS_DNS4_OUT -m owner --uid-owner 10200 -j RETURN",
+                "iptables -w -t mangle -A BLOCKADS_DNS4_OUT -d 127.0.0.0/8 -j RETURN",
+                "iptables -w -t mangle -A BLOCKADS_DNS4_OUT -p udp --dport 53 -j MARK --set-xmark 0x200000/0x200000",
+                "iptables -w -t mangle -A BLOCKADS_DNS4_OUT -p tcp --dport 53 -j MARK --set-xmark 0x200000/0x200000",
+                "iptables -w -t mangle -A OUTPUT -j BLOCKADS_DNS4_OUT",
+                "iptables -w -t mangle -N BLOCKADS_DNS4_PRE 2>/dev/null || true",
+                "iptables -w -t mangle -A BLOCKADS_DNS4_PRE -i lo -p udp --dport 53 -m mark --mark 0x200000/0x200000 -j TPROXY --on-port 15355 --tproxy-mark 0x200000/0x200000",
+                "iptables -w -t mangle -A BLOCKADS_DNS4_PRE -i lo -p tcp --dport 53 -m mark --mark 0x200000/0x200000 -j TPROXY --on-port 15355 --tproxy-mark 0x200000/0x200000",
+                "iptables -w -t mangle -A PREROUTING -j BLOCKADS_DNS4_PRE",
+            ),
+            cmds
+        )
+    }
+
+    @Test
+    fun `ipv6 tproxy commands set up policy route and mangle rules exempting own and whitelisted uids`() {
+        val cmds = IptablesManager.buildIpv6TproxyCommands(uid = 10123, whitelistUids = listOf(10200), tproxyPort = 15355)
+        assertEquals(
+            listOf(
+                "ip -6 route replace local ::/0 dev lo table 153",
+                "ip -6 rule add pref 10500 fwmark 0x200000/0x200000 lookup 153",
+                "ip6tables -w -t mangle -N BLOCKADS_DNS6_OUT 2>/dev/null || true",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -m owner --uid-owner 10123 -j RETURN",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -m mark --mark 0x400000/0x400000 -j RETURN",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -m owner --uid-owner 10200 -j RETURN",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -d ::1/128 -j RETURN",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -p udp --dport 53 -j MARK --set-xmark 0x200000/0x200000",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -p tcp --dport 53 -j MARK --set-xmark 0x200000/0x200000",
+                "ip6tables -w -t mangle -A OUTPUT -j BLOCKADS_DNS6_OUT",
+                "ip6tables -w -t mangle -N BLOCKADS_DNS6_PRE 2>/dev/null || true",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_PRE -i lo -p udp --dport 53 -m mark --mark 0x200000/0x200000 -j TPROXY --on-port 15355 --tproxy-mark 0x200000/0x200000",
+                "ip6tables -w -t mangle -A BLOCKADS_DNS6_PRE -i lo -p tcp --dport 53 -m mark --mark 0x200000/0x200000 -j TPROXY --on-port 15355 --tproxy-mark 0x200000/0x200000",
+                "ip6tables -w -t mangle -A PREROUTING -j BLOCKADS_DNS6_PRE",
+            ),
+            cmds
+        )
     }
 
     @Test
@@ -208,6 +273,52 @@ class IptablesCommandsTest {
         assertTrue(withoutWait.contains("if ip6tables -w -t filter -C OUTPUT -j BLOCKADS_FIREWALL 2>/dev/null; then"))
         assertTrue(withoutWait.contains("ip6tables-restore --noflush <<'BLOCKADS_EOF'"))
         assertFalse(withoutWait.contains("ip6tables-restore --noflush -w"))
+    }
+
+    @Test
+    fun `dot restore shell command exempts own and whitelisted uids and blocks port 853`() {
+        val cmd = IptablesManager.buildDotRestoreShellCommand(
+            bin = "iptables",
+            restoreBin = "iptables-restore",
+            uid = 10123,
+            whitelistUids = listOf(10300, 10200, 10200, 0, 10123),
+            waitFlag = true,
+        )
+        assertTrue(cmd.contains("if iptables -w -t filter -C OUTPUT -j BLOCKADS_DOT 2>/dev/null; then"))
+        assertTrue(cmd.contains("iptables-restore --noflush -w <<'BLOCKADS_EOF'"))
+        assertTrue(cmd.contains("-A BLOCKADS_DOT -m owner --uid-owner 10123 -j RETURN"))
+        assertTrue(cmd.contains("-A BLOCKADS_DOT -m owner --uid-owner 10200 -j RETURN"))
+        assertTrue(cmd.contains("-A BLOCKADS_DOT -m owner --uid-owner 10300 -j RETURN"))
+        assertTrue(cmd.contains("-A BLOCKADS_DOT -p tcp --dport 853 -j REJECT"))
+    }
+
+    @Test
+    fun `ipv6 tproxy failure rolls back mangle rules and falls back to ipv6 nat redirect`() {
+        val appInfo = ApplicationInfo().apply { uid = 10123 }
+        val ctx = mockk<Context>()
+        every { ctx.applicationInfo } returns appInfo
+
+        val shell = FakeRootShell(respond = { cmd ->
+            when {
+                cmd.contains("TPROXY") -> FakeResult(isSuccess = false, err = listOf("No chain/target/match"))
+                cmd.startsWith("iptables -w -t nat -L OUTPUT") -> FakeResult(out = listOf("BLOCKADS_DNS"))
+                else -> FakeResult(isSuccess = true)
+            }
+        })
+        IptablesManager.shell = shell
+
+        val ok = IptablesManager.setupRules(
+            context = ctx,
+            whitelistUids = listOf(10200),
+            ipv6TproxyActive = true,
+            ipv4TproxyActive = true,
+        )
+        assertTrue(ok)
+        assertFalse(IptablesManager.lastIpv4TproxyActive)
+        assertFalse(IptablesManager.lastIpv6TproxyActive)
+        assertTrue(shell.commands.any { it.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_PRE") })
+        assertTrue(shell.commands.any { it.contains("ip6tables -w -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT") })
+        assertTrue(shell.commands.any { it.contains("iptables -w -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT") })
     }
 
     @Ignore("which Private DNS mode to restore (saved value vs system default) needs a decision")

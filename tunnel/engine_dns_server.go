@@ -20,6 +20,10 @@ func (e *Engine) ServeDNS(w dns.ResponseWriter, r *dns.Msg) {
 // the logged app name (full-tunnel passes the UID-resolved package here so
 // DNS is attributed to the real app instead of the root-mode "RootProxy").
 func (e *Engine) serveDNS(w dns.ResponseWriter, r *dns.Msg, appOverride string) {
+	e.serveDNSWithUID(w, r, appOverride, -1)
+}
+
+func (e *Engine) serveDNSWithUID(w dns.ResponseWriter, r *dns.Msg, appOverride string, uid int64) {
 	startTime := time.Now()
 	if len(r.Question) == 0 {
 		return
@@ -170,6 +174,9 @@ func (e *Engine) serveDNS(w dns.ResponseWriter, r *dns.Msg, appOverride string) 
 			e.standaloneForward(w, r, appName, startTime)
 			return
 		} else if override == 1 {
+			if e.tryDelegateBypass(w, r, appName, uid) {
+				return
+			}
 			reason := e.domainChecker.GetBlockReason(domain)
 			if reason == "" {
 				reason = "custom"
@@ -197,10 +204,13 @@ func (e *Engine) serveDNS(w dns.ResponseWriter, r *dns.Msg, appOverride string) 
 		policy, matchedRule := rMatcher.MatchNetIP(domain, clientIP)
 		policyUpper := strings.ToUpper(policy)
 		if strings.HasPrefix(policyUpper, "REJECT") {
+			if e.tryDelegateBypass(w, r, appName, uid) {
+				return
+			}
 			e.standaloneBlock(w, r, "ruleset:"+matchedRule, appName, startTime)
 			return
 		} else if policyUpper == "DIRECT" && matchedRule != "FINAL" {
-			e.standaloneForward(w, r, appName, startTime)
+			e.standaloneForwardWithUID(w, r, appName, uid, startTime)
 			return
 		}
 	}
@@ -222,8 +232,10 @@ func (e *Engine) serveDNS(w dns.ResponseWriter, r *dns.Msg, appOverride string) 
 	e.mu.Lock()
 	secBlooms := e.secBlooms
 	secTries := e.secTries
+	secTrieIDs := e.secTrieIDs
 	adBlooms := e.adBlooms
 	adTries := e.adTries
+	adTrieIDs := e.adTrieIDs
 	e.mu.Unlock()
 
 	var matchedIDs []string
@@ -239,8 +251,8 @@ func (e *Engine) serveDNS(w dns.ResponseWriter, r *dns.Msg, appOverride string) 
 		if secBloom == nil || secBloom.MightContainDomainOrParent(domain) {
 			if secTrie.ContainsOrParent(domain) {
 				id := "security"
-				if i < len(e.secTrieIDs) {
-					id = e.secTrieIDs[i]
+				if i < len(secTrieIDs) {
+					id = secTrieIDs[i]
 				}
 				matchedIDs = append(matchedIDs, id)
 			}
@@ -258,8 +270,8 @@ func (e *Engine) serveDNS(w dns.ResponseWriter, r *dns.Msg, appOverride string) 
 		if adBloom == nil || adBloom.MightContainDomainOrParent(domain) {
 			if adTrie.ContainsOrParent(domain) {
 				id := "filter_list"
-				if i < len(e.adTrieIDs) {
-					id = e.adTrieIDs[i]
+				if i < len(adTrieIDs) {
+					id = adTrieIDs[i]
 				}
 				matchedIDs = append(matchedIDs, id)
 			}
@@ -267,12 +279,18 @@ func (e *Engine) serveDNS(w dns.ResponseWriter, r *dns.Msg, appOverride string) 
 	}
 
 	if len(matchedIDs) > 0 {
+		if e.tryDelegateBypass(w, r, appName, uid) {
+			return
+		}
 		e.standaloneBlock(w, r, strings.Join(matchedIDs, ","), appName, startTime)
 		return
 	}
 
 	// 4. Fallback Kotlin DomainChecker
 	if e.domainChecker != nil && e.domainChecker.IsBlocked(domain) {
+		if e.tryDelegateBypass(w, r, appName, uid) {
+			return
+		}
 		reason := e.domainChecker.GetBlockReason(domain)
 		if reason == "" {
 			reason = "filter_list"
@@ -293,7 +311,7 @@ func (e *Engine) serveDNS(w dns.ResponseWriter, r *dns.Msg, appOverride string) 
 	}
 
 	// 6. Forward to Upstream
-	e.standaloneForward(w, r, appName, startTime)
+	e.standaloneForwardWithUID(w, r, appName, uid, startTime)
 }
 
 // domainHasAAAA checks whether the given domain has at least one non-zero AAAA

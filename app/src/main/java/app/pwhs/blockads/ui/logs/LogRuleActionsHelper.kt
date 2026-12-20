@@ -39,7 +39,9 @@ internal class LogRuleActionsHelper(
     suspend fun toggleWhitelistApp(packageName: String) {
         if (packageName.isBlank()) return
         appPrefs.toggleWhitelistedApp(packageName)
-        ServiceController.requestRestart(context)
+        if (!app.pwhs.blockads.service.RootProxyService.canHotReloadWhitelistFor(packageName)) {
+            ServiceController.requestRestart(context)
+        }
     }
 
     suspend fun toggleAppFirewall(packageName: String) {

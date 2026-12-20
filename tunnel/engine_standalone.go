@@ -2,6 +2,8 @@ package tunnel
 
 import (
 	"fmt"
+	"net"
+	"strconv"
 	"strings"
 	"time"
 
@@ -19,11 +21,13 @@ func (e *Engine) standaloneBlock(w dns.ResponseWriter, r *dns.Msg, blockedBy, ap
 		m.Rcode = dns.RcodeRefused
 	default:
 		m.Rcode = dns.RcodeSuccess
+		// Use TTL=0 so Android netd's shared per-netId DNS cache (res_cache)
+		// does not cache blocked answers and break per-app whitelisted apps.
 		if r.Question[0].Qtype == dns.TypeA {
-			rr, _ := dns.NewRR(fmt.Sprintf("%s 300 IN A 0.0.0.0", r.Question[0].Name))
+			rr, _ := dns.NewRR(fmt.Sprintf("%s 0 IN A 0.0.0.0", r.Question[0].Name))
 			m.Answer = append(m.Answer, rr)
 		} else if r.Question[0].Qtype == dns.TypeAAAA {
-			rr, _ := dns.NewRR(fmt.Sprintf("%s 300 IN AAAA ::", r.Question[0].Name))
+			rr, _ := dns.NewRR(fmt.Sprintf("%s 0 IN AAAA ::", r.Question[0].Name))
 			m.Answer = append(m.Answer, rr)
 		}
 	}
@@ -36,6 +40,10 @@ func (e *Engine) standaloneBlock(w dns.ResponseWriter, r *dns.Msg, blockedBy, ap
 }
 
 func (e *Engine) standaloneForward(w dns.ResponseWriter, r *dns.Msg, appName string, startTime time.Time) {
+	e.standaloneForwardWithUID(w, r, appName, -1, startTime)
+}
+
+func (e *Engine) standaloneForwardWithUID(w dns.ResponseWriter, r *dns.Msg, appName string, uid int64, startTime time.Time) {
 	raw, err := r.Pack()
 	if err != nil {
 		dns.HandleFailed(w, r)
@@ -71,10 +79,21 @@ func (e *Engine) standaloneForward(w dns.ResponseWriter, r *dns.Msg, appName str
 		e.blockedQueries.Add(1)
 		elapsed := time.Since(startTime).Milliseconds()
 		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), true, r.Question[0].Qtype, elapsed, appName, "", "upstream_dns")
-	} else if rMatcher := e.rulesetMatcher.Load(); rMatcher != nil && checkMsgAnswerRuleset(&respMsg, rMatcher) != "" {
-		matchedRule := checkMsgAnswerRuleset(&respMsg, rMatcher)
-		e.standaloneBlock(w, r, "ruleset:"+matchedRule, appName, startTime)
-		return
+	} else if rMatcher := e.rulesetMatcher.Load(); rMatcher != nil {
+		if matchedRule := checkMsgAnswerRuleset(&respMsg, rMatcher); matchedRule != "" {
+			if e.tryDelegateBypass(w, r, appName, uid) {
+				return
+			}
+			e.standaloneBlock(w, r, "ruleset:"+matchedRule, appName, startTime)
+			return
+		}
+		e.totalQueries.Add(1)
+		elapsed := time.Since(startTime).Milliseconds()
+		resolvedIP := ""
+		if e.logCallback != nil {
+			resolvedIP = extractResolvedIPs(&respMsg)
+		}
+		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, elapsed, appName, resolvedIP, "")
 	} else {
 		e.totalQueries.Add(1)
 		elapsed := time.Since(startTime).Milliseconds()
@@ -111,8 +130,10 @@ func (e *Engine) standaloneRedirect(w dns.ResponseWriter, r *dns.Msg, redirectDo
 	m.SetReply(r)
 	m.Rcode = dns.RcodeSuccess
 
+	// Use TTL=0 in standalone mode so Android netd's shared DNS cache does not
+	// poison whitelisted apps with SafeSearch/YouTube restricted redirects.
 	if r.Question[0].Qtype == dns.TypeA {
-		rr, _ := dns.NewRR(fmt.Sprintf("%s 300 IN A %s", r.Question[0].Name, ip.String()))
+		rr, _ := dns.NewRR(fmt.Sprintf("%s 0 IN A %s", r.Question[0].Name, ip.String()))
 		m.Answer = append(m.Answer, rr)
 	}
 
@@ -222,4 +243,160 @@ func (e *Engine) StartStandalone(port int) error {
 
 	logf("Engine started in STANDALONE mode on %s and %s", addr4, addr6)
 	return nil
+}
+
+// StartStandaloneBypass starts a loopback-only UDP/TCP DNS listener on
+// 127.0.0.1:port that bypasses all ad-blocking/custom-block filters for
+// whitelisted apps in Root Proxy mode. Answer TTLs are zeroed so Android's
+// shared netd cache does not leak unblocked ad domains to other apps.
+func (e *Engine) StartStandaloneBypass(port int) error {
+	e.mu.Lock()
+	oldBypassUdp := e.standaloneBypassUdp
+	oldBypassTcp := e.standaloneBypassTcp
+	e.standaloneBypassUdp = nil
+	e.standaloneBypassTcp = nil
+	e.mu.Unlock()
+
+	if oldBypassUdp != nil {
+		oldBypassUdp.Shutdown()
+	}
+	if oldBypassTcp != nil {
+		oldBypassTcp.Shutdown()
+	}
+
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	udpPC, err := net.ListenPacket("udp4", addr)
+	if err != nil {
+		return fmt.Errorf("bypass udp bind %s: %w", addr, err)
+	}
+	tcpLn, err := net.Listen("tcp4", addr)
+	if err != nil {
+		_ = udpPC.Close()
+		return fmt.Errorf("bypass tcp bind %s: %w", addr, err)
+	}
+
+	udpServer := &dns.Server{PacketConn: udpPC, Handler: dns.HandlerFunc(e.serveBypassDNS)}
+	tcpServer := &dns.Server{Listener: tcpLn, Handler: dns.HandlerFunc(e.serveBypassDNS)}
+
+	e.mu.Lock()
+	e.standaloneBypassUdp = udpServer
+	e.standaloneBypassTcp = tcpServer
+	e.mu.Unlock()
+
+	go func() {
+		if err := udpServer.ActivateAndServe(); err != nil {
+			logf("Standalone bypass UDP stopped: %v", err)
+		}
+	}()
+	go func() {
+		if err := tcpServer.ActivateAndServe(); err != nil {
+			logf("Standalone bypass TCP stopped: %v", err)
+		}
+	}()
+
+	logf("Engine standalone bypass listener started on %s", addr)
+	return nil
+}
+
+func (e *Engine) serveBypassDNS(w dns.ResponseWriter, r *dns.Msg) {
+	e.serveBypassDNSWithApp(w, r, "Whitelisted")
+}
+
+func (e *Engine) serveBypassDNSWithApp(w dns.ResponseWriter, r *dns.Msg, appName string) {
+	e.serveBypassDNSWithReason(w, r, appName, "app_whitelist")
+}
+
+func (e *Engine) serveBypassDNSWithReason(w dns.ResponseWriter, r *dns.Msg, appName, reason string) {
+	startTime := time.Now()
+	if len(r.Question) == 0 {
+		return
+	}
+	if appName == "" {
+		appName = "Whitelisted"
+	}
+	if reason == "" {
+		reason = "app_whitelist"
+	}
+
+	raw, err := r.Pack()
+	if err != nil {
+		dns.HandleFailed(w, r)
+		return
+	}
+
+	e.mu.Lock()
+	resolver := e.resolver
+	e.mu.Unlock()
+	if resolver == nil {
+		dns.HandleFailed(w, r)
+		return
+	}
+
+	respRaw, err := resolver.Resolve(raw)
+	if err != nil {
+		logf("DNS bypass resolve failed %s: %v", r.Question[0].Name, err)
+		dns.HandleFailed(w, r)
+		e.totalQueries.Add(1)
+		e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), appName, "", reason)
+		return
+	}
+
+	var respMsg dns.Msg
+	if err := respMsg.Unpack(respRaw); err != nil {
+		dns.HandleFailed(w, r)
+		return
+	}
+
+	// Zero TTLs so Android's shared per-netId netd cache does not reuse
+	// unblocked answers for non-whitelisted apps.
+	for _, rr := range respMsg.Answer {
+		if rr != nil && rr.Header() != nil {
+			rr.Header().Ttl = 0
+		}
+	}
+	for _, rr := range respMsg.Ns {
+		if rr != nil && rr.Header() != nil {
+			rr.Header().Ttl = 0
+		}
+	}
+
+	respMsg.Id = r.Id
+	_ = w.WriteMsg(&respMsg)
+
+	e.totalQueries.Add(1)
+	resolvedIP := ""
+	if e.logCallback != nil {
+		resolvedIP = extractResolvedIPs(&respMsg)
+	}
+	e.notifyLog(strings.TrimSuffix(r.Question[0].Name, "."), false, r.Question[0].Qtype, time.Since(startTime).Milliseconds(), appName, resolvedIP, reason)
+}
+
+// SetWhitelistedUIDs hot-reloads the comma-separated list of app UIDs whose
+// DNS queries bypass filtering in Root Proxy mode. Takes effect immediately
+// without restarting the service or touching iptables.
+func (e *Engine) SetWhitelistedUIDs(uidsCsv string) {
+	parsed := make(map[uint32]struct{})
+	for _, part := range strings.Split(uidsCsv, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		v, err := strconv.ParseUint(part, 10, 32)
+		if err == nil && v > 0 {
+			parsed[uint32(v)] = struct{}{}
+		}
+	}
+	e.wlMu.Lock()
+	e.whitelistedUIDs = parsed
+	e.wlMu.Unlock()
+}
+
+func (e *Engine) isWhitelistedUID(uid uint32) bool {
+	if uid == 0 || uid == uidUnknown {
+		return false
+	}
+	e.wlMu.RLock()
+	_, ok := e.whitelistedUIDs[uid]
+	e.wlMu.RUnlock()
+	return ok
 }

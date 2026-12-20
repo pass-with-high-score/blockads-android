@@ -102,8 +102,9 @@ type Engine struct {
 	domainChecker    DomainChecker
 	appDomainChecker AppDomainChecker
 	firewallChecker  FirewallChecker
-	appResolver     AppResolver
-	appUidResolver  AppUidResolver
+	appResolver               AppResolver
+	appUidResolver            AppUidResolver
+	foregroundDelegateChecker ForegroundDelegateChecker
 
 	adTries    []*MmapTrie
 	adTrieIDs  []string
@@ -222,6 +223,23 @@ type Engine struct {
 	standaloneTcp          *dns.Server
 	standaloneUdp6         *dns.Server
 	standaloneTcp6         *dns.Server
+	standaloneBypassUdp    *dns.Server
+	standaloneBypassTcp    *dns.Server
+	standaloneUidUdp       *net.UDPConn
+	standaloneUidTcp       net.Listener
+
+	// Live per-app whitelisted UIDs for Root Proxy mode (hot-reloaded without restart)
+	wlMu            sync.RWMutex
+	whitelistedUIDs map[uint32]struct{}
+
+	// Optional session secret authenticating loopback UID-tagged DNS frames ("BDU2")
+	uidTokenMu sync.RWMutex
+	uidToken   []byte
+
+	// Active UID TCP connections closed promptly on Stop() or restart
+	uidConnsMu sync.Mutex
+	uidConns   map[net.Conn]struct{}
+
 	standaloneMitmListener  net.Listener
 	standaloneMitmListener6 net.Listener
 	standaloneMitmDone      chan struct{}
