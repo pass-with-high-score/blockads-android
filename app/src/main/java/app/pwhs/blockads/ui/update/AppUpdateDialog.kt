@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
+import app.pwhs.blockads.ui.component.RadioOption
+import app.pwhs.blockads.ui.component.SingleChoiceRadioDialog
 import app.pwhs.blockads.ui.theme.BlockadsTheme
 import app.pwhs.blockads.update.UpdateChannel
 import app.pwhs.blockads.update.UpdateInfo
@@ -196,40 +197,21 @@ fun UpdateChannelDialog(
     onSelect: (UpdateChannel) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.update_channel_title)) },
-        text = {
-            Column {
-                UpdateChannel.entries.forEach { channel ->
-                    val label = when (channel) {
-                        UpdateChannel.STABLE -> stringResource(R.string.update_channel_stable)
-                        UpdateChannel.BETA -> stringResource(R.string.update_channel_beta)
-                        UpdateChannel.NIGHTLY -> stringResource(R.string.update_channel_nightly)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = channel == selectedChannel,
-                            onClick = { onSelect(channel) },
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(onClick = { onSelect(channel) }) {
-                            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
+    val options = UpdateChannel.entries.map { channel ->
+        val label = when (channel) {
+            UpdateChannel.STABLE -> stringResource(R.string.update_channel_stable)
+            UpdateChannel.BETA -> stringResource(R.string.update_channel_beta)
+            UpdateChannel.NIGHTLY -> stringResource(R.string.update_channel_nightly)
+        }
+        RadioOption(value = channel, title = label)
+    }
+
+    SingleChoiceRadioDialog(
+        title = stringResource(R.string.update_channel_title),
+        options = options,
+        selectedValue = selectedChannel,
+        onConfirm = onSelect,
+        onDismiss = onDismiss,
     )
 }
 
