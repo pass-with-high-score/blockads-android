@@ -148,7 +148,7 @@ fun HttpsFilteringSettingsScreen(
                                     scope.launch(Dispatchers.IO) {
                                         appPrefs.setUseBuiltInHttpsRules(enabled)
                                         TunnelRuleLoader.setBuiltInRulesEnabled(context, enabled)
-                                        AdBlockVpnService.activeTunnelAdapter?.updateCosmeticRules()
+                                        ServiceController.activeTunnelAdapter?.updateCosmeticRules()
                                     }
                                 }
                             )
@@ -198,7 +198,7 @@ fun HttpsFilteringSettingsScreen(
                                     scope.launch(Dispatchers.IO) {
                                         ruleRepo.checkAndUpdate()
                                         ruleRepo.checkAndUpdateModules()
-                                        AdBlockVpnService.activeTunnelAdapter?.updateCosmeticRules()
+                                        ServiceController.activeTunnelAdapter?.updateCosmeticRules()
                                     }
                                 }
                             ) {

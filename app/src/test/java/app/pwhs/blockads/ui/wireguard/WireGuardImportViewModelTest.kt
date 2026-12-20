@@ -238,14 +238,14 @@ class WireGuardImportViewModelTest {
     }
 
     @Test
-    fun `turning WireGuard on disables HTTPS filtering first`() = runTest {
+    fun `turning WireGuard on pauses HTTPS filtering without clearing preference`() = runTest {
         val vm = newVm(FakeWireGuardPrefs(listOf(wgProfile("a"))).apply { httpsFiltering.value = true })
         vm.events.test {
             vm.toggleWireGuard()
             assertEquals(WireGuardUiEvent.HttpsFilteringDisabledForWg, awaitItem())
             assertEquals(WireGuardUiEvent.WireGuardToggled(true), awaitItem())
         }
-        assertFalse(fake.httpsFiltering.value)
+        assertTrue(fake.httpsFiltering.value)
         assertEquals(AppPreferences.ROUTING_MODE_WIREGUARD, fake.routingMode.value)
         assertTrue(vm.isWgActive.value)
     }

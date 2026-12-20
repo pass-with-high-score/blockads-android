@@ -309,7 +309,14 @@
     <string name="routing_mode_local_vpn_title">VPN cục bộ</string>
     <string name="routing_mode_local_vpn_desc" formatted="false">Lọc quảng cáo trực tiếp trên thiết bị, bảo vệ riêng tư 100%.</string>
     <string name="routing_mode_root_proxy_title">Chế độ Root</string>
-    <string name="routing_mode_root_proxy_desc">Chuyển hướng DNS bằng iptables, không chiếm slot VPN.</string>
+    <string name="routing_mode_root_proxy_desc">Lọc bằng iptables, không chiếm slot VPN của Android.</string>
+    <string name="routing_mode_section_engine">Chế độ bảo vệ</string>
+    <string name="routing_mode_section_outbound">Định tuyến từ xa</string>
+    <string name="routing_mode_wg_needs_vpn">WireGuard yêu cầu chế độ VPN cục bộ</string>
+    <string name="routing_mode_root_with_proxy">Root · Proxy</string>
+    <string name="routing_mode_section_quick_modes">Bật nhanh chế độ</string>
+    <string name="routing_mode_quick_https_paused">HTTPS · Tạm dừng</string>
+    <string name="routing_mode_quick_firewall">Tường lửa</string>
     <string name="routing_mode_recommended">Khuyên dùng</string>
     <string name="routing_mode_root_available">Đã có quyền Root</string>
     <string name="routing_mode_root_unavailable">Yêu cầu quyền Root</string>

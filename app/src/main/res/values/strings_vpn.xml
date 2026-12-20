@@ -55,7 +55,7 @@
     <string name="wireguard_empty_desc">Tap the button below to import a WireGuard .conf file</string>
     <string name="wireguard_connect">Connect Tunnel</string>
     <string name="wireguard_disconnect">Disconnect Tunnel</string>
-    <string name="wireguard_https_filtering_disabled">HTTPS filtering disabled (incompatible with WireGuard)</string>
+    <string name="wireguard_https_filtering_disabled">HTTPS filtering paused while WireGuard is active (will auto-resume when you switch back)</string>
     <string name="wireguard_imported">Imported \'%1$s\'</string>
     <string name="wireguard_deleted">Deleted \'%1$s\'</string>
     <string name="wireguard_active">Active: %1$s</string>

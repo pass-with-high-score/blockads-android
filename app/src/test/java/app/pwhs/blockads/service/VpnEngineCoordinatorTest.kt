@@ -61,6 +61,7 @@ class VpnEngineCoordinatorTest {
         coEvery { getFilterHttp3Snapshot() } answers { this@VpnEngineCoordinatorTest.filterHttp3 }
         coEvery { getBlockDohBypassSnapshot() } returns true
         coEvery { getBlockWebRtcLeakSnapshot() } returns false
+        coEvery { getUseWireGuardDnsSnapshot() } returns false
         coEvery { getUseSystemDnsOnTrustedEnabledSnapshot() } returns false
         coEvery { getTrustedSsidsSnapshot() } returns emptySet()
         coEvery { getActiveProxyTypeSnapshot() } returns AppPreferences.PROXY_TYPE_WIREGUARD

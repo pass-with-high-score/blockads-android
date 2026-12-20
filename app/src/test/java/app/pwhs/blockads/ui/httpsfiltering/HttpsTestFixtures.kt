@@ -27,6 +27,7 @@ class HttpsTestFixtures(
     httpsEnabled: Boolean = false,
     filterHttp3: Boolean = true,
     routingMode: String = AppPreferences.ROUTING_MODE_DIRECT,
+    activeProxyType: String = AppPreferences.PROXY_TYPE_WIREGUARD,
     selectedBrowsers: Set<String>? = null,
 ) {
     val app: Application = ApplicationProvider.getApplicationContext()
@@ -43,6 +44,8 @@ class HttpsTestFixtures(
         coEvery { prefs.getFilterHttp3Snapshot() } returns filterHttp3
         coEvery { prefs.getRoutingModeSnapshot() } returns routingMode
         every { prefs.routingMode } returns flowOf(routingMode)
+        coEvery { prefs.getActiveProxyTypeSnapshot() } returns activeProxyType
+        every { prefs.activeProxyType } returns flowOf(activeProxyType)
         every { prefs.httpsFilteringEnabled } returns flowOf(httpsEnabled)
         every { prefs.getSelectedBrowsersSnapshot() } answers { savedBrowsers ?: emptySet() }
         every { prefs.getSelectedBrowsersOrNullSnapshot() } answers { savedBrowsers }

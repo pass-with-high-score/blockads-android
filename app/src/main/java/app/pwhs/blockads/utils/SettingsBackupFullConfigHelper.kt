@@ -240,12 +240,9 @@ internal object SettingsBackupFullConfigHelper {
 
         if (BackupCategory.HTTPS_FILTERING in categories) {
             val https = config.https
-            val isProxyRouting = effectiveRoutingMode == AppPreferences.ROUTING_MODE_PROXY_VPN ||
-                effectiveRoutingMode == AppPreferences.ROUTING_MODE_WIREGUARD ||
-                effectiveRoutingMode == AppPreferences.ROUTING_MODE_SHADOWSOCKS
-            val canEnableHttps = https.enabled && !isProxyRouting && isHttpsCaInstalled()
+            val canEnableHttps = https.enabled && isHttpsCaInstalled()
             if (https.enabled && !canEnableHttps) {
-                Timber.w("Backup requested HTTPS filtering but CA cert is missing or proxy VPN conflicts; keeping disabled")
+                Timber.w("Backup requested HTTPS filtering but CA cert is missing; keeping disabled")
             }
             appPrefs.setHttpsFilteringEnabled(canEnableHttps)
             appPrefs.setFilterHttp3(https.filterHttp3)

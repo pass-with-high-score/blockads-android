@@ -116,6 +116,7 @@ fun HomeScreen(
     val securityFilterIds by viewModel.securityFilterIds.collectAsStateWithLifecycle()
     val whitelistedDomains by viewModel.whitelistedDomains.collectAsStateWithLifecycle()
     val routingMode by viewModel.routingMode.collectAsStateWithLifecycle()
+    val rootOutboundProxyEnabled by viewModel.rootOutboundProxyEnabled.collectAsStateWithLifecycle()
     val privateDnsWarning by viewModel.privateDnsWarning.collectAsStateWithLifecycle()
     val pausedByTrusted by viewModel.pausedByTrusted.collectAsStateWithLifecycle()
     val pausedTrustedSsid by viewModel.pausedTrustedSsid.collectAsStateWithLifecycle()
@@ -227,6 +228,7 @@ fun HomeScreen(
                     isRootMode = isRootMode,
                     pausedTrustedSsid = pausedTrustedSsid,
                     routingMode = routingMode,
+                    rootOutboundProxyEnabled = rootOutboundProxyEnabled,
                     onRoutingModeClick = { showRoutingModeSheet = true }
                 )
 
@@ -456,14 +458,41 @@ fun HomeScreen(
                 val activeProxyProfile by viewModel.activeProxyProfile.collectAsStateWithLifecycle()
                 val activeSsProfile by viewModel.activeSsProfile.collectAsStateWithLifecycle()
                 val activeProxyType by viewModel.activeProxyType.collectAsStateWithLifecycle()
+                val quickModesState by viewModel.quickModesState.collectAsStateWithLifecycle()
 
                 RoutingModeBottomSheet(
                     currentMode = routingMode,
                     isRootAvailable = isRootAvailable,
+                    rootOutboundProxyEnabled = rootOutboundProxyEnabled,
                     activeWgProfile = activeWgProfile,
                     activeProxyProfile = activeProxyProfile,
                     activeSsProfile = activeSsProfile,
                     activeProxyType = activeProxyType,
+                    quickModesState = quickModesState,
+                    onToggleQuickHttps = {
+                        viewModel.toggleQuickHttps(
+                            onNeedsSetup = {
+                                showRoutingModeSheet = false
+                                onFeatureBadgeClick(FeatureBadgeKind.HTTPS_FILTER)
+                            }
+                        )
+                    },
+                    onToggleQuickTailscale = {
+                        viewModel.toggleQuickTailscale(
+                            onNeedsLogin = {
+                                showRoutingModeSheet = false
+                                onFeatureBadgeClick(FeatureBadgeKind.TAILSCALE)
+                            }
+                        )
+                    },
+                    onToggleQuickFirewall = { viewModel.toggleQuickFirewall() },
+                    onToggleQuickAiShield = { viewModel.toggleQuickAiShield() },
+                    onSelectCaptureMode = { isRoot ->
+                        viewModel.setCaptureMode(isRoot)
+                    },
+                    onToggleProxyTunnel = { enabled ->
+                        viewModel.toggleProxyTunnel(enabled)
+                    },
                     onSelectMode = { mode ->
                         viewModel.setRoutingMode(mode)
                         showRoutingModeSheet = false

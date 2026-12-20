@@ -87,6 +87,9 @@ class RootProxyServiceShellTest {
         every { dnsResponseType } returns flowOf("NXDOMAIN")
         every { dnsProviderId } returns flowOf("cloudflare")
         every { preferredIPType } returns flowOf(AppPreferences.PREFERRED_IP_AUTO)
+        every { splitDnsZones } returns flowOf("")
+        every { blockWebRtcLeak } returns flowOf(false)
+        every { rootOutboundProxyEnabled } returns flowOf(false)
         every { blockDohBypass } returns flowOf(false)
         every { useSystemDnsOnTrustedEnabled } returns flowOf(false)
         every { trustedSsids } returns flowOf(emptySet())
@@ -95,6 +98,8 @@ class RootProxyServiceShellTest {
         every { httpsFilteringEnabled } returns flowOf(false)
         coEvery { getWhitelistedAppsSnapshot() } answers { whitelist }
         coEvery { getBlockDohBypassSnapshot() } returns false
+        coEvery { getBlockWebRtcLeakSnapshot() } returns false
+        coEvery { getRootOutboundProxyEnabledSnapshot() } returns false
         coEvery { getFilterHttp3Snapshot() } returns true
         coEvery { getSelectedBrowsersOrNullSnapshot() } returns null
         coEvery { getUseSystemDnsOnTrustedEnabledSnapshot() } returns false
@@ -496,5 +501,30 @@ class RootProxyServiceShellTest {
                 true
             }.getOrDefault(false)
         }
+    }
+
+    @Test
+    fun `start launches transparent TCP and UDP proxies, STUN block, and Tailscale routes`() {
+        coEvery { prefs.getBlockWebRtcLeakSnapshot() } returns true
+        coEvery { prefs.tailscale.isEnabledSnapshot() } returns true
+        coEvery { prefs.tailscale.getStateJsonSnapshot() } returns """{"node_key":"k","machine_key":"m"}"""
+        coEvery { prefs.tailscale.getControlUrlSnapshot() } returns "https://controlplane.tailscale.com"
+        coEvery { prefs.tailscale.getAuthKeySnapshot() } returns ""
+        every { engine.isTailscaleActive } returns true
+        every { engine.tailscaleRoutesJSON } returns
+            """{"ipv4":["100.64.0.0/10","172.26.0.0/20"],"ipv6":[],"exitNodeActive":false}"""
+
+        startRunning()
+
+        verify { engine.startTransparentProxy(IptablesTunnelRules.LOCAL_TUNNEL_TCP_PORT.toLong()) }
+        verify { engine.startStandaloneUDPProxy(IptablesTunnelRules.LOCAL_TUNNEL_UDP_LOOPBACK_PORT.toLong()) }
+        verify { engine.setBlockWebRTC(true) }
+        assertTrue(shell.commands.any { it.contains("BLOCKADS_STUN") && it.contains("--dport 3478 -j REJECT") })
+        assertTrue(
+            shell.commands.any {
+                it.contains("BLOCKADS_TUNNEL_NAT") &&
+                    it.contains("-d 172.26.0.0/20 -j REDIRECT --to-ports 15358")
+            }
+        )
     }
 }

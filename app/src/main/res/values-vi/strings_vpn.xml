@@ -59,7 +59,7 @@
     <string name="status_disconnecting">Đang ngắt kết nối</string>
     <string name="vpn_notification_stopping">BlockAds đang dừng</string>
     <string name="vpn_notification_stopping_text">Đang đóng đường hầm VPN…</string>
-    <string name="wireguard_https_filtering_disabled">Đã tắt lọc HTTPS (không tương thích với WireGuard)</string>
+    <string name="wireguard_https_filtering_disabled">Đã tạm dừng lọc HTTPS khi dùng WireGuard (sẽ tự bật lại khi chuyển sang chế độ khác)</string>
     <string name="wireguard_imported">Đã nhập \'%1$s\'</string>
     <string name="wireguard_deleted">Đã xóa \'%1$s\'</string>
     <string name="wireguard_active">Đang dùng: %1$s</string>

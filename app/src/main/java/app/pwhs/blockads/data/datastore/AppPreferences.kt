@@ -244,6 +244,7 @@ class AppPreferences internal constructor(
     val excludeLan: Flow<Boolean> get() = wireguard.excludeLan
     val allowAppBypass: Flow<Boolean> get() = wireguard.allowAppBypass
     val useWireGuardDns: Flow<Boolean> get() = wireguard.useWireGuardDns
+    val rootOutboundProxyEnabled: Flow<Boolean> get() = wireguard.rootOutboundProxyEnabled
 
     // ── Mutator & Snapshot Delegates ─────────────────────────────────────
     suspend fun setVpnEnabled(enabled: Boolean) {
@@ -352,6 +353,8 @@ class AppPreferences internal constructor(
     suspend fun setAllowAppBypass(enabled: Boolean) = wireguard.setAllowAppBypass(enabled)
     suspend fun setUseWireGuardDns(enabled: Boolean) = wireguard.setUseWireGuardDns(enabled)
     suspend fun getUseWireGuardDnsSnapshot(): Boolean = wireguard.getUseWireGuardDnsSnapshot()
+    suspend fun setRootOutboundProxyEnabled(enabled: Boolean) = wireguard.setRootOutboundProxyEnabled(enabled)
+    suspend fun getRootOutboundProxyEnabledSnapshot(): Boolean = wireguard.getRootOutboundProxyEnabledSnapshot()
 
     val lastSubscriptionUrl: Flow<String?> get() = shadowsocks.lastSubscriptionUrl
     val lastSubscriptionUpdated: Flow<Long?> get() = shadowsocks.lastSubscriptionUpdated

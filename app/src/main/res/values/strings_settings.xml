@@ -344,8 +344,15 @@
     <string name="routing_mode_sheet_desc">Choose how traffic is routed and filtered on your device.</string>
     <string name="routing_mode_local_vpn_title">Local VPN</string>
     <string name="routing_mode_local_vpn_desc" formatted="false">Filter ads directly on-device. No root required, 100% private.</string>
-    <string name="routing_mode_root_proxy_title">Root Proxy</string>
-    <string name="routing_mode_root_proxy_desc">Redirect DNS via iptables without creating a VPN connection.</string>
+    <string name="routing_mode_root_proxy_title">Root Mode</string>
+    <string name="routing_mode_root_proxy_desc">Filter via iptables without occupying the Android VPN slot.</string>
+    <string name="routing_mode_section_engine">Protection Mode</string>
+    <string name="routing_mode_section_outbound">Remote Tunnel</string>
+    <string name="routing_mode_wg_needs_vpn">WireGuard requires Local VPN mode</string>
+    <string name="routing_mode_root_with_proxy">Root · Proxy</string>
+    <string name="routing_mode_section_quick_modes">Quick Modes</string>
+    <string name="routing_mode_quick_https_paused">HTTPS · Paused</string>
+    <string name="routing_mode_quick_firewall">Firewall</string>
     <string name="routing_mode_recommended">Recommended</string>
     <string name="routing_mode_root_available">Root access available</string>
     <string name="routing_mode_root_unavailable">Requires root access</string>

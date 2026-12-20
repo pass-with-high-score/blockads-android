@@ -66,7 +66,7 @@ class TailscaleViewModel(
             val pinned = appPrefs.tailscale.getPinnedPeerIdsSnapshot()
             val tdUri = appPrefs.tailscale.getTaildropDirUriSnapshot()
             val tdName = appPrefs.tailscale.getTaildropDirNameSnapshot()
-            val isVpnRunning = AdBlockVpnService.isRunning
+            val isVpnRunning = ServiceController.isAnyRunning
 
             _uiState.update {
                 it.copy(
@@ -89,7 +89,7 @@ class TailscaleViewModel(
                 )
             }
             if (enabled && hasKeys && isVpnRunning) {
-                val adapter = AdBlockVpnService.activeTunnelAdapter
+                val adapter = ServiceController.activeTunnelAdapter
                 if (adapter != null && !adapter.isTailscaleActive()) {
                     syncActiveSession(stateJson)
                 }
@@ -99,7 +99,7 @@ class TailscaleViewModel(
             }
 
             viewModelScope.launch {
-                AdBlockVpnService.state.collect { vpnState ->
+                ServiceController.activeState.collect { vpnState ->
                     val running = vpnState == VpnState.RUNNING
                     val restarting = vpnState == VpnState.RESTARTING || vpnState == VpnState.STARTING
                     _uiState.update { state ->
@@ -171,7 +171,7 @@ class TailscaleViewModel(
             val stateJson = appPrefs.tailscale.getStateJsonSnapshot()
             val hasKeys = stateJson.contains("node_key") && stateJson.contains("machine_key")
 
-            val isVpnRunning = AdBlockVpnService.activeTunnelAdapter != null
+            val isVpnRunning = ServiceController.activeTunnelAdapter != null
             _uiState.update {
                 it.copy(
                     isEnabled = enabled,
@@ -182,8 +182,8 @@ class TailscaleViewModel(
                 if (!hasKeys) {
                     signInWithBrowser()
                 } else if (isVpnRunning) {
-                    val adapter = AdBlockVpnService.activeTunnelAdapter
-                    if (adapter != null && appPrefs.excludeLan.first()) {
+                    val adapter = ServiceController.activeTunnelAdapter
+                    if (adapter != null && AdBlockVpnService.isRunning && appPrefs.excludeLan.first()) {
                         AdBlockVpnService.requestRestart(getApplication<Application>().applicationContext)
                     } else {
                         syncActiveSession(stateJson)
@@ -192,10 +192,10 @@ class TailscaleViewModel(
                 }
             } else {
                 pollJob?.cancel()
-                val adapter = AdBlockVpnService.activeTunnelAdapter
+                val adapter = ServiceController.activeTunnelAdapter
                 adapter?.stopTailscale()
                 _uiState.update { it.copy(connectionState = "DISCONNECTED") }
-                if (adapter != null && appPrefs.excludeLan.first()) {
+                if (adapter != null && AdBlockVpnService.isRunning && appPrefs.excludeLan.first()) {
                     AdBlockVpnService.requestRestart(getApplication<Application>().applicationContext)
                 }
             }
@@ -421,7 +421,7 @@ class TailscaleViewModel(
         viewModelScope.launch {
             appPrefs.tailscale.setExitNodeId(nodeId)
             _uiState.update { it.copy(activeExitNodeId = nodeId) }
-            val adapter = AdBlockVpnService.activeTunnelAdapter
+            val adapter = ServiceController.activeTunnelAdapter
             if (adapter != null) {
                 adapter.setTailscaleExitNode(nodeId)
             } else {
@@ -434,7 +434,7 @@ class TailscaleViewModel(
         viewModelScope.launch {
             appPrefs.tailscale.setAdvertiseExitNode(enabled)
             _uiState.update { it.copy(advertiseExitNode = enabled) }
-            val adapter = AdBlockVpnService.activeTunnelAdapter
+            val adapter = ServiceController.activeTunnelAdapter
             if (adapter != null) {
                 adapter.setTailscaleAdvertiseExitNode(enabled)
             } else {
@@ -447,7 +447,7 @@ class TailscaleViewModel(
         viewModelScope.launch {
             appPrefs.tailscale.setAdblockEnabled(enabled)
             _uiState.update { it.copy(adblockEnabled = enabled) }
-            val adapter = AdBlockVpnService.activeTunnelAdapter
+            val adapter = ServiceController.activeTunnelAdapter
             if (adapter != null) {
                 adapter.setTailscaleAdBlockEnabled(enabled)
             } else {
@@ -461,7 +461,7 @@ class TailscaleViewModel(
             pollJob?.cancel()
             authEngine?.stopTailscale()
             authEngine = null
-            AdBlockVpnService.activeTunnelAdapter?.stopTailscale()
+            ServiceController.activeTunnelAdapter?.stopTailscale()
             appPrefs.tailscale.setEnabled(false)
             appPrefs.tailscale.setStateJson("")
             appPrefs.tailscale.setAuthKey("")
@@ -505,7 +505,7 @@ class TailscaleViewModel(
     }
 
     private fun sendFileToPeer(peer: TailscalePeer, uri: android.net.Uri) {
-        val adapter = AdBlockVpnService.activeTunnelAdapter ?: return
+        val adapter = ServiceController.activeTunnelAdapter ?: return
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             val fileName = resolveFileName(app, uri)
@@ -587,7 +587,7 @@ class TailscaleViewModel(
                 )
             }
 
-            val adapter = AdBlockVpnService.activeTunnelAdapter
+            val adapter = ServiceController.activeTunnelAdapter
             val rawJson = adapter?.pingTailscalePeer(target) ?: ""
             var rtt: Long? = null
             var errorStr: String? = null
@@ -632,14 +632,14 @@ class TailscaleViewModel(
 
     private suspend fun pollStatusOnce() = withContext(Dispatchers.IO) {
         if (isHandingOffSession) return@withContext
-        val vpnState = AdBlockVpnService.state.value
+        val vpnState = ServiceController.currentStateValue()
         if (authEngine == null && (vpnState == VpnState.RESTARTING || vpnState == VpnState.STARTING)) {
             return@withContext
         }
         try {
             // When actively authenticating via authEngine, poll authEngine first.
             // Otherwise, query active VPN tunnel adapter.
-            val adapter = AdBlockVpnService.activeTunnelAdapter
+            val adapter = ServiceController.activeTunnelAdapter
             if (authEngine == null &&
                 vpnState == VpnState.RUNNING &&
                 _uiState.value.isEnabled &&
@@ -701,10 +701,10 @@ class TailscaleViewModel(
             }
 
             val isNowConnected = parsed.state == "CONNECTED"
-            val adapter = AdBlockVpnService.activeTunnelAdapter
+            val adapter = ServiceController.activeTunnelAdapter
             val engineBooting = authEngine == null &&
                 _uiState.value.isEnabled &&
-                AdBlockVpnService.state.value == VpnState.RUNNING &&
+                ServiceController.currentStateValue() == VpnState.RUNNING &&
                 (adapter == null || !adapter.isEngineRunning())
             val effectiveState = if (parsed.state == "DISCONNECTED" && engineBooting) {
                 "CONNECTING"
@@ -738,7 +738,7 @@ class TailscaleViewModel(
             if (staleExitCleared) {
                 viewModelScope.launch {
                     appPrefs.tailscale.setExitNodeId(0L)
-                    AdBlockVpnService.activeTunnelAdapter?.setTailscaleExitNode(0L)
+                    ServiceController.activeTunnelAdapter?.setTailscaleExitNode(0L)
                 }
             }
 
@@ -765,8 +765,8 @@ class TailscaleViewModel(
             appPrefs.tailscale.setStateJson(activeState)
         }
         appPrefs.tailscale.setEnabled(true)
-        val adapter = AdBlockVpnService.activeTunnelAdapter
-        val vpnRunning = adapter != null || AdBlockVpnService.isRunning
+        val adapter = ServiceController.activeTunnelAdapter
+        val vpnRunning = adapter != null || ServiceController.isAnyRunning
         _uiState.update {
             it.copy(
                 isEnabled = true,
@@ -777,7 +777,7 @@ class TailscaleViewModel(
             )
         }
         _uiEffect.emit(TailscaleUiEffect.AuthSuccess)
-        if (adapter != null && appPrefs.excludeLan.first()) {
+        if (adapter != null && AdBlockVpnService.isRunning && appPrefs.excludeLan.first()) {
             AdBlockVpnService.requestRestart(getApplication<Application>().applicationContext)
         } else if (adapter != null) {
             syncActiveSession(activeState)
@@ -789,7 +789,7 @@ class TailscaleViewModel(
     }
 
     private suspend fun syncActiveSession(stateJson: String? = null) {
-        val adapter = AdBlockVpnService.activeTunnelAdapter ?: return
+        val adapter = ServiceController.activeTunnelAdapter ?: return
         val stateToUse = stateJson ?: appPrefs.tailscale.getStateJsonSnapshot()
         val controlUrl = appPrefs.tailscale.getControlUrlSnapshot()
         val authKey = appPrefs.tailscale.getAuthKeySnapshot()

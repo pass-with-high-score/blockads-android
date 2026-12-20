@@ -40,6 +40,7 @@ class VpnSettingsViewModelTest {
         every { splitDnsZones } returns splitDnsZonesFlow
         every { blockWebRtcLeak } returns blockWebRtcLeakFlow
         every { blockDohBypass } returns blockDohBypassFlow
+        every { useWireGuardDns } returns MutableStateFlow(false)
 
         coEvery { setPreferredIPType(any()) } coAnswers { preferredIPTypeFlow.value = firstArg() }
         coEvery { setExcludeLan(any()) } coAnswers { excludeLanFlow.value = firstArg() }

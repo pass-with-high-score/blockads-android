@@ -245,6 +245,12 @@ type Engine struct {
 	standaloneMitmListener6 net.Listener
 	standaloneMitmDone      chan struct{}
 
+	standaloneProxyListener  net.Listener
+	standaloneProxyListener6 net.Listener
+	standaloneProxyDone      chan struct{}
+	standaloneUDPProxyConn   *net.UDPConn
+	standaloneUDPProxyDone   chan struct{}
+
 	// Stats
 	totalQueries   atomic.Int64
 	blockedQueries atomic.Int64

@@ -193,12 +193,12 @@ class ProxyVpnViewModel(
                 _activeSsProfileId.value = active ?: list.firstOrNull()?.id
             }.launchIn(viewModelScope)
 
-        combine(appPrefs.routingMode, appPrefs.activeProxyType) { m, t -> m to t }
+        combine(appPrefs.routingMode, appPrefs.activeProxyType, appPrefs.rootOutboundProxyEnabled) { m, t, r ->
+            Triple(m, t, r)
+        }
             .distinctUntilChanged()
-            .onEach { (mode, type) ->
-                _isProxyActive.value = mode == AppPreferences.ROUTING_MODE_PROXY_VPN ||
-                    mode == AppPreferences.ROUTING_MODE_WIREGUARD ||
-                    mode == AppPreferences.ROUTING_MODE_SHADOWSOCKS
+            .onEach { (mode, type, rootProxyOn) ->
+                _isProxyActive.value = app.pwhs.blockads.domain.RoutingCapabilities.isProxyTunnelActive(mode, rootProxyOn)
                 _activeProxyType.value = type
                 networkInfoDelegate.refreshAfterVpnToggle()
             }.launchIn(viewModelScope)
@@ -216,7 +216,6 @@ class ProxyVpnViewModel(
 
     private suspend fun disableHttpsFilteringIfNeeded() {
         if (appPrefs.getHttpsFilteringEnabledSnapshot()) {
-            appPrefs.setHttpsFilteringEnabled(false)
             _events.emit(ProxyVpnUiEvent.HttpsFilteringDisabled)
         }
     }
@@ -224,14 +223,29 @@ class ProxyVpnViewModel(
     fun toggleProxyVpn() {
         viewModelScope.launch {
             val currentlyActive = _isProxyActive.value
+            val currentMode = appPrefs.getRoutingModeSnapshot()
+            val isRoot = currentMode == AppPreferences.ROUTING_MODE_ROOT
             if (currentlyActive) {
-                appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
+                if (isRoot) {
+                    appPrefs.setRootOutboundProxyEnabled(false)
+                } else {
+                    appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
+                }
                 _events.emit(ProxyVpnUiEvent.ProxyVpnToggled(false))
             } else {
-                disableHttpsFilteringIfNeeded()
                 val targetType = if (_selectedTab.value == 1) AppPreferences.PROXY_TYPE_SHADOWSOCKS else AppPreferences.PROXY_TYPE_WIREGUARD
-                appPrefs.setActiveProxyType(targetType)
-                appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
+                if (targetType == AppPreferences.PROXY_TYPE_WIREGUARD) {
+                    disableHttpsFilteringIfNeeded()
+                    appPrefs.setActiveProxyType(targetType)
+                    appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
+                } else {
+                    appPrefs.setActiveProxyType(targetType)
+                    if (isRoot) {
+                        appPrefs.setRootOutboundProxyEnabled(true)
+                    } else {
+                        appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
+                    }
+                }
                 _events.emit(ProxyVpnUiEvent.ProxyVpnToggled(true))
             }
             ServiceController.requestRestart(getApplication())
@@ -351,10 +365,13 @@ class ProxyVpnViewModel(
     fun setActiveProxyProfile(id: String) {
         viewModelScope.launch {
             val profile = _proxyProfiles.value.firstOrNull { it.id == id } ?: return@launch
-            disableHttpsFilteringIfNeeded()
             appPrefs.setActiveProxyProfileId(id)
             appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_SHADOWSOCKS)
-            appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
+            if (appPrefs.getRoutingModeSnapshot() == AppPreferences.ROUTING_MODE_ROOT) {
+                appPrefs.setRootOutboundProxyEnabled(true)
+            } else {
+                appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
+            }
             _events.emit(ProxyVpnUiEvent.ProfileActivated(profile.displayName))
             ServiceController.requestRestart(getApplication())
         }
@@ -371,7 +388,6 @@ class ProxyVpnViewModel(
             val importResult = subscriptionDelegate.subscriptionManager.importOrUpdateSubscription(trimmed)
             return importResult.fold(
                 onSuccess = { (sub, res) ->
-                    disableHttpsFilteringIfNeeded()
                     _events.emit(ProxyVpnUiEvent.ProfileImported("${res.totalParsed} profiles (${sub.name})"))
                     ServiceController.requestRestart(getApplication())
                     true
@@ -429,11 +445,14 @@ class ProxyVpnViewModel(
         val parseResult = ProxyLinkParser.parse(trimmed)
         return parseResult.fold(
             onSuccess = { profile ->
-                disableHttpsFilteringIfNeeded()
                 appPrefs.addProxyProfile(profile)
                 appPrefs.removeDuplicateProfiles()
                 appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_SHADOWSOCKS)
-                appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
+                if (appPrefs.getRoutingModeSnapshot() == AppPreferences.ROUTING_MODE_ROOT) {
+                    appPrefs.setRootOutboundProxyEnabled(true)
+                } else {
+                    appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
+                }
                 _events.emit(ProxyVpnUiEvent.ProfileImported(profile.displayName))
                 ServiceController.requestRestart(getApplication())
                 true
@@ -505,7 +524,11 @@ class ProxyVpnViewModel(
             _events.emit(ProxyVpnUiEvent.ProfileDeleted(target.displayName))
             if (wasActive && _isProxyActive.value && (_activeProxyType.value == AppPreferences.PROXY_TYPE_SHADOWSOCKS || _activeProxyType.value == AppPreferences.PROXY_TYPE_NODE)) {
                 if (appPrefs.getActiveProxyProfileSnapshot() == null) {
-                    appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
+                    if (appPrefs.getRoutingModeSnapshot() == AppPreferences.ROUTING_MODE_ROOT) {
+                        appPrefs.setRootOutboundProxyEnabled(false)
+                    } else {
+                        appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
+                    }
                     _events.emit(ProxyVpnUiEvent.ProxyVpnToggled(false))
                 }
                 ServiceController.requestRestart(getApplication())

@@ -252,9 +252,7 @@ class GoTunnelAdapter(
 
         val mitmMode = httpsFilteringEnabled &&
             certDir.isNotEmpty() &&
-            wgConfigJson.isEmpty() &&
-            proxyConfigJson.isEmpty() &&
-            ssConfigJson.isEmpty()
+            wgConfigJson.isEmpty()
         engine.setUseTcpStack(mitmMode)
 
         if (mitmMode) {
@@ -467,4 +465,25 @@ class GoTunnelAdapter(
 
     fun isTailscaleActive(): Boolean =
         runCatching { engine.isTailscaleActive }.getOrDefault(false)
+
+    fun getTailscaleRoutesJson(): String =
+        runCatching { engine.tailscaleRoutesJSON }.getOrDefault("")
+
+    fun startTransparentProxy(port: Int): Boolean = runCatching {
+        engine.startTransparentProxy(port.toLong())
+        true
+    }.onFailure { Timber.e(it, "Failed to start transparent TCP proxy on port $port") }.getOrDefault(false)
+
+    fun stopTransparentProxy() {
+        runCatching { engine.stopTransparentProxy() }
+    }
+
+    fun startStandaloneUDPProxy(port: Int): Boolean = runCatching {
+        engine.startStandaloneUDPProxy(port.toLong())
+        true
+    }.onFailure { Timber.e(it, "Failed to start standalone UDP proxy on port $port") }.getOrDefault(false)
+
+    fun stopStandaloneUDPProxy() {
+        runCatching { engine.stopStandaloneUDPProxy() }
+    }
 }

@@ -97,6 +97,73 @@ internal class HomeRoutingDelegate(
         }
     }
 
+    fun setCaptureMode(isRoot: Boolean) {
+        scope.launch(Dispatchers.IO) {
+            val oldMode = appPrefs.routingMode.first()
+            val oldWasRoot = oldMode == AppPreferences.ROUTING_MODE_ROOT
+            if (oldWasRoot == isRoot) return@launch
+
+            if (isRoot) {
+                if (!IptablesManager.isRootAvailable()) {
+                    events.toast(R.string.root_not_available)
+                    return@launch
+                }
+                val activeType = appPrefs.getActiveProxyTypeSnapshot()
+                val wasWireGuard = app.pwhs.blockads.domain.RoutingCapabilities.isWireGuardActive(oldMode, activeType)
+                val wasNonWgProxy = app.pwhs.blockads.domain.RoutingCapabilities.isNonWireGuardProxyProfileActive(oldMode, activeType)
+                if (wasWireGuard) {
+                    appPrefs.setRootOutboundProxyEnabled(false)
+                    events.toast(R.string.routing_mode_wg_needs_vpn)
+                } else {
+                    appPrefs.setRootOutboundProxyEnabled(wasNonWgProxy)
+                }
+                appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_ROOT)
+                if (AdBlockVpnService.isRunning || RootProxyService.isRunning) {
+                    applyLiveRoutingTransition(oldMode = oldMode, newMode = AppPreferences.ROUTING_MODE_ROOT)
+                }
+            } else {
+                val rootProxyOn = appPrefs.getRootOutboundProxyEnabledSnapshot()
+                val hasNonWgProfile = appPrefs.getActiveProxyProfileSnapshot() != null || appPrefs.getSsProfileSnapshot() != null
+                val targetMode = if (rootProxyOn && hasNonWgProfile) {
+                    AppPreferences.ROUTING_MODE_PROXY_VPN
+                } else {
+                    AppPreferences.ROUTING_MODE_DIRECT
+                }
+                appPrefs.setRoutingMode(targetMode)
+                if (AdBlockVpnService.isRunning || RootProxyService.isRunning) {
+                    applyLiveRoutingTransition(oldMode = oldMode, newMode = targetMode)
+                }
+            }
+        }
+    }
+
+    fun toggleProxyTunnel(enabled: Boolean) {
+        scope.launch(Dispatchers.IO) {
+            val currentMode = appPrefs.routingMode.first()
+            val isRoot = currentMode == AppPreferences.ROUTING_MODE_ROOT
+            if (isRoot) {
+                if (enabled) {
+                    val activeProxy = appPrefs.getActiveProxyProfileSnapshot() ?: appPrefs.getSsProfileSnapshot()
+                    if (activeProxy == null) {
+                        val hasWg = appPrefs.getActiveWgProfileSnapshot() != null
+                        events.toast(if (hasWg) R.string.routing_mode_wg_needs_vpn else R.string.routing_mode_no_proxy_profile)
+                        return@launch
+                    }
+                    if (appPrefs.getActiveProxyTypeSnapshot() == AppPreferences.PROXY_TYPE_WIREGUARD) {
+                        appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_SHADOWSOCKS)
+                    }
+                }
+                appPrefs.setRootOutboundProxyEnabled(enabled)
+                if (RootProxyService.isRunning) {
+                    ServiceController.requestRestart(context)
+                }
+            } else {
+                val targetMode = if (enabled) AppPreferences.ROUTING_MODE_PROXY_VPN else AppPreferences.ROUTING_MODE_DIRECT
+                setRoutingMode(targetMode)
+            }
+        }
+    }
+
     fun setRoutingMode(mode: String) {
         scope.launch(Dispatchers.IO) {
             val oldMode = appPrefs.routingMode.first()
@@ -120,7 +187,10 @@ internal class HomeRoutingDelegate(
 
         if (mode == AppPreferences.ROUTING_MODE_PROXY_VPN || mode == AppPreferences.ROUTING_MODE_WIREGUARD) {
             if (!validateProxyOrWireGuardMode(mode)) return false
-            disableHttpsFilteringWithNotice()
+            val activeType = appPrefs.getActiveProxyTypeSnapshot()
+            if (app.pwhs.blockads.domain.RoutingCapabilities.isWireGuardActive(mode, activeType)) {
+                disableHttpsFilteringWithNotice()
+            }
         }
 
         if (mode == AppPreferences.ROUTING_MODE_SHADOWSOCKS) {
@@ -128,7 +198,6 @@ internal class HomeRoutingDelegate(
                 events.toast(R.string.routing_mode_no_ss_profile)
                 return false
             }
-            disableHttpsFilteringWithNotice()
         }
 
         return true
@@ -165,7 +234,6 @@ internal class HomeRoutingDelegate(
 
     private suspend fun disableHttpsFilteringWithNotice() {
         if (appPrefs.getHttpsFilteringEnabledSnapshot()) {
-            appPrefs.setHttpsFilteringEnabled(false)
             events.toast(R.string.wireguard_https_filtering_disabled)
         }
     }
@@ -199,14 +267,77 @@ internal class HomeRoutingDelegate(
         }
     }
 
+    fun toggleQuickHttps(onNeedsSetup: () -> Unit) {
+        scope.launch(Dispatchers.IO) {
+            val currentlyEnabled = appPrefs.getHttpsFilteringEnabledSnapshot()
+            if (currentlyEnabled) {
+                appPrefs.setHttpsFilteringEnabled(false)
+                ServiceController.requestRestart(context)
+                return@launch
+            }
+            val mode = appPrefs.getRoutingModeSnapshot()
+            val proxyType = appPrefs.getActiveProxyTypeSnapshot()
+            if (app.pwhs.blockads.domain.RoutingCapabilities.isHttpsFilteringBlockedByWireGuard(mode, proxyType)) {
+                events.toast(R.string.https_filtering_proxy_vpn_conflict)
+                return@launch
+            }
+            val caFile = java.io.File(context.filesDir, "ca.crt")
+            if (!caFile.exists()) {
+                launch(Dispatchers.Main) { onNeedsSetup() }
+                return@launch
+            }
+            appPrefs.setHttpsFilteringEnabled(true)
+            ServiceController.requestRestart(context)
+        }
+    }
+
+    fun toggleQuickTailscale(onNeedsLogin: () -> Unit) {
+        scope.launch(Dispatchers.IO) {
+            val currentlyEnabled = appPrefs.tailscale.isEnabledSnapshot()
+            if (currentlyEnabled) {
+                appPrefs.tailscale.setEnabled(false)
+                ServiceController.activeTunnelAdapter?.stopTailscale()
+                return@launch
+            }
+            val stateJson = appPrefs.tailscale.getStateJsonSnapshot()
+            val hasKeys = stateJson.contains("node_key") && stateJson.contains("machine_key")
+            if (!hasKeys) {
+                launch(Dispatchers.Main) { onNeedsLogin() }
+                return@launch
+            }
+            appPrefs.tailscale.setEnabled(true)
+            ServiceController.requestRestart(context)
+        }
+    }
+
+    fun toggleQuickFirewall() {
+        scope.launch(Dispatchers.IO) {
+            val next = !appPrefs.firewallEnabled.first()
+            appPrefs.setFirewallEnabled(next)
+            ServiceController.requestRestart(context)
+        }
+    }
+
+    fun toggleQuickAiShield() {
+        scope.launch(Dispatchers.IO) {
+            val next = !appPrefs.getAiDomainShieldEnabledSnapshot()
+            appPrefs.setAiDomainShieldEnabled(next)
+            filterRepo.aiDomainShieldEnabled = next
+        }
+    }
+
     fun saveShadowsocksUri(uri: String): Result<ShadowsocksProfile> {
         return try {
             val json = tunnel.Tunnel.parseShadowsocksURI(uri)
             val profile = ShadowsocksProfile.fromJson(json).copy(rawUri = uri)
             scope.launch(Dispatchers.IO) {
-                disableHttpsFilteringWithNotice()
                 appPrefs.setSsProfile(profile)
-                appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_SHADOWSOCKS)
+                if (appPrefs.getRoutingModeSnapshot() == AppPreferences.ROUTING_MODE_ROOT) {
+                    appPrefs.setActiveProxyType(AppPreferences.PROXY_TYPE_SHADOWSOCKS)
+                    appPrefs.setRootOutboundProxyEnabled(true)
+                } else {
+                    appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_SHADOWSOCKS)
+                }
                 ServiceController.requestRestart(context)
             }
             Result.success(profile)

@@ -141,6 +141,15 @@ func (e *Engine) IsTailscaleActive() bool {
 	return e.tsManager.Load() != nil
 }
 
+// GetTailscaleRoutesJSON returns routable Tailscale IPv4/IPv6 CIDRs and exit node status as JSON.
+func (e *Engine) GetTailscaleRoutesJSON() string {
+	mgr := e.tsManager.Load()
+	if mgr == nil {
+		return ""
+	}
+	return mgr.RoutableCIDRsJSON()
+}
+
 // resolveTailscaleMagicDNS checks if domain resolves to a Tailscale peer IP.
 func (e *Engine) resolveTailscaleMagicDNS(domain string) net.IP {
 	mgr := e.tsManager.Load()

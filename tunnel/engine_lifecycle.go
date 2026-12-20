@@ -295,6 +295,8 @@ func (e *Engine) Stop() {
 		stack.Stop()
 	}
 	e.StopTransparentMitm()
+	e.StopTransparentProxy()
+	e.StopStandaloneUDPProxy()
 	e.StopTailscale()
 }
 

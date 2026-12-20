@@ -76,6 +76,7 @@ type Engine struct
 	method Engine.GetRulesetRemoteFiltersJSON() string
 	method Engine.GetShadowsocksConfig() string
 	method Engine.GetStats() string
+	method Engine.GetTailscaleRoutesJSON() string
 	method Engine.GetTailscaleState() string
 	method Engine.GetTailscaleStatus() string
 	method Engine.IsBlockWebRTC() bool
@@ -154,14 +155,18 @@ type Engine struct
 	method Engine.StartStackMitm(certDir string) string
 	method Engine.StartStandalone(port int) error
 	method Engine.StartStandaloneBypass(port int) error
+	method Engine.StartStandaloneUDPProxy(port int) error
 	method Engine.StartStandaloneWithUID(port int) error
 	method Engine.StartTailscaleAuth(hostname string) string
 	method Engine.StartTailscaleSession(hostname string) error
 	method Engine.StartTransparentMitm(port int) error
+	method Engine.StartTransparentProxy(port int) error
 	method Engine.Stop()
 	method Engine.StopStackMitm()
+	method Engine.StopStandaloneUDPProxy()
 	method Engine.StopTailscale()
 	method Engine.StopTransparentMitm()
+	method Engine.StopTransparentProxy()
 	method Engine.TestProxyDelay(protocol string, configJSON string, timeoutMs int) (int64, error)
 	method Engine.TestWireGuardDelay(configJSON string, timeoutMs int) (int64, error)
 type FirewallChecker interface
@@ -205,6 +210,7 @@ func NewRouter() *Router
 var NewSafeSearch func() *internal/safesearch.SafeSearch
 func NewTcpIpStack() *TcpIpStack
 func NewTproxyDns6() *TproxyDns6
+func NewTproxyUdpRelay() *TproxyUdpRelay
 var NewWgOutbound func(tunDev github.com/amnezia-vpn/amneziawg-go/v3/tun.Device, ipcConfig string, protectFn func(fd int) bool) (*internal/wireguard.WgOutbound, error)
 type OutboundAdapter interface
 	method OutboundAdapter.HandlePacket(packet []byte, length int)
@@ -369,6 +375,11 @@ type TproxyDns6 struct
 	method TproxyDns6.StartDual(listenPort int, forwardAddr string, bypassAddr string, enableIpv4 bool) error
 	method TproxyDns6.StartDualWithUID(listenPort int, uidForwardAddr string, enableIpv4 bool) error
 	method TproxyDns6.Stop()
+type TproxyUdpRelay struct
+	method TproxyUdpRelay.IsRunning() bool
+	method TproxyUdpRelay.SetWhitelistUIDs(uidsCsv string)
+	method TproxyUdpRelay.StartDual(listenPort int, forwardAddr string, enableIpv4 bool) error
+	method TproxyUdpRelay.Stop()
 type UIDResolver interface
 	method UIDResolver.ResolveUID(protocol int, localIP string, localPort int, remoteIP string, remotePort int) int
 const UIDUnknown untyped int = -1

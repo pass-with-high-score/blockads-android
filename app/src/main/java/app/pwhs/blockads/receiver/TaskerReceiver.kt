@@ -105,10 +105,15 @@ class TaskerReceiver : BroadcastReceiver() {
         val appPrefs = AppPreferences(context)
         selectProfileIfSpecified(intent, appPrefs)
 
-        if (appPrefs.getHttpsFilteringEnabledSnapshot()) {
-            appPrefs.setHttpsFilteringEnabled(false)
+        val activeType = appPrefs.getActiveProxyTypeSnapshot()
+        val isWg = activeType == AppPreferences.PROXY_TYPE_WIREGUARD
+        val currentMode = appPrefs.getRoutingModeSnapshot()
+
+        if (currentMode == AppPreferences.ROUTING_MODE_ROOT && !isWg) {
+            appPrefs.setRootOutboundProxyEnabled(true)
+        } else {
+            appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
         }
-        appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
 
         if (AdBlockVpnService.isRunning || RootProxyService.isRunning) {
             ServiceController.requestRestart(context)
@@ -119,7 +124,11 @@ class TaskerReceiver : BroadcastReceiver() {
 
     private suspend fun stopProxy(context: Context) {
         val appPrefs = AppPreferences(context)
-        appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
+        if (appPrefs.getRoutingModeSnapshot() == AppPreferences.ROUTING_MODE_ROOT) {
+            appPrefs.setRootOutboundProxyEnabled(false)
+        } else {
+            appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_DIRECT)
+        }
 
         if (AdBlockVpnService.isRunning || RootProxyService.isRunning) {
             ServiceController.requestRestart(context)
@@ -129,9 +138,10 @@ class TaskerReceiver : BroadcastReceiver() {
     private suspend fun toggleProxy(context: Context, intent: Intent) {
         val appPrefs = AppPreferences(context)
         val currentMode = appPrefs.getRoutingModeSnapshot()
-        val isProxyActive = currentMode == AppPreferences.ROUTING_MODE_PROXY_VPN ||
-            currentMode == AppPreferences.ROUTING_MODE_WIREGUARD ||
-            currentMode == AppPreferences.ROUTING_MODE_SHADOWSOCKS
+        val isProxyActive = app.pwhs.blockads.domain.RoutingCapabilities.isProxyTunnelActive(
+            currentMode,
+            appPrefs.getRootOutboundProxyEnabledSnapshot(),
+        )
 
         if (isProxyActive) {
             stopProxy(context)

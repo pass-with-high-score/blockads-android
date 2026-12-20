@@ -196,7 +196,8 @@
     <string name="filter_action_save">Salvar</string>
     <string name="filter_edit_title">Editar lista de filtros</string>
     <string name="filter_edit_url_dialog_title">Editar URL do filtro</string>
-    <string name="https_filtering_proxy_vpn_conflict">Não é possível ativar a filtragem HTTPS enquanto o modo Proxy e VPN estiver ativo</string>
+    <string name="https_filtering_proxy_vpn_conflict">Não é possível ativar a filtragem HTTPS enquanto o WireGuard estiver ativo</string>
+    <string name="https_filtering_status_paused_wg">Pausado com WireGuard ativo (retoma automaticamente em Proxy/Direct/Root)</string>
     <string name="https_filtering_cert_required_desc">Instale o certificado CA para ativar</string>
     <string name="https_filtering_cert_not_installed_error">O certificado CA deve ser instalado antes de ativar a filtragem HTTPS</string>
     <string name="filter_tag_all">Todos</string>

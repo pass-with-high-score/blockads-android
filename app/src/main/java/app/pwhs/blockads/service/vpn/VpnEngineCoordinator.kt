@@ -9,8 +9,7 @@ import app.pwhs.blockads.data.entities.DnsProtocol
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.service.FirewallManager
 import app.pwhs.blockads.service.GoTunnelAdapter
-import app.pwhs.blockads.service.tailscale.TailscalePeerNotifier
-import app.pwhs.blockads.service.tailscale.TailscaleTaildropManager
+import app.pwhs.blockads.service.tailscale.TailscaleSessionCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,35 +46,15 @@ class VpnEngineCoordinator(
     private val firewallRuleDao: FirewallRuleDao
 ) {
     private val dnsResolver = UpstreamDnsResolver(context, appPrefs)
-    private val tailscalePeerNotifier by lazy { TailscalePeerNotifier(context) }
-    private val taildropManager by lazy {
-        TailscaleTaildropManager(
-            context = context,
-            tailscalePreferences = appPrefs.tailscale,
-            scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        )
-    }
-    private var tailscaleMonitorJob: Job? = null
+    private val tailscaleCoordinator = TailscaleSessionCoordinator(context, appPrefs)
     private var filterWatcherJob: Job? = null
     private var langWatcherJob: Job? = null
 
-    fun startTailscaleBackgroundMonitor(goTunnelAdapter: GoTunnelAdapter) {
-        tailscaleMonitorJob?.cancel()
-        tailscaleMonitorJob = CoroutineScope(Dispatchers.IO).launch {
-            while (isActive) {
-                delay(10_000)
-                if (appPrefs.tailscale.isEnabledSnapshot()) {
-                    val status = goTunnelAdapter.getTailscaleStatus()
-                    tailscalePeerNotifier.checkAndNotifyJson(status)
-                }
-            }
-        }
-    }
+    fun startTailscaleBackgroundMonitor(goTunnelAdapter: GoTunnelAdapter) =
+        tailscaleCoordinator.startMonitor(goTunnelAdapter)
 
-    fun stopTailscaleMonitor() {
-        tailscaleMonitorJob?.cancel()
-        tailscaleMonitorJob = null
-    }
+    fun stopTailscaleMonitor() =
+        tailscaleCoordinator.stopMonitor()
 
     suspend fun prepareStartupConfig(): StartupConfig {
         filterRepo.loadWhitelist()
@@ -213,30 +192,10 @@ class VpnEngineCoordinator(
             )
         )
 
-        if (appPrefs.tailscale.isEnabledSnapshot()) {
-            val tdCache = java.io.File(context.cacheDir, "taildrop").apply { mkdirs() }
-            goTunnelAdapter.setTailscaleTaildropDir(tdCache.absolutePath)
-            goTunnelAdapter.setTailscaleTaildropReceiver(taildropManager)
-
-            val tsState = appPrefs.tailscale.getStateJsonSnapshot()
-            val tsControlUrl = appPrefs.tailscale.getControlUrlSnapshot()
-            val tsAuthKey = appPrefs.tailscale.getAuthKeySnapshot()
-            val updatedState = goTunnelAdapter.configureTailscale(tsState, tsControlUrl, tsAuthKey)
-            if (updatedState.isNotEmpty() && updatedState != "{}") {
-                appPrefs.tailscale.setStateJson(updatedState)
-            }
-            val exitNodeId = appPrefs.tailscale.getExitNodeIdSnapshot()
-            if (exitNodeId != 0L) {
-                goTunnelAdapter.setTailscaleExitNode(exitNodeId)
-            }
-            val advertiseExit = appPrefs.tailscale.getAdvertiseExitNodeSnapshot()
-            if (advertiseExit) {
-                goTunnelAdapter.setTailscaleAdvertiseExitNode(true)
-            }
-            val tsAdblock = appPrefs.tailscale.getAdblockEnabledSnapshot()
-            goTunnelAdapter.setTailscaleAdBlockEnabled(tsAdblock)
-            Timber.d("Tailscale configured (exitNodeId=$exitNodeId, advertiseExit=$advertiseExit, adblock=$tsAdblock)")
-        }
+        val tailscaleEnabled = tailscaleCoordinator.configureIfEnabled(
+            goTunnelAdapter = goTunnelAdapter,
+            startSessionImmediately = false,
+        )
 
         goTunnelAdapter.start(
             vpnInterface = vpnInterface,
@@ -253,7 +212,7 @@ class VpnEngineCoordinator(
             socketProtector = socketProtector
         )
 
-        if (appPrefs.tailscale.isEnabledSnapshot()) {
+        if (tailscaleEnabled) {
             startTailscaleBackgroundMonitor(goTunnelAdapter)
         }
     }

@@ -82,8 +82,11 @@ class HttpsFilteringViewModel(
     private val _events = MutableSharedFlow<HttpsFilteringEvent>()
     val events: SharedFlow<HttpsFilteringEvent> = _events.asSharedFlow()
 
-    val isProxyVpnActive: StateFlow<Boolean> = appPrefs.routingMode.map { mode ->
-        isProxyVpnRoutingMode(mode)
+    val isProxyVpnActive: StateFlow<Boolean> = kotlinx.coroutines.flow.combine(
+        appPrefs.routingMode,
+        appPrefs.activeProxyType,
+    ) { mode, proxyType ->
+        app.pwhs.blockads.domain.RoutingCapabilities.isHttpsFilteringBlockedByWireGuard(mode, proxyType)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     init {
@@ -106,17 +109,18 @@ class HttpsFilteringViewModel(
             }.launchIn(viewModelScope)
     }
 
-    private fun isProxyVpnRoutingMode(mode: String): Boolean =
-        mode == AppPreferences.ROUTING_MODE_PROXY_VPN ||
-            mode == AppPreferences.ROUTING_MODE_WIREGUARD ||
-            mode == AppPreferences.ROUTING_MODE_SHADOWSOCKS
+    private suspend fun isWireGuardConflictActive(): Boolean =
+        app.pwhs.blockads.domain.RoutingCapabilities.isHttpsFilteringBlockedByWireGuard(
+            appPrefs.getRoutingModeSnapshot(),
+            appPrefs.getActiveProxyTypeSnapshot(),
+        )
 
     // ── Public API ───────────────────────────────────────────────────────
 
     /** Toggle HTTPS filtering on or off. */
     fun toggleEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            if (enabled && isProxyVpnRoutingMode(appPrefs.getRoutingModeSnapshot())) {
+            if (enabled && isWireGuardConflictActive()) {
                 _events.emit(HttpsFilteringEvent.ProxyVpnActiveConflict)
                 return@launch
             }

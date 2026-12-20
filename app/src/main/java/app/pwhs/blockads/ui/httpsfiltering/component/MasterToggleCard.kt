@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.settings.component.SettingIconBadge
 import app.pwhs.blockads.ui.settings.component.SettingsCard
+import app.pwhs.blockads.ui.theme.SecurityOrange
 
 @Composable
 fun MasterToggleCard(
@@ -37,12 +39,15 @@ fun MasterToggleCard(
     onToggle: (Boolean) -> Unit,
     isToggleEnabled: Boolean = true,
     isChecking: Boolean = false,
-    disabledMessage: String? = null
+    disabledMessage: String? = null,
+    isPausedByWireGuard: Boolean = false,
 ) {
-    val active = isEnabled && isProxyRunning && isToggleEnabled
+    val paused = isEnabled && isPausedByWireGuard
+    val active = isEnabled && isProxyRunning && isToggleEnabled && !paused
     val hasDisabledError = !isToggleEnabled && !isChecking && disabledMessage != null
     val statusColor by animateColorAsState(
         targetValue = when {
+            paused -> SecurityOrange
             active -> MaterialTheme.colorScheme.primary
             hasDisabledError -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -81,6 +86,7 @@ fun MasterToggleCard(
                     } else {
                         Icon(
                             imageVector = when {
+                                paused -> Icons.Default.PauseCircle
                                 active -> Icons.Default.CheckCircle
                                 hasDisabledError -> Icons.Default.Error
                                 else -> Icons.Default.CheckCircle
@@ -94,6 +100,7 @@ fun MasterToggleCard(
                     Text(
                         text = when {
                             isChecking -> stringResource(R.string.https_filtering_cert_checking)
+                            paused -> stringResource(R.string.https_filtering_status_paused_wg)
                             !isToggleEnabled && disabledMessage != null -> disabledMessage
                             active -> stringResource(R.string.https_filtering_status_active)
                             else -> stringResource(R.string.https_filtering_status_inactive)

@@ -1,6 +1,8 @@
 package app.pwhs.blockads.ui.home.component
 
+import app.pwhs.blockads.domain.RoutingCapabilities
 import app.pwhs.blockads.ui.component.CountryFlag
+import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -69,7 +71,15 @@ fun RoutingModeBottomSheet(
     onSelectMode: (String) -> Unit,
     onConfigureProxyVpn: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    rootOutboundProxyEnabled: Boolean = false,
+    onSelectCaptureMode: ((Boolean) -> Unit)? = null,
+    onToggleProxyTunnel: ((Boolean) -> Unit)? = null,
+    quickModesState: QuickModesState? = null,
+    onToggleQuickHttps: (() -> Unit)? = null,
+    onToggleQuickTailscale: (() -> Unit)? = null,
+    onToggleQuickFirewall: (() -> Unit)? = null,
+    onToggleQuickAiShield: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -116,96 +126,43 @@ fun RoutingModeBottomSheet(
                     Text(
                         text = stringResource(R.string.routing_mode_sheet_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 1. Local VPN Mode
+            val isRootMode = RoutingCapabilities.isRootCaptureMode(currentMode)
+            val isProxyTunnelOn = RoutingCapabilities.isProxyTunnelActive(currentMode, rootOutboundProxyEnabled)
+
+            // Section 1: Protection Mode (Local VPN vs Root Mode)
+            Text(
+                text = stringResource(R.string.routing_mode_section_engine),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            )
+
             RoutingModeCard(
                 icon = Icons.Default.VpnLock,
                 iconTint = MaterialTheme.colorScheme.primary,
                 title = stringResource(R.string.routing_mode_local_vpn_title),
                 description = stringResource(R.string.routing_mode_local_vpn_desc),
                 badge = stringResource(R.string.routing_mode_recommended),
-                isSelected = currentMode == AppPreferences.ROUTING_MODE_DIRECT,
-                onClick = { onSelectMode(AppPreferences.ROUTING_MODE_DIRECT) }
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 2. Proxy & VPN Mode
-            val isProxyMode = currentMode == AppPreferences.ROUTING_MODE_PROXY_VPN ||
-                currentMode == AppPreferences.ROUTING_MODE_WIREGUARD ||
-                currentMode == AppPreferences.ROUTING_MODE_SHADOWSOCKS
-
-            val resolvedProfile: Triple<String, String, String?>? = remember(
-                activeProxyType,
-                currentMode,
-                activeWgProfile,
-                activeProxyProfile,
-                activeSsProfile
-            ) {
-                val prefersWg = activeProxyType == AppPreferences.PROXY_TYPE_WIREGUARD ||
-                    currentMode == AppPreferences.ROUTING_MODE_WIREGUARD
-
-                if (prefersWg && activeWgProfile != null) {
-                    val endpoint = activeWgProfile.config.peers.firstOrNull()?.endpoint.orEmpty()
-                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(endpoint, activeWgProfile.name)
-                    Triple(activeWgProfile.name, "WireGuard", cc)
-                } else if (!prefersWg && activeProxyProfile != null) {
-                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(activeProxyProfile.server, activeProxyProfile.displayName)
-                    Triple(activeProxyProfile.displayName, formatProtocolName(activeProxyProfile.protocol.name), cc)
-                } else if (!prefersWg && activeSsProfile != null) {
-                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(activeSsProfile.server, activeSsProfile.tag)
-                    Triple(activeSsProfile.displayName, "Shadowsocks", cc)
-                } else if (activeWgProfile != null) {
-                    val endpoint = activeWgProfile.config.peers.firstOrNull()?.endpoint.orEmpty()
-                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(endpoint, activeWgProfile.name)
-                    Triple(activeWgProfile.name, "WireGuard", cc)
-                } else if (activeProxyProfile != null) {
-                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(activeProxyProfile.server, activeProxyProfile.displayName)
-                    Triple(activeProxyProfile.displayName, formatProtocolName(activeProxyProfile.protocol.name), cc)
-                } else if (activeSsProfile != null) {
-                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(activeSsProfile.server, activeSsProfile.tag)
-                    Triple(activeSsProfile.displayName, "Shadowsocks", cc)
-                } else {
-                    null
-                }
-            }
-
-            val hasActiveProfile = resolvedProfile != null
-            val isWg = resolvedProfile?.second == "WireGuard"
-
-            val proxyStatusText = resolvedProfile?.let { (name, proto, _) ->
-                "$name • $proto"
-            } ?: stringResource(R.string.routing_mode_no_proxy_profile)
-            val proxyCountryCode = resolvedProfile?.third
-
-            RoutingModeCard(
-                icon = if (isWg) Icons.Default.Security else Icons.Default.VpnKey,
-                iconTint = if (isWg) AccentBlue else Color(0xFF0D9488),
-                title = stringResource(R.string.routing_mode_proxy_vpn_title),
-                description = stringResource(R.string.routing_mode_proxy_vpn_desc),
-                statusText = proxyStatusText,
-                statusCountryCode = proxyCountryCode,
-                statusColor = if (hasActiveProfile) MaterialTheme.colorScheme.primary else DangerRed,
-                onConfigure = onConfigureProxyVpn,
-                isSelected = isProxyMode,
+                isSelected = !isRootMode,
                 onClick = {
-                    if (hasActiveProfile) {
-                        onSelectMode(AppPreferences.ROUTING_MODE_PROXY_VPN)
+                    if (onSelectCaptureMode != null) {
+                        onSelectCaptureMode(false)
                     } else {
-                        onConfigureProxyVpn()
+                        onSelectMode(AppPreferences.ROUTING_MODE_DIRECT)
                     }
                 }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // 3. Root Proxy Mode
             RoutingModeCard(
                 icon = Icons.Default.Bolt,
                 iconTint = Color(0xFF7C3AED),
@@ -217,9 +174,105 @@ fun RoutingModeBottomSheet(
                     stringResource(R.string.routing_mode_root_unavailable)
                 },
                 statusColor = if (isRootAvailable) MaterialTheme.colorScheme.primary else TextSecondary,
-                isSelected = currentMode == AppPreferences.ROUTING_MODE_ROOT,
-                onClick = { onSelectMode(AppPreferences.ROUTING_MODE_ROOT) }
+                isSelected = isRootMode,
+                onClick = {
+                    if (onSelectCaptureMode != null) {
+                        onSelectCaptureMode(true)
+                    } else {
+                        onSelectMode(AppPreferences.ROUTING_MODE_ROOT)
+                    }
+                }
             )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Section 2: Remote Tunnel (independent Proxy & VPN switch)
+            Text(
+                text = stringResource(R.string.routing_mode_section_outbound),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            )
+
+            val resolvedProfile: Triple<String, String, String?>? = remember(
+                activeProxyType,
+                currentMode,
+                activeWgProfile,
+                activeProxyProfile,
+                activeSsProfile
+            ) {
+                val prefersWg = activeProxyType == AppPreferences.PROXY_TYPE_WIREGUARD ||
+                    currentMode == AppPreferences.ROUTING_MODE_WIREGUARD
+
+                if (prefersWg && !isRootMode && activeWgProfile != null) {
+                    val endpoint = activeWgProfile.config.peers.firstOrNull()?.endpoint.orEmpty()
+                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(endpoint, activeWgProfile.name)
+                    Triple(activeWgProfile.name, "WireGuard", cc)
+                } else if (activeProxyProfile != null) {
+                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(activeProxyProfile.server, activeProxyProfile.displayName)
+                    Triple(activeProxyProfile.displayName, formatProtocolName(activeProxyProfile.protocol.name), cc)
+                } else if (activeSsProfile != null) {
+                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(activeSsProfile.server, activeSsProfile.tag)
+                    Triple(activeSsProfile.displayName, "Shadowsocks", cc)
+                } else if (activeWgProfile != null) {
+                    val endpoint = activeWgProfile.config.peers.firstOrNull()?.endpoint.orEmpty()
+                    val cc = WireGuardGeoIpHelper.getCountryCodeFast(endpoint, activeWgProfile.name)
+                    Triple(activeWgProfile.name, "WireGuard", cc)
+                } else {
+                    null
+                }
+            }
+
+            val hasActiveProfile = resolvedProfile != null
+            val isWgOnlyInRoot = isRootMode && resolvedProfile?.second == "WireGuard"
+            val isWg = resolvedProfile?.second == "WireGuard"
+
+            val proxyStatusText = when {
+                isWgOnlyInRoot -> stringResource(R.string.routing_mode_wg_needs_vpn)
+                resolvedProfile != null -> "${resolvedProfile.first} • ${resolvedProfile.second}"
+                else -> stringResource(R.string.routing_mode_no_proxy_profile)
+            }
+            val proxyStatusColor = when {
+                isWgOnlyInRoot -> MaterialTheme.colorScheme.error
+                hasActiveProfile -> MaterialTheme.colorScheme.primary
+                else -> DangerRed
+            }
+            val toggleHandler: (Boolean) -> Unit = { enabled ->
+                if (!hasActiveProfile && enabled) {
+                    onConfigureProxyVpn()
+                } else if (onToggleProxyTunnel != null) {
+                    onToggleProxyTunnel(enabled)
+                } else {
+                    onSelectMode(if (enabled) AppPreferences.ROUTING_MODE_PROXY_VPN else AppPreferences.ROUTING_MODE_DIRECT)
+                }
+            }
+
+            RoutingModeCard(
+                icon = if (isWg) Icons.Default.Security else Icons.Default.VpnKey,
+                iconTint = if (isWg) AccentBlue else Color(0xFF0D9488),
+                title = stringResource(R.string.routing_mode_proxy_vpn_title),
+                description = stringResource(R.string.routing_mode_proxy_vpn_desc),
+                statusText = proxyStatusText,
+                statusCountryCode = if (isWgOnlyInRoot) null else resolvedProfile?.third,
+                statusColor = proxyStatusColor,
+                onConfigure = onConfigureProxyVpn,
+                isSelected = isProxyTunnelOn,
+                useSwitch = true,
+                switchEnabled = !isWgOnlyInRoot || isProxyTunnelOn,
+                onClick = { toggleHandler(!isProxyTunnelOn) }
+            )
+
+            if (quickModesState != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                RoutingQuickModesSection(
+                    state = quickModesState,
+                    onToggleHttps = { onToggleQuickHttps?.invoke() },
+                    onToggleTailscale = { onToggleQuickTailscale?.invoke() },
+                    onToggleFirewall = { onToggleQuickFirewall?.invoke() },
+                    onToggleAiShield = { onToggleQuickAiShield?.invoke() },
+                )
+            }
         }
     }
 }
@@ -237,7 +290,9 @@ private fun RoutingModeCard(
     statusText: String? = null,
     statusCountryCode: String? = null,
     statusColor: Color? = null,
-    onConfigure: (() -> Unit)? = null
+    onConfigure: (() -> Unit)? = null,
+    useSwitch: Boolean = false,
+    switchEnabled: Boolean = true,
 ) {
     val borderColor = if (isSelected) {
         MaterialTheme.colorScheme.primary
@@ -317,7 +372,7 @@ private fun RoutingModeCard(
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -357,11 +412,19 @@ private fun RoutingModeCard(
                 }
             }
 
-            RadioButton(
-                selected = isSelected,
-                onClick = onClick,
-                modifier = Modifier.size(24.dp)
-            )
+            if (useSwitch) {
+                LiquidGlassSwitch(
+                    checked = isSelected,
+                    enabled = switchEnabled,
+                    onCheckedChange = { onClick() }
+                )
+            } else {
+                RadioButton(
+                    selected = isSelected,
+                    onClick = onClick,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 }

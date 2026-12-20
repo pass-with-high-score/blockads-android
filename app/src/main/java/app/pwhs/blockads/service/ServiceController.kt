@@ -4,17 +4,45 @@ import android.content.Context
 import app.pwhs.blockads.data.datastore.AppPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 /**
  * Unified service controller that dispatches restart/stop requests
- * to the correct service based on the current routing mode.
- *
- * This avoids the need to check routing mode at every ViewModel callsite.
+ * and exposes the active tunnel adapter/state across both VPN and Root modes.
  */
 object ServiceController {
+
+    val activeTunnelAdapter: GoTunnelAdapter?
+        get() = AdBlockVpnService.activeTunnelAdapter ?: RootProxyService.activeTunnelAdapter
+
+    val isAnyRunning: Boolean
+        get() = AdBlockVpnService.isRunning || RootProxyService.isRunning
+
+    val activeState: Flow<VpnState>
+        get() = combine(AdBlockVpnService.state, RootProxyService.state) { vpn, root ->
+            when {
+                vpn == VpnState.RUNNING || root == VpnState.RUNNING -> VpnState.RUNNING
+                vpn == VpnState.RESTARTING || root == VpnState.RESTARTING -> VpnState.RESTARTING
+                vpn == VpnState.STARTING || root == VpnState.STARTING -> VpnState.STARTING
+                vpn == VpnState.STOPPING || root == VpnState.STOPPING -> VpnState.STOPPING
+                else -> VpnState.STOPPED
+            }
+        }
+
+    fun currentStateValue(): VpnState {
+        val vpn = AdBlockVpnService.state.value
+        val root = RootProxyService.state.value
+        return when {
+            vpn == VpnState.RUNNING || root == VpnState.RUNNING -> VpnState.RUNNING
+            vpn == VpnState.RESTARTING || root == VpnState.RESTARTING -> VpnState.RESTARTING
+            vpn == VpnState.STARTING || root == VpnState.STARTING -> VpnState.STARTING
+            vpn == VpnState.STOPPING || root == VpnState.STOPPING -> VpnState.STOPPING
+            else -> VpnState.STOPPED
+        }
+    }
 
     /**
      * Request a restart of whichever ad-blocking service is currently running.

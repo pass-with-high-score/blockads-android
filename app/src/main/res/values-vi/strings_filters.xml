@@ -99,7 +99,8 @@
     <string name="blocklist_domain_already_exists">Tên miền đã có trong danh sách chặn</string>
     <string name="import_from_file">Nhập từ tệp</string>
     <string name="https_filtering_title">Lọc HTTPS</string>
-    <string name="https_filtering_proxy_vpn_conflict">Không thể bật Lọc HTTPS khi chế độ Proxy &amp; VPN đang hoạt động</string>
+    <string name="https_filtering_proxy_vpn_conflict">Không thể bật Lọc HTTPS khi WireGuard đang hoạt động</string>
+    <string name="https_filtering_status_paused_wg">Tạm dừng khi dùng WireGuard (tự bật lại khi chuyển sang Proxy/Direct/Root)</string>
     <string name="https_filtering_cert_required_desc">Cần cài đặt chứng chỉ CA để bật</string>
     <string name="https_filtering_cert_not_installed_error">Vui lòng cài đặt chứng chỉ CA trước khi bật Lọc HTTPS</string>
     <string name="https_filtering_toggle_label">Bộ lọc quảng cáo HTTPS</string>

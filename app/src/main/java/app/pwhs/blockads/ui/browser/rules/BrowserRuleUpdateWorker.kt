@@ -8,7 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.pwhs.blockads.service.AdBlockVpnService
+import app.pwhs.blockads.service.ServiceController
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import timber.log.Timber
@@ -54,7 +54,7 @@ class BrowserRuleUpdateWorker(
             val rulesResult = repository.checkAndUpdate()
             val modulesResult = repository.checkAndUpdateModules()
             if (rulesResult.getOrDefault(false) || modulesResult.getOrDefault(false)) {
-                val adapter = AdBlockVpnService.activeTunnelAdapter
+                val adapter = ServiceController.activeTunnelAdapter
                 if (adapter != null && adapter.isEngineRunning()) {
                     adapter.updateCosmeticRules()
                 }

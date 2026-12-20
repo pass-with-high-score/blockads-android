@@ -86,8 +86,7 @@ class DnsLeakRepositoryImpl(
                     coroutineScope {
                         // Launch DNS probe resolutions concurrently on IO dispatcher
                         launch(Dispatchers.IO) {
-                            val adapter = AdBlockVpnService.activeTunnelAdapter
-                                ?: RootProxyService.activeTunnelAdapter
+                            val adapter = app.pwhs.blockads.service.ServiceController.activeTunnelAdapter
                             initResponse.probeDomains.forEach { domain ->
                                 launch {
                                     runCatching {

@@ -6,7 +6,7 @@ import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.model.SniProxyRule
 import app.pwhs.blockads.data.model.SniProxyRuleCodec
-import app.pwhs.blockads.service.AdBlockVpnService
+import app.pwhs.blockads.service.ServiceController
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -208,7 +208,7 @@ class FilterListSeeder(
         val customOnly = current.filterNot { it.isBuiltIn }
         if (customOnly.size == current.size) return
         prefs.setSniProxyRulesJson(SniProxyRuleCodec.toJsonList(customOnly))
-        AdBlockVpnService.activeTunnelAdapter?.setSniProxyRules(
+        ServiceController.activeTunnelAdapter?.setSniProxyRules(
             SniProxyRuleCodec.toEngineJson(customOnly, context.packageManager)
         )
         Timber.d("Store flavor: cleared ${current.size - customOnly.size} built-in SNI proxy presets")
@@ -268,7 +268,7 @@ class FilterListSeeder(
         if (changed) {
             val updated = byId.values.toList()
             prefs.setSniProxyRulesJson(SniProxyRuleCodec.toJsonList(updated))
-            AdBlockVpnService.activeTunnelAdapter?.setSniProxyRules(
+            ServiceController.activeTunnelAdapter?.setSniProxyRules(
                 SniProxyRuleCodec.toEngineJson(updated, context.packageManager)
             )
             Timber.d("Synced ${sniItems.size} built-in SNI proxy presets")

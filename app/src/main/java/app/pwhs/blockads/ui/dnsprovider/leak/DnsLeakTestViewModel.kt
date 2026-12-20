@@ -54,7 +54,7 @@ class DnsLeakTestViewModel(
 
             val latencyDeferred = async(ioDispatcher) {
                 latencyProvider?.invoke() ?: runCatching {
-                    val adapter = AdBlockVpnService.activeTunnelAdapter ?: RootProxyService.activeTunnelAdapter
+                    val adapter = app.pwhs.blockads.service.ServiceController.activeTunnelAdapter
                     measureTimeMillis {
                         if (adapter != null) {
                             adapter.lookupIP("one.one.one.one")
@@ -135,7 +135,7 @@ class DnsLeakTestViewModel(
             Triple("alg18", "ML-DSA-44", "Post-Quantum")
         )
 
-        val adapter = AdBlockVpnService.activeTunnelAdapter ?: RootProxyService.activeTunnelAdapter
+        val adapter = app.pwhs.blockads.service.ServiceController.activeTunnelAdapter
 
         val results = algs.map { (algKey, name, desc) ->
             val validResolves = runCatching {

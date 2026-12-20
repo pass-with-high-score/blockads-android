@@ -199,12 +199,9 @@ class WireGuardImportViewModel(
                     _error.value = fixFirstMessage(active, issue)
                     return@launch
                 }
-                // HTTPS filtering and WireGuard routing are mutually
-                // exclusive: TcpIpStack terminates flows and dials the
-                // destination directly, bypassing the WG tunnel. Turn
-                // HTTPS filtering off so WG actually carries traffic.
+                // HTTPS filtering pauses while WireGuard is active and
+                // automatically resumes when switching back to Proxy/Direct/Root.
                 if (appPrefs.getHttpsFilteringEnabledSnapshot()) {
-                    appPrefs.setHttpsFilteringEnabled(false)
                     _events.emit(WireGuardUiEvent.HttpsFilteringDisabledForWg)
                 }
                 appPrefs.setRoutingMode(AppPreferences.ROUTING_MODE_WIREGUARD)

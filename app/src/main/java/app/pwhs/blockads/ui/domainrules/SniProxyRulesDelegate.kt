@@ -6,7 +6,7 @@ import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.model.SniProxyRule
 import app.pwhs.blockads.data.model.SniProxyRuleCodec
 import app.pwhs.blockads.data.repository.FilterListRepository
-import app.pwhs.blockads.service.AdBlockVpnService
+import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.utils.AnalyticsTracker
 import app.pwhs.blockads.utils.SniProxyProbeStatus
 import app.pwhs.blockads.utils.SniProxyProber
@@ -201,7 +201,7 @@ class SniProxyRulesDelegate(
 
     private suspend fun persistAndApply(updated: List<SniProxyRule>) {
         appPrefs.setSniProxyRulesJson(SniProxyRuleCodec.toJsonList(updated))
-        AdBlockVpnService.activeTunnelAdapter?.setSniProxyRules(
+        ServiceController.activeTunnelAdapter?.setSniProxyRules(
             SniProxyRuleCodec.toEngineJson(updated, application.packageManager)
         )
     }

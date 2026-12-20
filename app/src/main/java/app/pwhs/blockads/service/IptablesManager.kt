@@ -126,6 +126,7 @@ object IptablesManager {
         ipv6TproxyActive: Boolean = false,
         ipv4TproxyActive: Boolean = false,
         blockQuic: Boolean = true,
+        blockWebRtc: Boolean = false,
     ): Boolean {
         val uid = context.applicationInfo.uid
         val targetBlockedUids = filterBlockedUids(uid, blockedUids)
@@ -277,6 +278,11 @@ object IptablesManager {
         } else {
             applyFirewallRules(uid, targetBlockedUids, targetLanUids)
         }
+
+        if (blockWebRtc) {
+            IptablesTunnelRules.syncStunRules(uid, whitelistUids, true, shell)
+        }
+        IptablesTunnelRules.activeSpec?.let { IptablesTunnelRules.syncTunnelRules(it, shell) }
 
         // Verify rules are actually in place
         val verified = isActive() && (!hasFirewallRules || isFirewallActive())
@@ -809,7 +815,7 @@ object IptablesManager {
         "ip6tables -w -t filter -D OUTPUT -j $CHAIN_FILTER 2>/dev/null",
         "ip6tables -w -t filter -F $CHAIN_FILTER 2>/dev/null",
         "ip6tables -w -t filter -X $CHAIN_FILTER 2>/dev/null",
-    ) + firewallTeardownCommands() + listOf(
+    ) + firewallTeardownCommands() + IptablesTunnelRules.teardownCommands() + listOf(
         // Restore Android Private DNS to automatic mode
         "settings put global private_dns_mode opportunistic",
     )

@@ -247,8 +247,15 @@
     <string name="routing_mode_sheet_desc">Escolha como o BlockAds intercepta e roteia o tráfego no seu dispositivo.</string>
     <string name="routing_mode_local_vpn_title">Modo VPN local</string>
     <string name="routing_mode_local_vpn_desc" formatted="false">Filtra o tráfego diretamente no dispositivo usando o serviço de VPN do Android. Sem necessidade de root, 100% privado.</string>
-    <string name="routing_mode_root_proxy_title">Modo proxy root</string>
-    <string name="routing_mode_root_proxy_desc">Redireciona o DNS via iptables sem criar uma conexão VPN. Economiza bateria e mantém o slot de VPN livre.</string>
+    <string name="routing_mode_root_proxy_title">Modo Root</string>
+    <string name="routing_mode_root_proxy_desc">Filtra via iptables sem ocupar o slot de VPN do Android.</string>
+    <string name="routing_mode_section_engine">Modo de proteção</string>
+    <string name="routing_mode_section_outbound">Túnel remoto</string>
+    <string name="routing_mode_wg_needs_vpn">WireGuard requer o modo VPN local</string>
+    <string name="routing_mode_root_with_proxy">Root · Proxy</string>
+    <string name="routing_mode_section_quick_modes">Modos rápidos</string>
+    <string name="routing_mode_quick_https_paused">HTTPS · Pausado</string>
+    <string name="routing_mode_quick_firewall">Firewall</string>
     <string name="routing_mode_recommended">Recomendado</string>
     <string name="routing_mode_root_available">Acesso root disponível</string>
     <string name="routing_mode_root_unavailable">Acesso root não detectado</string>

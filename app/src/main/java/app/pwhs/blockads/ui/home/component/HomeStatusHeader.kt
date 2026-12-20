@@ -42,6 +42,7 @@ fun HomeStatusHeader(
     pausedTrustedSsid: String,
     routingMode: String,
     modifier: Modifier = Modifier,
+    rootOutboundProxyEnabled: Boolean = false,
     onRoutingModeClick: () -> Unit = {}
 ) {
     Column(
@@ -79,7 +80,7 @@ fun HomeStatusHeader(
                 else -> stringResource(R.string.home_unprotected_desc)
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
 
@@ -122,7 +123,10 @@ fun HomeStatusHeader(
                 ) {
                     Text(
                         text = when (routingMode) {
-                            AppPreferences.ROUTING_MODE_ROOT -> stringResource(R.string.routing_mode_root_proxy_title)
+                            AppPreferences.ROUTING_MODE_ROOT -> stringResource(
+                                if (rootOutboundProxyEnabled) R.string.routing_mode_root_with_proxy
+                                else R.string.routing_mode_root_proxy_title
+                            )
                             AppPreferences.ROUTING_MODE_PROXY_VPN,
                             AppPreferences.ROUTING_MODE_WIREGUARD,
                             AppPreferences.ROUTING_MODE_SHADOWSOCKS -> stringResource(R.string.routing_mode_proxy_vpn_title)

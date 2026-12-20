@@ -51,7 +51,7 @@
     <string name="status_disconnecting">Desconectando</string>
     <string name="vpn_notification_stopping">BlockAds está parando</string>
     <string name="vpn_notification_stopping_text">Fechando o túnel VPN…</string>
-    <string name="wireguard_https_filtering_disabled">Filtragem HTTPS desativada (incompatível com WireGuard)</string>
+    <string name="wireguard_https_filtering_disabled">Filtragem HTTPS pausada com WireGuard ativo (será retomada automaticamente ao trocar de modo)</string>
     <string name="wireguard_imported">\'%1$s\' importado</string>
     <string name="wireguard_deleted">\'%1$s\' excluído</string>
     <string name="wireguard_active">Ativo: %1$s</string>

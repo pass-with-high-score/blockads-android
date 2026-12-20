@@ -383,6 +383,94 @@ func (m *Manager) GetStatusJSON() string {
 	return string(b)
 }
 
+type routableCIDRsResponse struct {
+	IPv4           []string `json:"ipv4"`
+	IPv6           []string `json:"ipv6"`
+	ExitNodeActive bool     `json:"exitNodeActive"`
+}
+
+// RoutableCIDRsJSON returns Tailscale's currently routable IPv4/IPv6 CIDRs
+// (CGNAT defaults plus approved peer subnet routes) and exit node state as JSON.
+func (m *Manager) RoutableCIDRsJSON() string {
+	if m == nil {
+		return ""
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	v4Set := map[string]struct{}{"100.64.0.0/10": {}}
+	v6Set := map[string]struct{}{"fd7a:115c:a1e0::/48": {}}
+
+	addCIDR := func(raw string) {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" || trimmed == "0.0.0.0/0" || trimmed == "::/0" {
+			return
+		}
+		if !strings.Contains(trimmed, "/") {
+			ip := net.ParseIP(trimmed)
+			if ip == nil {
+				return
+			}
+			if ip.To4() != nil {
+				trimmed = ip.To4().String() + "/32"
+			} else {
+				trimmed = ip.String() + "/128"
+			}
+		}
+		_, ipNet, err := net.ParseCIDR(trimmed)
+		if err != nil || ipNet == nil {
+			return
+		}
+		canonical := ipNet.String()
+		if ipNet.IP.To4() != nil {
+			v4Set[canonical] = struct{}{}
+		} else {
+			v6Set[canonical] = struct{}{}
+		}
+	}
+
+	for _, p := range m.peersByID {
+		if p == nil {
+			continue
+		}
+		for _, r := range peerRoutableCIDRs(p) {
+			addCIDR(r)
+		}
+		for _, a := range p.Addresses {
+			addCIDR(a)
+		}
+	}
+
+	exitNodeActive := false
+	if m.activeExitID != 0 {
+		if p := m.peersByID[m.activeExitID]; p != nil && peerIsExitNode(p) {
+			exitNodeActive = true
+		}
+	}
+
+	v4 := make([]string, 0, len(v4Set))
+	for c := range v4Set {
+		v4 = append(v4, c)
+	}
+	slices.Sort(v4)
+
+	v6 := make([]string, 0, len(v6Set))
+	for c := range v6Set {
+		v6 = append(v6, c)
+	}
+	slices.Sort(v6)
+
+	b, err := json.Marshal(routableCIDRsResponse{
+		IPv4:           v4,
+		IPv6:           v6,
+		ExitNodeActive: exitNodeActive,
+	})
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
 // Stop terminates the control session and disconnects.
 func (m *Manager) Stop() {
 	m.mu.Lock()

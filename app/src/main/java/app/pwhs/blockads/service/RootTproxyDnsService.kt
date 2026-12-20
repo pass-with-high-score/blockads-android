@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import tunnel.TproxyDns6
+import tunnel.TproxyUdpRelay
 import tunnel.Tunnel
 
 /**
@@ -31,6 +32,7 @@ import tunnel.Tunnel
 class RootTproxyDnsService : RootService() {
 
     private var relay: TproxyDns6? = null
+    private var udpTunnelRelay: TproxyUdpRelay? = null
 
     private val handler = Handler(Looper.getMainLooper()) { msg ->
         when (msg.what) {
@@ -75,6 +77,45 @@ class RootTproxyDnsService : RootService() {
             MSG_STOP -> {
                 runCatching { relay?.stop() }
                 relay = null
+                runCatching { udpTunnelRelay?.stop() }
+                udpTunnelRelay = null
+                true
+            }
+
+            MSG_START_UDP_TUNNEL -> {
+                val port = msg.arg1
+                val forwardAddr = msg.data.getString(KEY_FORWARD_ADDR)
+                    ?: "127.0.0.1:${IptablesTunnelRules.LOCAL_TUNNEL_UDP_LOOPBACK_PORT}"
+                val enableIpv4 = msg.data.getBoolean(KEY_ENABLE_IPV4, true)
+                val whitelistCsv = msg.data.getString(KEY_WHITELIST_UIDS) ?: ""
+                var ok = false
+                var errMsg: String? = null
+                try {
+                    udpTunnelRelay?.stop()
+                    val instance = Tunnel.newTproxyUdpRelay()
+                    instance.setWhitelistUIDs(whitelistCsv)
+                    instance.startDual(port.toLong(), forwardAddr, enableIpv4)
+                    udpTunnelRelay = instance
+                    ok = true
+                } catch (e: Throwable) {
+                    errMsg = e.message ?: e.javaClass.simpleName
+                }
+                msg.replyTo?.let { reply ->
+                    runCatching {
+                        val resp = Message.obtain(null, MSG_START_UDP_TUNNEL_RESULT, if (ok) 1 else 0, 0).apply {
+                            if (errMsg != null) {
+                                data = Bundle().apply { putString(KEY_ERROR, errMsg) }
+                            }
+                        }
+                        reply.send(resp)
+                    }
+                }
+                true
+            }
+
+            MSG_STOP_UDP_TUNNEL -> {
+                runCatching { udpTunnelRelay?.stop() }
+                udpTunnelRelay = null
                 true
             }
 
@@ -89,12 +130,16 @@ class RootTproxyDnsService : RootService() {
     override fun onUnbind(intent: Intent): Boolean {
         runCatching { relay?.stop() }
         relay = null
+        runCatching { udpTunnelRelay?.stop() }
+        udpTunnelRelay = null
         return false
     }
 
     override fun onDestroy() {
         runCatching { relay?.stop() }
         relay = null
+        runCatching { udpTunnelRelay?.stop() }
+        udpTunnelRelay = null
         super.onDestroy()
     }
 
@@ -102,6 +147,9 @@ class RootTproxyDnsService : RootService() {
         const val MSG_START = 1
         const val MSG_STOP = 2
         const val MSG_START_RESULT = 3
+        const val MSG_START_UDP_TUNNEL = 4
+        const val MSG_STOP_UDP_TUNNEL = 5
+        const val MSG_START_UDP_TUNNEL_RESULT = 6
         const val KEY_FORWARD_ADDR = "forward_addr"
         const val KEY_BYPASS_ADDR = "bypass_addr"
         const val KEY_ENABLE_IPV4 = "enable_ipv4"
@@ -129,17 +177,8 @@ object RootTproxyClient {
     @Volatile
     var onDisconnected: (() -> Unit)? = null
 
-    suspend fun start(
-        context: Context,
-        listenPort: Int,
-        forwardAddr: String,
-        bypassAddr: String = "",
-        enableIpv4: Boolean = false,
-        whitelistUidsCsv: String = "",
-        tagUid: Boolean = false,
-        uidToken: String = "",
-    ): Boolean {
-        stop(context)
+    private suspend fun ensureConnected(context: Context): Messenger? {
+        serviceMessenger?.let { return it }
 
         val connected = CompletableDeferred<Messenger?>()
         val conn = object : ServiceConnection {
@@ -173,15 +212,29 @@ object RootTproxyClient {
         } catch (e: Exception) {
             Timber.w(e, "Failed to bind RootTproxyDnsService")
             activeConnection = null
-            return false
+            return null
         }
 
         val remote = withTimeoutOrNull(10_000L) { connected.await() }
         if (remote == null) {
             Timber.w("Timed out binding RootTproxyDnsService")
             stop(context)
-            return false
         }
+        return remote
+    }
+
+    suspend fun start(
+        context: Context,
+        listenPort: Int,
+        forwardAddr: String,
+        bypassAddr: String = "",
+        enableIpv4: Boolean = false,
+        whitelistUidsCsv: String = "",
+        tagUid: Boolean = false,
+        uidToken: String = "",
+    ): Boolean {
+        stop(context)
+        val remote = ensureConnected(context) ?: return false
 
         val started = CompletableDeferred<Boolean>()
         val replyHandler = Handler(Looper.getMainLooper()) { msg ->
@@ -227,6 +280,58 @@ object RootTproxyClient {
             )
         }
         return ok
+    }
+
+    suspend fun startUdpTunnel(
+        context: Context,
+        listenPort: Int = IptablesTunnelRules.LOCAL_TUNNEL_UDP_TPROXY_PORT,
+        forwardAddr: String = "127.0.0.1:${IptablesTunnelRules.LOCAL_TUNNEL_UDP_LOOPBACK_PORT}",
+        enableIpv4: Boolean = true,
+        whitelistUidsCsv: String = "",
+    ): Boolean {
+        val remote = ensureConnected(context) ?: return false
+
+        val started = CompletableDeferred<Boolean>()
+        val replyHandler = Handler(Looper.getMainLooper()) { msg ->
+            if (msg.what == RootTproxyDnsService.MSG_START_UDP_TUNNEL_RESULT) {
+                val ok = msg.arg1 == 1
+                if (!ok) {
+                    val err = msg.data.getString(RootTproxyDnsService.KEY_ERROR)
+                    Timber.w("RootTproxyDnsService UDP tunnel relay failed: $err")
+                }
+                if (!started.isCompleted) started.complete(ok)
+                true
+            } else {
+                false
+            }
+        }
+
+        val msg = Message.obtain(null, RootTproxyDnsService.MSG_START_UDP_TUNNEL, listenPort, 0).apply {
+            data = Bundle().apply {
+                putString(RootTproxyDnsService.KEY_FORWARD_ADDR, forwardAddr)
+                putBoolean(RootTproxyDnsService.KEY_ENABLE_IPV4, enableIpv4)
+                putString(RootTproxyDnsService.KEY_WHITELIST_UIDS, whitelistUidsCsv)
+            }
+            replyTo = Messenger(replyHandler)
+        }
+        return try {
+            remote.send(msg)
+            val ok = withTimeoutOrNull(5_000L) { started.await() } ?: false
+            if (ok) {
+                Timber.d("RootTproxyDnsService UDP tunnel active on port $listenPort -> $forwardAddr")
+            }
+            ok
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to send UDP tunnel start command to RootTproxyDnsService")
+            false
+        }
+    }
+
+    fun stopUdpTunnel() {
+        val remote = serviceMessenger ?: return
+        runCatching {
+            remote.send(Message.obtain(null, RootTproxyDnsService.MSG_STOP_UDP_TUNNEL))
+        }
     }
 
     fun stop(context: Context) {

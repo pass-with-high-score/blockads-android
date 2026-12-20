@@ -112,6 +112,7 @@ class HomeViewModel(
     }.homeState(HomeWidgetId.DEFAULT_ORDER)
 
     val routingMode: StateFlow<String> = appPrefs.routingMode.homeState("local")
+    val rootOutboundProxyEnabled: StateFlow<Boolean> = appPrefs.rootOutboundProxyEnabled.homeState(false)
 
     val isRootAvailable: StateFlow<Boolean> = flow {
         emit(IptablesManager.isRootAvailable())
@@ -207,11 +208,15 @@ class HomeViewModel(
             listOf(protocol, httpsEnabled, firewallEnabled, tailscaleEnabled, aiShieldEnabled)
         },
         appPrefs.routingMode,
+        appPrefs.activeProxyType,
         filterRepo.domainCountFlow
-    ) { core, mode, rulesCount ->
+    ) { core, mode, proxyType, rulesCount ->
+        val httpsEnabled = core[1] as Boolean
+        val effectiveHttps = httpsEnabled &&
+            !app.pwhs.blockads.domain.RoutingCapabilities.isHttpsFilteringBlockedByWireGuard(mode, proxyType)
         buildActiveFeatureBadges(
             protocol = core[0] as DnsProtocol,
-            httpsEnabled = core[1] as Boolean,
+            httpsEnabled = effectiveHttps,
             firewallEnabled = core[2] as Boolean,
             tailscaleEnabled = core[3] as Boolean,
             mode = mode,
@@ -308,13 +313,35 @@ class HomeViewModel(
         appPrefs.httpsFilteringEnabled,
         appPrefs.firewallEnabled,
         privateDnsWarning,
-    ) { httpsEnabled, firewallEnabled, dnsWarning ->
+        routingMode,
+        activeProxyType,
+    ) { httpsEnabled, firewallEnabled, dnsWarning, mode, proxyType ->
+        val effectiveHttps = httpsEnabled &&
+            !app.pwhs.blockads.domain.RoutingCapabilities.isHttpsFilteringBlockedByWireGuard(mode, proxyType)
         SecurityShieldInfo(
-            httpsFilteringEnabled = httpsEnabled,
+            httpsFilteringEnabled = effectiveHttps,
             firewallEnabled = firewallEnabled,
             privateDnsWarning = dnsWarning,
         )
     }.homeState(SecurityShieldInfo())
+
+    val quickModesState: StateFlow<app.pwhs.blockads.ui.home.component.QuickModesState> = combine(
+        appPrefs.httpsFilteringEnabled,
+        combine(routingMode, activeProxyType) { m, t ->
+            app.pwhs.blockads.domain.RoutingCapabilities.isHttpsFilteringBlockedByWireGuard(m, t)
+        },
+        appPrefs.tailscale.enabled,
+        appPrefs.firewallEnabled,
+        appPrefs.aiDomainShieldEnabled,
+    ) { httpsEnabled, pausedByWg, tailscaleOn, firewallOn, aiShieldOn ->
+        app.pwhs.blockads.ui.home.component.QuickModesState(
+            httpsEnabled = httpsEnabled,
+            httpsPausedByWireGuard = pausedByWg,
+            tailscaleEnabled = tailscaleOn,
+            firewallEnabled = firewallOn,
+            aiShieldEnabled = aiShieldOn,
+        )
+    }.homeState(app.pwhs.blockads.ui.home.component.QuickModesState())
 
     val proxyTunnelInfo: StateFlow<ProxyTunnelInfo> = combine(
         combine(routingMode, activeProxyType, activeWgProfile, activeSsProfile, activeProxyProfile) { mode, proxyType, wg, ss, node ->
@@ -322,7 +349,8 @@ class HomeViewModel(
         },
         appPrefs.tailscale.enabled,
         vpnEnabled,
-    ) { core, tailscaleOn, connected ->
+        rootOutboundProxyEnabled,
+    ) { core, tailscaleOn, connected, rootProxyOn ->
         val mode = core[0] as String
         val proxyType = core[1] as String
         val wg = core[2] as WireGuardProfile?
@@ -330,6 +358,20 @@ class HomeViewModel(
         val node = core[4] as ProxyProfile?
 
         val (profileName, endpoint, protocolLabel) = when {
+            mode == AppPreferences.ROUTING_MODE_ROOT && rootProxyOn && node != null -> {
+                Triple(
+                    node.name.ifBlank { node.server },
+                    "${node.server}:${node.port}",
+                    "${node.protocol.displayName} · Root",
+                )
+            }
+            mode == AppPreferences.ROUTING_MODE_ROOT && rootProxyOn && ss != null -> {
+                Triple(
+                    ss.displayName,
+                    "${ss.server}:${ss.port}",
+                    "Shadowsocks · Root",
+                )
+            }
             mode == AppPreferences.ROUTING_MODE_ROOT -> Triple(null, null, "iptables")
             mode == AppPreferences.ROUTING_MODE_WIREGUARD ||
                 (mode == AppPreferences.ROUTING_MODE_PROXY_VPN && proxyType == AppPreferences.PROXY_TYPE_WIREGUARD) -> {
@@ -506,5 +548,12 @@ class HomeViewModel(
     fun addWildcardWhitelist(domain: String) = routingDelegate.addWildcardWhitelist(domain)
     fun addToCustomBlockRules(domain: String) = routingDelegate.addToCustomBlockRules(domain)
     fun setRoutingMode(mode: String) = routingDelegate.setRoutingMode(mode)
+    fun setCaptureMode(isRoot: Boolean) = routingDelegate.setCaptureMode(isRoot)
+    fun toggleProxyTunnel(enabled: Boolean) = routingDelegate.toggleProxyTunnel(enabled)
+
+    fun toggleQuickHttps(onNeedsSetup: () -> Unit) = routingDelegate.toggleQuickHttps(onNeedsSetup)
+    fun toggleQuickTailscale(onNeedsLogin: () -> Unit) = routingDelegate.toggleQuickTailscale(onNeedsLogin)
+    fun toggleQuickFirewall() = routingDelegate.toggleQuickFirewall()
+    fun toggleQuickAiShield() = routingDelegate.toggleQuickAiShield()
     fun saveShadowsocksUri(uri: String): Result<ShadowsocksProfile> = routingDelegate.saveShadowsocksUri(uri)
 }

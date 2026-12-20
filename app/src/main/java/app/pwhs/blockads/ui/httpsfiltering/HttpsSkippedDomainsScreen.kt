@@ -56,7 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
-import app.pwhs.blockads.service.AdBlockVpnService
+import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.service.TunnelRuleLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -255,7 +255,7 @@ fun HttpsSkippedDomainsScreen(
                                                 if (it.isBuiltIn && it.domain == item.domain) it.copy(isEnabled = enabled) else it
                                             }
                                             scope.launch(Dispatchers.IO) {
-                                                AdBlockVpnService.activeTunnelAdapter?.reloadExtraPassthrough()
+                                                ServiceController.activeTunnelAdapter?.reloadExtraPassthrough()
                                             }
                                         }
                                     )

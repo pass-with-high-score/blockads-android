@@ -239,6 +239,7 @@ fun HttpsFilteringScreen(
                         onToggle = { viewModel.toggleEnabled(it) },
                         isToggleEnabled = if (isEnabled) true else (!isProxyVpnActive && isCertInstalled),
                         isChecking = isCheckingCert,
+                        isPausedByWireGuard = isEnabled && isProxyVpnActive,
                         disabledMessage = when {
                             isProxyVpnActive -> proxyVpnConflictMsg
                             !isCertInstalled -> certNotInstalledMsg

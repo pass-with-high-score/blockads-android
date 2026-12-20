@@ -145,6 +145,23 @@ class HttpsFilteringViewModelTest {
     }
 
     @Test
+    fun `enabling with Proxy node mode is allowed and starts proxy`() {
+        val f = HttpsTestFixtures(
+            routingMode = AppPreferences.ROUTING_MODE_PROXY_VPN,
+            activeProxyType = AppPreferences.PROXY_TYPE_NODE,
+        )
+        every { f.engine.startStackMitm(any()) } returns TEST_PEM
+        val vm = HttpsFilteringViewModel(f.app)
+        vm.awaitLoaded()
+
+        vm.toggleEnabled(true)
+
+        awaitTrue(message = "https filtering enabled alongside proxy node") { vm.isEnabled.value }
+        coVerify { f.prefs.setHttpsFilteringEnabled(true) }
+        assertFalse(vm.isProxyVpnActive.value)
+    }
+
+    @Test
     fun `enabling when cert is marked not installed emits CertNotInstalled without starting proxy`() {
         val f = HttpsTestFixtures()
         val vm = HttpsFilteringViewModel(f.app)

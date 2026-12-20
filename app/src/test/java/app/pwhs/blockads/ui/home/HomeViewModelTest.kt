@@ -71,6 +71,10 @@ class HomeViewModelTest {
 
     private val appPrefs: AppPreferences = mockk(relaxed = true) {
         every { routingMode } returns this@HomeViewModelTest.routingMode
+        every { rootOutboundProxyEnabled } returns flowOf(false)
+        every { activeProxyType } returns flowOf(AppPreferences.PROXY_TYPE_NODE)
+        every { aiDomainShieldEnabled } returns flowOf(false)
+        every { tailscale.enabled } returns flowOf(false)
         every { pausedByTrusted } returns flowOf(true)
         every { pausedTrustedSsid } returns flowOf("Home")
         every { lastSeenMilestoneDialog } returns lastSeen

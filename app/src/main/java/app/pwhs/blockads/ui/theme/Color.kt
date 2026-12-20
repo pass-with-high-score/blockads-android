@@ -66,3 +66,23 @@ val WhitelistAmber = Color(0xFFFFC107)
 val SecurityOrange = Color(0xFFFF9800)
 
 val UpstreamDnsPurple = Color(0xFFA855F7)
+
+// Material 3 tonal container tokens (high-contrast, muted surfaces)
+val LightPrimaryContainer = Color(0xFFDCFCE7)
+val LightOnPrimaryContainer = Color(0xFF0B3D1A)
+val DarkPrimaryContainer = Color(0xFF163822)
+val DarkOnPrimaryContainer = Color(0xFF86EFAC)
+val DarkOnPrimaryInk = Color(0xFF071A0E)
+
+val LightSecondaryContainer = Color(0xFFDBEAFE)
+val LightOnSecondaryContainer = Color(0xFF1E3A8A)
+val DarkSecondaryContainer = Color(0xFF172B4D)
+val DarkOnSecondaryContainer = Color(0xFF93C5FD)
+
+val LightErrorContainer = Color(0xFFFEE2E2)
+val LightOnErrorContainer = Color(0xFF7F1D1D)
+val DarkErrorContainer = Color(0xFF3F1518)
+val DarkOnErrorContainer = Color(0xFFFCA5A5)
+
+val LightOutlineVariant = Color(0xFFD0D7DE)
+val DarkOutlineVariant = Color(0xFF30363D)
