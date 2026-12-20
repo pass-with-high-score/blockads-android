@@ -1,0 +1,5 @@
+- Redesigned Protection & Browser widgets, Quick Tile, shortcuts, and 6 switchable app icons
+- Added Support menu & in-app feedback with screenshots, logs, and config options
+- Upgraded Tailscale with background Taildrop progress, DNS config, and profile avatar
+- Added Root Proxy Tailscale/Proxy TPROXY, per-app whitelist, and HTTPS filtering with Proxy
+- Added WireGuard/AmneziaWG DNS toggle, .conf import, customizable nav bar, Logs overhaul, and Updates Hub
