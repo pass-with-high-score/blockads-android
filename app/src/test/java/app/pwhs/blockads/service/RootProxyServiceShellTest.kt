@@ -426,8 +426,10 @@ class RootProxyServiceShellTest {
 
         assertTrue(shadowOf(cm).networkCallbacks.isEmpty())
         awaitTrue(message = "root proxy stopped") { RootProxyService.state.value == VpnState.STOPPED }
+        awaitTrue(message = "teardown batch executed") {
+            shell.batchesSnapshot().lastOrNull() == IptablesManager.teardownCommands()
+        }
         val lastBatch = shell.batchesSnapshot().last()
-        assertEquals(IptablesManager.teardownCommands(), lastBatch)
         assertTrue(lastBatch.contains("iptables -w -t filter -X BLOCKADS_FIREWALL 2>/dev/null"))
         assertTrue(lastBatch.contains("ip6tables -w -t filter -X BLOCKADS_FIREWALL 2>/dev/null"))
     }
