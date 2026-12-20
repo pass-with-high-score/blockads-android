@@ -4,6 +4,7 @@ import android.content.Context
 import app.pwhs.blockads.data.dao.FilterListDao
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.remote.api.CustomFilterException
+import app.pwhs.blockads.utils.FileAtomicReplace
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.prepareGet
@@ -86,21 +87,21 @@ internal class CustomFilterLocalCompiler(
             )
             val insertedId = filterListDao.insert(filterEntity)
 
-            tempTrieFile.copyTo(File(remoteFilterDir, "$insertedId.trie"), overwrite = true)
-            tempBloomFile.copyTo(File(remoteFilterDir, "$insertedId.bloom"), overwrite = true)
+            FileAtomicReplace.atomicCopy(tempTrieFile, File(remoteFilterDir, "$insertedId.trie"))
+            FileAtomicReplace.atomicCopy(tempBloomFile, File(remoteFilterDir, "$insertedId.bloom"))
             val hasCss = tempCssFile.exists() && tempCssFile.length() > 0
             if (hasCss) {
-                tempCssFile.copyTo(File(remoteFilterDir, "$insertedId.css"), overwrite = true)
+                FileAtomicReplace.atomicCopy(tempCssFile, File(remoteFilterDir, "$insertedId.css"))
             }
             val hasScriptlets = tempScriptletsFile.exists() && tempScriptletsFile.length() > 0
             if (hasScriptlets) {
-                tempScriptletsFile.copyTo(File(remoteFilterDir, "$insertedId.scriptlets"), overwrite = true)
+                FileAtomicReplace.atomicCopy(tempScriptletsFile, File(remoteFilterDir, "$insertedId.scriptlets"))
             }
             if (tempModulesFile.exists() && tempModulesFile.length() > 0) {
-                tempModulesFile.copyTo(File(remoteFilterDir, "$insertedId.modules.json"), overwrite = true)
+                FileAtomicReplace.atomicCopy(tempModulesFile, File(remoteFilterDir, "$insertedId.modules.json"))
             }
             if (tempIpsFile.exists() && tempIpsFile.length() > 0) {
-                tempIpsFile.copyTo(File(remoteFilterDir, "$insertedId.ips"), overwrite = true)
+                FileAtomicReplace.atomicCopy(tempIpsFile, File(remoteFilterDir, "$insertedId.ips"))
             }
 
             val updatedEntity = filterEntity.copy(

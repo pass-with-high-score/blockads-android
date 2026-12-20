@@ -8,6 +8,7 @@ import app.pwhs.blockads.data.dao.FilterListDao
 import app.pwhs.blockads.data.entities.FilterList
 import app.pwhs.blockads.data.remote.api.CustomFilterApi
 import app.pwhs.blockads.data.remote.api.CustomFilterException
+import app.pwhs.blockads.utils.FileAtomicReplace
 import app.pwhs.blockads.utils.ZipUtils
 import app.pwhs.blockads.worker.FilterCompileWorker
 import io.ktor.client.HttpClient
@@ -365,13 +366,13 @@ class CustomFilterManager(
         val ipsFile = extractedFiles.find { it.extension == "ips" }
         val infoFile = extractedFiles.find { it.name == "info.json" }
 
-        trieFile?.copyTo(File(remoteFilterDir, "$filterId.trie"), overwrite = true)
-        bloomFile?.copyTo(File(remoteFilterDir, "$filterId.bloom"), overwrite = true)
-        cssFile?.copyTo(File(remoteFilterDir, "$filterId.css"), overwrite = true)
-        scriptletsFile?.copyTo(File(remoteFilterDir, "$filterId.scriptlets"), overwrite = true)
-        modulesFile?.copyTo(File(remoteFilterDir, "$filterId.modules.json"), overwrite = true)
-        ipsFile?.copyTo(File(remoteFilterDir, "$filterId.ips"), overwrite = true)
-        infoFile?.copyTo(File(remoteFilterDir, "$filterId.info.json"), overwrite = true)
+        trieFile?.let { FileAtomicReplace.atomicCopy(it, File(remoteFilterDir, "$filterId.trie")) }
+        bloomFile?.let { FileAtomicReplace.atomicCopy(it, File(remoteFilterDir, "$filterId.bloom")) }
+        cssFile?.let { FileAtomicReplace.atomicCopy(it, File(remoteFilterDir, "$filterId.css")) }
+        scriptletsFile?.let { FileAtomicReplace.atomicCopy(it, File(remoteFilterDir, "$filterId.scriptlets")) }
+        modulesFile?.let { FileAtomicReplace.atomicCopy(it, File(remoteFilterDir, "$filterId.modules.json")) }
+        ipsFile?.let { FileAtomicReplace.atomicCopy(it, File(remoteFilterDir, "$filterId.ips")) }
+        infoFile?.let { FileAtomicReplace.atomicCopy(it, File(remoteFilterDir, "$filterId.info.json")) }
 
         return CopiedArtifacts(
             hasTrie = trieFile != null,

@@ -111,6 +111,10 @@ class BlockAdsApplication : Application(), Configuration.Provider {
             // Restore Crash Reporting & Diagnostic File Logging state dynamically
             val isCrashReportingEnabled = BuildConfig.DEBUG || appPreferences.crashReportingEnabled.first()
             CrashReportingManager.toggleSentry(this@BlockAdsApplication, isCrashReportingEnabled)
+            app.pwhs.blockads.utils.GoCrashDumpManager.installAndConsumePrevious(
+                this@BlockAdsApplication,
+                isCrashReportingEnabled,
+            )
             val isDiagnosticLoggingEnabled = appPreferences.diagnosticLoggingEnabled.first()
             FileLoggingTree.setEnabled(this@BlockAdsApplication, isDiagnosticLoggingEnabled)
 

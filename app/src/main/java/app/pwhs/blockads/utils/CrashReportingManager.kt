@@ -161,6 +161,30 @@ object CrashReportingManager {
         }
     }
 
+    fun reportGoTunnelCrash(headline: String, scrubbedDump: String) {
+        if (!Sentry.isEnabled()) return
+        val cleanHeadline = LocalCrashCapture.scrubText(headline).take(300)
+        val cleanDump = LocalCrashCapture.scrubText(scrubbedDump)
+        val event = SentryEvent().apply {
+            level = SentryLevel.FATAL
+            message = Message().apply {
+                formatted = "GoTunnelCrash: $cleanHeadline"
+            }
+            setTag("source", "go_tunnel_crash")
+            setTag("flavor", BuildConfig.FLAVOR)
+            setExtra("app_version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            setExtra("android_sdk", Build.VERSION.SDK_INT.toString())
+            setExtra("device_model", "${Build.MANUFACTURER} ${Build.MODEL}")
+            setExtra("go_stack_trace", cleanDump.take(16_000))
+        }
+        val attachment = FeedbackBinaryAttachment(
+            filename = "go_tunnel_crash.txt",
+            mimeType = "text/plain",
+            bytes = cleanDump.toByteArray(Charsets.UTF_8),
+        )
+        Sentry.captureEvent(event, buildAttachmentHint(extraAttachments = listOf(attachment)))
+    }
+
     private fun buildAttachmentHint(
         screenshots: List<ByteArray> = emptyList(),
         extraAttachments: List<FeedbackBinaryAttachment> = emptyList(),

@@ -368,8 +368,10 @@ sentry {
 
     includeProguardMapping.set(true)
     includeSourceContext.set(true)
+    includeNativeSources.set(true)
     autoUploadProguardMapping.set(hasSentryAuthToken)
     autoUploadSourceContext.set(hasSentryAuthToken)
+    uploadNativeSymbols.set(hasSentryAuthToken)
 
     // Keep instrumentation and telemetry disabled for clean, predictable builds.
     tracingInstrumentation { enabled.set(false) }

@@ -361,6 +361,14 @@ object LogcatExporter {
         sb.append(ProcessExitDiagnostics.collectProcessExitHistory(context))
         sb.appendLine()
 
+        GoCrashDumpManager.readLastCrashDump(context)?.let { goCrash ->
+            sb.appendLine("================================================================================")
+            sb.appendLine("  [5b] LAST GO TUNNEL CRASH DUMP")
+            sb.appendLine("================================================================================")
+            sb.appendLine(goCrash)
+            sb.appendLine()
+        }
+
         val appLogs = readAppFileLogs(context)
         val filteredLogcat = if (logcatProvider == null) {
             captureLogcatWithStats()
