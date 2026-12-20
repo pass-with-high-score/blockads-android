@@ -42,22 +42,31 @@ internal fun resolveBlockedByText(
     blockedBy: String,
     blockingLists: List<String>?,
     filterNames: Map<String, String>,
-): String = when (blockedBy.uppercase()) {
-    FilterListRepository.BLOCK_REASON_CUSTOM_RULE -> stringResource(R.string.block_reason_custom_rule)
-    FilterListRepository.BLOCK_REASON_FILTER_LIST, FilterListRepository.BLOCK_REASON_SECURITY -> {
-        val baseText = stringResource(R.string.block_reason_filter_list)
-        when {
-            blockingLists == null -> "$baseText (Loading...)"
-            blockingLists.isEmpty() -> baseText
-            else -> "$baseText (${blockingLists.joinToString(", ")})"
+): String {
+    val upper = blockedBy.trim().uppercase()
+    return when {
+        upper == "CUSTOM" || upper == FilterListRepository.BLOCK_REASON_CUSTOM_RULE ->
+            stringResource(R.string.block_reason_custom_rule)
+        upper.startsWith("CUSTOM_RULE:") ->
+            "${stringResource(R.string.block_reason_custom_rule)} (${blockedBy.substringAfter(':').trim()})"
+        upper == FilterListRepository.BLOCK_REASON_FILTER_LIST || upper == FilterListRepository.BLOCK_REASON_SECURITY -> {
+            val baseText = stringResource(R.string.block_reason_filter_list)
+            when {
+                blockingLists == null -> "$baseText (Loading...)"
+                blockingLists.isEmpty() -> baseText
+                else -> "$baseText (${blockingLists.joinToString(", ")})"
+            }
         }
-    }
-    FilterListRepository.BLOCK_REASON_FIREWALL, "CONNECTION" -> stringResource(R.string.block_reason_firewall)
-    FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() -> stringResource(R.string.block_reason_upstream_dns)
-    FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() -> stringResource(R.string.block_reason_ai_shield)
-    else -> {
-        val names = blockedBy.split(",").mapNotNull { filterNames[it.trim()] }
-        if (names.isNotEmpty()) names.joinToString(", ") else blockedBy
+        upper == FilterListRepository.BLOCK_REASON_FIREWALL || upper == "CONNECTION" ->
+            stringResource(R.string.block_reason_firewall)
+        upper == FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() ->
+            stringResource(R.string.block_reason_upstream_dns)
+        upper == FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() ->
+            stringResource(R.string.block_reason_ai_shield)
+        else -> {
+            val names = blockedBy.split(",").mapNotNull { filterNames[it.trim()] }
+            if (names.isNotEmpty()) names.joinToString(", ") else blockedBy
+        }
     }
 }
 

@@ -51,6 +51,9 @@ enum class BlockSource(
         fun resolveSources(blockedBy: String): Set<BlockSource> {
             val upper = blockedBy.trim().uppercase()
             if (upper.isEmpty()) return setOf(FILTER_LIST)
+            if (upper == "CUSTOM_RULE" || upper == "CUSTOM" || upper.startsWith("CUSTOM_RULE:")) {
+                return setOf(CUSTOM_RULE)
+            }
 
             val parts = upper.split(",").map { it.trim() }.filter { it.isNotEmpty() }
             if (parts.isEmpty()) return setOf(FILTER_LIST)

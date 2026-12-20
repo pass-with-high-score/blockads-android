@@ -28,12 +28,14 @@ object DnsLogExporter {
         filterNames: Map<String, String> = emptyMap()
     ): String {
         if (!isBlocked) return "-"
-        return when (blockedBy.uppercase()) {
-            FilterListRepository.BLOCK_REASON_CUSTOM_RULE -> "Custom Rule"
-            FilterListRepository.BLOCK_REASON_FIREWALL, "CONNECTION" -> "Firewall"
-            FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() -> "Upstream DNS"
-            FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() -> "AI Shield"
-            FilterListRepository.BLOCK_REASON_FILTER_LIST, FilterListRepository.BLOCK_REASON_SECURITY -> "Filter List"
+        val upper = blockedBy.trim().uppercase()
+        return when {
+            upper == "CUSTOM" || upper == FilterListRepository.BLOCK_REASON_CUSTOM_RULE -> "Custom Rule"
+            upper.startsWith("CUSTOM_RULE:") -> "Custom Rule (${blockedBy.substringAfter(':').trim()})"
+            upper == FilterListRepository.BLOCK_REASON_FIREWALL || upper == "CONNECTION" -> "Firewall"
+            upper == FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() -> "Upstream DNS"
+            upper == FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() -> "AI Shield"
+            upper == FilterListRepository.BLOCK_REASON_FILTER_LIST || upper == FilterListRepository.BLOCK_REASON_SECURITY -> "Filter List"
             else -> {
                 if (blockedBy.isBlank()) {
                     "Blocked"

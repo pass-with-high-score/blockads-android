@@ -398,7 +398,7 @@ object ProfileUnifiedConfigHelper {
             val enabledIds = mutableSetOf<Long>()
 
             for (rf in remoteFilters) {
-                val existing = findMatchingFilter(allExisting, rf.url)
+                val existing = findMatchingFilter(allExisting, rf.url, rf.tag)
                     ?: filterListDao.getByUrl(rf.url)
                     ?: filterListDao.getByOriginalUrl(rf.url)
                 if (existing != null) {
@@ -420,23 +420,38 @@ object ProfileUnifiedConfigHelper {
         }
     }
 
-    private fun findMatchingFilter(existing: List<FilterList>, targetUrl: String): FilterList? {
+    internal fun findMatchingFilter(
+        existing: List<FilterList>,
+        targetUrl: String,
+        targetName: String = ""
+    ): FilterList? {
+        val ordered = existing.sortedByDescending { it.isBuiltIn }
         val trimmed = targetUrl.trim()
-        if (trimmed.isEmpty()) return null
-        existing.firstOrNull {
-            it.url.equals(trimmed, ignoreCase = true) ||
-                it.originalUrl.equals(trimmed, ignoreCase = true)
-        }?.let { return it }
+        if (trimmed.isNotEmpty()) {
+            ordered.firstOrNull {
+                it.url.equals(trimmed, ignoreCase = true) ||
+                    it.originalUrl.equals(trimmed, ignoreCase = true)
+            }?.let { return it }
 
-        val normalized = normalizeFilterUrl(trimmed)
-        return existing.firstOrNull {
-            normalizeFilterUrl(it.url) == normalized ||
-                (it.originalUrl.isNotBlank() && normalizeFilterUrl(it.originalUrl) == normalized)
+            val normalized = normalizeFilterUrl(trimmed)
+            ordered.firstOrNull {
+                normalizeFilterUrl(it.url) == normalized ||
+                    (it.originalUrl.isNotBlank() && normalizeFilterUrl(it.originalUrl) == normalized)
+            }?.let { return it }
         }
+
+        val normalizedName = normalizeFilterName(targetName)
+        if (normalizedName.isNotEmpty()) {
+            ordered.firstOrNull { normalizeFilterName(it.name) == normalizedName }?.let { return it }
+        }
+        return null
     }
 
     private fun normalizeFilterUrl(url: String): String =
         url.trim().substringBefore("?").trimEnd('/').lowercase()
+
+    private fun normalizeFilterName(name: String): String =
+        name.trim().replace(Regex("[^a-zA-Z0-9]+"), "_").trim('_').lowercase()
 
     private fun resolveDnsServers(providerId: String?, customIps: List<String>): List<String> {
         if (customIps.isNotEmpty()) {

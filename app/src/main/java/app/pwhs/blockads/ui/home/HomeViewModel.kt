@@ -32,6 +32,7 @@ import app.pwhs.blockads.service.RootProxyService
 import app.pwhs.blockads.service.VpnState
 import app.pwhs.blockads.ui.event.UiEvent
 import app.pwhs.blockads.ui.home.component.ActiveFeatureBadge
+import app.pwhs.blockads.ui.statistics.BlockReasonAggregator
 import app.pwhs.blockads.ui.home.data.ActiveDnsInfo
 import app.pwhs.blockads.ui.home.data.HomeWidgetId
 import app.pwhs.blockads.ui.home.data.ProxyTunnelInfo
@@ -371,43 +372,7 @@ class HomeViewModel(
         dnsLogDao.getBlockReasonStatsSince(System.currentTimeMillis() - 86_400_000L),
         allFiltersFlow,
     ) { rawStats, filterLists ->
-        val filterMap = filterLists.associateBy { it.id.toString() }
-        val aggregated = mutableMapOf<String, Int>()
-        for (raw in rawStats) {
-            val parts = raw.blockedBy.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-            if (parts.isEmpty()) continue
-            for (part in parts) {
-                aggregated[part] = (aggregated[part] ?: 0) + raw.count
-            }
-        }
-        aggregated.map { (key, count) ->
-            val filter = filterMap[key]
-            if (filter != null) {
-                BlockReasonStat(
-                    reasonKey = key,
-                    displayName = filter.name,
-                    count = count,
-                    filterId = filter.id,
-                    category = filter.category,
-                )
-            } else {
-                val (name, cat) = when (key.lowercase()) {
-                    "custom", "custom_rule" -> "Custom Rules" to "CUSTOM"
-                    "firewall", "connection" -> "App Firewall" to "FIREWALL"
-                    "upstream_dns" -> "Upstream DNS" to "DNS"
-                    "ai_shield" -> "AI Shield" to "AI_SHIELD"
-                    "filter_list", "ad", "security" -> "Filter List" to "AD"
-                    else -> key to ""
-                }
-                BlockReasonStat(
-                    reasonKey = key,
-                    displayName = name,
-                    count = count,
-                    filterId = null,
-                    category = cat,
-                )
-            }
-        }.sortedByDescending { it.count }.take(4)
+        BlockReasonAggregator.aggregate(rawStats, filterLists).take(4)
     }.homeState(emptyList())
 
     val topCountries24h: StateFlow<List<CountryStat>> = dnsLogDao

@@ -206,7 +206,10 @@ interface DnsLogDao {
         """
         SELECT COUNT(*) FROM dns_logs WHERE isBlocked = 1
         AND (INSTR(',' || blockedBy || ',', ',' || :reason || ',') > 0
-             OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason))
+             OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason)
+             OR (:reason = 'custom_rule' AND (LOWER(blockedBy) IN ('custom', 'custom_rule') OR LOWER(blockedBy) LIKE 'custom_rule:%'))
+             OR (:reason = 'firewall' AND LOWER(blockedBy) IN ('firewall', 'connection'))
+             OR (:reason = 'filter_list' AND LOWER(blockedBy) IN ('filter_list', 'ad', 'security')))
         """
     )
     fun getBlockedCountByReason(reason: String): Flow<Int>
@@ -215,7 +218,10 @@ interface DnsLogDao {
         """
         SELECT COUNT(*) FROM dns_logs WHERE isBlocked = 1 AND timestamp > :since
         AND (INSTR(',' || blockedBy || ',', ',' || :reason || ',') > 0
-             OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason))
+             OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason)
+             OR (:reason = 'custom_rule' AND (LOWER(blockedBy) IN ('custom', 'custom_rule') OR LOWER(blockedBy) LIKE 'custom_rule:%'))
+             OR (:reason = 'firewall' AND LOWER(blockedBy) IN ('firewall', 'connection'))
+             OR (:reason = 'filter_list' AND LOWER(blockedBy) IN ('filter_list', 'ad', 'security')))
         """
     )
     fun getBlockedCountByReasonSince(reason: String, since: Long): Flow<Int>
@@ -224,7 +230,10 @@ interface DnsLogDao {
         """
         SELECT * FROM dns_logs WHERE isBlocked = 1
         AND (INSTR(',' || blockedBy || ',', ',' || :reason || ',') > 0
-             OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason))
+             OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason)
+             OR (:reason = 'custom_rule' AND (LOWER(blockedBy) IN ('custom', 'custom_rule') OR LOWER(blockedBy) LIKE 'custom_rule:%'))
+             OR (:reason = 'firewall' AND LOWER(blockedBy) IN ('firewall', 'connection'))
+             OR (:reason = 'filter_list' AND LOWER(blockedBy) IN ('filter_list', 'ad', 'security')))
         ORDER BY id DESC
         LIMIT :limit
         """
@@ -235,7 +244,10 @@ interface DnsLogDao {
         """
         SELECT * FROM dns_logs WHERE isBlocked = 1 AND timestamp > :since
         AND (INSTR(',' || blockedBy || ',', ',' || :reason || ',') > 0
-             OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason))
+             OR blockedBy IN (SELECT CAST(id AS TEXT) FROM filter_lists WHERE category = :reason)
+             OR (:reason = 'custom_rule' AND (LOWER(blockedBy) IN ('custom', 'custom_rule') OR LOWER(blockedBy) LIKE 'custom_rule:%'))
+             OR (:reason = 'firewall' AND LOWER(blockedBy) IN ('firewall', 'connection'))
+             OR (:reason = 'filter_list' AND LOWER(blockedBy) IN ('filter_list', 'ad', 'security')))
         ORDER BY id DESC
         LIMIT :limit
         """

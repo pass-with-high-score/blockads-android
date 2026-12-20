@@ -308,14 +308,19 @@ internal object SettingsBackupFullConfigHelper {
             appPrefs.setGeoIpAutoUpdate(filters.geoIpAutoUpdate)
             appPrefs.setFilterBuildMode(filters.filterBuildMode)
             appPrefs.filter.setCustomFilterTags(filters.customFilterTags.toSet())
+            val existingFilters = filterListDao.getAllSync().toMutableList()
             filters.customFilterLists.forEach { f ->
-                val existing = filterListDao.getByUrl(f.url) ?: filterListDao.getByOriginalUrl(f.url)
+                val existing = ProfileUnifiedConfigHelper.findMatchingFilter(existingFilters, f.url, f.name)
+                    ?: filterListDao.getByUrl(f.url)
+                    ?: filterListDao.getByOriginalUrl(f.url)
                 if (existing != null) {
                     if (existing.isEnabled != f.isEnabled) {
                         filterListDao.setEnabled(existing.id, f.isEnabled)
                     }
                 } else {
-                    filterListDao.insert(FilterList(name = f.name, url = f.url, isEnabled = f.isEnabled, isBuiltIn = false))
+                    val inserted = FilterList(name = f.name, url = f.url, isEnabled = f.isEnabled, isBuiltIn = false)
+                    val newId = filterListDao.insert(inserted)
+                    existingFilters.add(inserted.copy(id = newId))
                 }
             }
         }

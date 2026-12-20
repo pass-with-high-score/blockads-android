@@ -324,19 +324,22 @@ fun LogEntryItem(
 private fun resolveBlockBadge(
     blockedBy: String,
     filterNames: Map<String, String>,
-): Pair<String, Color> = when (blockedBy.uppercase()) {
-    FilterListRepository.BLOCK_REASON_FILTER_LIST, FilterListRepository.BLOCK_REASON_SECURITY ->
-        stringResource(R.string.block_reason_filter_list) to DangerRed
-    FilterListRepository.BLOCK_REASON_CUSTOM_RULE ->
-        stringResource(R.string.block_reason_custom_rule) to WhitelistAmber
-    FilterListRepository.BLOCK_REASON_FIREWALL ->
-        stringResource(R.string.block_reason_firewall) to MaterialTheme.colorScheme.primary
-    FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() ->
-        stringResource(R.string.block_reason_upstream_dns) to UpstreamDnsPurple
-    FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() ->
-        stringResource(R.string.block_reason_ai_shield) to BlockSource.AI_SHIELD.color
-    else -> {
-        val firstId = blockedBy.split(",").first().trim()
-        (filterNames[firstId] ?: blockedBy) to TextSecondary
+): Pair<String, Color> {
+    val upper = blockedBy.trim().uppercase()
+    return when {
+        upper == FilterListRepository.BLOCK_REASON_FILTER_LIST || upper == FilterListRepository.BLOCK_REASON_SECURITY ->
+            stringResource(R.string.block_reason_filter_list) to DangerRed
+        upper == "CUSTOM" || upper == FilterListRepository.BLOCK_REASON_CUSTOM_RULE || upper.startsWith("CUSTOM_RULE:") ->
+            stringResource(R.string.block_reason_custom_rule) to WhitelistAmber
+        upper == FilterListRepository.BLOCK_REASON_FIREWALL || upper == "CONNECTION" ->
+            stringResource(R.string.block_reason_firewall) to MaterialTheme.colorScheme.primary
+        upper == FilterListRepository.BLOCK_REASON_UPSTREAM_DNS.uppercase() ->
+            stringResource(R.string.block_reason_upstream_dns) to UpstreamDnsPurple
+        upper == FilterListRepository.BLOCK_REASON_AI_SHIELD.uppercase() ->
+            stringResource(R.string.block_reason_ai_shield) to BlockSource.AI_SHIELD.color
+        else -> {
+            val firstId = blockedBy.split(",").first().trim()
+            (filterNames[firstId] ?: blockedBy) to TextSecondary
+        }
     }
 }

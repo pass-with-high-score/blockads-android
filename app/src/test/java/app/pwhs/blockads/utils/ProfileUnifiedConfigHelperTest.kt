@@ -177,4 +177,58 @@ class ProfileUnifiedConfigHelperTest {
         assertFalse(jsonStr.contains("\"firewallRules\""))
         assertFalse(jsonStr.contains("\"customRules\""))
     }
+
+    @Test
+    fun testFindMatchingFilterDeduplicatesBuiltInByUrlOriginalUrlAndName() {
+        val builtIn = FilterList(
+            id = 10,
+            name = "AdGuard Base Filter",
+            url = "https://filter.pwhs.app/adguard_base.zip?v=1795",
+            originalUrl = "https://filters.adtidy.org/extension/ublock/filters/2.txt",
+            isBuiltIn = true
+        )
+        val builtInWithoutOriginal = builtIn.copy(originalUrl = "")
+        val staleDuplicate = FilterList(
+            id = 99,
+            name = "AdGuard_Base_Filter",
+            url = "https://filters.adtidy.org/extension/ublock/filters/2.txt",
+            isBuiltIn = false
+        )
+
+        assertEquals(
+            builtIn,
+            ProfileUnifiedConfigHelper.findMatchingFilter(
+                listOf(builtIn),
+                targetUrl = "https://filters.adtidy.org/extension/ublock/filters/2.txt",
+                targetName = "AdGuard_Base_Filter"
+            )
+        )
+
+        assertEquals(
+            builtIn,
+            ProfileUnifiedConfigHelper.findMatchingFilter(
+                listOf(builtIn),
+                targetUrl = "https://filter.pwhs.app/adguard_base.zip?v=9999",
+                targetName = "AdGuard Base Filter"
+            )
+        )
+
+        assertEquals(
+            builtInWithoutOriginal,
+            ProfileUnifiedConfigHelper.findMatchingFilter(
+                listOf(builtInWithoutOriginal),
+                targetUrl = "https://filters.adtidy.org/extension/ublock/filters/2.txt",
+                targetName = "AdGuard_Base_Filter"
+            )
+        )
+
+        assertEquals(
+            builtIn,
+            ProfileUnifiedConfigHelper.findMatchingFilter(
+                listOf(staleDuplicate, builtIn),
+                targetUrl = "https://filters.adtidy.org/extension/ublock/filters/2.txt",
+                targetName = "AdGuard_Base_Filter"
+            )
+        )
+    }
 }
