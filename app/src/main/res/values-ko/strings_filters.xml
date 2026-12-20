@@ -350,4 +350,5 @@
     <string name="backup_cat_appearance_title">화면 및 일반</string>
     <string name="backup_cat_appearance_desc">테마, 언어, 강조 색상, 홈 위젯 및 로그 설정</string>
     <string name="backup_import_prereq_note">이 기기에 루트 권한, CA 인증서 또는 로그인이 없으면 Root 모드, HTTPS 필터링 및 Tailscale은 꺼진 상태로 유지됩니다.</string>
+    <string name="https_filtering_status_paused_wg">WireGuard 활성 중 일시 중지됨 (프록시/직접/Root 전환 시 자동 재개)</string>
 </resources>

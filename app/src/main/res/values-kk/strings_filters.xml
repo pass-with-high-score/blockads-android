@@ -351,4 +351,5 @@
     <string name="backup_cat_appearance_title">Сыртқы түрі және жалпы</string>
     <string name="backup_cat_appearance_desc">Тақырып, тіл, екпін түсі, басты экран виджеттері және журнал баптаулары</string>
     <string name="backup_import_prereq_note">Құрылғыда root, CA сертификаты немесе кіру болмаса, Root режимі, HTTPS сүзгісі және Tailscale өшірулі қалады.</string>
+    <string name="https_filtering_status_paused_wg">WireGuard белсенді кезде кідіртілді (Proxy/Direct/Root режимінде авто-қайта қосылады)</string>
 </resources>

@@ -357,4 +357,5 @@
     <string name="backup_cat_appearance_title">Apparence et général</string>
     <string name="backup_cat_appearance_desc">Thème, langue, couleur d\'accentuation, widgets d\'accueil et journaux</string>
     <string name="backup_import_prereq_note">Le mode Root, le filtrage HTTPS et Tailscale resteront désactivés si cet appareil n\'a pas de root, de certificat CA ou de connexion.</string>
+    <string name="https_filtering_status_paused_wg">En pause tant que WireGuard est actif (reprise automatique sur Proxy/Direct/Root)</string>
 </resources>

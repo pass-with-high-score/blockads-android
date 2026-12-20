@@ -355,4 +355,5 @@
     <string name="backup_cat_appearance_title">المظهر والعام</string>
     <string name="backup_cat_appearance_desc">السمة واللغة ولون التمييز وأدوات الشاشة الرئيسية وإعدادات السجل</string>
     <string name="backup_import_prereq_note">سيبقى وضع Root وتصفية HTTPS وTailscale متوقفة إذا كان هذا الجهاز يفتقر إلى صلاحية root أو شهادة CA أو تسجيل الدخول.</string>
+    <string name="https_filtering_status_paused_wg">متوقفة مؤقتاً أثناء تفعيل WireGuard (تُستأنف تلقائياً في وضع Proxy/مباشر/Root)</string>
 </resources>

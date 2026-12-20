@@ -350,4 +350,5 @@
     <string name="backup_cat_appearance_title">外観と一般</string>
     <string name="backup_cat_appearance_desc">テーマ、言語、アクセントカラー、ホームウィジェット、ログ設定</string>
     <string name="backup_import_prereq_note">この端末にroot権限、CA証明書、またはログインがない場合、Rootモード、HTTPSフィルタリング、Tailscaleはオフのままになります。</string>
+    <string name="https_filtering_status_paused_wg">WireGuard接続中は一時停止（プロキシ／ダイレクト／Rootで自動再開）</string>
 </resources>

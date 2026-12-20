@@ -352,4 +352,5 @@
     <string name="backup_cat_appearance_title">מראה וכללי</string>
     <string name="backup_cat_appearance_desc">ערכת נושא, שפה, צבע הדגשה, ווידג\'טים במסך הבית והגדרות יומן</string>
     <string name="backup_import_prereq_note">מצב Root, סינון HTTPS ו-Tailscale יישארו כבויים אם למכשיר זה אין root, אישור CA או התחברות.</string>
+    <string name="https_filtering_status_paused_wg">מושהה בזמן ש-WireGuard פעיל (מתחדש אוטומטית ב-Proxy/ישיר/Root)</string>
 </resources>

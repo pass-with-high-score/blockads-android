@@ -350,4 +350,5 @@
     <string name="backup_cat_appearance_title">รูปลักษณ์และทั่วไป</string>
     <string name="backup_cat_appearance_desc">ธีม ภาษา สีเน้น วิดเจ็ตหน้าหลัก และการตั้งค่าบันทึก</string>
     <string name="backup_import_prereq_note">โหมด Root การกรอง HTTPS และ Tailscale จะยังคงปิดอยู่หากอุปกรณ์นี้ไม่มีสิทธิ์ root ใบรับรอง CA หรือยังไม่ได้เข้าสู่ระบบ</string>
+    <string name="https_filtering_status_paused_wg">หยุดชั่วคราวขณะใช้งาน WireGuard (ทำงานต่ออัตโนมัติในโหมดพร็อกซี/ตรง/Root)</string>
 </resources>

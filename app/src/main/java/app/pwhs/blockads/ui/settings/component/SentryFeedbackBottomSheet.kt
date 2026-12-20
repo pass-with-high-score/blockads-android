@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -76,6 +77,7 @@ fun SentryFeedbackBottomSheet(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val appPrefs: AppPreferences = koinInject()
     val scope = rememberCoroutineScope()
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
@@ -106,7 +108,7 @@ fun SentryFeedbackBottomSheet(
                     attachments = (attachments + decoded).take(MAX_FEEDBACK_SCREENSHOTS)
                     errorText = null
                 } else {
-                    errorText = context.getString(R.string.feedback_attach_failed)
+                    errorText = resources.getString(R.string.feedback_attach_failed)
                 }
             }
         }
@@ -129,8 +131,8 @@ fun SentryFeedbackBottomSheet(
                     fileAttachments = (fileAttachments + added).take(MAX_FEEDBACK_FILES)
                 }
                 errorText = when (lastFailure) {
-                    FileReadOutcome.TOO_LARGE -> context.getString(R.string.feedback_file_too_large)
-                    FileReadOutcome.FAILED -> context.getString(R.string.feedback_file_read_failed)
+                    FileReadOutcome.TOO_LARGE -> resources.getString(R.string.feedback_file_too_large)
+                    FileReadOutcome.FAILED -> resources.getString(R.string.feedback_file_read_failed)
                     else -> if (added.isNotEmpty()) null else errorText
                 }
             }
@@ -285,7 +287,7 @@ fun SentryFeedbackBottomSheet(
             Button(
                 onClick = {
                     if (message.isBlank()) {
-                        errorText = context.getString(R.string.feedback_message_required)
+                        errorText = resources.getString(R.string.feedback_message_required)
                         return@Button
                     }
                     isSending = true
@@ -322,13 +324,13 @@ fun SentryFeedbackBottomSheet(
                             onSuccess = {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.feedback_sent_success),
+                                    resources.getString(R.string.feedback_sent_success),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                                 onDismiss()
                             },
                             onFailure = { err ->
-                                errorText = context.getString(
+                                errorText = resources.getString(
                                     R.string.feedback_sent_failed,
                                     err.message ?: "Unknown error",
                                 )

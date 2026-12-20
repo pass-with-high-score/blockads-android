@@ -350,4 +350,5 @@
     <string name="rule_pick_app_search">搜尋應用程式…</string>
     <string name="log_action_block_for_app">為 %1$s 封鎖</string>
     <string name="log_action_allow_for_app">為 %1$s 允許</string>
+    <string name="https_filtering_status_paused_wg">WireGuard 啟用期間已暫停（切換回代理／直連／Root 時自動恢復）</string>
 </resources>

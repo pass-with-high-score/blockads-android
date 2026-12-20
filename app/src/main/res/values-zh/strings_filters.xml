@@ -350,4 +350,5 @@
     <string name="backup_cat_appearance_title">外观与常规</string>
     <string name="backup_cat_appearance_desc">主题、语言、强调色、主屏幕小组件及日志设置</string>
     <string name="backup_import_prereq_note">如果此设备缺少 Root 权限、CA 证书或登录状态，Root 模式、HTTPS 过滤和 Tailscale 将保持关闭。</string>
+    <string name="https_filtering_status_paused_wg">使用 WireGuard 期间已暂停（切换到代理/直连/Root 时自动恢复）</string>
 </resources>

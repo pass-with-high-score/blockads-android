@@ -353,4 +353,5 @@
     <string name="backup_cat_appearance_title">Vzhled a obecné</string>
     <string name="backup_cat_appearance_desc">Motiv, jazyk, barva zvýraznění, widgety domovské obrazovky a nastavení protokolů</string>
     <string name="backup_import_prereq_note">Režim Root, filtrování HTTPS a Tailscale zůstanou vypnuté, pokud toto zařízení nemá root, certifikát CA nebo přihlášení.</string>
+    <string name="https_filtering_status_paused_wg">Pozastaveno při aktivním WireGuard (automaticky se obnoví v režimu Proxy/Direct/Root)</string>
 </resources>

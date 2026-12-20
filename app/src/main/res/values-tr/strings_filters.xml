@@ -351,4 +351,5 @@
     <string name="backup_cat_appearance_title">Görünüm ve Genel</string>
     <string name="backup_cat_appearance_desc">Tema, dil, vurgu rengi, Ana ekran widget\'ları ve günlük ayarları</string>
     <string name="backup_import_prereq_note">Bu cihazda root, CA sertifikası veya oturum yoksa Root modu, HTTPS Filtreleme ve Tailscale kapalı kalacaktır.</string>
+    <string name="https_filtering_status_paused_wg">WireGuard etkinken duraklatıldı (Proxy/Doğrudan/Root modunda otomatik devam eder)</string>
 </resources>
