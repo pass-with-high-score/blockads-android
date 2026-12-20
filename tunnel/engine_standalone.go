@@ -58,7 +58,18 @@ func (e *Engine) standaloneForwardWithUID(w dns.ResponseWriter, r *dns.Msg, appN
 		return
 	}
 
-	respRaw, err := resolver.Resolve(raw)
+	var respRaw []byte
+	domain := strings.TrimSuffix(r.Question[0].Name, ".")
+	if !strings.HasPrefix(appName, "Tailscale") {
+		if tsResp, tsHandled, tsErr := e.resolveViaTailscaleDNS(domain, raw, false); tsHandled && tsErr == nil && len(tsResp) > 0 {
+			respRaw = tsResp
+		} else if tsHandled && tsErr != nil {
+			logf("[Tailscale/DNS] Standalone DNS failed for %s (%v), falling back to configured resolver", domain, tsErr)
+		}
+	}
+	if respRaw == nil {
+		respRaw, err = resolver.Resolve(raw)
+	}
 	if err != nil {
 		logf("DNS resolve failed standalone %s: %v", r.Question[0].Name, err)
 		dns.HandleFailed(w, r)
@@ -332,7 +343,18 @@ func (e *Engine) serveBypassDNSWithReason(w dns.ResponseWriter, r *dns.Msg, appN
 		return
 	}
 
-	respRaw, err := resolver.Resolve(raw)
+	var respRaw []byte
+	domain := strings.TrimSuffix(r.Question[0].Name, ".")
+	if !strings.HasPrefix(appName, "Tailscale") {
+		if tsResp, tsHandled, tsErr := e.resolveViaTailscaleDNS(domain, raw, false); tsHandled && tsErr == nil && len(tsResp) > 0 {
+			respRaw = tsResp
+		} else if tsHandled && tsErr != nil {
+			logf("[Tailscale/DNS] Standalone DNS failed for %s (%v), falling back to configured resolver", domain, tsErr)
+		}
+	}
+	if respRaw == nil {
+		respRaw, err = resolver.Resolve(raw)
+	}
 	if err != nil {
 		logf("DNS bypass resolve failed %s: %v", r.Question[0].Name, err)
 		dns.HandleFailed(w, r)

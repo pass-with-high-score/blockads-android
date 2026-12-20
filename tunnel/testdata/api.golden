@@ -146,6 +146,7 @@ type Engine struct
 	method Engine.SetTries(adTriePathsCsv string, secTriePathsCsv string, adBloomPathsCsv string, secBloomPathsCsv string)
 	method Engine.SetUIDResolver(r UIDResolver)
 	method Engine.SetUseTcpStack(enabled bool)
+	method Engine.SetUseWireGuardDNS(enabled bool)
 	method Engine.SetWhitelistedUIDs(uidsCsv string)
 	method Engine.SetYouTubeRestricted(enabled bool)
 	method Engine.Start(fd int, protector SocketProtector, wgConfigJSON string)

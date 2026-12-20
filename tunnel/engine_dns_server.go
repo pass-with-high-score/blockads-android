@@ -85,6 +85,28 @@ func (e *Engine) serveDNSWithUID(w dns.ResponseWriter, r *dns.Msg, appOverride s
 		return
 	}
 
+	// Tailscale Split-DNS: resolve matching zones via Tailnet resolvers before ad-blocking.
+	if !strings.HasPrefix(appOverride, "Tailscale") {
+		if rawReq, packErr := r.Pack(); packErr == nil {
+			if tsResp, tsHandled, tsErr := e.resolveViaTailscaleDNS(domain, rawReq, true); tsHandled && tsErr == nil && len(tsResp) > 0 {
+				var respMsg dns.Msg
+				if respMsg.Unpack(tsResp) == nil {
+					respMsg.Id = r.Id
+					_ = w.WriteMsg(&respMsg)
+					e.totalQueries.Add(1)
+					resolvedIP := ""
+					if e.logCallback != nil {
+						resolvedIP = extractResolvedIPs(&respMsg)
+					}
+					e.notifyLog(domain, false, queryType, time.Since(startTime).Milliseconds(), appOverride, resolvedIP, "tailscale_split_dns")
+					return
+				}
+			} else if tsHandled && tsErr != nil {
+				logf("[Tailscale/DNS] Standalone split DNS failed for %s (%v), falling back", domain, tsErr)
+			}
+		}
+	}
+
 	appName := "RootProxy"
 	// Try to resolve the real app name from the source port of the incoming connection.
 	// iptables REDIRECT preserves the original source port, so we can look up the UID
@@ -383,8 +405,16 @@ func (e *Engine) lookupIP(domain string) (net.IP, error) {
 		return nil, fmt.Errorf("pack query: %w", err)
 	}
 
-	// Use the full Resolve() pipeline (primary + fallback, respects DoH/DoT/DoQ)
-	resp, err := resolver.Resolve(rawQuery)
+	// Use Tailscale DNSConfig when active, falling back to the full Resolve() pipeline.
+	var resp []byte
+	if tsResp, tsHandled, tsErr := e.resolveViaTailscaleDNS(domain, rawQuery, false); tsHandled && tsErr == nil && len(tsResp) > 0 {
+		resp = tsResp
+	} else {
+		if tsHandled && tsErr != nil {
+			logf("[Tailscale/DNS] lookupIP failed for %s (%v), falling back to configured resolver", domain, tsErr)
+		}
+		resp, err = resolver.Resolve(rawQuery)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s: %w", domain, err)
 	}

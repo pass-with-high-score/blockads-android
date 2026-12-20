@@ -63,6 +63,7 @@ type Manager struct {
 
 	peersByID     map[int64]*Node
 	dnsRecords    map[string]net.IP // lowercase fqdn -> IP
+	dnsConfig     *DNSConfig
 	activeExitID  int64
 	advertiseExit bool
 	derpMap       *DERPMap
@@ -325,6 +326,17 @@ func (m *Manager) handleMapResponse(resp *MapResponse) {
 	if resp.DERPMap != nil {
 		m.derpMap = resp.DERPMap
 		logf("[Tailscale/DERP] Received DERPMap with %d regions", len(resp.DERPMap.Regions))
+	}
+
+	if resp.DNSConfig != nil {
+		m.dnsConfig = resp.DNSConfig
+		logf("[Tailscale/DNS] Received DNSConfig: resolvers=%d routes=%d fallbacks=%d nameservers=%d extraRecords=%d",
+			len(resp.DNSConfig.Resolvers),
+			len(resp.DNSConfig.Routes),
+			len(resp.DNSConfig.FallbackResolvers),
+			len(resp.DNSConfig.Nameservers),
+			len(resp.DNSConfig.ExtraRecords),
+		)
 	}
 
 	if resp.Node == nil && len(resp.Peers) == 0 && len(resp.PeersChanged) == 0 && len(resp.PeersRemoved) == 0 && len(resp.PeersChangedPatch) == 0 && resp.DERPMap == nil {

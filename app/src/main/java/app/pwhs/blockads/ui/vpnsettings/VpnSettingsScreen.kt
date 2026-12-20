@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
@@ -110,6 +111,13 @@ fun VpnSettingsContent(
                 description = stringResource(R.string.allow_app_bypass_description),
                 checked = uiState.allowAppBypass,
                 onCheckedChange = { onIntent(VpnSettingsUiIntent.SetAllowAppBypass(it)) }
+            )
+            SettingToggleCard(
+                icon = Icons.Filled.Dns,
+                title = stringResource(R.string.use_wireguard_dns_title),
+                description = stringResource(R.string.use_wireguard_dns_description),
+                checked = uiState.useWireGuardDns,
+                onCheckedChange = { onIntent(VpnSettingsUiIntent.SetUseWireGuardDns(it)) }
             )
             SplitDnsCard(
                 value = uiState.splitDnsZones,

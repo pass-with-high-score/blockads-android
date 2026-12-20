@@ -12,7 +12,8 @@ import (
 	"time"
 )
 
-// ResolveMagicDNS resolves a hostname (e.g. "nas" or "nas.tailxxxx.ts.net") from the MagicDNS table.
+// ResolveMagicDNS resolves a hostname (e.g. "nas" or "nas.tailxxxx.ts.net") from the MagicDNS table
+// or DNSConfig.ExtraRecords.
 func (m *Manager) ResolveMagicDNS(name string) net.IP {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -20,6 +21,22 @@ func (m *Manager) ResolveMagicDNS(name string) net.IP {
 	if ip := m.dnsRecords[clean]; ip != nil {
 		logf("[Tailscale/DNS] MagicDNS resolved %s -> %s", clean, ip)
 		return ip
+	}
+	if m.dnsConfig != nil {
+		for _, rec := range m.dnsConfig.ExtraRecords {
+			recName := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(rec.Name), "."))
+			if recName != clean {
+				continue
+			}
+			typ := strings.ToUpper(strings.TrimSpace(rec.Type))
+			if typ != "" && typ != "A" && typ != "AAAA" {
+				continue
+			}
+			if ip := net.ParseIP(strings.TrimSpace(rec.Value)); ip != nil {
+				logf("[Tailscale/DNS] ExtraRecord resolved %s -> %s", clean, ip)
+				return ip
+			}
+		}
 	}
 	return nil
 }

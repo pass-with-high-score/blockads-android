@@ -151,6 +151,46 @@ func (e *Engine) resolveTailscaleMagicDNS(domain string) net.IP {
 	return mgr.ResolveMagicDNS(clean)
 }
 
+// resolveViaTailscaleDNS resolves rawQuery using Tailscale's pushed DNSConfig
+// (split routes first, then global resolvers unless splitOnly is true).
+func (e *Engine) resolveViaTailscaleDNS(domain string, rawQuery []byte, splitOnly bool) ([]byte, bool, error) {
+	mgr := e.tsManager.Load()
+	if mgr == nil {
+		return nil, false, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3500*time.Millisecond)
+	defer cancel()
+	return mgr.ResolveDNS(ctx, domain, rawQuery, splitOnly)
+}
+
+// handleTailscaleSplitDNSForward resolves domains matching Tailscale Split DNS routes
+// directly through the Tailscale DNS resolver, bypassing ad-block lists.
+func (e *Engine) handleTailscaleSplitDNSForward(queryInfo *DNSQueryInfo, appName string, startTime time.Time) bool {
+	resp, handled, err := e.resolveViaTailscaleDNS(queryInfo.Domain, queryInfo.RawDNSPayload, true)
+	if !handled {
+		return false
+	}
+	if err != nil || len(resp) == 0 {
+		logf("[Tailscale/DNS] Split DNS failed for %s (%v), falling back", queryInfo.Domain, err)
+		return false
+	}
+
+	response := BuildForwardedResponse(queryInfo, resp)
+	e.writeToTUN(response)
+	e.totalQueries.Add(1)
+
+	resolvedIP := ""
+	if e.logCallback != nil {
+		var msg dns.Msg
+		if msg.Unpack(resp) == nil {
+			resolvedIP = extractResolvedIPs(&msg)
+		}
+	}
+	elapsed := time.Since(startTime).Milliseconds()
+	e.notifyLog(queryInfo.Domain, false, queryInfo.QueryType, elapsed, appName, resolvedIP, "tailscale_split_dns")
+	return true
+}
+
 // matchTailscalePeer checks if IP belongs to any known Tailscale peer.
 func (e *Engine) matchTailscalePeer(ip net.IP) bool {
 	mgr := e.tsManager.Load()

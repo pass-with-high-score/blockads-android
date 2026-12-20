@@ -34,12 +34,14 @@ class VpnSettingsViewModel(
             },
             combine(appPrefs.splitDnsZones, appPrefs.blockWebRtcLeak, appPrefs.blockDohBypass) { splitDns, webRtc, dohBypass ->
                 Triple(splitDns, webRtc, dohBypass)
-            }
-        ) { (ipType, excludeLan, allowAppBypass), (splitDns, webRtc, dohBypass) ->
+            },
+            appPrefs.useWireGuardDns
+        ) { (ipType, excludeLan, allowAppBypass), (splitDns, webRtc, dohBypass), useWgDns ->
             VpnSettingsUiState(
                 preferredIPType = ipType,
                 excludeLan = excludeLan,
                 allowAppBypass = allowAppBypass,
+                useWireGuardDns = useWgDns,
                 splitDnsZones = splitDns,
                 blockWebRtcLeak = webRtc,
                 blockDohBypass = dohBypass
@@ -61,6 +63,10 @@ class VpnSettingsViewModel(
                 }
                 is VpnSettingsUiIntent.SetAllowAppBypass -> {
                     appPrefs.setAllowAppBypass(intent.enabled)
+                    requestVpnRestart()
+                }
+                is VpnSettingsUiIntent.SetUseWireGuardDns -> {
+                    appPrefs.setUseWireGuardDns(intent.enabled)
                     requestVpnRestart()
                 }
                 is VpnSettingsUiIntent.SetSplitDnsZones -> {

@@ -65,6 +65,8 @@ class GoTunnelAdapter(
 
     fun setSplitDNSZones(zones: String) = engine.setSplitDNSZones(zones)
 
+    fun setUseWireGuardDns(enabled: Boolean) = engine.setUseWireGuardDNS(enabled)
+
     fun configureSafeSearch(safeSearchEnabled: Boolean, youtubeRestricted: Boolean) {
         engine.setSafeSearch(safeSearchEnabled)
         engine.setYouTubeRestricted(youtubeRestricted)

@@ -124,15 +124,27 @@ type DERPMap struct {
 
 // DNSResolver represents an upstream resolver in DNSConfig.
 type DNSResolver struct {
-	Addr string `json:"Addr"`
+	Addr                string   `json:"Addr"`
+	BootstrapResolution []string `json:"BootstrapResolution,omitempty"`
+	UseWithExitNode     bool     `json:"UseWithExitNode,omitempty"`
+}
+
+// DNSRecord represents an ExtraRecords entry pushed by the Tailscale control plane.
+type DNSRecord struct {
+	Name  string `json:"Name"`
+	Type  string `json:"Type,omitempty"`
+	Value string `json:"Value"`
 }
 
 // DNSConfig specifies nameservers and MagicDNS search paths.
 type DNSConfig struct {
-	Resolvers []DNSResolver            `json:"Resolvers,omitempty"`
-	Routes    map[string][]DNSResolver `json:"Routes,omitempty"`
-	Domains   []string                 `json:"Domains,omitempty"`
-	Proxied   bool                     `json:"Proxied,omitempty"`
+	Resolvers         []DNSResolver            `json:"Resolvers,omitempty"`
+	Routes            map[string][]DNSResolver `json:"Routes,omitempty"`
+	FallbackResolvers []DNSResolver            `json:"FallbackResolvers,omitempty"`
+	Domains           []string                 `json:"Domains,omitempty"`
+	Nameservers       []string                 `json:"Nameservers,omitempty"`
+	Proxied           bool                     `json:"Proxied,omitempty"`
+	ExtraRecords      []DNSRecord              `json:"ExtraRecords,omitempty"`
 }
 
 // PeerChange represents an incremental patch to an existing peer node in MapResponse.

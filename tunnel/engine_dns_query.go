@@ -95,6 +95,12 @@ func (e *Engine) handleDNSQuery(queryInfo *DNSQueryInfo) {
 		}
 	}
 
+	// Tailscale Split-DNS check: forward matching domains via Tailnet resolvers
+	// before ad-blocking so private LAN / corporate zones resolve cleanly.
+	if e.handleTailscaleSplitDNSForward(queryInfo, appName, startTime) {
+		return
+	}
+
 	// DoH Bypass Protection (Issue #145): block DoH bootstrap queries so clients fall back to plaintext DNS
 	if e.isDoHDomain(domain) {
 		e.handleBlockedDomain(queryInfo, "doh_bypass_protection", appName, startTime)
@@ -328,13 +334,20 @@ func (e *Engine) handleForward(queryInfo *DNSQueryInfo, appName string, startTim
 
 	var resp []byte
 	var err error
-	if wgResp, wgErr := e.resolveViaWireGuardDNS(queryInfo.RawDNSPayload); wgResp != nil {
-		resp = wgResp
+	if tsResp, tsHandled, tsErr := e.resolveViaTailscaleDNS(queryInfo.Domain, queryInfo.RawDNSPayload, false); tsHandled && tsErr == nil && len(tsResp) > 0 {
+		resp = tsResp
 	} else {
-		if wgErr != nil {
-			logf("WireGuard DNS failed for %s (%v), falling back to configured resolver", queryInfo.Domain, wgErr)
+		if tsHandled && tsErr != nil {
+			logf("[Tailscale/DNS] Global DNS failed for %s (%v), falling back to configured resolver", queryInfo.Domain, tsErr)
 		}
-		resp, err = resolver.Resolve(queryInfo.RawDNSPayload)
+		if wgResp, wgErr := e.resolveViaWireGuardDNS(queryInfo.RawDNSPayload); wgResp != nil {
+			resp = wgResp
+		} else {
+			if wgErr != nil {
+				logf("WireGuard DNS failed for %s (%v), falling back to configured resolver", queryInfo.Domain, wgErr)
+			}
+			resp, err = resolver.Resolve(queryInfo.RawDNSPayload)
+		}
 	}
 	if err != nil {
 		logf("DNS resolve failed for %s: %v", queryInfo.Domain, err)

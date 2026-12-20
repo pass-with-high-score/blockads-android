@@ -570,5 +570,7 @@
     <string name="proxy_link_paste_invalid">Clipboard does not contain a valid proxy link</string>
     <string name="proxy_transport_tcp">TCP</string>
     <string name="proxy_transport_ws">WebSocket</string>
+    <string name="use_wireguard_dns_title">Use WireGuard config DNS</string>
+    <string name="use_wireguard_dns_description">Off: uses BlockAds DNS. On: uses the DNS servers specified inside your WireGuard or AmneziaWG profile.</string>
 </resources>
 

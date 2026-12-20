@@ -155,6 +155,9 @@ class VpnEngineCoordinator(
         val splitDnsZones = appPrefs.splitDnsZones.first()
         goTunnelAdapter.setSplitDNSZones(splitDnsZones)
 
+        val useWgDns = appPrefs.getUseWireGuardDnsSnapshot()
+        goTunnelAdapter.setUseWireGuardDns(useWgDns)
+
         val preferredIPType = appPrefs.preferredIPType.first()
         goTunnelAdapter.setPreferredIPType(preferredIPType)
 

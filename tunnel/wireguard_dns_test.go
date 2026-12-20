@@ -208,3 +208,27 @@ func TestWireGuardIPv6Probe(t *testing.T) {
 		runProbeCase(t, false, false, false)
 	})
 }
+
+func TestSetUseWireGuardDNS(t *testing.T) {
+	e := NewEngine()
+	if e.shouldUseWireGuardDNS() {
+		t.Fatal("expected shouldUseWireGuardDNS to default to false")
+	}
+
+	e.SetDNS("DOH", "1.1.1.1", "", "https://cloudflare-dns.com/dns-query")
+	e.SetUseWireGuardDNS(true)
+	if !e.shouldUseWireGuardDNS() {
+		t.Fatal("expected shouldUseWireGuardDNS to be true when enabled under DOH")
+	}
+
+	e.SetDNS("DOQ", "94.140.14.14", "", "quic://dns.adguard-dns.com")
+	if !e.shouldUseWireGuardDNS() {
+		t.Fatal("expected shouldUseWireGuardDNS to stay true under DOQ")
+	}
+
+	e.SetDNS("PLAIN", "8.8.8.8", "", "")
+	e.SetUseWireGuardDNS(false)
+	if e.shouldUseWireGuardDNS() {
+		t.Fatal("expected shouldUseWireGuardDNS to be false when disabled under PLAIN")
+	}
+}

@@ -8,11 +8,15 @@ import (
 	"github.com/miekg/dns"
 )
 
+// SetUseWireGuardDNS controls whether DNS queries in WireGuard mode are sent
+// to the DNS server configured in the WireGuard/AmneziaWG profile instead of
+// BlockAds' selected upstream DNS.
+func (e *Engine) SetUseWireGuardDNS(enabled bool) {
+	e.useWireGuardDNS.Store(enabled)
+}
+
 func (e *Engine) shouldUseWireGuardDNS() bool {
-	e.mu.Lock()
-	proto := ParseProtocol(e.protocol)
-	e.mu.Unlock()
-	return proto == ProtocolPlain
+	return e.useWireGuardDNS.Load()
 }
 
 func (e *Engine) resolveViaWireGuardDNS(rawQuery []byte) ([]byte, error) {

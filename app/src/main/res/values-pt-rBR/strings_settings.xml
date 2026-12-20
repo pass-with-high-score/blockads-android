@@ -518,4 +518,6 @@
     <string name="proxy_link_paste_invalid">A área de transferência não contém um link proxy válido</string>
     <string name="proxy_transport_tcp">TCP</string>
     <string name="proxy_transport_ws">WebSocket</string>
+    <string name="use_wireguard_dns_title">Usar DNS do perfil WireGuard</string>
+    <string name="use_wireguard_dns_description">Desativado: usa o DNS do BlockAds. Ativado: usa os servidores DNS definidos no perfil WireGuard ou AmneziaWG.</string>
 </resources>

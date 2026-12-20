@@ -23,6 +23,7 @@ class WireGuardPreferences(private val dataStore: DataStore<Preferences>) {
         val KEY_WG_ACTIVE_PROFILE_ID = stringPreferencesKey("wg_active_profile_id")
         val KEY_EXCLUDE_LAN = booleanPreferencesKey("exclude_lan")
         val KEY_ALLOW_APP_BYPASS = booleanPreferencesKey("allow_app_bypass")
+        val KEY_USE_WG_DNS = booleanPreferencesKey("use_wg_dns")
 
         const val ROUTING_MODE_DIRECT = "direct"
         const val ROUTING_MODE_WIREGUARD = "wireguard"
@@ -34,6 +35,7 @@ class WireGuardPreferences(private val dataStore: DataStore<Preferences>) {
             prefs.remove(KEY_ROUTING_MODE)
             prefs.remove(KEY_EXCLUDE_LAN)
             prefs.remove(KEY_ALLOW_APP_BYPASS)
+            prefs.remove(KEY_USE_WG_DNS)
         }
     }
 
@@ -55,6 +57,10 @@ class WireGuardPreferences(private val dataStore: DataStore<Preferences>) {
 
     val allowAppBypass: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[KEY_ALLOW_APP_BYPASS] ?: false
+    }
+
+    val useWireGuardDns: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_USE_WG_DNS] ?: false
     }
 
     private fun readProfilesFromPrefs(prefs: Preferences): List<WireGuardProfile> {
@@ -223,6 +229,14 @@ class WireGuardPreferences(private val dataStore: DataStore<Preferences>) {
             prefs[KEY_ALLOW_APP_BYPASS] = enabled
         }
     }
+
+    suspend fun setUseWireGuardDns(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_USE_WG_DNS] = enabled
+        }
+    }
+
+    suspend fun getUseWireGuardDnsSnapshot(): Boolean = useWireGuardDns.first()
 
     suspend fun getWgProfilesJsonSnapshot(): String =
         dataStore.data.map { it[KEY_WG_PROFILES_JSON] ?: "" }.first()
