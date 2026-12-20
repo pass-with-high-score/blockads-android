@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.utils.CrashReportingManager
+import app.pwhs.blockads.utils.DiagnosticAttachmentBuilder
 import app.pwhs.blockads.utils.FeedbackBinaryAttachment
 import app.pwhs.blockads.utils.FeedbackType
 import kotlinx.coroutines.Dispatchers
@@ -300,10 +301,10 @@ fun SentryFeedbackBottomSheet(
                                     add(FeedbackBinaryAttachment(it.name, it.mimeType, it.bytes))
                                 }
                                 if (includeLogs) {
-                                    buildScrubbedLogAttachment(context.applicationContext)?.let(::add)
+                                    DiagnosticAttachmentBuilder.buildScrubbedLogAttachment(context.applicationContext)?.let(::add)
                                 }
                                 if (includeConfig) {
-                                    buildSafeConfigAttachment(appPrefs)?.let(::add)
+                                    DiagnosticAttachmentBuilder.buildSafeConfigAttachment(appPrefs)?.let(::add)
                                 }
                             }
                             CrashReportingManager.sendUserFeedback(

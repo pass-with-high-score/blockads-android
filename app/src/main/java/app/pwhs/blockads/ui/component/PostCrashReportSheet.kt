@@ -24,8 +24,10 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -51,17 +53,25 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.utils.LocalCrashCapture
 import app.pwhs.blockads.utils.PendingCrashReport
 
+data class PostCrashSubmission(
+    val userNote: String?,
+    val includeLogs: Boolean,
+    val includeConfig: Boolean,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostCrashReportSheet(
     report: PendingCrashReport,
-    onSendOnce: (String?) -> Unit,
-    onSendAlways: (String?) -> Unit,
+    onSendOnce: (PostCrashSubmission) -> Unit,
+    onSendAlways: (PostCrashSubmission) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showPreview by remember { mutableStateOf(false) }
     var userNote by remember { mutableStateOf("") }
+    var includeLogs by remember { mutableStateOf(true) }
+    var includeConfig by remember { mutableStateOf(true) }
     val previewText = remember(report) { LocalCrashCapture.formatPreview(report) }
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.78f).dp
 
@@ -187,8 +197,50 @@ fun PostCrashReportSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
+            Text(
+                text = stringResource(R.string.feedback_diagnostics_section),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column {
+                    PostCrashDiagnosticRow(
+                        title = stringResource(R.string.feedback_include_logs_title),
+                        description = stringResource(R.string.feedback_include_logs_desc),
+                        checked = includeLogs,
+                        onCheckedChange = { includeLogs = it },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    PostCrashDiagnosticRow(
+                        title = stringResource(R.string.feedback_include_config_title),
+                        description = stringResource(R.string.feedback_include_config_desc),
+                        checked = includeConfig,
+                        onCheckedChange = { includeConfig = it },
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
             Button(
-                onClick = { onSendOnce(userNote.takeIf { it.isNotBlank() }) },
+                onClick = {
+                    onSendOnce(
+                        PostCrashSubmission(
+                            userNote = userNote.takeIf { it.isNotBlank() },
+                            includeLogs = includeLogs,
+                            includeConfig = includeConfig,
+                        )
+                    )
+                },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -204,7 +256,15 @@ fun PostCrashReportSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             FilledTonalButton(
-                onClick = { onSendAlways(userNote.takeIf { it.isNotBlank() }) },
+                onClick = {
+                    onSendAlways(
+                        PostCrashSubmission(
+                            userNote = userNote.takeIf { it.isNotBlank() },
+                            includeLogs = includeLogs,
+                            includeConfig = includeConfig,
+                        )
+                    )
+                },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -230,6 +290,39 @@ fun PostCrashReportSheet(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun PostCrashDiagnosticRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(start = 6.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

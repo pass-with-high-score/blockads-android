@@ -54,9 +54,12 @@ object CrashReportingManager {
         report: PendingCrashReport,
         keepEnabled: Boolean,
         userNote: String? = null,
+        routingMode: String? = null,
+        extraAttachments: List<FeedbackBinaryAttachment> = emptyList(),
     ) {
         enableSentry(context)
         try {
+            val cleanRoutingMode = routingMode?.trim()?.takeIf { it.isNotEmpty() }
             val event = SentryEvent().apply {
                 level = SentryLevel.FATAL
                 message = Message().apply {
@@ -69,20 +72,34 @@ object CrashReportingManager {
                 setExtra("android_sdk", report.androidSdk.toString())
                 setExtra("device_model", report.deviceModel)
                 setExtra("stack_trace", report.stackTrace)
+                cleanRoutingMode?.let {
+                    setTag("routing_mode", it)
+                    setExtra("routing_mode", it)
+                }
             }
-            val eventId = Sentry.captureEvent(event)
+            val eventHint = buildAttachmentHint(extraAttachments = extraAttachments)
+            val eventId = Sentry.captureEvent(event, eventHint)
             val cleanNote = userNote?.trim().orEmpty()
             if (cleanNote.isNotEmpty()) {
                 val feedback = Feedback(cleanNote).apply {
                     setAssociatedEventId(eventId)
                 }
-                Sentry.captureFeedback(feedback)
+                val feedbackHint = buildAttachmentHint(extraAttachments = extraAttachments)
+                Sentry.feedback().capture(feedback, feedbackHint) { scope ->
+                    scope.setTag("post_crash_prompt", "true")
+                    scope.setTag("feedback_type", FeedbackType.BUG.wire)
+                    scope.setTag("flavor", report.flavor)
+                    cleanRoutingMode?.let {
+                        scope.setTag("routing_mode", it)
+                        scope.setExtra("routing_mode", it)
+                    }
+                }
             }
             AnalyticsTracker.trackPostCrashPrompt(
                 if (keepEnabled) AnalyticsTracker.PostCrashAction.SENT_AND_ENABLED
                 else AnalyticsTracker.PostCrashAction.SENT_ONCE
             )
-            Sentry.flush(3000L)
+            Sentry.flush(if (extraAttachments.isNotEmpty()) 8000L else 3000L)
         } finally {
             if (!keepEnabled) {
                 disableSentry(context)
@@ -120,19 +137,7 @@ object CrashReportingManager {
                 contactEmail?.trim()?.takeIf { it.isNotEmpty() }?.let { this.contactEmail = it }
                 url?.trim()?.takeIf { it.isNotEmpty() }?.let { this.url = it }
             }
-            val hint = Hint().apply {
-                screenshots.asSequence()
-                    .filter { it.isNotEmpty() }
-                    .take(4)
-                    .forEachIndexed { index, bytes ->
-                        addAttachment(Attachment(bytes, "screenshot_${index + 1}.jpg", "image/jpeg"))
-                    }
-                extraAttachments.asSequence()
-                    .filter { it.bytes.isNotEmpty() }
-                    .forEach { file ->
-                        addAttachment(Attachment(file.bytes, file.filename, file.mimeType))
-                    }
-            }
+            val hint = buildAttachmentHint(screenshots = screenshots, extraAttachments = extraAttachments)
             val feedbackId = Sentry.feedback().capture(feedback, hint) { scope ->
                 scope.setTag("feedback_type", type.wire)
                 scope.setTag("flavor", BuildConfig.FLAVOR)
@@ -154,6 +159,23 @@ object CrashReportingManager {
                 disableSentry(context)
             }
         }
+    }
+
+    private fun buildAttachmentHint(
+        screenshots: List<ByteArray> = emptyList(),
+        extraAttachments: List<FeedbackBinaryAttachment> = emptyList(),
+    ): Hint = Hint().apply {
+        screenshots.asSequence()
+            .filter { it.isNotEmpty() }
+            .take(4)
+            .forEachIndexed { index, bytes ->
+                addAttachment(Attachment(bytes, "screenshot_${index + 1}.jpg", "image/jpeg"))
+            }
+        extraAttachments.asSequence()
+            .filter { it.bytes.isNotEmpty() }
+            .forEach { file ->
+                addAttachment(Attachment(file.bytes, file.filename, file.mimeType))
+            }
     }
 
     private fun enableSentry(context: Context) {

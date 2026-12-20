@@ -102,6 +102,8 @@ import app.pwhs.blockads.ui.component.LocalLiquidGlassBackdrop
 import app.pwhs.blockads.ui.component.LocalLiquidGlassPreset
 import app.pwhs.blockads.ui.component.LocalTabReselectTrigger
 import app.pwhs.blockads.ui.component.PostCrashReportSheet
+import app.pwhs.blockads.ui.component.PostCrashSubmission
+import app.pwhs.blockads.utils.DiagnosticAttachmentBuilder
 import app.pwhs.blockads.ui.component.liquidGlassBackdropSource
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.ui.component.rememberLiquidGlassBackdropState
@@ -1084,33 +1086,36 @@ fun HomeApp(
     }
 
     pendingCrashReport?.let { report ->
+        val submitCrash: (PostCrashSubmission, Boolean) -> Unit = { submission, keepEnabled ->
+            pendingCrashReport = null
+            updateScope.launch(Dispatchers.IO) {
+                if (keepEnabled) {
+                    appPrefs.setCrashReportingEnabled(true)
+                }
+                val routingMode = runCatching { appPrefs.getRoutingModeSnapshot() }.getOrNull()
+                val extraAttachments = buildList {
+                    if (submission.includeLogs) {
+                        DiagnosticAttachmentBuilder.buildScrubbedLogAttachment(context.applicationContext)?.let(::add)
+                    }
+                    if (submission.includeConfig) {
+                        DiagnosticAttachmentBuilder.buildSafeConfigAttachment(appPrefs)?.let(::add)
+                    }
+                }
+                CrashReportingManager.sendOneTimeCrashReport(
+                    context = context.applicationContext,
+                    report = report,
+                    keepEnabled = keepEnabled,
+                    userNote = submission.userNote,
+                    routingMode = routingMode,
+                    extraAttachments = extraAttachments,
+                )
+                LocalCrashCapture.clearPending(context)
+            }
+        }
         PostCrashReportSheet(
             report = report,
-            onSendOnce = { userNote ->
-                pendingCrashReport = null
-                updateScope.launch(Dispatchers.IO) {
-                    CrashReportingManager.sendOneTimeCrashReport(
-                        context = context,
-                        report = report,
-                        keepEnabled = false,
-                        userNote = userNote,
-                    )
-                    LocalCrashCapture.clearPending(context)
-                }
-            },
-            onSendAlways = { userNote ->
-                pendingCrashReport = null
-                updateScope.launch(Dispatchers.IO) {
-                    appPrefs.setCrashReportingEnabled(true)
-                    CrashReportingManager.sendOneTimeCrashReport(
-                        context = context,
-                        report = report,
-                        keepEnabled = true,
-                        userNote = userNote,
-                    )
-                    LocalCrashCapture.clearPending(context)
-                }
-            },
+            onSendOnce = { submission -> submitCrash(submission, false) },
+            onSendAlways = { submission -> submitCrash(submission, true) },
             onDismiss = {
                 pendingCrashReport = null
                 LocalCrashCapture.clearPending(context)

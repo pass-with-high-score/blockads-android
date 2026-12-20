@@ -28,6 +28,35 @@ class LocalCrashCaptureTest {
     }
 
     @Test
+    fun `scrubText preserves timestamps and C++ qualifiers while redacting ipv6 variants`() {
+        val preserved = listOf(
+            "2026-12-20 20:54:31.897 +0800",
+            "12-20 08:15:09.447",
+            "LayerState::merge",
+            "Foo::1",
+        )
+        preserved.forEach { sample ->
+            assertEquals("Expected preserved: $sample", sample, LocalCrashCapture.scrubText(sample))
+        }
+
+        val ipv6Samples = listOf(
+            "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+            "2001:0db8:85a3::8a2e:0370:7334",
+            "2606:4700:3030::6815:1001",
+            "fe80::1",
+            "::1",
+            "2001:db8::",
+        )
+        ipv6Samples.forEach { addr ->
+            assertEquals(
+                "Expected redacted: $addr",
+                "addr=<ipv6> end",
+                LocalCrashCapture.scrubText("addr=$addr end"),
+            )
+        }
+    }
+
+    @Test
     fun `truncateStackTrace caps line count and character length`() {
         val manyLines = (1..80).joinToString("\n") { "at com.example.Class.method$it(File.kt:$it)" }
         val truncatedLines = LocalCrashCapture.truncateStackTrace(manyLines)
