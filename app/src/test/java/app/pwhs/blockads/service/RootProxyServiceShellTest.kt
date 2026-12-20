@@ -30,6 +30,7 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -84,12 +85,23 @@ class RootProxyServiceShellTest {
         every { safeSearchEnabled } returns flowOf(false)
         every { youtubeRestrictedMode } returns flowOf(false)
         every { dnsResponseType } returns flowOf("NXDOMAIN")
+        every { dnsProviderId } returns flowOf("cloudflare")
+        every { preferredIPType } returns flowOf(AppPreferences.PREFERRED_IP_AUTO)
+        every { blockDohBypass } returns flowOf(false)
+        every { useSystemDnsOnTrustedEnabled } returns flowOf(false)
+        every { trustedSsids } returns flowOf(emptySet())
+        every { appLanguage } returns flowOf("en")
         every { firewallEnabled } answers { flowOf(this@RootProxyServiceShellTest.firewallEnabled) }
         every { httpsFilteringEnabled } returns flowOf(false)
         coEvery { getWhitelistedAppsSnapshot() } answers { whitelist }
+        coEvery { getBlockDohBypassSnapshot() } returns false
+        coEvery { getFilterHttp3Snapshot() } returns true
+        coEvery { getSelectedBrowsersOrNullSnapshot() } returns null
+        coEvery { getUseSystemDnsOnTrustedEnabledSnapshot() } returns false
     }
     private val filterRepo: FilterListRepository = mockk(relaxed = true) {
         coEvery { loadAllEnabledFilters() } returns Result.success(10)
+        every { domainCountFlow } returns MutableStateFlow(0)
     }
     private lateinit var controller: ServiceController<RootProxyService>
 
@@ -413,5 +425,76 @@ class RootProxyServiceShellTest {
         assertEquals(IptablesManager.teardownCommands(), lastBatch)
         assertTrue(lastBatch.contains("iptables -w -t filter -X BLOCKADS_FIREWALL 2>/dev/null"))
         assertTrue(lastBatch.contains("ip6tables -w -t filter -X BLOCKADS_FIREWALL 2>/dev/null"))
+    }
+
+    @Test
+    fun `start applies preferredIPType and blockDohBypass to engine`() {
+        every { prefs.preferredIPType } returns flowOf(AppPreferences.PREFERRED_IP_IPV4)
+        coEvery { prefs.getBlockDohBypassSnapshot() } returns true
+
+        startRunning()
+
+        verify { engine.setPreferredIPType(AppPreferences.PREFERRED_IP_IPV4) }
+        verify { engine.setDoHBlocklistFromFd(any(), any(), any()) }
+    }
+
+    @Test
+    fun `start configures PLAIN system DNS when dnsProviderId is system`() {
+        every { prefs.dnsProviderId } returns flowOf("system")
+        every { prefs.dnsProtocol } returns flowOf(DnsProtocol.DOH)
+        every { prefs.dohUrl } returns flowOf("https://cloudflare-dns.com/dns-query")
+
+        startRunning()
+
+        verify { engine.setDNS("PLAIN", any(), any(), "https://cloudflare-dns.com/dns-query") }
+    }
+
+    @Test
+    fun `start with httpsFiltering uses selectedBrowsers and skips QUIC reject when filterHttp3 is false`() {
+        installApp("com.custom.browser", 10420)
+        every { prefs.httpsFilteringEnabled } returns flowOf(true)
+        coEvery { prefs.getFilterHttp3Snapshot() } returns false
+        coEvery { prefs.getSelectedBrowsersOrNullSnapshot() } returns setOf("com.custom.browser")
+
+        startRunning()
+
+        verify { engine.setMitmAllowedUIDs("10420") }
+        verify { engine.setFilterHttp3(false) }
+        assertTrue(
+            shell.commands.any {
+                it.contains("BLOCKADS_HTTP") && it.contains("--uid-owner 10420") && it.contains("--dport 443 -j REDIRECT")
+            }
+        )
+        assertTrue(
+            shell.commands.none {
+                it.contains("-A BLOCKADS_HTTP_FILTER") ||
+                    (it.contains("--uid-owner 10420") && it.contains("-p udp --dport 443 -j REJECT"))
+            }
+        )
+    }
+
+    @Test
+    fun `live watchers update blockDohBypass and preferredIPType while running`() {
+        val dohFlow = MutableStateFlow(false)
+        val ipFlow = MutableStateFlow(AppPreferences.PREFERRED_IP_AUTO)
+        every { prefs.blockDohBypass } returns dohFlow
+        every { prefs.preferredIPType } returns ipFlow
+        coEvery { prefs.getBlockDohBypassSnapshot() } returns false
+
+        startRunning()
+        awaitTrue(message = "live watchers subscribed") {
+            dohFlow.subscriptionCount.value > 0 && ipFlow.subscriptionCount.value > 0
+        }
+
+        dohFlow.value = true
+        ipFlow.value = AppPreferences.PREFERRED_IP_IPV4
+
+        awaitTrue(message = "live engine updates applied") {
+            runCatching {
+                verify { engine.setDoHBlocklistFromFd(any(), any(), any()) }
+                verify { engine.setPreferredIPType(AppPreferences.PREFERRED_IP_IPV4) }
+                true
+            }.getOrDefault(false)
+        }
     }
 }

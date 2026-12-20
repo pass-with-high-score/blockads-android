@@ -125,6 +125,7 @@ object IptablesManager {
         browserUids: Collection<Int> = emptyList(),
         ipv6TproxyActive: Boolean = false,
         ipv4TproxyActive: Boolean = false,
+        blockQuic: Boolean = true,
     ): Boolean {
         val uid = context.applicationInfo.uid
         val targetBlockedUids = filterBlockedUids(uid, blockedUids)
@@ -194,6 +195,7 @@ object IptablesManager {
             httpsFiltering = httpsFiltering,
             browserUids = browserUids,
             includeDnsRedirect = !ipv4TproxyOk,
+            blockQuic = blockQuic,
         )
 
         var ipv4Success = true
@@ -259,6 +261,7 @@ object IptablesManager {
             httpsFiltering = httpsFiltering,
             browserUids = browserUids,
             includeDnsRedirect = !ipv6TproxyOk,
+            blockQuic = blockQuic,
         )
 
         for (cmd in ipv6Commands) {
@@ -487,6 +490,7 @@ object IptablesManager {
         httpsFiltering: Boolean = false,
         browserUids: Collection<Int> = emptyList(),
         includeDnsRedirect: Boolean = true,
+        blockQuic: Boolean = true,
     ): List<String> = buildList {
         if (includeDnsRedirect) {
             // Create chain (may fail if leftover — that's OK)
@@ -517,16 +521,18 @@ object IptablesManager {
             }
             add("iptables -w -t nat -A OUTPUT -j $CHAIN_HTTP")
 
-            // Dedicated filter chain for rejecting QUIC (UDP 443) so teardown removes every rule cleanly.
-            add("iptables -w -t filter -N $CHAIN_HTTP_FILTER 2>/dev/null || true")
-            add("iptables -w -t filter -A $CHAIN_HTTP_FILTER -m owner --uid-owner $uid -j RETURN")
-            for (wUid in whitelistUids) {
-                add("iptables -w -t filter -A $CHAIN_HTTP_FILTER -m owner --uid-owner $wUid -j RETURN")
+            if (blockQuic) {
+                // Dedicated filter chain for rejecting QUIC (UDP 443) so teardown removes every rule cleanly.
+                add("iptables -w -t filter -N $CHAIN_HTTP_FILTER 2>/dev/null || true")
+                add("iptables -w -t filter -A $CHAIN_HTTP_FILTER -m owner --uid-owner $uid -j RETURN")
+                for (wUid in whitelistUids) {
+                    add("iptables -w -t filter -A $CHAIN_HTTP_FILTER -m owner --uid-owner $wUid -j RETURN")
+                }
+                for (bUid in browserUids) {
+                    add("iptables -w -t filter -A $CHAIN_HTTP_FILTER -m owner --uid-owner $bUid -p udp --dport 443 -j REJECT")
+                }
+                add("iptables -w -t filter -A OUTPUT -j $CHAIN_HTTP_FILTER")
             }
-            for (bUid in browserUids) {
-                add("iptables -w -t filter -A $CHAIN_HTTP_FILTER -m owner --uid-owner $bUid -p udp --dport 443 -j REJECT")
-            }
-            add("iptables -w -t filter -A OUTPUT -j $CHAIN_HTTP_FILTER")
         }
 
         if (blockDoT) {
@@ -551,6 +557,7 @@ object IptablesManager {
         httpsFiltering: Boolean = false,
         browserUids: Collection<Int> = emptyList(),
         includeDnsRedirect: Boolean = true,
+        blockQuic: Boolean = true,
     ): List<String> = buildList {
         if (includeDnsRedirect) {
             add("ip6tables -w -t nat -N $CHAIN 2>/dev/null || true")
@@ -581,7 +588,9 @@ object IptablesManager {
             }
             for (bUid in browserUids) {
                 add("ip6tables -w -t filter -A $CHAIN_HTTP_V6 -m owner --uid-owner $bUid -p tcp -m multiport --dports 80,443 -j REJECT --reject-with tcp-reset")
-                add("ip6tables -w -t filter -A $CHAIN_HTTP_V6 -m owner --uid-owner $bUid -p udp --dport 443 -j REJECT --reject-with icmp6-port-unreachable")
+                if (blockQuic) {
+                    add("ip6tables -w -t filter -A $CHAIN_HTTP_V6 -m owner --uid-owner $bUid -p udp --dport 443 -j REJECT --reject-with icmp6-port-unreachable")
+                }
             }
             add("ip6tables -w -t filter -A OUTPUT -j $CHAIN_HTTP_V6")
         }
