@@ -140,4 +140,35 @@ class AppNameResolverTest {
         assertNull(resolver.findUidInProcFile(empty.path, "0035"))
         assertNull(resolver.findUidInProcFile(File(tempFolder.root, "missing").path, "0035"))
     }
+
+    @Test
+    fun `cross-user SecurityException falls back to appId without throwing`() {
+        val pm = mockk<android.content.pm.PackageManager> {
+            every { getPackagesForUid(15210123) } throws SecurityException("access user 152 denied")
+            every { getPackagesForUid(10123) } returns arrayOf("com.example.dual")
+            every { getApplicationInfo("com.example.dual", 0) } returns ApplicationInfo().apply {
+                packageName = "com.example.dual"
+                uid = 10123
+                nonLocalizedLabel = "Dual App"
+            }
+            every { getApplicationLabel(any()) } returns "Dual App"
+        }
+        val r = AppNameResolver(object : ContextWrapper(context) {
+            override fun getPackageManager(): android.content.pm.PackageManager = pm
+        })
+        assertEquals("com.example.dual", r.getPackageNameForUid(15210123))
+        assertEquals("Dual App", r.getAppNameForUid(15210123))
+    }
+
+    @Test
+    fun `cross-user and fallback SecurityException both return empty string without throwing`() {
+        val pm = mockk<android.content.pm.PackageManager> {
+            every { getPackagesForUid(any()) } throws SecurityException("denied")
+        }
+        val r = AppNameResolver(object : ContextWrapper(context) {
+            override fun getPackageManager(): android.content.pm.PackageManager = pm
+        })
+        assertEquals("", r.getPackageNameForUid(15210123))
+        assertEquals("", r.getAppNameForUid(15210123))
+    }
 }

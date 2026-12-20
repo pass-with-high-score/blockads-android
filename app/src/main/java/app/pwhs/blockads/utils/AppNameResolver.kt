@@ -226,12 +226,12 @@ class AppNameResolver(private val context: Context) {
 
     private fun packagesForUid(uid: Int): Array<String>? {
         val pm = context.packageManager
-        return pm.getPackagesForUid(uid)?.takeIf { it.isNotEmpty() }
-            ?: if (uid >= 100_000) {
-                pm.getPackagesForUid(uid % 100_000)?.takeIf { it.isNotEmpty() }
-            } else {
-                null
-            }
+        val direct = runCatching { pm.getPackagesForUid(uid) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        if (direct != null) return direct
+        if (uid >= 100_000) {
+            return runCatching { pm.getPackagesForUid(uid % 100_000) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        }
+        return null
     }
 
     internal fun getAppNameForUid(uid: Int): String {

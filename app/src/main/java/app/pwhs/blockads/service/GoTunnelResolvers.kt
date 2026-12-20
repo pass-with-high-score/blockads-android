@@ -90,19 +90,16 @@ internal object GoTunnelResolvers {
 
     fun setupAppUidResolver(context: Context, engine: Engine) {
         engine.setAppUidResolver(tunnel.AppUidResolver { uid ->
-            try {
-                val uidInt = uid.toInt()
-                // Fallback to appId (uid % 100_000) for Secure Folder / Private Space / Work Profile UIDs.
-                context.packageManager.getPackagesForUid(uidInt)?.firstOrNull()
-                    ?: (if (uidInt >= 100_000) {
-                        context.packageManager.getPackagesForUid(uidInt % 100_000)?.firstOrNull()
-                    } else {
-                        null
-                    })
-                    ?: ""
-            } catch (e: Exception) {
-                ""
-            }
+            val uidInt = uid.toInt()
+            val pm = context.packageManager
+            // Guard each lookup separately so cross-user SecurityException falls back to appId.
+            runCatching { pm.getPackagesForUid(uidInt) }.getOrNull()?.firstOrNull()
+                ?: if (uidInt >= 100_000) {
+                    runCatching { pm.getPackagesForUid(uidInt % 100_000) }.getOrNull()?.firstOrNull()
+                } else {
+                    null
+                }
+                ?: ""
         })
     }
 
