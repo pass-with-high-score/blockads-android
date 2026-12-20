@@ -594,4 +594,6 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">使用 WireGuard 配置的 DNS</string>
     <string name="use_wireguard_dns_description">关闭：使用 BlockAds DNS。开启：使用 WireGuard 或 AmneziaWG 配置中指定的 DNS 服务器。</string>
+    <string name="settings_search_hint">搜索设置…</string>
+    <string name="settings_search_empty">未找到与“%1$s”相关的设置</string>
 </resources>

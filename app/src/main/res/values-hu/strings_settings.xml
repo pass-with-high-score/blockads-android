@@ -616,4 +616,6 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">WireGuard-konfiguráció DNS-ének használata</string>
     <string name="use_wireguard_dns_description">Ki: a BlockAds DNS-t használja. Be: a WireGuard- vagy AmneziaWG-profilban megadott DNS-szervereket használja.</string>
+    <string name="settings_search_hint">Beállítások keresése…</string>
+    <string name="settings_search_empty">Nincs találat erre a beállításra: „%1$s”</string>
 </resources>

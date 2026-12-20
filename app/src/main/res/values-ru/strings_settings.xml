@@ -594,4 +594,6 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">Использовать DNS из конфига WireGuard</string>
     <string name="use_wireguard_dns_description">Выкл.: используется BlockAds DNS. Вкл.: используются серверы DNS, указанные в профиле WireGuard или AmneziaWG.</string>
+    <string name="settings_search_hint">Поиск в настройках…</string>
+    <string name="settings_search_empty">Настройки по запросу «%1$s» не найдены</string>
 </resources>

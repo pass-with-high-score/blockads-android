@@ -15,6 +15,8 @@
     <string name="about_no_data">🔒 This app does not collect any personal data</string>
     <string name="settings_language">Language</string>
     <string name="settings_title">Settings</string>
+    <string name="settings_search_hint">Search settings…</string>
+    <string name="settings_search_empty">No settings found for \"%1$s\"</string>
     <string name="settings_category_protection">Protection</string>
     <string name="settings_category_protection_desc">DNS server, protocol, auto-reconnect</string>
     <string name="settings_category_advanced">Advanced &amp; Proxy</string>

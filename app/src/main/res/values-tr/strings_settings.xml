@@ -595,4 +595,6 @@ Veri toplama yok. İzleme yok.&quot;</string>
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">WireGuard yapılandırma DNS\'ini kullan</string>
     <string name="use_wireguard_dns_description">Kapalı: BlockAds DNS kullanır. Açık: WireGuard veya AmneziaWG profilinizde belirtilen DNS sunucularını kullanır.</string>
+    <string name="settings_search_hint">Ayarlarda ara…</string>
+    <string name="settings_search_empty">\"%1$s\" için ayar bulunamadı</string>
 </resources>

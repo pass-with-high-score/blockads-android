@@ -594,4 +594,6 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">השתמש ב-DNS של תצורת WireGuard</string>
     <string name="use_wireguard_dns_description">כבוי: משתמש ב-DNS של BlockAds. פועל: משתמש בשרתי ה-DNS המוגדרים בפרופיל WireGuard או AmneziaWG שלך.</string>
+    <string name="settings_search_hint">חיפוש בהגדרות…</string>
+    <string name="settings_search_empty">לא נמצאו הגדרות עבור \"%1$s\"</string>
 </resources>

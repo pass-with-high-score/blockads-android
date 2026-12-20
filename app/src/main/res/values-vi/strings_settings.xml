@@ -617,5 +617,7 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">Dùng DNS của cấu hình WireGuard</string>
     <string name="use_wireguard_dns_description">Tắt: dùng DNS đã chọn trong BlockAds. Bật: dùng máy chủ DNS ghi trong cấu hình WireGuard hoặc AmneziaWG.</string>
+    <string name="settings_search_hint">Tìm kiếm cài đặt…</string>
+    <string name="settings_search_empty">Không tìm thấy cài đặt cho \"%1$s\"</string>
 </resources>
 

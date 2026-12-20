@@ -594,4 +594,6 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">Gunakan DNS konfigurasi WireGuard</string>
     <string name="use_wireguard_dns_description">Nonaktif: menggunakan DNS BlockAds. Aktif: menggunakan server DNS yang ditentukan di dalam profil WireGuard atau AmneziaWG Anda.</string>
+    <string name="settings_search_hint">Cari pengaturan…</string>
+    <string name="settings_search_empty">Tidak ada pengaturan yang ditemukan untuk \"%1$s\"</string>
 </resources>

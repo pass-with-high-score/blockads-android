@@ -595,4 +595,6 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">استخدام DNS ملف WireGuard</string>
     <string name="use_wireguard_dns_description">إيقاف: يستخدم DNS الخاص بـ BlockAds. تشغيل: يستخدم خوادم DNS المحددة داخل ملف WireGuard أو AmneziaWG.</string>
+    <string name="settings_search_hint">البحث في الإعدادات…</string>
+    <string name="settings_search_empty">لم يتم العثور على إعدادات لـ \"%1$s\"</string>
 </resources>

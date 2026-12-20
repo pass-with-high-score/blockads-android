@@ -594,4 +594,6 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">WireGuard конфигурациясының DNS пайдалану</string>
     <string name="use_wireguard_dns_description">Өшірулі: BlockAds DNS пайдаланады. Қосулы: WireGuard немесе AmneziaWG профилінде көрсетілген DNS серверлерін пайдаланады.</string>
+    <string name="settings_search_hint">Баптауларды іздеу…</string>
+    <string name="settings_search_empty">\"%1$s\" бойынша баптау табылмады</string>
 </resources>

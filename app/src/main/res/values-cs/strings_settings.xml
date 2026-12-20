@@ -594,4 +594,6 @@
     <string name="proxy_transport_ws">WebSocket</string>
     <string name="use_wireguard_dns_title">Použít DNS z konfigurace WireGuard</string>
     <string name="use_wireguard_dns_description">Vypnuto: používá BlockAds DNS. Zapnuto: používá servery DNS uvedené ve vašem profilu WireGuard nebo AmneziaWG.</string>
+    <string name="settings_search_hint">Hledat v nastavení…</string>
+    <string name="settings_search_empty">Žádné nastavení nenalezeno pro „%1$s“</string>
 </resources>
