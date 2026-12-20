@@ -455,52 +455,10 @@ func (e *Engine) checkDomainBlockedWithReason(host string) (bool, string) {
 	}
 
 	// ── Security & Ad tries (Bloom pre-filter → Mmap Trie) ──
-	e.mu.Lock()
-	secBlooms := e.secBlooms
-	secTries := e.secTries
-	secTrieIDs := e.secTrieIDs
-	adBlooms := e.adBlooms
-	adTries := e.adTries
-	adTrieIDs := e.adTrieIDs
-	e.mu.Unlock()
-
 	var matchedIDs []string
-	for i, secTrie := range secTries {
-		if secTrie == nil {
-			continue
-		}
-		var secBloom *BloomFilter
-		if i < len(secBlooms) {
-			secBloom = secBlooms[i]
-		}
-		if secBloom == nil || secBloom.MightContainDomainOrParent(host) {
-			if secTrie.ContainsOrParent(host) {
-				id := "security"
-				if i < len(secTrieIDs) {
-					id = secTrieIDs[i]
-				}
-				matchedIDs = append(matchedIDs, id)
-			}
-		}
-	}
-
-	for i, adTrie := range adTries {
-		if adTrie == nil {
-			continue
-		}
-		var adBloom *BloomFilter
-		if i < len(adBlooms) {
-			adBloom = adBlooms[i]
-		}
-		if adBloom == nil || adBloom.MightContainDomainOrParent(host) {
-			if adTrie.ContainsOrParent(host) {
-				id := "filter_list"
-				if i < len(adTrieIDs) {
-					id = adTrieIDs[i]
-				}
-				matchedIDs = append(matchedIDs, id)
-			}
-		}
+	if snap := e.acquireFilters(); snap != nil {
+		matchedIDs = snap.matchDomain(host)
+		snap.release()
 	}
 
 	if len(matchedIDs) > 0 {

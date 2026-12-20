@@ -177,57 +177,11 @@ func (e *Engine) handleDNSQuery(queryInfo *DNSQueryInfo) {
 	//
 	// This eliminates trie traversal for ~90%+ of clean queries.
 
-	// Snapshot tries under lock to avoid use-after-free when Stop() closes them.
-	e.mu.Lock()
-	secBlooms := e.secBlooms
-	secTries := e.secTries
-	secTrieIDs := e.secTrieIDs
-	adBlooms := e.adBlooms
-	adTries := e.adTries
-	adTrieIDs := e.adTrieIDs
-	e.mu.Unlock()
-
-	// Collect ALL matching filter IDs so every filter gets attribution in statistics
+	// Hold a ref-counted filter snapshot so concurrent SetTries/Stop cannot unmap active pages.
 	var matchedIDs []string
-
-	// Security domains
-	for i, secTrie := range secTries {
-		if secTrie == nil {
-			continue
-		}
-		var secBloom *BloomFilter
-		if i < len(secBlooms) {
-			secBloom = secBlooms[i]
-		}
-		if secBloom == nil || secBloom.MightContainDomainOrParent(domain) {
-			if secTrie.ContainsOrParent(domain) {
-				id := "security"
-				if i < len(secTrieIDs) {
-					id = secTrieIDs[i]
-				}
-				matchedIDs = append(matchedIDs, id)
-			}
-		}
-	}
-
-	// Ad domains
-	for i, adTrie := range adTries {
-		if adTrie == nil {
-			continue
-		}
-		var adBloom *BloomFilter
-		if i < len(adBlooms) {
-			adBloom = adBlooms[i]
-		}
-		if adBloom == nil || adBloom.MightContainDomainOrParent(domain) {
-			if adTrie.ContainsOrParent(domain) {
-				id := "filter_list"
-				if i < len(adTrieIDs) {
-					id = adTrieIDs[i]
-				}
-				matchedIDs = append(matchedIDs, id)
-			}
-		}
+	if snap := e.acquireFilters(); snap != nil {
+		matchedIDs = snap.matchDomain(domain)
+		snap.release()
 	}
 
 	if len(matchedIDs) > 0 {

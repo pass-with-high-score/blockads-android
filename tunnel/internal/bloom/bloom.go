@@ -7,6 +7,7 @@ import (
 	"hash/fnv"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -95,13 +96,21 @@ func (b *BloomBuilder) MightContain(domain string) bool {
 	return true
 }
 
-// SaveToFile writes the bloom filter to a binary file.
+// SaveToFile writes the bloom filter atomically via sibling temp file + rename
+// so concurrent mmap readers never observe a truncated file.
 func (b *BloomBuilder) SaveToFile(path string) error {
-	f, err := os.Create(path)
+	dir := filepath.Dir(path)
+	f, err := os.CreateTemp(dir, ".bloom-*.tmp")
 	if err != nil {
-		return fmt.Errorf("failed to create bloom file: %w", err)
+		return fmt.Errorf("failed to create bloom temp file: %w", err)
 	}
-	defer f.Close()
+	tmpPath := f.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			os.Remove(tmpPath)
+		}
+	}()
 
 	header := make([]byte, bloomHeaderSize)
 	binary.BigEndian.PutUint32(header[0:4], bloomMagic)
@@ -111,11 +120,20 @@ func (b *BloomBuilder) SaveToFile(path string) error {
 	// header[20:24] = padding (zeros)
 
 	if _, err := f.Write(header); err != nil {
+		f.Close()
 		return fmt.Errorf("failed to write bloom header: %w", err)
 	}
 	if _, err := f.Write(b.bits); err != nil {
+		f.Close()
 		return fmt.Errorf("failed to write bloom bits: %w", err)
 	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("failed to close bloom temp file: %w", err)
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		return fmt.Errorf("failed to rename bloom temp file: %w", err)
+	}
+	cleanup = false
 	return nil
 }
 

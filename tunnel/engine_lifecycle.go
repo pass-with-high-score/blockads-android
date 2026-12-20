@@ -201,35 +201,8 @@ func (e *Engine) Stop() {
 	mitmQuerySeen.Clear()
 	flowFirewallCache.Clear()
 
-	for _, t := range e.adTries {
-		if t != nil {
-			t.Close()
-		}
-	}
-	e.adTries = nil
-	e.adTrieIDs = nil
-
-	for _, t := range e.secTries {
-		if t != nil {
-			t.Close()
-		}
-	}
-	e.secTries = nil
-	e.secTrieIDs = nil
-
-	for _, bf := range e.adBlooms {
-		if bf != nil {
-			bf.Close()
-		}
-	}
-	e.adBlooms = nil
-
-	for _, bf := range e.secBlooms {
-		if bf != nil {
-			bf.Close()
-		}
-	}
-	e.secBlooms = nil
+	oldFilters := e.filters
+	e.filters = nil
 
 	oldUdp := e.standaloneUdp
 	e.standaloneUdp = nil
@@ -256,6 +229,10 @@ func (e *Engine) Stop() {
 	e.standaloneUidTcp = nil
 
 	e.mu.Unlock()
+
+	if oldFilters != nil {
+		oldFilters.release()
+	}
 
 	if oldUdp != nil {
 		oldUdp.Shutdown()

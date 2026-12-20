@@ -251,53 +251,10 @@ func (e *Engine) serveDNSWithUID(w dns.ResponseWriter, r *dns.Msg, appOverride s
 	}
 
 	// 3. Fast Native Go Tries (Security then Ads)
-	e.mu.Lock()
-	secBlooms := e.secBlooms
-	secTries := e.secTries
-	secTrieIDs := e.secTrieIDs
-	adBlooms := e.adBlooms
-	adTries := e.adTries
-	adTrieIDs := e.adTrieIDs
-	e.mu.Unlock()
-
 	var matchedIDs []string
-
-	for i, secTrie := range secTries {
-		if secTrie == nil {
-			continue
-		}
-		var secBloom *BloomFilter
-		if i < len(secBlooms) {
-			secBloom = secBlooms[i]
-		}
-		if secBloom == nil || secBloom.MightContainDomainOrParent(domain) {
-			if secTrie.ContainsOrParent(domain) {
-				id := "security"
-				if i < len(secTrieIDs) {
-					id = secTrieIDs[i]
-				}
-				matchedIDs = append(matchedIDs, id)
-			}
-		}
-	}
-
-	for i, adTrie := range adTries {
-		if adTrie == nil {
-			continue
-		}
-		var adBloom *BloomFilter
-		if i < len(adBlooms) {
-			adBloom = adBlooms[i]
-		}
-		if adBloom == nil || adBloom.MightContainDomainOrParent(domain) {
-			if adTrie.ContainsOrParent(domain) {
-				id := "filter_list"
-				if i < len(adTrieIDs) {
-					id = adTrieIDs[i]
-				}
-				matchedIDs = append(matchedIDs, id)
-			}
-		}
+	if snap := e.acquireFilters(); snap != nil {
+		matchedIDs = snap.matchDomain(domain)
+		snap.release()
 	}
 
 	if len(matchedIDs) > 0 {

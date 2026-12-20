@@ -347,11 +347,18 @@ func (n *trieBuilderNode) saveToFile(path string) error {
 		}
 	}
 
-	f, err := os.Create(path)
+	dir := filepath.Dir(path)
+	f, err := os.CreateTemp(dir, ".trie-*.tmp")
 	if err != nil {
-		return fmt.Errorf("create trie file: %w", err)
+		return fmt.Errorf("create trie temp file: %w", err)
 	}
-	defer f.Close()
+	tmpPath := f.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			os.Remove(tmpPath)
+		}
+	}()
 
 	header := make([]byte, headerSize)
 	binary.BigEndian.PutUint32(header[0:4], trieMagic)
@@ -359,6 +366,7 @@ func (n *trieBuilderNode) saveToFile(path string) error {
 	binary.BigEndian.PutUint32(header[8:12], uint32(nodeCount))
 	binary.BigEndian.PutUint32(header[12:16], uint32(domainCount))
 	if _, err := f.Write(header); err != nil {
+		f.Close()
 		return err
 	}
 
@@ -367,28 +375,43 @@ func (n *trieBuilderNode) saveToFile(path string) error {
 		node := queue2[0]
 		queue2 = queue2[1:]
 
+		var termByte [1]byte
 		if node.isTerminal {
-			f.Write([]byte{1})
-		} else {
-			f.Write([]byte{0})
+			termByte[0] = 1
+		}
+		if _, err := f.Write(termByte[:]); err != nil {
+			f.Close()
+			return err
 		}
 
 		sortedLabels := sortedKeys(node.children)
 		countBuf := make([]byte, 4)
 		binary.BigEndian.PutUint32(countBuf, uint32(len(sortedLabels)))
-		f.Write(countBuf)
+		if _, err := f.Write(countBuf); err != nil {
+			f.Close()
+			return err
+		}
 
 		for _, label := range sortedLabels {
 			child := node.children[label]
 
 			lenBuf := make([]byte, 2)
 			binary.BigEndian.PutUint16(lenBuf, uint16(len(label)))
-			f.Write(lenBuf)
-			f.Write([]byte(label))
+			if _, err := f.Write(lenBuf); err != nil {
+				f.Close()
+				return err
+			}
+			if _, err := f.Write([]byte(label)); err != nil {
+				f.Close()
+				return err
+			}
 
 			offBuf := make([]byte, 4)
 			binary.BigEndian.PutUint32(offBuf, uint32(offsets[child]))
-			f.Write(offBuf)
+			if _, err := f.Write(offBuf); err != nil {
+				f.Close()
+				return err
+			}
 		}
 
 		for _, label := range sortedLabels {
@@ -396,6 +419,13 @@ func (n *trieBuilderNode) saveToFile(path string) error {
 		}
 	}
 
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("close trie temp file: %w", err)
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		return fmt.Errorf("rename trie temp file: %w", err)
+	}
+	cleanup = false
 	return nil
 }
 

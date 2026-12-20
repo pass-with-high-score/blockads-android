@@ -325,6 +325,7 @@ type ScriptletRule = internal/scriptlet.Rule
 	field ScriptletRule.IsException bool
 var ServeLocalAsset func(req *net/http.Request) *net/http.Response
 var SetCosmeticCSS func(css string)
+func SetCrashOutput(path string) error
 func SetModulesConfigJSON(jsonStr string) error
 var SetRuleManifestJSON func(jsonStr string) error
 var SetScriptletStore func(s *internal/scriptlet.Store)
