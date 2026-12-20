@@ -13,9 +13,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
-import app.pwhs.blockads.ui.common.SupportErrorInfo
-import app.pwhs.blockads.ui.component.ErrorSupportBottomSheet
 import app.pwhs.blockads.ui.component.RateAppBottomSheet
+import app.pwhs.blockads.ui.settings.component.SentryFeedbackBottomSheet
+import app.pwhs.blockads.utils.FeedbackType
 import app.pwhs.blockads.utils.SupportIntentHelper
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -68,13 +68,9 @@ fun HomeRateAppPrompt(
     }
 
     if (showSupportSheet) {
-        ErrorSupportBottomSheet(
-            errorInfo = SupportErrorInfo(
-                title = stringResource(R.string.support_bottom_sheet_title),
-                message = stringResource(R.string.support_bottom_sheet_desc),
-                errorType = "USER_FEEDBACK"
-            ),
-            onDismiss = { showSupportSheet = false }
+        SentryFeedbackBottomSheet(
+            initialType = FeedbackType.GENERAL,
+            onDismiss = { showSupportSheet = false },
         )
     }
 }

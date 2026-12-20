@@ -7,9 +7,13 @@ import androidx.lifecycle.viewModelScope
 import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.ui.data.BottomBarScreen
+import app.pwhs.blockads.utils.AppIconManager
+import app.pwhs.blockads.utils.AppIconVariant
 import app.pwhs.blockads.utils.LocaleHelper
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -33,6 +37,15 @@ class AppearanceViewModel(
 
     val accentColor: StateFlow<String> = appPrefs.accentColor
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppPreferences.ACCENT_GREEN)
+
+    private val _selectedAppIcon = MutableStateFlow(AppIconManager.getActiveIcon(application))
+    val selectedAppIcon: StateFlow<AppIconVariant> = _selectedAppIcon.asStateFlow()
+
+    fun setAppIcon(variant: AppIconVariant) {
+        if (_selectedAppIcon.value == variant) return
+        AppIconManager.setActiveIcon(getApplication(), variant)
+        _selectedAppIcon.value = variant
+    }
 
     val showBottomNavLabels: StateFlow<Boolean> = appPrefs.showBottomNavLabels
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)

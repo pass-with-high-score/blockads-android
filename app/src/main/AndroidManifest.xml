@@ -41,13 +41,10 @@
 
         <activity
             android:name=".MainActivity"
+            android:enabled="true"
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Blockads">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="app.pwhs.blockads.ACTION_TOGGLE_SHORTCUT" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -98,6 +95,109 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Dynamic launcher app icon aliases -->
+        <activity-alias
+            android:name=".MainActivityDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityCyclone"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_cyclone"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_cyclone"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityWind"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_wind"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_wind"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityVortexShield"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_vortex_shield"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_vortex_shield"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityGale"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_gale"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_gale"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityDiscreet"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_discreet"
+            android:label="@string/app_icon_discreet_launcher_label"
+            android:roundIcon="@mipmap/ic_launcher_discreet"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
 
         <activity
             android:name=".ui.browser.BrowserActivity"
@@ -152,7 +252,7 @@
         <service
             android:name=".service.AdBlockTileService"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_foreground"
+            android:icon="@drawable/ic_notif_shield_active"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -175,6 +275,18 @@
         <receiver
             android:name=".widget.WidgetToggleReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".widget.BrowserWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_browser_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_browser_info" />
+        </receiver>
 
         <receiver
             android:name=".service.FirewallPromptReceiver"

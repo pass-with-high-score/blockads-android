@@ -552,6 +552,7 @@ class RootProxyService : Service() {
                 appNameResolver.startSnapshotter(serviceScope)
 
                 _state.value = VpnState.RUNNING
+                SystemUiSyncHelper.syncAll(this@RootProxyService)
                 registerNetworkCallback()
                 liveWatcherJobs.forEach { it.cancel() }
                 liveWatcherJobs = configHelper.startLiveWatchers(
@@ -621,6 +622,7 @@ class RootProxyService : Service() {
             appPrefs.setVpnEnabled(false)
             startTimestamp = 0L
             _state.value = VpnState.STOPPED
+            SystemUiSyncHelper.syncAll(this@RootProxyService)
 
             withContext(Dispatchers.Main) {
                 if (showPausedNotification) {
@@ -699,6 +701,7 @@ class RootProxyService : Service() {
             // Restart
             preserveUptimeOnRestart = true
             _state.value = VpnState.STOPPED
+            SystemUiSyncHelper.syncAll(this@RootProxyService)
             startProxy()
         }
     }
@@ -1125,7 +1128,10 @@ class RootProxyService : Service() {
         builder
             .setContentTitle(getString(R.string.vpn_notification_title))
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(
+                if (isRunning) R.drawable.ic_notif_shield_active
+                else R.drawable.ic_notif_shield_connecting
+            )
             .setOnlyAlertOnce(true)
             .setContentIntent(pendingIntent)
 
@@ -1187,7 +1193,7 @@ class RootProxyService : Service() {
         val notification = builder
             .setContentTitle(getString(R.string.vpn_paused_title))
             .setContentText(getString(R.string.vpn_paused_text))
-            .setSmallIcon(R.drawable.ic_shield_off)
+            .setSmallIcon(R.drawable.ic_notif_shield_paused)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
             .addAction(
@@ -1238,7 +1244,7 @@ class RootProxyService : Service() {
             .setContentTitle(getString(R.string.root_proxy_start_failed_title))
             .setContentText(getString(R.string.root_proxy_start_failed_text))
             .setStyle(Notification.BigTextStyle().bigText(getString(R.string.root_proxy_start_failed_text)))
-            .setSmallIcon(R.drawable.ic_shield_off)
+            .setSmallIcon(R.drawable.ic_notif_shield_error)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
             .addAction(

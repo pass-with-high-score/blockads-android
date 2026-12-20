@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.pwhs.blockads.ui.component.rememberActiveAppIcon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -129,12 +130,15 @@ fun OnboardingHeroPane(
                 label = "onboarding_hero_icon"
             ) { page ->
                 when (page) {
-                    0 -> OnboardingGlowIcon(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                        outerSize = 180.dp,
-                        innerSize = 128.dp,
-                        iconSize = 72.dp
-                    )
+                    0 -> {
+                        val activeIcon = rememberActiveAppIcon()
+                        OnboardingGlowIcon(
+                            painter = painterResource(activeIcon.fgRes),
+                            outerSize = 180.dp,
+                            innerSize = 128.dp,
+                            iconSize = 72.dp
+                        )
+                    }
 
                     1 -> OnboardingGlowIcon(
                         imageVector = Icons.Filled.VpnKey,

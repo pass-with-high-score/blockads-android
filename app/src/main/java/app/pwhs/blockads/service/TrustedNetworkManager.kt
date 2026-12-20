@@ -205,7 +205,7 @@ class TrustedNetworkManager(
                 context.getString(R.string.trusted_networks_paused_text, ssid)
             else context.getString(R.string.trusted_networks_paused_text_generic)
             val n = androidx.core.app.NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_shield_off)
+                .setSmallIcon(R.drawable.ic_notif_shield_paused)
                 .setContentTitle(context.getString(R.string.trusted_networks_paused_title))
                 .setContentText(text)
                 .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))

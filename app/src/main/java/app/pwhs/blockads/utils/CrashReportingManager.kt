@@ -1,16 +1,33 @@
 package app.pwhs.blockads.utils
 
 import android.content.Context
+import android.os.Build
 import app.pwhs.blockads.BuildConfig
+import io.sentry.Attachment
 import io.sentry.Breadcrumb
+import io.sentry.Hint
 import io.sentry.Sentry
 import io.sentry.SentryEvent
 import io.sentry.SentryLevel
 import io.sentry.SentryLogEvent
 import io.sentry.android.core.SentryAndroid
+import io.sentry.protocol.Feedback
 import io.sentry.protocol.Message
 import timber.log.Timber
 import java.io.File
+
+enum class FeedbackType(val wire: String) {
+    BUG("bug"),
+    FEATURE("feature"),
+    MISSED_AD("missed_ad"),
+    GENERAL("general"),
+}
+
+data class FeedbackBinaryAttachment(
+    val filename: String,
+    val mimeType: String,
+    val bytes: ByteArray,
+)
 
 object CrashReportingManager {
 
@@ -36,6 +53,7 @@ object CrashReportingManager {
         context: Context,
         report: PendingCrashReport,
         keepEnabled: Boolean,
+        userNote: String? = null,
     ) {
         enableSentry(context)
         try {
@@ -52,7 +70,14 @@ object CrashReportingManager {
                 setExtra("device_model", report.deviceModel)
                 setExtra("stack_trace", report.stackTrace)
             }
-            Sentry.captureEvent(event)
+            val eventId = Sentry.captureEvent(event)
+            val cleanNote = userNote?.trim().orEmpty()
+            if (cleanNote.isNotEmpty()) {
+                val feedback = Feedback(cleanNote).apply {
+                    setAssociatedEventId(eventId)
+                }
+                Sentry.captureFeedback(feedback)
+            }
             AnalyticsTracker.trackPostCrashPrompt(
                 if (keepEnabled) AnalyticsTracker.PostCrashAction.SENT_AND_ENABLED
                 else AnalyticsTracker.PostCrashAction.SENT_ONCE
@@ -60,6 +85,72 @@ object CrashReportingManager {
             Sentry.flush(3000L)
         } finally {
             if (!keepEnabled) {
+                disableSentry(context)
+            }
+        }
+    }
+
+    fun sendUserFeedback(
+        context: Context,
+        type: FeedbackType,
+        message: String,
+        category: String? = null,
+        url: String? = null,
+        contactEmail: String? = null,
+        includeDiagnostics: Boolean = true,
+        routingMode: String? = null,
+        screenshots: List<ByteArray> = emptyList(),
+        extraAttachments: List<FeedbackBinaryAttachment> = emptyList(),
+    ): Result<String> = runCatching {
+        val cleanMessage = message.trim()
+        require(cleanMessage.isNotEmpty()) { "Feedback message cannot be empty" }
+        val wasEnabled = Sentry.isEnabled()
+        if (!wasEnabled) {
+            enableSentry(context)
+        }
+        try {
+            val cleanCategory = category?.trim()?.takeIf { it.isNotEmpty() }
+            val prefix = if (cleanCategory != null) {
+                "[${type.name} · $cleanCategory]"
+            } else {
+                "[${type.name}]"
+            }
+            val formattedMessage = "$prefix\n$cleanMessage"
+            val feedback = Feedback(formattedMessage).apply {
+                contactEmail?.trim()?.takeIf { it.isNotEmpty() }?.let { this.contactEmail = it }
+                url?.trim()?.takeIf { it.isNotEmpty() }?.let { this.url = it }
+            }
+            val hint = Hint().apply {
+                screenshots.asSequence()
+                    .filter { it.isNotEmpty() }
+                    .take(4)
+                    .forEachIndexed { index, bytes ->
+                        addAttachment(Attachment(bytes, "screenshot_${index + 1}.jpg", "image/jpeg"))
+                    }
+                extraAttachments.asSequence()
+                    .filter { it.bytes.isNotEmpty() }
+                    .forEach { file ->
+                        addAttachment(Attachment(file.bytes, file.filename, file.mimeType))
+                    }
+            }
+            val feedbackId = Sentry.feedback().capture(feedback, hint) { scope ->
+                scope.setTag("feedback_type", type.wire)
+                scope.setTag("flavor", BuildConfig.FLAVOR)
+                cleanCategory?.let { scope.setTag("feedback_category", it) }
+                if (includeDiagnostics) {
+                    scope.setExtra("app_version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    scope.setExtra("android_sdk", Build.VERSION.SDK_INT.toString())
+                    scope.setExtra("device_model", "${Build.MANUFACTURER} ${Build.MODEL}")
+                    routingMode?.takeIf { it.isNotBlank() }?.let {
+                        scope.setTag("routing_mode", it)
+                        scope.setExtra("routing_mode", it)
+                    }
+                }
+            }
+            Sentry.flush(if (screenshots.isNotEmpty() || extraAttachments.isNotEmpty()) 8000L else 4000L)
+            feedbackId.toString()
+        } finally {
+            if (!wasEnabled) {
                 disableSentry(context)
             }
         }

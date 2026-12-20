@@ -175,7 +175,7 @@ class FilterUpdateWorker(
         val notification = NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(message)
-            .setSmallIcon(if (isSuccess) R.drawable.ic_check else R.drawable.ic_error)
+            .setSmallIcon(if (isSuccess) R.drawable.ic_notif_shield_active else R.drawable.ic_notif_shield_error)
             .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .apply {

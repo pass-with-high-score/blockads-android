@@ -42,6 +42,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.pwhs.blockads.ui.component.BlockAdsAppIcon
+import app.pwhs.blockads.ui.component.rememberActiveAppIcon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -125,11 +127,10 @@ fun AboutScreen(
                         .background(DarkBackground),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp),
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
+                    BlockAdsAppIcon(
+                        variant = rememberActiveAppIcon(),
+                        cornerRadius = 18.dp,
+                        modifier = Modifier.size(72.dp),
                     )
                 }
             }

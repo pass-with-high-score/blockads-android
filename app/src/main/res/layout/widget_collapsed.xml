@@ -14,8 +14,8 @@
         android:layout_height="48dp"
         android:background="@drawable/widget_toggle_off"
         android:contentDescription="@string/widget_toggle_description"
-        android:padding="10dp"
-        android:src="@drawable/ic_shortcut_shield" />
+        android:padding="11dp"
+        android:src="@drawable/ic_notif_shield_stopped" />
 
     <TextView
         android:id="@+id/widget_status"
@@ -26,7 +26,7 @@
         android:maxLines="1"
         android:text="@string/widget_unprotected"
         android:textAlignment="center"
-        android:textColor="@color/white"
+        android:textColor="@color/widget_on_surface"
         android:textSize="11sp"
         android:textStyle="bold" />
 

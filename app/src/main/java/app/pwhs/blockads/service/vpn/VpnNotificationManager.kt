@@ -154,10 +154,20 @@ class VpnNotificationManager(private val context: Context) {
             !(isConnecting && connectingPhase.isNotEmpty()) &&
             vpnStartTime > 0L
 
+        val smallIcon = when {
+            isStopping -> R.drawable.ic_notif_shield_stopped
+            isPhysicalNetworkLost -> R.drawable.ic_notif_shield_offline
+            isReconnecting ||
+                retryCount > 0 ||
+                (isConnecting && connectingPhase.isNotEmpty()) ||
+                !isRunning -> R.drawable.ic_notif_shield_connecting
+            else -> R.drawable.ic_notif_shield_active
+        }
+
         builder
             .setContentTitle(title)
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(smallIcon)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(pendingIntent)
@@ -238,7 +248,7 @@ class VpnNotificationManager(private val context: Context) {
         val notification = builder
             .setContentTitle(context.getString(R.string.vpn_paused_title))
             .setContentText(context.getString(R.string.vpn_paused_text))
-            .setSmallIcon(R.drawable.ic_shield_off)
+            .setSmallIcon(R.drawable.ic_notif_shield_paused)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
             .addAction(
@@ -287,7 +297,7 @@ class VpnNotificationManager(private val context: Context) {
         val notification = builder
             .setContentTitle(context.getString(R.string.vpn_stopped_title))
             .setContentText(context.getString(R.string.vpn_stopped_text))
-            .setSmallIcon(R.drawable.ic_shield_off)
+            .setSmallIcon(R.drawable.ic_notif_shield_stopped)
             .setOngoing(false)
             .setContentIntent(pendingIntent)
             .addAction(
@@ -336,7 +346,7 @@ class VpnNotificationManager(private val context: Context) {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
-            .setSmallIcon(R.drawable.ic_error)
+            .setSmallIcon(R.drawable.ic_notif_shield_error)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()

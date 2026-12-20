@@ -89,7 +89,7 @@ class TailscalePeerNotifier(private val context: Context) {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setContentTitle(context.getString(R.string.tailscale_peer_connected_title))
             .setContentText(context.getString(R.string.tailscale_peer_connected_text, peerName))
-            .setSmallIcon(R.drawable.ic_shield_on)
+            .setSmallIcon(R.drawable.ic_notif_shield_active)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

@@ -10,6 +10,53 @@
             android:action="app.pwhs.blockads.ACTION_TOGGLE_SHORTCUT"
             android:targetClass="app.pwhs.blockads.MainActivity"
             android:targetPackage="app.pwhs.blockads" />
-        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_browser"
+        android:shortcutId="open_browser"
+        android:shortcutLongLabel="@string/shortcut_open_browser"
+        android:shortcutShortLabel="@string/shortcut_open_browser_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="app.pwhs.blockads.MainActivity"
+            android:targetPackage="app.pwhs.blockads">
+            <extra
+                android:name="extra_shortcut_destination"
+                android:value="browser" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_logs"
+        android:shortcutId="open_logs"
+        android:shortcutLongLabel="@string/shortcut_open_logs"
+        android:shortcutShortLabel="@string/shortcut_open_logs_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="app.pwhs.blockads.MainActivity"
+            android:targetPackage="app.pwhs.blockads">
+            <extra
+                android:name="extra_shortcut_destination"
+                android:value="logs" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_proxy"
+        android:shortcutId="open_proxy_vpn"
+        android:shortcutLongLabel="@string/shortcut_open_proxy"
+        android:shortcutShortLabel="@string/shortcut_open_proxy_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="app.pwhs.blockads.MainActivity"
+            android:targetPackage="app.pwhs.blockads">
+            <extra
+                android:name="extra_shortcut_destination"
+                android:value="proxy_vpn" />
+        </intent>
     </shortcut>
 </shortcuts>

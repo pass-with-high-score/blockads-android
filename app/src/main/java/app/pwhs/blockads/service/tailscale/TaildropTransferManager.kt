@@ -368,7 +368,7 @@ class TaildropTransferManager(
         val indeterminate = task.status == TaildropTransferStatus.PREPARING || task.totalBytes <= 0L
 
         val notification = NotificationCompat.Builder(context, PROGRESS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_shield_on)
+            .setSmallIcon(R.drawable.ic_notif_shield_active)
             .setContentTitle(title)
             .setContentText(contentText)
             .setOngoing(true)
@@ -399,7 +399,7 @@ class TaildropTransferManager(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(context, TailscaleTaildropManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_shield_on)
+            .setSmallIcon(R.drawable.ic_notif_shield_active)
             .setContentTitle(title)
             .setContentText(text)
             .setAutoCancel(true)

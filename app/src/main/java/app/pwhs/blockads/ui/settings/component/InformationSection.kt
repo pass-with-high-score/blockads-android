@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ContactSupport
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -41,6 +42,7 @@ fun InformationSection(
     modifier: Modifier = Modifier,
     onNavigateToUpdates: () -> Unit = {},
     onOpenUpdateChannel: (() -> Unit)? = null,
+    onOpenSupportSheet: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val dividerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
@@ -65,6 +67,17 @@ fun InformationSection(
         )
         Spacer(modifier = Modifier.height(10.dp))
         SettingsCard {
+            SettingItem(
+                icon = Icons.AutoMirrored.Filled.ContactSupport,
+                iconTint = Color(0xFF16A34A),
+                title = stringResource(R.string.support_sheet_title),
+                desc = stringResource(R.string.support_entry_desc),
+                onClick = onOpenSupportSheet,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = dividerColor
+            )
             val updateDesc = when (updateState) {
                 is UpdateState.Checking -> stringResource(R.string.update_checking)
                 is UpdateState.Available -> stringResource(R.string.updates_version_available, (updateState as UpdateState.Available).info.versionName)

@@ -90,7 +90,7 @@ class NotificationHelper(
         val notification = NotificationCompat.Builder(context, MILESTONE_CHANNEL_ID)
             .setContentTitle(context.getString(R.string.milestone_title))
             .setContentText(context.getString(R.string.milestone_text, formattedCount))
-            .setSmallIcon(R.drawable.ic_shield_on)
+            .setSmallIcon(R.drawable.ic_notif_shield_active)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

@@ -117,4 +117,38 @@ class AdBlockWidgetProviderTest {
         assertEquals("both stats loads must run", 2, daoCalls.get())
         assertEquals("uncaught exceptions: $uncaught", emptyList<Throwable>(), uncaught.toList())
     }
+
+    @Test
+    fun `formatCompactCount formats thousands and millions cleanly`() {
+        assertEquals("0", AdBlockWidgetProvider.formatCompactCount(0))
+        assertEquals("42", AdBlockWidgetProvider.formatCompactCount(42))
+        assertEquals("12.5K", AdBlockWidgetProvider.formatCompactCount(12_500))
+        assertEquals("1.2M", AdBlockWidgetProvider.formatCompactCount(1_240_000))
+    }
+
+    @Test
+    fun `updating collapsed and medium widgets succeeds`() {
+        val manager = AppWidgetManager.getInstance(app)
+        manager.bindAppWidgetIdIfAllowed(
+            10,
+            provider,
+            Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 60)
+            },
+        )
+        manager.bindAppWidgetIdIfAllowed(
+            11,
+            provider,
+            Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 220)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 60)
+            },
+        )
+
+        awaitFinished(broadcastUpdate(10, 11))
+
+        assertEquals("only medium widget queries stats", 1, daoCalls.get())
+        assertEquals("uncaught exceptions: $uncaught", emptyList<Throwable>(), uncaught.toList())
+    }
 }

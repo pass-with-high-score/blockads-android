@@ -96,7 +96,7 @@ class DailySummaryWorker(
             .setContentText(
                 applicationContext.getString(R.string.daily_summary_text, blockedCount)
             )
-            .setSmallIcon(R.drawable.ic_shield_on)
+            .setSmallIcon(R.drawable.ic_notif_shield_active)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

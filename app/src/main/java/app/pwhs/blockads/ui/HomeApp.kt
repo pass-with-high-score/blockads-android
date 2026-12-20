@@ -51,6 +51,8 @@ import app.pwhs.blockads.ui.browser.BrowserScreen
 import app.pwhs.blockads.ui.browser.elementrules.ElementRulesScreen
 import app.pwhs.blockads.ui.data.BottomBarScreen
 import app.pwhs.blockads.ui.data.BrowserKey
+import app.pwhs.blockads.ui.data.DeepLinkNavigator
+import app.pwhs.blockads.ui.data.DeepLinkTarget
 import app.pwhs.blockads.ui.data.ElementRulesKey
 import app.pwhs.blockads.ui.data.DnsProviderKey
 import app.pwhs.blockads.ui.data.DomainRulesKey
@@ -251,6 +253,47 @@ fun HomeApp(
             currentTab = BottomBarScreen.Home
             showBottomBar = backStackFor(BottomBarScreen.Home).size <= 1
         }
+    }
+
+    val pendingDeepLink by DeepLinkNavigator.pendingTarget.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingDeepLink, bottomBarScreens) {
+        val target = pendingDeepLink ?: return@LaunchedEffect
+        when (target) {
+            DeepLinkTarget.Logs -> {
+                if (BottomBarScreen.Logs in bottomBarScreens) {
+                    currentTab = BottomBarScreen.Logs
+                    showBottomBar = logsStack.size <= 1
+                } else {
+                    currentTab = BottomBarScreen.Home
+                    if (homeStack.lastOrNull() !is LogsKey) {
+                        homeStack.add(LogsKey())
+                    }
+                    showBottomBar = false
+                }
+            }
+            DeepLinkTarget.ProxyVpn -> {
+                if (BottomBarScreen.Proxy in bottomBarScreens) {
+                    currentTab = BottomBarScreen.Proxy
+                    showBottomBar = wireguardStack.size <= 1
+                } else {
+                    currentTab = BottomBarScreen.Home
+                    if (homeStack.lastOrNull() !is ProxyVpnKey) {
+                        homeStack.add(ProxyVpnKey)
+                    }
+                    showBottomBar = false
+                }
+            }
+            is DeepLinkTarget.Browser -> {
+                currentTab = BottomBarScreen.Home
+                while (homeStack.size > 1 && homeStack.lastOrNull() is BrowserKey) {
+                    homeStack.removeLastOrNull()
+                }
+                val destKey = if (target.url.isNotBlank()) BrowserKey(target.url) else BrowserKey()
+                homeStack.add(destKey)
+                showBottomBar = false
+            }
+        }
+        DeepLinkNavigator.consume()
     }
 
     fun handleSelectTab(tab: BottomBarScreen) {
@@ -1043,18 +1086,28 @@ fun HomeApp(
     pendingCrashReport?.let { report ->
         PostCrashReportSheet(
             report = report,
-            onSendOnce = {
+            onSendOnce = { userNote ->
                 pendingCrashReport = null
                 updateScope.launch(Dispatchers.IO) {
-                    CrashReportingManager.sendOneTimeCrashReport(context, report, keepEnabled = false)
+                    CrashReportingManager.sendOneTimeCrashReport(
+                        context = context,
+                        report = report,
+                        keepEnabled = false,
+                        userNote = userNote,
+                    )
                     LocalCrashCapture.clearPending(context)
                 }
             },
-            onSendAlways = {
+            onSendAlways = { userNote ->
                 pendingCrashReport = null
                 updateScope.launch(Dispatchers.IO) {
                     appPrefs.setCrashReportingEnabled(true)
-                    CrashReportingManager.sendOneTimeCrashReport(context, report, keepEnabled = true)
+                    CrashReportingManager.sendOneTimeCrashReport(
+                        context = context,
+                        report = report,
+                        keepEnabled = true,
+                        userNote = userNote,
+                    )
                     LocalCrashCapture.clearPending(context)
                 }
             },

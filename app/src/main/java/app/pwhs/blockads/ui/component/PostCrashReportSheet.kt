@@ -29,6 +29,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,12 +55,13 @@ import app.pwhs.blockads.utils.PendingCrashReport
 @Composable
 fun PostCrashReportSheet(
     report: PendingCrashReport,
-    onSendOnce: () -> Unit,
-    onSendAlways: () -> Unit,
+    onSendOnce: (String?) -> Unit,
+    onSendAlways: (String?) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showPreview by remember { mutableStateOf(false) }
+    var userNote by remember { mutableStateOf("") }
     val previewText = remember(report) { LocalCrashCapture.formatPreview(report) }
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.78f).dp
 
@@ -154,10 +157,38 @@ fun PostCrashReportSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = stringResource(R.string.post_crash_note_label),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            OutlinedTextField(
+                value = userNote,
+                onValueChange = { userNote = it },
+                placeholder = { Text(stringResource(R.string.post_crash_note_hint)) },
+                minLines = 2,
+                maxLines = 4,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             Button(
-                onClick = onSendOnce,
+                onClick = { onSendOnce(userNote.takeIf { it.isNotBlank() }) },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -173,7 +204,7 @@ fun PostCrashReportSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             FilledTonalButton(
-                onClick = onSendAlways,
+                onClick = { onSendAlways(userNote.takeIf { it.isNotBlank() }) },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()

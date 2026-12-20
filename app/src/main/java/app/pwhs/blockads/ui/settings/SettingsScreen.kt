@@ -1,6 +1,7 @@
 package app.pwhs.blockads.ui.settings
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,9 +40,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.BuildConfig
 import app.pwhs.blockads.R
@@ -60,7 +63,12 @@ import app.pwhs.blockads.ui.dnsprovider.DnsProviderScreen
 import app.pwhs.blockads.ui.httpsfiltering.HttpsFilteringScreen
 import app.pwhs.blockads.ui.event.UiEventEffect
 import app.pwhs.blockads.ui.logs.dialog.ConfirmClearLogDialog
+import app.pwhs.blockads.ui.settings.component.AddWidgetsBottomSheet
 import app.pwhs.blockads.ui.settings.component.AdvancedSection
+import app.pwhs.blockads.ui.settings.component.SentryFeedbackBottomSheet
+import app.pwhs.blockads.ui.settings.component.SettingsTopBarActions
+import app.pwhs.blockads.ui.settings.component.SupportBottomSheet
+import app.pwhs.blockads.utils.FeedbackType
 import app.pwhs.blockads.ui.settings.component.ApplicationsSection
 import app.pwhs.blockads.ui.settings.component.CommunitySection
 import app.pwhs.blockads.ui.settings.component.ConfirmResetSettingsDialog
@@ -114,7 +122,19 @@ fun SettingsScreen(
     externalDetailPane: SettingsDetailPane? = null,
     onExternalDetailPaneConsumed: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val openDonate = {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, "https://github.com/sponsors/pass-with-high-score".toUri()),
+            )
+        }
+        Unit
+    }
     val autoReconnect by viewModel.autoReconnect.collectAsStateWithLifecycle()
+    var showWidgetsSheet by remember { mutableStateOf(false) }
+    var showSupportSheet by remember { mutableStateOf(false) }
+    var feedbackInitialType by remember { mutableStateOf<FeedbackType?>(null) }
     val autoUpdateEnabled by viewModel.autoUpdateEnabled.collectAsStateWithLifecycle()
     val autoUpdateFrequency by viewModel.autoUpdateFrequency.collectAsStateWithLifecycle()
     val autoUpdateWifiOnly by viewModel.autoUpdateWifiOnly.collectAsStateWithLifecycle()
@@ -295,7 +315,8 @@ fun SettingsScreen(
                         onNavigateToLanguage = {
                             if (isListDetail) activeDetailPane = SettingsDetailPane.APPEARANCE_LANGUAGE
                             else onNavigateToLanguage()
-                        }
+                        },
+                        onOpenWidgetsSheet = { showWidgetsSheet = true }
                     )
 
                     NotificationsSection(
@@ -346,6 +367,7 @@ fun SettingsScreen(
                             else onNavigateToAbout()
                         },
                         onNavigateToUpdates = onNavigateToUpdates,
+                        onOpenSupportSheet = { showSupportSheet = true },
                         onOpenUpdateChannel = if (isListDetail) {
                             { activeDetailPane = SettingsDetailPane.UPDATE_CHANNEL }
                         } else null
@@ -391,6 +413,12 @@ fun SettingsScreen(
                                     Text(
                                         stringResource(R.string.settings_title),
                                         fontWeight = FontWeight.Bold
+                                    )
+                                },
+                                actions = {
+                                    SettingsTopBarActions(
+                                        onOpenSupport = { showSupportSheet = true },
+                                        onDonateClick = openDonate,
                                     )
                                 },
                                 windowInsets = WindowInsets(0, 0, 0, 0),
@@ -439,6 +467,12 @@ fun SettingsScreen(
                                 Text(
                                     stringResource(R.string.settings_title),
                                     fontWeight = FontWeight.Bold
+                                )
+                            },
+                            actions = {
+                                SettingsTopBarActions(
+                                    onOpenSupport = { showSupportSheet = true },
+                                    onDonateClick = openDonate,
                                 )
                             },
                             colors = TopAppBarDefaults.topAppBarColors(
@@ -526,6 +560,24 @@ fun SettingsScreen(
                     viewModel.dismissPendingImport()
                     viewModel.importSettings(inspection.uri, categories)
                 }
+            )
+        }
+
+        if (showWidgetsSheet) {
+            AddWidgetsBottomSheet(onDismiss = { showWidgetsSheet = false })
+        }
+
+        if (showSupportSheet) {
+            SupportBottomSheet(
+                onOpenFeedback = { type -> feedbackInitialType = type },
+                onDismiss = { showSupportSheet = false },
+            )
+        }
+
+        feedbackInitialType?.let { type ->
+            SentryFeedbackBottomSheet(
+                initialType = type,
+                onDismiss = { feedbackInitialType = null },
             )
         }
     }

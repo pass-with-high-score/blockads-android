@@ -25,7 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
+import app.pwhs.blockads.ui.component.BlockAdsAppIcon
+import app.pwhs.blockads.ui.component.rememberActiveAppIcon
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,11 +87,13 @@ fun SplashScreen(
             modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
         ) {
             // App Logo
-            Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = "App Logo",
-                modifier = Modifier.size(120.dp),
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
+            val activeIcon = rememberActiveAppIcon()
+            BlockAdsAppIcon(
+                variant = activeIcon,
+                cornerRadius = 26.dp,
+                showBackground = activeIcon.bgRes != null,
+                tint = if (activeIcon.bgRes == null) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
+                modifier = Modifier.size(112.dp),
             )
 
             Spacer(modifier = Modifier.height(16.dp))

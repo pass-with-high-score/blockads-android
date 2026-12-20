@@ -65,12 +65,12 @@ class AdBlockTileServiceTest {
         ServiceStateHack.setVpn(VpnState.RUNNING)
         service().onStartListening()
         assertEquals(Tile.STATE_ACTIVE, tile.state)
-        assertEquals("Protected", tile.subtitle)
+        assertEquals("Protected • VPN", tile.subtitle)
 
         ServiceStateHack.setVpn(VpnState.STOPPED)
         ServiceStateHack.setRoot(VpnState.RUNNING)
         service().onStartListening()
-        assertEquals("Root Proxy", tile.subtitle)
+        assertEquals("Protected • Root", tile.subtitle)
     }
 
     @Test

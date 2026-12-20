@@ -25,7 +25,7 @@ class FirewallPromptNotifier(private val context: Context) {
         ensureChannel()
         val pkg = prompt.packageName
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notif_shield_active)
             .setContentTitle(context.getString(R.string.firewall_prompt_notification_title, prompt.appLabel))
             .setContentText(context.getString(R.string.firewall_prompt_notification_text, pkg))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
