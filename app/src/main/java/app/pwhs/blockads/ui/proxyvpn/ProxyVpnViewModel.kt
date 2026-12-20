@@ -383,7 +383,32 @@ class ProxyVpnViewModel(
             )
         }
 
-        // 2. WireGuard / AmneziaWG URI (wireguard://, vpn://, awg://)
+        // 2. Raw WireGuard / AmneziaWG .conf text
+        if (trimmed.contains("[Interface]", ignoreCase = true) &&
+            trimmed.contains("PrivateKey", ignoreCase = true)
+        ) {
+            return try {
+                val wgConfig = WireGuardConfigParser.parse(trimmed)
+                val baseName = if (wgConfig.isAmnezia) "AmneziaWG" else "WireGuard"
+                val endpointHost = wgConfig.peers.firstOrNull()?.endpoint
+                    ?.substringBeforeLast(":")
+                    ?.trim()
+                    ?.removeSurrounding("[", "]")
+                    ?.takeIf { it.isNotEmpty() }
+                val profileName = if (endpointHost != null) "$baseName ($endpointHost)" else baseName
+                val wgProfile = WireGuardProfile(
+                    id = WireGuardProfile.newId(),
+                    name = profileName,
+                    config = wgConfig,
+                )
+                saveImportedWgProfile(wgProfile)
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to parse raw wireguard config")
+                false
+            }
+        }
+
+        // 3. WireGuard / AmneziaWG URI (wireguard://, vpn://, awg://)
         if (trimmed.startsWith("wireguard://", ignoreCase = true) ||
             trimmed.startsWith("vpn://", ignoreCase = true) ||
             trimmed.startsWith("awg://", ignoreCase = true)) {
@@ -393,21 +418,14 @@ class ProxyVpnViewModel(
                 } else {
                     WireGuardConfigParser.parseVpnUri(trimmed)
                 }
-                val makeActive = appPrefs.getActiveWgProfileSnapshot() == null && wgProfile.configIssue == null
-                appPrefs.addOrUpdateWgProfile(wgProfile, makeActive = makeActive)
-                appPrefs.removeDuplicateWgProfiles()
-                _events.emit(ProxyVpnUiEvent.ProfileImported(wgProfile.name))
-                if (makeActive && _isProxyActive.value) {
-                    ServiceController.requestRestart(getApplication())
-                }
-                true
+                saveImportedWgProfile(wgProfile)
             } catch (e: Exception) {
                 Timber.e(e, "Failed to parse wireguard/vpn link: %s", trimmed)
                 false
             }
         }
 
-        // 3. Single proxy link (vless://, vmess://, trojan://, ss://, hysteria2://, hy2://)
+        // 4. Single proxy link (vless://, vmess://, trojan://, ss://, hysteria2://, hy2://)
         val parseResult = ProxyLinkParser.parse(trimmed)
         return parseResult.fold(
             onSuccess = { profile ->
@@ -425,6 +443,17 @@ class ProxyVpnViewModel(
                 false
             }
         )
+    }
+
+    private suspend fun saveImportedWgProfile(wgProfile: WireGuardProfile): Boolean {
+        val makeActive = appPrefs.getActiveWgProfileSnapshot() == null && wgProfile.configIssue == null
+        appPrefs.addOrUpdateWgProfile(wgProfile, makeActive = makeActive)
+        appPrefs.removeDuplicateWgProfiles()
+        _events.emit(ProxyVpnUiEvent.ProfileImported(wgProfile.name))
+        if (makeActive && _isProxyActive.value) {
+            ServiceController.requestRestart(getApplication())
+        }
+        return true
     }
 
     private fun isLikelyHttpProxyUri(raw: String): Boolean = try {

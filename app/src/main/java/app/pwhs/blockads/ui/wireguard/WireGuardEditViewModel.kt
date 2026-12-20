@@ -10,6 +10,7 @@ import app.pwhs.blockads.data.entities.WireGuardPeer
 import app.pwhs.blockads.data.entities.WireGuardProfile
 import app.pwhs.blockads.service.ServiceController
 import app.pwhs.blockads.service.vpn.VpnNotificationManager
+import app.pwhs.blockads.utils.WireGuardConfigParser
 import app.pwhs.blockads.utils.WireGuardValidators
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,12 @@ data class WireGuardEditState(
     val listenPort: String = "",
     val dns: String = "",
     val peers: List<PeerFormState> = listOf(PeerFormState()),
-)
+    val baseInterface: WireGuardInterface? = null,
+    val isNew: Boolean = false,
+) {
+    val isAmnezia: Boolean
+        get() = baseInterface?.isAmnezia == true
+}
 
 /**
  * Per-field error messages. Keys are stable identifiers used by the
@@ -83,8 +89,18 @@ class WireGuardEditViewModel(
         data class Failed(val message: String) : EditEvent()
     }
 
-    /** Load a profile into the form. Call once when the screen opens. */
-    fun load(profileId: String) {
+    /** Load a profile into the form, or initialize a blank one when [profileId] is null/blank. */
+    fun load(profileId: String?) {
+        if (profileId.isNullOrBlank()) {
+            _state.value = WireGuardEditState(
+                profileId = WireGuardProfile.newId(),
+                peers = listOf(PeerFormState(allowedIPs = "0.0.0.0/0, ::/0")),
+                isNew = true,
+            )
+            _errors.value = WireGuardEditErrors()
+            _isLoading.value = false
+            return
+        }
         viewModelScope.launch {
             _isLoading.value = true
             val profile = appPrefs.getWgProfilesSnapshot().firstOrNull { it.id == profileId }
@@ -100,23 +116,91 @@ class WireGuardEditViewModel(
         }
     }
 
-    fun setName(value: String) = _state.update { it.copy(name = value) }
-    fun setPrivateKey(value: String) = _state.update { it.copy(privateKey = value) }
-    fun setAddresses(value: String) = _state.update { it.copy(addresses = value) }
-    fun setListenPort(value: String) = _state.update { it.copy(listenPort = value) }
-    fun setDns(value: String) = _state.update { it.copy(dns = value) }
+    fun setName(value: String) {
+        _state.update { it.copy(name = value) }
+        clearError(FIELD_NAME)
+    }
+
+    fun setPrivateKey(value: String) {
+        _state.update { it.copy(privateKey = value) }
+        clearError(FIELD_PRIVATE_KEY)
+    }
+
+    fun setAddresses(value: String) {
+        _state.update { it.copy(addresses = value) }
+        clearError(FIELD_ADDRESSES)
+    }
+
+    fun setListenPort(value: String) {
+        _state.update { it.copy(listenPort = value) }
+        clearError(FIELD_LISTEN_PORT)
+    }
+
+    fun setDns(value: String) {
+        _state.update { it.copy(dns = value) }
+        clearError(FIELD_DNS)
+    }
 
     fun updatePeer(rowId: String, transform: (PeerFormState) -> PeerFormState) {
         _state.update { s ->
             s.copy(peers = s.peers.map { if (it.rowId == rowId) transform(it) else it })
         }
+        clearPeerErrors(rowId)
     }
 
     fun addPeer() = _state.update { it.copy(peers = it.peers + PeerFormState()) }
 
-    fun removePeer(rowId: String) = _state.update { s ->
-        if (s.peers.size <= 1) s
-        else s.copy(peers = s.peers.filterNot { it.rowId == rowId })
+    fun removePeer(rowId: String) {
+        _state.update { s ->
+            if (s.peers.size <= 1) s
+            else s.copy(peers = s.peers.filterNot { it.rowId == rowId })
+        }
+        clearPeerErrors(rowId)
+    }
+
+    fun applyFromConf(rawConf: String): Boolean {
+        val trimmed = rawConf.trim()
+        if (trimmed.isEmpty()) return false
+        return try {
+            val parsed = WireGuardConfigParser.parse(trimmed)
+            val current = _state.value
+            val derivedName = current.name.ifBlank {
+                val baseName = if (parsed.isAmnezia) "AmneziaWG" else "WireGuard"
+                val endpointHost = parsed.peers.firstOrNull()?.endpoint
+                    ?.substringBeforeLast(":")
+                    ?.trim()
+                    ?.removeSurrounding("[", "]")
+                    ?.takeIf { it.isNotEmpty() }
+                if (endpointHost != null) "$baseName ($endpointHost)" else baseName
+            }
+            val filled = WireGuardProfile(
+                id = current.profileId.ifBlank { WireGuardProfile.newId() },
+                name = derivedName,
+                config = parsed,
+            ).toFormState().copy(isNew = current.isNew)
+            _state.value = filled
+            _errors.value = WireGuardEditErrors(validate(filled))
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun exportConf(): String = WireGuardConfigParser.format(_state.value.toProfile().config)
+
+    private fun clearError(key: String) {
+        val current = _errors.value.map
+        if (key in current) {
+            _errors.value = WireGuardEditErrors(current - key)
+        }
+    }
+
+    private fun clearPeerErrors(rowId: String) {
+        val prefix = "peer.$rowId."
+        val current = _errors.value.map
+        if (current.keys.any { it.startsWith(prefix) }) {
+            _errors.value = WireGuardEditErrors(current.filterKeys { !it.startsWith(prefix) })
+        }
     }
 
     /**
@@ -135,7 +219,7 @@ class WireGuardEditViewModel(
 
             val updated = s.toProfile()
             val active = appPrefs.getActiveWgProfileSnapshot()
-            appPrefs.addOrUpdateWgProfile(updated)
+            appPrefs.addOrUpdateWgProfile(updated, makeActive = s.isNew && active == null)
             _events.emit(EditEvent.Saved(updated.name))
             if (active?.id == updated.id) VpnNotificationManager.cancelWireGuardConfigIssue(getApplication())
 
@@ -157,7 +241,7 @@ class WireGuardEditViewModel(
         if (addresses.isEmpty()) {
             errs[FIELD_ADDRESSES] = "At least one address is required"
         } else {
-            addresses.firstNotNullOfOrNull { WireGuardValidators.cidr(it) }
+            addresses.firstNotNullOfOrNull { WireGuardValidators.address(it) }
                 ?.let { errs[FIELD_ADDRESSES] = it }
         }
 
@@ -194,9 +278,12 @@ class WireGuardEditViewModel(
         id = profileId,
         name = name.trim(),
         config = WireGuardConfig(
-            interfaceConfig = WireGuardInterface(
+            interfaceConfig = (baseInterface ?: WireGuardInterface(
+                privateKey = "",
+                address = emptyList(),
+            )).copy(
                 privateKey = privateKey.trim(),
-                address = addresses.splitTrim(),
+                address = addresses.splitTrim().map(WireGuardValidators::normalizeAddress),
                 listenPort = listenPort.trim().toIntOrNull(),
                 dns = dns.splitTrim(),
             ),
@@ -219,6 +306,7 @@ class WireGuardEditViewModel(
         addresses = config.interfaceConfig.address.joinToString(", "),
         listenPort = config.interfaceConfig.listenPort?.toString().orEmpty(),
         dns = config.interfaceConfig.dns.joinToString(", "),
+        baseInterface = config.interfaceConfig,
         peers = config.peers.map { p ->
             PeerFormState(
                 publicKey = p.publicKey,

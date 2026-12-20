@@ -76,7 +76,7 @@ fun AddProxyNodeDialog(
                     placeholder = { Text(stringResource(R.string.proxy_node_dialog_hint)) },
                     isError = errorMessage != null,
                     minLines = 3,
-                    maxLines = 5,
+                    maxLines = 8,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )

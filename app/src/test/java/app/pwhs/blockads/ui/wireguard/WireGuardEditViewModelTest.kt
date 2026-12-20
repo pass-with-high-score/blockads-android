@@ -75,6 +75,36 @@ class WireGuardEditViewModelTest {
     }
 
     @Test
+    fun `loading null initializes a blank new profile and activates it when none active`() = runTest {
+        start(FakeWireGuardPrefs(emptyList(), activeId = null))
+        vm.load(null)
+        val s = vm.state.value
+        assertTrue(s.isNew)
+        assertTrue(s.profileId.isNotBlank())
+        assertEquals("", s.name)
+        assertEquals(1, s.peers.size)
+        assertEquals("0.0.0.0/0, ::/0", s.peers[0].allowedIPs)
+        assertTrue(vm.errors.value.isValid)
+        assertFalse(vm.isLoading.value)
+
+        vm.setName("Manual WG")
+        vm.setPrivateKey(KEY_A)
+        vm.setAddresses("10.0.0.2")
+        val rowId = s.peers[0].rowId
+        vm.updatePeer(rowId) {
+            it.copy(publicKey = KEY_B, endpoint = "vpn.example:51820")
+        }
+        vm.events.test {
+            vm.save()
+            assertEquals(EditEvent.Saved("Manual WG"), awaitItem())
+        }
+        val saved = fake.profiles.value.single()
+        assertEquals("Manual WG", saved.name)
+        assertEquals(listOf("10.0.0.2/32"), saved.config.interfaceConfig.address)
+        assertEquals(saved.id, fake.activeId.value)
+    }
+
+    @Test
     fun `loading an unknown profile reports it`() = runTest {
         start()
         vm.events.test {
@@ -122,7 +152,7 @@ class WireGuardEditViewModelTest {
     fun `malformed fields are flagged individually`() = runTest {
         start()
         vm.load("a")
-        vm.setAddresses("10.0.0.2/32, 10.0.0.3")
+        vm.setAddresses("10.0.0.2/32, 10.0.0.3/99")
         vm.setListenPort("70000")
         vm.setDns("1.1.1.1, not-an-ip")
         vm.setPrivateKey("short")
@@ -135,7 +165,7 @@ class WireGuardEditViewModelTest {
             awaitItem()
         }
         val e = vm.errors.value
-        assertEquals("Missing /prefix", e[FIELD_ADDRESSES])
+        assertEquals("Prefix out of range", e[FIELD_ADDRESSES])
         assertTrue(e[FIELD_LISTEN_PORT] != null)
         assertEquals("Invalid IP", e[FIELD_DNS])
         assertTrue(e[FIELD_PRIVATE_KEY]!!.contains("44-char"))
@@ -191,6 +221,167 @@ class WireGuardEditViewModelTest {
             awaitItem()
         }
         verify(exactly = 0) { ServiceController.requestRestart(any()) }
+    }
+
+    @Test
+    fun `bare IPv4 and IPv6 addresses save cleanly normalized to CIDR`() = runTest {
+        start()
+        vm.load("a")
+        vm.setAddresses("172.16.0.2, 2606:4700:110::2cb7")
+        vm.events.test {
+            vm.save()
+            assertEquals(EditEvent.Saved("Alpha"), awaitItem())
+        }
+        assertTrue(vm.errors.value.isValid)
+        assertEquals(
+            listOf("172.16.0.2/32", "2606:4700:110::2cb7/128"),
+            fake.profiles.value.single().config.interfaceConfig.address,
+        )
+    }
+
+    @Test
+    fun `editing and saving an AmneziaWG profile preserves all AWG fields`() = runTest {
+        val awgInterface = app.pwhs.blockads.data.entities.WireGuardInterface(
+            privateKey = KEY_A,
+            address = listOf("172.16.0.2/32"),
+            jc = 4,
+            jmin = 40,
+            jmax = 70,
+            s1 = 15,
+            s2 = 25,
+            h1 = 1001L,
+            h2 = 1002L,
+            h3 = 1003L,
+            h4 = 1004L,
+            i1 = "<b 0x1234>",
+            i2 = "<r 8>",
+            i3 = "<t>",
+            i4 = "<c>",
+            i5 = "<b 0xabcd>",
+        )
+        val awgProfile = wgProfile("awg", "WARP AWG").copy(
+            config = wgProfile("awg").config.copy(interfaceConfig = awgInterface)
+        )
+        start(FakeWireGuardPrefs(listOf(awgProfile), activeId = "awg"))
+        vm.load("awg")
+        vm.setAddresses("172.16.0.2, 2606:4700:110::2cb7")
+        vm.setDns("")
+        vm.events.test {
+            vm.save()
+            assertEquals(EditEvent.Saved("WARP AWG"), awaitItem())
+        }
+        val saved = fake.profiles.value.single()
+        assertTrue(saved.isAmnezia)
+        assertEquals(listOf("172.16.0.2/32", "2606:4700:110::2cb7/128"), saved.config.interfaceConfig.address)
+        assertEquals(emptyList<String>(), saved.config.interfaceConfig.dns)
+        assertEquals(4, saved.config.interfaceConfig.jc)
+        assertEquals(40, saved.config.interfaceConfig.jmin)
+        assertEquals(70, saved.config.interfaceConfig.jmax)
+        assertEquals(15, saved.config.interfaceConfig.s1)
+        assertEquals(25, saved.config.interfaceConfig.s2)
+        assertEquals(1001L, saved.config.interfaceConfig.h1)
+        assertEquals(1002L, saved.config.interfaceConfig.h2)
+        assertEquals(1003L, saved.config.interfaceConfig.h3)
+        assertEquals(1004L, saved.config.interfaceConfig.h4)
+        assertEquals("<b 0x1234>", saved.config.interfaceConfig.i1)
+        assertEquals("<r 8>", saved.config.interfaceConfig.i2)
+        assertEquals("<t>", saved.config.interfaceConfig.i3)
+        assertEquals("<c>", saved.config.interfaceConfig.i4)
+        assertEquals("<b 0xabcd>", saved.config.interfaceConfig.i5)
+    }
+
+    @Test
+    fun `applyFromConf fills fields, preserves AWG params, and rejects invalid text`() = runTest {
+        start(FakeWireGuardPrefs(emptyList(), activeId = null))
+        vm.load(null)
+        assertFalse(vm.applyFromConf("not a valid conf"))
+
+        val rawConf = """
+            [Interface]
+            PrivateKey = $KEY_A
+            Address = 172.16.0.2, 2606:4700:110::2cb7
+            DNS = 1.1.1.1
+            Jc = 4
+            Jmin = 40
+            Jmax = 70
+            S1 = 15
+            H1 = 1001
+
+            [Peer]
+            PublicKey = $KEY_B
+            Endpoint = 162.159.195.1:500
+            AllowedIPs = 0.0.0.0/0, ::/0
+            PersistentKeepalive = 25
+        """.trimIndent()
+
+        assertTrue(vm.applyFromConf(rawConf))
+        val s = vm.state.value
+        assertTrue(s.isNew)
+        assertTrue(s.isAmnezia)
+        assertEquals("AmneziaWG (162.159.195.1)", s.name)
+        assertEquals(KEY_A, s.privateKey)
+        assertEquals("172.16.0.2/32, 2606:4700:110::2cb7/128", s.addresses)
+        assertEquals("1.1.1.1", s.dns)
+        assertEquals(4, s.baseInterface?.jc)
+        assertEquals(1001L, s.baseInterface?.h1)
+        assertEquals(1, s.peers.size)
+        assertEquals(KEY_B, s.peers[0].publicKey)
+        assertEquals("162.159.195.1:500", s.peers[0].endpoint)
+        assertEquals("25", s.peers[0].persistentKeepalive)
+        assertTrue(vm.errors.value.isValid)
+    }
+
+    @Test
+    fun `editing a field clears its validation error`() = runTest {
+        start()
+        vm.events.test {
+            vm.save()
+            awaitItem()
+        }
+        assertTrue(vm.errors.value[FIELD_NAME] != null)
+        assertTrue(vm.errors.value[FIELD_PRIVATE_KEY] != null)
+        val rowId = vm.state.value.peers[0].rowId
+        assertTrue(vm.errors.value["peer.$rowId.publicKey"] != null)
+
+        vm.setName("Fixed Name")
+        assertNull(vm.errors.value[FIELD_NAME])
+        assertTrue(vm.errors.value[FIELD_PRIVATE_KEY] != null)
+
+        vm.setPrivateKey(KEY_A)
+        assertNull(vm.errors.value[FIELD_PRIVATE_KEY])
+
+        vm.updatePeer(rowId) { it.copy(publicKey = KEY_B) }
+        assertNull(vm.errors.value["peer.$rowId.publicKey"])
+    }
+
+    @Test
+    fun `exportConf round-trips through WireGuardConfigParser`() = runTest {
+        val awgInterface = app.pwhs.blockads.data.entities.WireGuardInterface(
+            privateKey = KEY_A,
+            address = listOf("172.16.0.2/32"),
+            dns = listOf("1.1.1.1"),
+            jc = 5,
+            s1 = 20,
+            h1 = 999L,
+            i1 = "<b 0xabcd>",
+        )
+        val awgProfile = wgProfile("awg", "WARP AWG").copy(
+            config = wgProfile("awg").config.copy(interfaceConfig = awgInterface)
+        )
+        start(FakeWireGuardPrefs(listOf(awgProfile), activeId = "awg"))
+        vm.load("awg")
+
+        val conf = vm.exportConf()
+        val reparsed = app.pwhs.blockads.utils.WireGuardConfigParser.parse(conf)
+        assertEquals(KEY_A, reparsed.interfaceConfig.privateKey)
+        assertEquals(listOf("172.16.0.2/32"), reparsed.interfaceConfig.address)
+        assertEquals(listOf("1.1.1.1"), reparsed.interfaceConfig.dns)
+        assertEquals(5, reparsed.interfaceConfig.jc)
+        assertEquals(20, reparsed.interfaceConfig.s1)
+        assertEquals(999L, reparsed.interfaceConfig.h1)
+        assertEquals("<b 0xabcd>", reparsed.interfaceConfig.i1)
+        assertEquals(KEY_B, reparsed.peers[0].publicKey)
+        assertEquals("vpn.example:51820", reparsed.peers[0].endpoint)
     }
 
     @Ignore("known bug: key validation does not trim, so a pasted key with a trailing newline or space is rejected although save trims it")

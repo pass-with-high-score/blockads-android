@@ -16,7 +16,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,16 +39,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.data.entities.ProxyProtocol
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,8 +65,14 @@ fun ProxyEditScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val copiedMsg = stringResource(R.string.proxy_link_copied)
     val savedMsgFormat = stringResource(R.string.proxy_save_success)
+
+    val readClipboard: () -> String = {
+        clipboard.nativeClipboard.primaryClip
+            ?.getItemAt(0)?.text?.toString().orEmpty()
+    }
 
     LaunchedEffect(profileId) {
         viewModel.onIntent(ProxyEditIntent.Load(profileId))
@@ -98,13 +113,16 @@ fun ProxyEditScreen(
                     }
                 },
                 actions = {
-                    if (state.shareLink.isNotEmpty()) {
+                    if (state.shareLink.isNotEmpty() || state.server.isNotBlank()) {
                         IconButton(
                             onClick = {
-                                clipboard.nativeClipboard.setPrimaryClip(
-                                    ClipData.newPlainText("proxy_link", state.shareLink)
-                                )
-                                viewModel.onIntent(ProxyEditIntent.Load(state.profileId))
+                                val link = viewModel.currentShareLink()
+                                if (link.isNotEmpty()) {
+                                    clipboard.nativeClipboard.setPrimaryClip(
+                                        ClipData.newPlainText("proxy_link", link)
+                                    )
+                                    scope.launch { snackbarHostState.showSnackbar(copiedMsg) }
+                                }
                             }
                         ) {
                             Icon(
@@ -120,6 +138,7 @@ fun ProxyEditScreen(
                         Text(
                             text = stringResource(R.string.wireguard_action_save),
                             style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -166,23 +185,40 @@ fun ProxyEditScreen(
                             .padding(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        SectionHeader(stringResource(R.string.proxy_field_protocol))
+                        if (state.isNew) {
+                            ProxyQuickImportCard(
+                                onPasteLink = {
+                                    viewModel.onIntent(ProxyEditIntent.ImportFromLink(readClipboard()))
+                                }
+                            )
+                        }
+                        SectionHeader(
+                            title = stringResource(R.string.proxy_field_protocol),
+                            icon = Icons.Default.Hub
+                        )
                         ProtocolSelector(
                             selectedProtocol = state.protocol,
                             onProtocolSelect = { viewModel.onIntent(ProxyEditIntent.SetProtocol(it)) },
                             useFlowLayout = true
                         )
 
-                        SectionHeader(stringResource(R.string.proxy_section_basic))
+                        SectionHeader(
+                            title = stringResource(R.string.proxy_section_basic),
+                            icon = Icons.Default.Dns
+                        )
                         BasicConfigCard(
                             state = state,
                             onIntent = viewModel::onIntent
                         )
 
-                        SectionHeader(stringResource(R.string.proxy_section_credentials))
+                        SectionHeader(
+                            title = stringResource(R.string.proxy_section_credentials),
+                            icon = Icons.Default.Key
+                        )
                         CredentialsCard(
                             state = state,
-                            onIntent = viewModel::onIntent
+                            onIntent = viewModel::onIntent,
+                            onReadClipboard = readClipboard
                         )
 
                         Spacer(modifier = Modifier.height(32.dp))
@@ -197,7 +233,10 @@ fun ProxyEditScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (hasTransport) {
-                            SectionHeader(stringResource(R.string.proxy_section_transport))
+                            SectionHeader(
+                                title = stringResource(R.string.proxy_section_transport),
+                                icon = Icons.Default.SwapHoriz
+                            )
                             TransportCard(
                                 state = state,
                                 onIntent = viewModel::onIntent
@@ -205,14 +244,21 @@ fun ProxyEditScreen(
                         }
 
                         if (hasTls) {
-                            SectionHeader(stringResource(R.string.proxy_section_tls))
+                            SectionHeader(
+                                title = stringResource(R.string.proxy_section_tls),
+                                icon = Icons.Default.Shield
+                            )
                             TlsRealityCard(
                                 state = state,
-                                onIntent = viewModel::onIntent
+                                onIntent = viewModel::onIntent,
+                                onReadClipboard = readClipboard
                             )
                         }
 
-                        SectionHeader(stringResource(R.string.proxy_section_advanced))
+                        SectionHeader(
+                            title = stringResource(R.string.proxy_section_advanced),
+                            icon = Icons.Default.Code
+                        )
                         RawJsonCard(
                             isRawMode = state.isRawJsonMode,
                             rawJson = state.rawJson,
@@ -230,8 +276,21 @@ fun ProxyEditScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (state.isNew) {
+                        item {
+                            ProxyQuickImportCard(
+                                onPasteLink = {
+                                    viewModel.onIntent(ProxyEditIntent.ImportFromLink(readClipboard()))
+                                }
+                            )
+                        }
+                    }
+
                     item {
-                        SectionHeader(stringResource(R.string.proxy_field_protocol))
+                        SectionHeader(
+                            title = stringResource(R.string.proxy_field_protocol),
+                            icon = Icons.Default.Hub
+                        )
                         ProtocolSelector(
                             selectedProtocol = state.protocol,
                             onProtocolSelect = { viewModel.onIntent(ProxyEditIntent.SetProtocol(it)) }
@@ -239,7 +298,10 @@ fun ProxyEditScreen(
                     }
 
                     item {
-                        SectionHeader(stringResource(R.string.proxy_section_basic))
+                        SectionHeader(
+                            title = stringResource(R.string.proxy_section_basic),
+                            icon = Icons.Default.Dns
+                        )
                         BasicConfigCard(
                             state = state,
                             onIntent = viewModel::onIntent
@@ -247,16 +309,23 @@ fun ProxyEditScreen(
                     }
 
                     item {
-                        SectionHeader(stringResource(R.string.proxy_section_credentials))
+                        SectionHeader(
+                            title = stringResource(R.string.proxy_section_credentials),
+                            icon = Icons.Default.Key
+                        )
                         CredentialsCard(
                             state = state,
-                            onIntent = viewModel::onIntent
+                            onIntent = viewModel::onIntent,
+                            onReadClipboard = readClipboard
                         )
                     }
 
                     if (hasTransport) {
                         item {
-                            SectionHeader(stringResource(R.string.proxy_section_transport))
+                            SectionHeader(
+                                title = stringResource(R.string.proxy_section_transport),
+                                icon = Icons.Default.SwapHoriz
+                            )
                             TransportCard(
                                 state = state,
                                 onIntent = viewModel::onIntent
@@ -266,16 +335,23 @@ fun ProxyEditScreen(
 
                     if (hasTls) {
                         item {
-                            SectionHeader(stringResource(R.string.proxy_section_tls))
+                            SectionHeader(
+                                title = stringResource(R.string.proxy_section_tls),
+                                icon = Icons.Default.Shield
+                            )
                             TlsRealityCard(
                                 state = state,
-                                onIntent = viewModel::onIntent
+                                onIntent = viewModel::onIntent,
+                                onReadClipboard = readClipboard
                             )
                         }
                     }
 
                     item {
-                        SectionHeader(stringResource(R.string.proxy_section_advanced))
+                        SectionHeader(
+                            title = stringResource(R.string.proxy_section_advanced),
+                            icon = Icons.Default.Code
+                        )
                         RawJsonCard(
                             isRawMode = state.isRawJsonMode,
                             rawJson = state.rawJson,

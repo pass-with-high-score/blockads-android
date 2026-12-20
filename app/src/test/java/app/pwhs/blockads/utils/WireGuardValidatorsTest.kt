@@ -134,4 +134,26 @@ class WireGuardValidatorsTest {
             WireGuardValidators::keepalive,
         )
     }
+
+    @Test
+    fun `address accepts bare IPs and CIDR and normalizes bare IPs`() {
+        check(
+            mapOf(
+                "172.16.0.2" to null,
+                "172.16.0.2/32" to null,
+                "2606:4700:110::2cb7" to null,
+                "2606:4700:110::2cb7/128" to null,
+                "" to "Empty",
+                "172.16.0.999" to "Invalid IP",
+                "172.16.0.2/33" to "Prefix out of range",
+                "not-an-ip" to "Invalid IP",
+            ),
+            WireGuardValidators::address,
+        )
+        assertEquals("172.16.0.2/32", WireGuardValidators.normalizeAddress(" 172.16.0.2 "))
+        assertEquals("172.16.0.2/24", WireGuardValidators.normalizeAddress("172.16.0.2/24"))
+        assertEquals("2606:4700:110::2cb7/128", WireGuardValidators.normalizeAddress("2606:4700:110::2cb7"))
+        assertEquals("fd00::2/64", WireGuardValidators.normalizeAddress("fd00::2/64"))
+        assertEquals("bad", WireGuardValidators.normalizeAddress("bad"))
+    }
 }

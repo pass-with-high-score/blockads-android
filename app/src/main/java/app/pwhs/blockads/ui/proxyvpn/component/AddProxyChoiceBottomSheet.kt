@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ fun AddProxyChoiceBottomSheet(
     onDismiss: () -> Unit,
     onImportLink: () -> Unit,
     onImportFile: () -> Unit,
+    onAddCustomWireGuard: () -> Unit = {},
     onAddCustom: () -> Unit,
     onOpenSubscriptions: () -> Unit,
     onOpenProtonVpn: (() -> Unit)? = null,
@@ -96,6 +98,18 @@ fun AddProxyChoiceBottomSheet(
             Spacer(modifier = Modifier.height(10.dp))
 
             ChoiceOptionCard(
+                icon = Icons.Default.VpnKey,
+                title = stringResource(R.string.proxy_add_choice_wireguard_manual),
+                desc = stringResource(R.string.proxy_add_choice_wireguard_manual_desc),
+                onClick = {
+                    onDismiss()
+                    onAddCustomWireGuard()
+                }
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            ChoiceOptionCard(
                 icon = Icons.Default.Tune,
                 title = stringResource(R.string.proxy_add_choice_custom),
                 desc = stringResource(R.string.proxy_add_choice_custom_desc),
@@ -109,8 +123,8 @@ fun AddProxyChoiceBottomSheet(
 
             ChoiceOptionCard(
                 icon = Icons.Default.RssFeed,
-                title = "Subscriptions",
-                desc = "Import and manage remote node subscription URLs",
+                title = stringResource(R.string.proxy_add_choice_subscriptions),
+                desc = stringResource(R.string.proxy_add_choice_subscriptions_desc),
                 onClick = {
                     onDismiss()
                     onOpenSubscriptions()

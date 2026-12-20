@@ -231,4 +231,13 @@ class WireGuardConfigParserTest {
         assertNull(cfg.interfaceConfig.listenPort)
         assertEquals(emptyList<String>(), cfg.peers.single().allowedIPs)
     }
+
+    @Test
+    fun `bare IPv4 and IPv6 addresses are normalized to slash 32 and slash 128`() {
+        val cfg = WireGuardConfigParser.parse(
+            "[Interface]\nPrivateKey = $privKey\nAddress = 172.16.0.2, 2606:4700:110::2cb7\n" +
+                "[Peer]\nPublicKey = $pubKey\nAllowedIPs = 0.0.0.0/0"
+        )
+        assertEquals(listOf("172.16.0.2/32", "2606:4700:110::2cb7/128"), cfg.interfaceConfig.address)
+    }
 }

@@ -270,7 +270,7 @@
     <string name="proxy_node_empty_desc">Adicione um link de nó proxy (VLESS, Trojan, Shadowsocks) para rotear o tráfego através de um proxy criptografado.</string>
     <string name="proxy_node_add_node">Adicionar nó proxy</string>
     <string name="proxy_node_dialog_title">Adicionar nó proxy / assinatura</string>
-    <string name="proxy_node_dialog_desc">Cole um link proxy (VLESS, TUIC, MASQUE, Trojan, VMess, Shadowsocks, WireGuard, AmneziaWG) ou uma URL de assinatura</string>
+    <string name="proxy_node_dialog_desc">Cole um link proxy (VLESS, TUIC, MASQUE, Trojan, VMess, Shadowsocks, WireGuard, AmneziaWG), texto .conf ou uma URL de assinatura</string>
     <string name="proxy_node_dialog_hint">vless://, tuic://, masque://, trojan://, ss://, wireguard://, vpn:// ou https://…</string>
     <string name="proxy_node_dialog_invalid">Link ou URL de assinatura inválido. Suportados: vless, tuic, masque, trojan, vmess, ss, wireguard, amnezia ou assinatura http(s)://.</string>
     <string name="proxy_ping_test_all">Testar ping</string>
@@ -308,7 +308,7 @@
     <string name="proxy_add_custom_title">Adicionar configuração personalizada</string>
     <string name="proxy_add_choice_title">Adicionar proxy</string>
     <string name="proxy_add_choice_import">Importar do link / área de transferência</string>
-    <string name="proxy_add_choice_import_desc">Cole a URL vless://, vmess://, ss://, trojan:// ou de assinatura</string>
+    <string name="proxy_add_choice_import_desc">Cole vless://, vmess://, ss://, trojan://, texto .conf WireGuard/AmneziaWG ou URL de assinatura</string>
     <string name="proxy_add_choice_custom">Configuração manual personalizada</string>
     <string name="proxy_add_choice_custom_desc">Configure VLESS, VMess, Shadowsocks, Trojan, Hysteria 2, TUIC</string>
     <string name="proxy_field_remark">Observações / Nome do perfil</string>
@@ -422,6 +422,10 @@
     <string name="rule_docs_category_app">App e Processo</string>
     <string name="proxy_add_choice_wireguard_file">Importar WireGuard (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">Importar um arquivo de configuração WireGuard ou AmneziaWG</string>
+    <string name="proxy_add_choice_wireguard_manual">Configuração manual do WireGuard</string>
+    <string name="proxy_add_choice_wireguard_manual_desc">Crie um perfil WireGuard inserindo chaves e peers</string>
+    <string name="proxy_add_choice_subscriptions">Assinaturas</string>
+    <string name="proxy_add_choice_subscriptions_desc">Importar e gerenciar URLs de assinatura de nós remotos</string>
     <string name="settings_telegram_channel">Canal no Telegram</string>
     <string name="settings_telegram_channel_desc">Acompanhe atualizações e anúncios no Telegram</string>
     <string name="settings_local_logging_title">Registro local de depuração</string>
@@ -495,4 +499,23 @@
     <string name="updates_status_not_installed">Não baixado</string>
     <string name="updates_status_failed">Falha ao atualizar</string>
     <string name="updates_fdroid_managed">Gerenciado via F-Droid</string>
+
+    <!-- Proxy Edit UI Polish -->
+    <string name="proxy_field_remark_placeholder">Meu servidor Proxy</string>
+    <string name="proxy_field_server_placeholder">1.2.3.4 ou example.com</string>
+    <string name="proxy_field_username">Nome de usuário</string>
+    <string name="proxy_field_username_optional">Nome de usuário (opcional)</string>
+    <string name="proxy_field_user_id_optional">ID do usuário (opcional)</string>
+    <string name="proxy_field_path">Caminho (Path)</string>
+    <string name="proxy_field_ssh_private_key">Chave privada PEM (opcional)</string>
+    <string name="proxy_field_ssh_passphrase">Frase secreta da chave (opcional)</string>
+    <string name="proxy_option_none">Nenhum</string>
+    <string name="proxy_err_username_required">Nome de usuário obrigatório</string>
+    <string name="proxy_quick_import_title">Já tem um link proxy?</string>
+    <string name="proxy_quick_import_desc">Cole um link VLESS, VMess, Trojan, SS, Hysteria 2, TUIC ou URI para preencher tudo</string>
+    <string name="proxy_action_paste_link">Colar link</string>
+    <string name="proxy_link_filled">Campos preenchidos a partir do link</string>
+    <string name="proxy_link_paste_invalid">A área de transferência não contém um link proxy válido</string>
+    <string name="proxy_transport_tcp">TCP</string>
+    <string name="proxy_transport_ws">WebSocket</string>
 </resources>

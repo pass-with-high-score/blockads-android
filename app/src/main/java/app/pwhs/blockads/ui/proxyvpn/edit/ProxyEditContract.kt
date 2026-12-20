@@ -88,6 +88,7 @@ sealed interface ProxyEditIntent {
     data class SetPassphrase(val passphrase: String) : ProxyEditIntent
     data class ToggleRawJsonMode(val isRaw: Boolean) : ProxyEditIntent
     data class SetRawJson(val json: String) : ProxyEditIntent
+    data class ImportFromLink(val rawUri: String) : ProxyEditIntent
     data object Save : ProxyEditIntent
 }
 

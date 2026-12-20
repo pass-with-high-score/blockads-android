@@ -1,7 +1,7 @@
 package app.pwhs.blockads.ui.wireguard
 
+import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,24 +14,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -42,20 +41,30 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.pwhs.blockads.R
+import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
+import app.pwhs.blockads.ui.wireguard.component.WireGuardInterfaceCard
+import app.pwhs.blockads.ui.wireguard.component.WireGuardOverviewCard
+import app.pwhs.blockads.ui.wireguard.component.WireGuardPeerCard
+import app.pwhs.blockads.ui.wireguard.component.WireGuardQuickImportCard
+import app.pwhs.blockads.ui.wireguard.component.WireGuardSectionHeader
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WireGuardEditScreen(
-    profileId: String,
+    profileId: String?,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WireGuardEditViewModel = koinViewModel(),
@@ -64,6 +73,27 @@ fun WireGuardEditScreen(
     val errors by viewModel.errors.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+
+    val readClipboard: () -> String = {
+        clipboard.nativeClipboard.primaryClip
+            ?.getItemAt(0)?.text?.toString().orEmpty()
+    }
+
+    val handlePasteConf: () -> Unit = {
+        val clip = readClipboard()
+        val ok = viewModel.applyFromConf(clip)
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                resources.getString(
+                    if (ok) R.string.wireguard_conf_filled
+                    else R.string.wireguard_conf_paste_invalid
+                )
+            )
+        }
+    }
 
     LaunchedEffect(profileId) { viewModel.load(profileId) }
 
@@ -71,7 +101,9 @@ fun WireGuardEditScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is WireGuardEditViewModel.EditEvent.Saved -> {
-                    snackbarHostState.showSnackbar("Saved '${event.name}'")
+                    snackbarHostState.showSnackbar(
+                        resources.getString(R.string.wireguard_saved, event.name)
+                    )
                     onNavigateBack()
                 }
                 is WireGuardEditViewModel.EditEvent.Failed ->
@@ -84,14 +116,52 @@ fun WireGuardEditScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Edit profile") },
+                title = {
+                    Text(
+                        stringResource(
+                            if (state.isNew) R.string.wireguard_create_title
+                            else R.string.wireguard_edit_title
+                        )
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.accessibility_navigate_back),
+                        )
                     }
                 },
                 actions = {
-                    TextButton(onClick = { viewModel.save() }) { Text("Save") }
+                    if (!state.isNew) {
+                        IconButton(onClick = {
+                            val conf = viewModel.exportConf()
+                            clipboard.nativeClipboard.setPrimaryClip(
+                                ClipData.newPlainText("wireguard_conf", conf)
+                            )
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    resources.getString(R.string.wireguard_conf_copied)
+                                )
+                            }
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = stringResource(R.string.wireguard_action_copy_conf),
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = { viewModel.save() },
+                        enabled = !isLoading,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.wireguard_action_save),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
@@ -110,6 +180,47 @@ fun WireGuardEditScreen(
                 return@BoxWithConstraints
             }
 
+            val profileSection: @Composable () -> Unit = {
+                WireGuardSectionHeader(
+                    icon = Icons.Default.Tune,
+                    title = stringResource(R.string.wireguard_section_profile),
+                )
+                WireGuardOverviewCard(
+                    state = state,
+                    nameError = errors[WireGuardEditViewModel.FIELD_NAME],
+                    onNameChange = viewModel::setName,
+                )
+            }
+
+            val interfaceSection: @Composable () -> Unit = {
+                WireGuardSectionHeader(
+                    icon = Icons.Default.Dns,
+                    title = stringResource(R.string.wireguard_section_interface),
+                    badge = if (state.isAmnezia) "AWG" else null,
+                )
+                WireGuardInterfaceCard(
+                    state = state,
+                    errors = errors,
+                    onPrivateKeyChange = viewModel::setPrivateKey,
+                    onAddressesChange = viewModel::setAddresses,
+                    onListenPortChange = viewModel::setListenPort,
+                    onDnsChange = viewModel::setDns,
+                    onReadClipboard = readClipboard,
+                )
+            }
+
+            val addPeerButton: @Composable () -> Unit = {
+                FilledTonalButton(
+                    onClick = { viewModel.addPeer() },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.wireguard_action_add_peer))
+                }
+            }
+
             if (rememberIsExpandedLayout(maxWidth)) {
                 Row(
                     modifier = Modifier
@@ -123,11 +234,13 @@ fun WireGuardEditScreen(
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState())
                             .padding(vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        ProfileNameField(state.name, errors[WireGuardEditViewModel.FIELD_NAME], viewModel::setName)
-                        SectionHeader("Interface")
-                        InterfaceCard(state, errors, viewModel)
+                        if (state.isNew) {
+                            WireGuardQuickImportCard(onPasteConf = handlePasteConf)
+                        }
+                        profileSection()
+                        interfaceSection()
                         Spacer(Modifier.height(32.dp))
                     }
 
@@ -136,28 +249,26 @@ fun WireGuardEditScreen(
                             .weight(0.54f)
                             .fillMaxHeight(),
                         contentPadding = PaddingValues(vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        item { SectionHeader("Peers") }
-                        items(state.peers, key = { it.rowId }) { peer ->
-                            PeerCard(
+                        item {
+                            WireGuardSectionHeader(
+                                icon = Icons.Default.Hub,
+                                title = stringResource(R.string.wireguard_section_peers),
+                            )
+                        }
+                        itemsIndexed(state.peers, key = { _, peer -> peer.rowId }) { index, peer ->
+                            WireGuardPeerCard(
+                                index = index,
                                 peer = peer,
                                 errors = errors,
                                 canDelete = state.peers.size > 1,
                                 onUpdate = { transform -> viewModel.updatePeer(peer.rowId, transform) },
                                 onDelete = { viewModel.removePeer(peer.rowId) },
+                                onReadClipboard = readClipboard,
                             )
                         }
-                        item {
-                            FilledTonalButton(
-                                onClick = { viewModel.addPeer() },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Icon(Icons.Filled.Add, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Add peer")
-                            }
-                        }
+                        item { addPeerButton() }
                         item { Spacer(Modifier.height(40.dp)) }
                     }
                 }
@@ -165,208 +276,34 @@ fun WireGuardEditScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    item { ProfileNameField(state.name, errors[WireGuardEditViewModel.FIELD_NAME], viewModel::setName) }
-                    item { SectionHeader("Interface") }
-                    item { InterfaceCard(state, errors, viewModel) }
-                    item { SectionHeader("Peers") }
-                    items(state.peers, key = { it.rowId }) { peer ->
-                        PeerCard(
+                    if (state.isNew) {
+                        item { WireGuardQuickImportCard(onPasteConf = handlePasteConf) }
+                    }
+                    item { profileSection() }
+                    item { interfaceSection() }
+                    item {
+                        WireGuardSectionHeader(
+                            icon = Icons.Default.Hub,
+                            title = stringResource(R.string.wireguard_section_peers),
+                        )
+                    }
+                    itemsIndexed(state.peers, key = { _, peer -> peer.rowId }) { index, peer ->
+                        WireGuardPeerCard(
+                            index = index,
                             peer = peer,
                             errors = errors,
                             canDelete = state.peers.size > 1,
                             onUpdate = { transform -> viewModel.updatePeer(peer.rowId, transform) },
                             onDelete = { viewModel.removePeer(peer.rowId) },
+                            onReadClipboard = readClipboard,
                         )
                     }
-                    item {
-                        FilledTonalButton(
-                            onClick = { viewModel.addPeer() },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Add peer")
-                        }
-                    }
-                    item { Spacer(Modifier.height(40.dp)) }
+                    item { addPeerButton() }
+                    item { Spacer(Modifier.height(48.dp)) }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun ProfileNameField(name: String, error: String?, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = name,
-        onValueChange = onChange,
-        label = { Text("Name") },
-        isError = error != null,
-        supportingText = error?.let { { Text(it) } },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun InterfaceCard(
-    state: WireGuardEditState,
-    errors: WireGuardEditErrors,
-    vm: WireGuardEditViewModel,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        ),
-    ) {
-        FormColumn {
-            FieldText(
-                value = state.privateKey,
-                label = "Private Key",
-                error = errors[WireGuardEditViewModel.FIELD_PRIVATE_KEY],
-                onChange = vm::setPrivateKey,
-            )
-            FieldText(
-                value = state.addresses,
-                label = "Addresses (comma-separated CIDR)",
-                placeholder = "10.0.0.2/32, fd00::2/128",
-                error = errors[WireGuardEditViewModel.FIELD_ADDRESSES],
-                onChange = vm::setAddresses,
-            )
-            FieldText(
-                value = state.listenPort,
-                label = "Listen Port (optional)",
-                error = errors[WireGuardEditViewModel.FIELD_LISTEN_PORT],
-                keyboard = KeyboardType.Number,
-                onChange = vm::setListenPort,
-            )
-            FieldText(
-                value = state.dns,
-                label = "DNS (comma-separated IPs)",
-                placeholder = "1.1.1.1, 1.0.0.1",
-                error = errors[WireGuardEditViewModel.FIELD_DNS],
-                onChange = vm::setDns,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PeerCard(
-    peer: PeerFormState,
-    errors: WireGuardEditErrors,
-    canDelete: Boolean,
-    onUpdate: ((PeerFormState) -> PeerFormState) -> Unit,
-    onDelete: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        ),
-    ) {
-        FormColumn {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Peer",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                if (canDelete) {
-                    IconButton(onClick = onDelete) {
-                        Icon(
-                            Icons.Filled.Delete,
-                            contentDescription = "Remove peer",
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            }
-            FieldText(
-                value = peer.publicKey,
-                label = "Public Key",
-                error = errors["peer.${peer.rowId}.publicKey"],
-                onChange = { v -> onUpdate { it.copy(publicKey = v) } },
-            )
-            FieldText(
-                value = peer.presharedKey,
-                label = "Preshared Key (optional)",
-                error = errors["peer.${peer.rowId}.presharedKey"],
-                onChange = { v -> onUpdate { it.copy(presharedKey = v) } },
-            )
-            FieldText(
-                value = peer.endpoint,
-                label = "Endpoint",
-                placeholder = "vpn.example.com:51820",
-                error = errors["peer.${peer.rowId}.endpoint"],
-                onChange = { v -> onUpdate { it.copy(endpoint = v) } },
-            )
-            FieldText(
-                value = peer.allowedIPs,
-                label = "Allowed IPs (comma-separated CIDR)",
-                placeholder = "0.0.0.0/0, ::/0",
-                error = errors["peer.${peer.rowId}.allowedIPs"],
-                onChange = { v -> onUpdate { it.copy(allowedIPs = v) } },
-            )
-            FieldText(
-                value = peer.persistentKeepalive,
-                label = "Persistent Keepalive (seconds, optional)",
-                error = errors["peer.${peer.rowId}.persistentKeepalive"],
-                keyboard = KeyboardType.Number,
-                onChange = { v -> onUpdate { it.copy(persistentKeepalive = v) } },
-            )
-        }
-    }
-}
-
-@Composable
-private fun FormColumn(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) { content() }
-}
-
-@Composable
-private fun FieldText(
-    value: String,
-    label: String,
-    error: String? = null,
-    placeholder: String? = null,
-    keyboard: KeyboardType = KeyboardType.Text,
-    onChange: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it) } },
-        isError = error != null,
-        supportingText = error?.let { { Text(it) } },
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        singleLine = keyboard == KeyboardType.Number,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }

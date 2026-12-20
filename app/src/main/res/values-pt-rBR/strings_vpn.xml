@@ -185,4 +185,43 @@
     <string name="tailscale_adblock_title">BlockAds Tailscale</string>
     <string name="tailscale_adblock_desc">Filtre anúncios e rastreadores para dispositivos usando este Exit Node. Usa o DNS configurado do BlockAds de qualquer forma.</string>
     <string name="vpn_notification_blocked_today">%1$d anúncios bloqueados hoje</string>
+
+    <!-- WireGuard Create / Edit Profile -->
+    <string name="wireguard_create_title">Adicionar perfil WireGuard</string>
+    <string name="wireguard_edit_title">Editar perfil</string>
+    <string name="wireguard_saved">\'%1$s\' salvo</string>
+    <string name="wireguard_section_interface">Interface</string>
+    <string name="wireguard_section_peers">Peers</string>
+    <string name="wireguard_peer_label">Peer</string>
+    <string name="wireguard_action_add_peer">Adicionar peer</string>
+    <string name="wireguard_action_remove_peer">Remover peer</string>
+    <string name="wireguard_field_name">Nome</string>
+    <string name="wireguard_field_private_key">Chave privada (Private Key)</string>
+    <string name="wireguard_field_addresses">Endereços (IP ou CIDR, separados por vírgula)</string>
+    <string name="wireguard_field_addresses_hint">Usa /32 (IPv4) ou /128 (IPv6) por padrão se omitido</string>
+    <string name="wireguard_field_listen_port">Porta de escuta (Listen Port, opcional)</string>
+    <string name="wireguard_field_dns">DNS (IPs separados por vírgula)</string>
+    <string name="wireguard_field_dns_hint">Deixe vazio para usar o DNS do BlockAds</string>
+    <string name="wireguard_field_public_key">Chave pública (Public Key)</string>
+    <string name="wireguard_field_preshared_key">Chave pré-compartilhada (opcional)</string>
+    <string name="wireguard_field_endpoint">Endpoint</string>
+    <string name="wireguard_field_allowed_ips">Allowed IPs (CIDR separados por vírgula)</string>
+    <string name="wireguard_field_persistent_keepalive">Persistent Keepalive (segundos, opcional)</string>
+    <string name="wireguard_section_profile">Perfil</string>
+    <string name="wireguard_field_name_placeholder">Meu WireGuard VPN</string>
+    <string name="wireguard_peer_numbered">Peer #%1$d</string>
+    <string name="wireguard_peer_optional_settings">Configurações opcionais</string>
+    <string name="wireguard_allowed_ips_all">Todo o tráfego</string>
+    <string name="wireguard_allowed_ips_ipv4">Somente IPv4</string>
+    <string name="wireguard_quick_import_title">Já tem uma configuração .conf?</string>
+    <string name="wireguard_quick_import_desc">Cole uma configuração WireGuard ou AmneziaWG da área de transferência para preencher tudo</string>
+    <string name="wireguard_action_paste_conf">Colar .conf</string>
+    <string name="wireguard_conf_filled">Campos preenchidos a partir do .conf</string>
+    <string name="wireguard_conf_paste_invalid">A área de transferência não contém um .conf WireGuard válido</string>
+    <string name="wireguard_action_copy_conf">Copiar .conf</string>
+    <string name="wireguard_conf_copied">.conf copiado para a área de transferência</string>
+    <string name="wireguard_awg_preserved_badge">Parâmetros de ofuscação AmneziaWG ativos e preservados</string>
+    <string name="wireguard_action_paste">Colar</string>
+    <string name="wireguard_action_clear_dns">Limpar DNS</string>
+    <string name="wireguard_action_toggle_key">Mostrar/ocultar chave</string>
 </resources>

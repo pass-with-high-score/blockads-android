@@ -670,6 +670,9 @@ fun HomeApp(
                         onAddCustomProxy = {
                             currentBackStack.add(ProxyEditKey(null))
                         },
+                        onAddCustomWireGuard = {
+                            currentBackStack.add(WireGuardEditKey(null))
+                        },
                         onOpenProtonVpn = {
                             currentBackStack.add(ProtonVpnKey)
                         },
@@ -784,6 +787,9 @@ fun HomeApp(
                         },
                         onAddCustomProxy = {
                             currentBackStack.add(ProxyEditKey(null))
+                        },
+                        onAddCustomWireGuard = {
+                            currentBackStack.add(WireGuardEditKey(null))
                         },
                         onOpenProtonVpn = {
                             currentBackStack.add(ProtonVpnKey)

@@ -333,7 +333,7 @@
     <string name="proxy_node_empty_desc">Thêm liên kết proxy node (VLESS, Trojan, Shadowsocks) để định tuyến dữ liệu qua máy chủ proxy mã hóa.</string>
     <string name="proxy_node_add_node">Thêm Proxy Node</string>
     <string name="proxy_node_dialog_title">Thêm Proxy Node / Gói đăng ký</string>
-    <string name="proxy_node_dialog_desc">Dán liên kết proxy (VLESS, TUIC, MASQUE, Trojan, VMess, SS, WireGuard, AmneziaWG) hoặc URL gói đăng ký</string>
+    <string name="proxy_node_dialog_desc">Dán liên kết proxy (VLESS, TUIC, MASQUE, Trojan, VMess, SS, WireGuard, AmneziaWG), nội dung .conf hoặc URL gói đăng ký</string>
     <string name="proxy_node_dialog_hint">vless://, tuic://, masque://, trojan://, ss://, wireguard://, vpn:// hoặc https://…</string>
     <string name="proxy_node_dialog_invalid">Liên kết không hợp lệ. Hỗ trợ: vless, tuic, masque, trojan, vmess, ss, wireguard, amnezia hoặc link subscription http(s)://</string>
     <string name="proxy_ping_test_all">Kiểm tra ping</string>
@@ -377,7 +377,7 @@
     <string name="proxy_add_custom_title">Thêm cấu hình tùy chỉnh</string>
     <string name="proxy_add_choice_title">Thêm Proxy</string>
     <string name="proxy_add_choice_import">Nhập từ Liên kết / Bộ nhớ tạm</string>
-    <string name="proxy_add_choice_import_desc">Dán liên kết vless://, vmess://, ss://, trojan:// hoặc URL đăng ký</string>
+    <string name="proxy_add_choice_import_desc">Dán liên kết vless://, vmess://, ss://, trojan://, nội dung .conf WireGuard/AmneziaWG hoặc URL đăng ký</string>
     <string name="proxy_add_choice_custom">Thêm cấu hình thủ công (Custom)</string>
     <string name="proxy_add_choice_custom_desc">Cấu hình VLESS, VMess, Shadowsocks, Trojan, Hysteria 2, TUIC</string>
     <string name="proxy_field_remark">Ghi chú / Tên cấu hình</string>
@@ -452,6 +452,10 @@
     <string name="rule_docs_category_app">Ứng dụng &amp; Tiến trình</string>
     <string name="proxy_add_choice_wireguard_file">Nhập WireGuard (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">Nhập tệp cấu hình WireGuard hoặc AmneziaWG</string>
+    <string name="proxy_add_choice_wireguard_manual">Thêm cấu hình WireGuard thủ công</string>
+    <string name="proxy_add_choice_wireguard_manual_desc">Tự nhập khóa và thông tin peer để tạo cấu hình WireGuard</string>
+    <string name="proxy_add_choice_subscriptions">Gói đăng ký (Subscriptions)</string>
+    <string name="proxy_add_choice_subscriptions_desc">Nhập và quản lý các URL gói đăng ký node từ xa</string>
     <string name="about_sponsored_by_sentry">Được tài trợ bởi Sentry</string>
     <string name="about_sponsored_by_sentry_desc">Báo cáo sự cố tự chọn &amp; giám sát</string>
     <string name="trusted_networks_bg_location_title">Cho phép phát hiện Wi-Fi trong nền</string>
@@ -516,5 +520,24 @@
     <string name="updates_status_not_installed">Chưa tải về</string>
     <string name="updates_status_failed">Cập nhật thất bại</string>
     <string name="updates_fdroid_managed">Quản lý qua F-Droid</string>
+
+    <!-- Proxy Edit UI Polish -->
+    <string name="proxy_field_remark_placeholder">Máy chủ Proxy của tôi</string>
+    <string name="proxy_field_server_placeholder">1.2.3.4 hoặc example.com</string>
+    <string name="proxy_field_username">Tên đăng nhập</string>
+    <string name="proxy_field_username_optional">Tên đăng nhập (tùy chọn)</string>
+    <string name="proxy_field_user_id_optional">User ID (tùy chọn)</string>
+    <string name="proxy_field_path">Đường dẫn (Path)</string>
+    <string name="proxy_field_ssh_private_key">Khóa riêng tư PEM (tùy chọn)</string>
+    <string name="proxy_field_ssh_passphrase">Mật khẩu khóa (tùy chọn)</string>
+    <string name="proxy_option_none">Không</string>
+    <string name="proxy_err_username_required">Vui lòng nhập tên đăng nhập</string>
+    <string name="proxy_quick_import_title">Đã có liên kết proxy?</string>
+    <string name="proxy_quick_import_desc">Dán liên kết VLESS, VMess, Trojan, SS, Hysteria 2, TUIC… từ bộ nhớ tạm để tự điền</string>
+    <string name="proxy_action_paste_link">Dán link</string>
+    <string name="proxy_link_filled">Đã điền cấu hình từ liên kết</string>
+    <string name="proxy_link_paste_invalid">Bộ nhớ tạm không chứa liên kết proxy hợp lệ</string>
+    <string name="proxy_transport_tcp">TCP</string>
+    <string name="proxy_transport_ws">WebSocket</string>
 </resources>
 

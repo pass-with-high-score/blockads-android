@@ -29,6 +29,21 @@ object WireGuardValidators {
         return if (isValidIp(ip, isIPv6)) null else "Invalid IP"
     }
 
+    /** Accepts either "ip/prefix" CIDR or a bare IPv4/IPv6 address (normalized on save/import). */
+    fun address(value: String): String? {
+        val v = value.trim()
+        if (v.isEmpty()) return "Empty"
+        return if ('/' in v) cidr(v) else ip(v)
+    }
+
+    /** Appends /32 for bare IPv4 or /128 for bare IPv6; leaves CIDR or invalid values untouched. */
+    fun normalizeAddress(value: String): String {
+        val v = value.trim()
+        if (v.isEmpty() || '/' in v) return v
+        val isIPv6 = v.contains(':')
+        return if (isValidIp(v, isIPv6)) "$v/${if (isIPv6) 128 else 32}" else v
+    }
+
     /** One AllowedIPs entry. Defers to [parseCidrToRoute] so the editor accepts exactly what the tunnel will route. */
     fun allowedIp(value: String): String? {
         if (parseCidrToRoute(value) != null) return null

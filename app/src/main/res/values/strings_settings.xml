@@ -370,7 +370,7 @@
     <string name="proxy_node_empty_desc">Add a proxy node link (VLESS, Trojan, Shadowsocks) to route traffic through an encrypted proxy.</string>
     <string name="proxy_node_add_node">Add Proxy Node</string>
     <string name="proxy_node_dialog_title">Add Proxy Node / Subscription</string>
-    <string name="proxy_node_dialog_desc">Paste a proxy link (VLESS, TUIC, MASQUE, Trojan, VMess, Shadowsocks, WireGuard, AmneziaWG) or a subscription URL</string>
+    <string name="proxy_node_dialog_desc">Paste a proxy link (VLESS, TUIC, MASQUE, Trojan, VMess, Shadowsocks, WireGuard, AmneziaWG), raw .conf text, or a subscription URL</string>
     <string name="proxy_node_dialog_hint">vless://, tuic://, masque://, trojan://, ss://, wireguard://, vpn:// or https://…</string>
     <string name="proxy_node_dialog_invalid">Invalid link or subscription URL. Supported: vless, tuic, masque, trojan, vmess, ss, wireguard, amnezia or http(s):// subscription.</string>
     <string name="proxy_ping_test_all">Check Ping</string>
@@ -414,11 +414,15 @@
     <string name="proxy_add_custom_title">Add Custom Config</string>
     <string name="proxy_add_choice_title">Add Proxy</string>
     <string name="proxy_add_choice_import">Import from Link / Clipboard</string>
-    <string name="proxy_add_choice_import_desc">Paste vless://, vmess://, ss://, trojan://, or subscription URL</string>
+    <string name="proxy_add_choice_import_desc">Paste vless://, vmess://, ss://, trojan://, WireGuard/AmneziaWG .conf, or subscription URL</string>
     <string name="proxy_add_choice_custom">Manual Custom Configuration</string>
     <string name="proxy_add_choice_custom_desc">Configure VLESS, VMess, Shadowsocks, Trojan, Hysteria 2, TUIC</string>
     <string name="proxy_add_choice_wireguard_file">Import WireGuard (.conf)</string>
     <string name="proxy_add_choice_wireguard_file_desc">Import a WireGuard or AmneziaWG configuration file</string>
+    <string name="proxy_add_choice_wireguard_manual">Manual WireGuard Configuration</string>
+    <string name="proxy_add_choice_wireguard_manual_desc">Create a WireGuard profile by entering keys and peers</string>
+    <string name="proxy_add_choice_subscriptions">Subscriptions</string>
+    <string name="proxy_add_choice_subscriptions_desc">Import and manage remote node subscription URLs</string>
     <string name="proxy_field_remark">Remarks / Profile Name</string>
     <string name="proxy_field_protocol">Protocol</string>
     <string name="proxy_field_server">Server Address</string>
@@ -547,5 +551,24 @@
     <string name="updates_status_not_installed">Not downloaded</string>
     <string name="updates_status_failed">Update failed</string>
     <string name="updates_fdroid_managed">Managed via F-Droid</string>
+
+    <!-- Proxy Edit UI Polish -->
+    <string name="proxy_field_remark_placeholder">My Proxy Server</string>
+    <string name="proxy_field_server_placeholder">1.2.3.4 or example.com</string>
+    <string name="proxy_field_username">Username</string>
+    <string name="proxy_field_username_optional">Username (optional)</string>
+    <string name="proxy_field_user_id_optional">User ID (optional)</string>
+    <string name="proxy_field_path">Path</string>
+    <string name="proxy_field_ssh_private_key">Private Key PEM (optional)</string>
+    <string name="proxy_field_ssh_passphrase">Key Passphrase (optional)</string>
+    <string name="proxy_option_none">None</string>
+    <string name="proxy_err_username_required">Username is required</string>
+    <string name="proxy_quick_import_title">Have a proxy link?</string>
+    <string name="proxy_quick_import_desc">Paste a VLESS, VMess, Trojan, SS, Hysteria 2, TUIC, or proxy URI to auto-fill</string>
+    <string name="proxy_action_paste_link">Paste link</string>
+    <string name="proxy_link_filled">Filled fields from proxy link</string>
+    <string name="proxy_link_paste_invalid">Clipboard does not contain a valid proxy link</string>
+    <string name="proxy_transport_tcp">TCP</string>
+    <string name="proxy_transport_ws">WebSocket</string>
 </resources>
 

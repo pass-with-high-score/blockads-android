@@ -7,6 +7,7 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.ProxyProfile
 import app.pwhs.blockads.data.entities.ProxyProtocol
+import app.pwhs.blockads.utils.ProxyLinkParser
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -56,15 +57,71 @@ class ProxyEditViewModel(
             is ProxyEditIntent.SetCongestionControl -> _uiState.update { it.copy(congestionControl = intent.cc) }
             is ProxyEditIntent.SetUdpRelayMode -> _uiState.update { it.copy(udpRelayMode = intent.mode) }
             is ProxyEditIntent.SetAlpn -> _uiState.update { it.copy(alpn = intent.alpn) }
-            is ProxyEditIntent.SetMasqueUser -> _uiState.update { it.copy(masqueUser = intent.user) }
-            is ProxyEditIntent.SetMasquePass -> _uiState.update { it.copy(masquePass = intent.pass) }
+            is ProxyEditIntent.SetMasqueUser -> _uiState.update { it.copy(masqueUser = intent.user, errors = it.errors - KEY_PASSWORD) }
+            is ProxyEditIntent.SetMasquePass -> _uiState.update { it.copy(masquePass = intent.pass, errors = it.errors - KEY_PASSWORD) }
             is ProxyEditIntent.SetMasquePath -> _uiState.update { it.copy(masquePath = intent.path) }
             is ProxyEditIntent.SetUsername -> _uiState.update { it.copy(username = intent.username, errors = it.errors - KEY_USERNAME) }
             is ProxyEditIntent.SetPrivateKey -> _uiState.update { it.copy(privateKey = intent.privateKey, errors = it.errors - KEY_PASSWORD) }
             is ProxyEditIntent.SetPassphrase -> _uiState.update { it.copy(passphrase = intent.passphrase) }
             is ProxyEditIntent.ToggleRawJsonMode -> toggleRawJsonMode(intent.isRaw)
             is ProxyEditIntent.SetRawJson -> _uiState.update { it.copy(rawJson = intent.json, errors = it.errors - KEY_JSON) }
+            is ProxyEditIntent.ImportFromLink -> importFromLink(intent.rawUri)
             is ProxyEditIntent.Save -> save()
+        }
+    }
+
+    fun currentShareLink(): String =
+        buildProfileFromState(_uiState.value).toShareLink().ifEmpty { _uiState.value.shareLink }
+
+    private fun importFromLink(rawUri: String) {
+        val context = getApplication<Application>()
+        val trimmed = rawUri.trim()
+        val parsed = if (trimmed.isEmpty()) null else ProxyLinkParser.parse(trimmed).getOrNull()
+        viewModelScope.launch {
+            if (parsed == null) {
+                _effects.emit(ProxyEditEffect.ShowMessage(context.getString(R.string.proxy_link_paste_invalid)))
+                return@launch
+            }
+            _uiState.update { current ->
+                ProxyEditUiState(
+                    isNew = current.isNew,
+                    profileId = current.profileId.ifEmpty { UUID.randomUUID().toString() },
+                    name = parsed.name.ifBlank { current.name },
+                    protocol = parsed.protocol,
+                    server = parsed.server,
+                    port = parsed.port.toString(),
+                    method = parsed.method.ifEmpty { "aes-256-gcm" },
+                    password = parsed.password,
+                    uuid = parsed.uuid,
+                    alterId = parsed.alterId.toString(),
+                    security = parsed.security.ifEmpty { "tls" },
+                    flow = parsed.flow,
+                    network = parsed.network.ifEmpty { "tcp" },
+                    wsPath = parsed.wsPath.ifEmpty { "/" },
+                    wsHost = parsed.wsHost,
+                    sni = parsed.sni,
+                    allowInsecure = parsed.allowInsecure,
+                    fingerprint = parsed.fingerprint.ifEmpty { "chrome" },
+                    publicKey = parsed.publicKey,
+                    shortId = parsed.shortId,
+                    spiderX = parsed.spiderX,
+                    obfs = parsed.obfs,
+                    obfsPassword = parsed.obfsPassword,
+                    congestionControl = parsed.congestionControl.ifEmpty { "bbr" },
+                    udpRelayMode = parsed.udpRelayMode.ifEmpty { "native" },
+                    alpn = parsed.alpn.ifEmpty { "h3" },
+                    masqueUser = parsed.masqueUser,
+                    masquePass = parsed.masquePass,
+                    masquePath = parsed.masquePath.ifEmpty { "/.well-known/masque/ip/*/*/" },
+                    username = parsed.username,
+                    privateKey = parsed.privateKey,
+                    passphrase = parsed.passphrase,
+                    rawJson = parsed.toEngineJson(),
+                    shareLink = parsed.toShareLink(),
+                    errors = emptyMap()
+                )
+            }
+            _effects.emit(ProxyEditEffect.ShowMessage(context.getString(R.string.proxy_link_filled)))
         }
     }
 
@@ -286,7 +343,7 @@ class ProxyEditViewModel(
             }
             ProxyProtocol.SSH -> {
                 if (state.username.isBlank()) {
-                    errors[KEY_USERNAME] = "Username is required"
+                    errors[KEY_USERNAME] = context.getString(R.string.proxy_err_username_required)
                 }
                 if (state.password.isBlank() && state.privateKey.isBlank()) {
                     errors[KEY_PASSWORD] = context.getString(R.string.proxy_err_password_required)

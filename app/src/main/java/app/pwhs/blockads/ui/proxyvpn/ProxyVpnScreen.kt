@@ -83,6 +83,7 @@ fun ProxyVpnScreen(
     onEditProfile: (String) -> Unit,
     onEditProxyProfile: (String) -> Unit = {},
     onAddCustomProxy: () -> Unit = {},
+    onAddCustomWireGuard: () -> Unit = {},
     onOpenProtonVpn: (() -> Unit)? = null,
     onNavigateToVpnSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -429,6 +430,7 @@ fun ProxyVpnScreen(
             onDismiss = { showAddChoiceSheet = false },
             onImportLink = { showAddProxyDialog = true },
             onImportFile = { filePickerLauncher.launch(arrayOf("*/*")) },
+            onAddCustomWireGuard = onAddCustomWireGuard,
             onAddCustom = onAddCustomProxy,
             onOpenSubscriptions = { showSubscriptionsSheet = true },
             onOpenProtonVpn = onOpenProtonVpn
