@@ -1,7 +1,6 @@
 package app.pwhs.blockads.ui.tailscale
 
 import android.text.format.Formatter
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -278,9 +277,8 @@ fun TailscaleActiveTransferBanner(
     val isSuccess = transfer.status == TaildropTransferStatus.COMPLETED
     val isFailed = transfer.status == TaildropTransferStatus.FAILED
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenPeer),
+        onClick = onOpenPeer,
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (isFailed) {
                 MaterialTheme.colorScheme.errorContainer

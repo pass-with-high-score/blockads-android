@@ -365,7 +365,9 @@ private fun SpeedDialItem(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.clickable { onClick() }
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onClick() }
     ) {
         Box(
             modifier = Modifier

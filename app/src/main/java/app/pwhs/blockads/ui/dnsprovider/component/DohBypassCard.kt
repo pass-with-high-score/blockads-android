@@ -47,6 +47,7 @@ fun DohBypassCard(
     SettingsCard(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
             .toggleable(
                 value = enabled,
                 onValueChange = onCheckedChange,

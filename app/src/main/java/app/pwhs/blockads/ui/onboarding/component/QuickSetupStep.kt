@@ -181,6 +181,7 @@ fun QuickSetupStep(
             QUICK_DNS_PROVIDERS.forEach { provider ->
                 val isSelected = selectedProvider.id == provider.id
                 Surface(
+                    onClick = { onProviderSelect(provider) },
                     shape = RoundedCornerShape(14.dp),
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
@@ -195,7 +196,6 @@ fun QuickSetupStep(
                             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                         },
                     ),
-                    modifier = Modifier.clickable { onProviderSelect(provider) },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
