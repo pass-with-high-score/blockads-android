@@ -30,7 +30,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -75,7 +74,7 @@ fun PostCrashReportSheet(
     val previewText = remember(report) { LocalCrashCapture.formatPreview(report) }
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.78f).dp
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

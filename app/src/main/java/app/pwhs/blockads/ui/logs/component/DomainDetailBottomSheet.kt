@@ -31,7 +31,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -53,6 +52,7 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.DnsLogEntry
 import app.pwhs.blockads.data.entities.RuleType
 import app.pwhs.blockads.data.repository.FilterListRepository
+import app.pwhs.blockads.ui.component.AppModalBottomSheet
 import app.pwhs.blockads.ui.component.CountryFlag
 import app.pwhs.blockads.ui.logs.LogViewModel
 import app.pwhs.blockads.ui.theme.DangerRed
@@ -78,7 +78,7 @@ fun DomainDetailBottomSheet(
 ) {
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.72f).dp
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

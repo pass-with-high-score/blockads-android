@@ -19,7 +19,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -38,6 +37,7 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.CountryStat
 import app.pwhs.blockads.data.entities.CountryTopDomain
 import app.pwhs.blockads.data.geoip.GeoIpLookup
+import app.pwhs.blockads.ui.component.AppModalBottomSheet
 import app.pwhs.blockads.ui.component.CountryFlag
 import app.pwhs.blockads.ui.theme.DangerRed
 import app.pwhs.blockads.ui.theme.TextSecondary
@@ -64,7 +64,7 @@ fun CountryDetailBottomSheet(
     val allowedCount = (countryCount - blockedCount).coerceAtLeast(0)
     val sharePercent = (countryCount * 100f / totalAllQueries)
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,

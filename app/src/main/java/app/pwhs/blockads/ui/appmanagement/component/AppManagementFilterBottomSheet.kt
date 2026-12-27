@@ -24,7 +24,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.appmanagement.data.AppSortOption
 import app.pwhs.blockads.ui.appmanagement.data.AppUsageTimeRange
+import app.pwhs.blockads.ui.component.AppModalBottomSheet
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -58,7 +58,7 @@ fun AppManagementFilterBottomSheet(
 ) {
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.72f).dp
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

@@ -38,7 +38,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
@@ -65,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.FirewallRule
 import app.pwhs.blockads.ui.common.AppInfoData
+import app.pwhs.blockads.ui.component.AppModalBottomSheet
 import app.pwhs.blockads.ui.component.LiquidGlassSwitch
 import app.pwhs.blockads.ui.firewall.initialFirewallNetworkFlags
 import app.pwhs.blockads.ui.theme.TextSecondary
@@ -85,7 +85,7 @@ fun FirewallConfigSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,

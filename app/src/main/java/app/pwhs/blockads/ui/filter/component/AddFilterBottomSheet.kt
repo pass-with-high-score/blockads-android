@@ -50,7 +50,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -74,6 +74,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.FilterList
+import app.pwhs.blockads.ui.component.AppModalBottomSheet
 import app.pwhs.blockads.ui.filter.dialog.CreateFilterTagDialog
 import kotlinx.coroutines.launch
 
@@ -170,9 +171,14 @@ fun AddFilterBottomSheet(
         }
     }
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = handleDismiss,
         sheetState = sheetState,
+        sheetGesturesEnabled = !isValidating,
+        properties = ModalBottomSheetProperties(
+            shouldDismissOnBackPress = !isValidating,
+            shouldDismissOnClickOutside = !isValidating,
+        ),
         modifier = modifier
             .imePadding()
             .navigationBarsPadding(),

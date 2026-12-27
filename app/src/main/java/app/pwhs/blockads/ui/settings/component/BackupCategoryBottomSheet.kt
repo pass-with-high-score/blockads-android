@@ -28,7 +28,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.pwhs.blockads.R
 import app.pwhs.blockads.data.entities.BackupCategory
+import app.pwhs.blockads.ui.component.AppModalBottomSheet
 
 enum class BackupSheetMode { EXPORT, IMPORT }
 
@@ -64,7 +64,7 @@ fun BackupCategoryBottomSheet(
     var selected by remember(availableCategories) { mutableStateOf(availableCategories) }
     val allSelected = selected.size == orderedCategories.size && orderedCategories.isNotEmpty()
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface
