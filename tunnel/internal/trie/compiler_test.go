@@ -37,6 +37,8 @@ func TestParseDomainLine(t *testing.T) {
 		{"0.0.0.0 ads.example.com#tracker", "ads.example.com"},
 		{"0.0.0.0 ADS.Example.com", "ads.example.com"},
 		{"0.0.0.0 ads.example.com # https://example.org/why", "ads.example.com"},
+		{"0.0.0.0 ads.example.com # see example.org#@?#.ad", "ads.example.com"},
+		{"127.0.0.1 ##.ad", ""},
 		{"0.0.0.0\tads.example.com", "ads.example.com"},
 		{"127.0.0.1 \t ads.example.com\t#tracker", "ads.example.com"},
 		{"::1 ads.example.com", "ads.example.com"},

@@ -254,14 +254,6 @@ func parseDomainLine(line string) []string {
 		return nil
 	}
 
-	// Cosmetic and scriptlet rules are not domains
-	if strings.Contains(line, "##") || strings.Contains(line, "#@#") || strings.Contains(line, "#?#") ||
-		strings.Contains(line, "#$#") || strings.Contains(line, "#%#") ||
-		strings.Contains(line, "#$?#") || strings.Contains(line, "#@?#") || strings.Contains(line, "#@$#") ||
-		strings.Contains(line, "#@$?#") || strings.Contains(line, "#@%#") {
-		return nil
-	}
-
 	if names, ok := parseHostsLine(line); ok {
 		var domains []string
 		for _, name := range names {
@@ -270,6 +262,14 @@ func parseDomainLine(line string) []string {
 			}
 		}
 		return domains
+	}
+
+	// Cosmetic and scriptlet rules are not domains
+	if strings.Contains(line, "##") || strings.Contains(line, "#@#") || strings.Contains(line, "#?#") ||
+		strings.Contains(line, "#$#") || strings.Contains(line, "#%#") ||
+		strings.Contains(line, "#$?#") || strings.Contains(line, "#@?#") || strings.Contains(line, "#@$#") ||
+		strings.Contains(line, "#@$?#") || strings.Contains(line, "#@%#") {
+		return nil
 	}
 
 	if d := parseDomainRule(stripInlineComment(line)); d != "" {
