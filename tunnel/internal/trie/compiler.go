@@ -201,8 +201,7 @@ func CompileFilterList(inputPath, triePath, bloomPath string) (int, error) {
 			ips[ipRule] = struct{}{}
 			continue
 		}
-		d := parseDomainLine(rawLine)
-		if d != "" {
+		for _, d := range parseDomainLine(rawLine) {
 			domains[d] = struct{}{}
 		}
 	}
