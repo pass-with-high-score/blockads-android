@@ -100,6 +100,11 @@ func TestParseDomainLine(t *testing.T) {
 		{"example.com##.ad", ""},
 		{"example.com#@?#.ad #banner", ""},
 		{"example.com #?#.ad", ""},
+		{"example.com #$?#.ad { remove: true; }", ""},
+		{"example.com #@?#.ad", ""},
+		{"example.com #@$#.ad { color: red }", ""},
+		{"example.com #@$?#.ad { remove: true; }", ""},
+		{"example.com #@%#//scriptlet('x')", ""},
 		{"$removeparam=pjclid", ""},
 	}
 	for _, c := range cases {

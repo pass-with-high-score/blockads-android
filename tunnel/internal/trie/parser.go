@@ -256,7 +256,9 @@ func parseDomainLine(line string) []string {
 
 	// Cosmetic and scriptlet rules are not domains
 	if strings.Contains(line, "##") || strings.Contains(line, "#@#") || strings.Contains(line, "#?#") ||
-		strings.Contains(line, "#$#") || strings.Contains(line, "#%#") {
+		strings.Contains(line, "#$#") || strings.Contains(line, "#%#") ||
+		strings.Contains(line, "#$?#") || strings.Contains(line, "#@?#") || strings.Contains(line, "#@$#") ||
+		strings.Contains(line, "#@$?#") || strings.Contains(line, "#@%#") {
 		return nil
 	}
 
