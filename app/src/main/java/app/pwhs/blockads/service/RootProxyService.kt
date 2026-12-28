@@ -90,6 +90,14 @@ class RootProxyService : Service() {
             internal set
 
         @Volatile
+        var isIpv4TproxyActiveSnapshot: Boolean = false
+            internal set
+
+        @Volatile
+        var isIpv6TproxyActiveSnapshot: Boolean = false
+            internal set
+
+        @Volatile
         var activeHttpsBrowserPackages: Set<String> = emptySet()
             internal set
 
@@ -539,6 +547,32 @@ class RootProxyService : Service() {
                     return@launch
                 }
 
+                if (isIpv4TproxyActive && IptablesManager.shell === app.pwhs.blockads.utils.LibsuRootShell) {
+                    when (val outcome = RootTproxyClient.probeIpv4Tproxy()) {
+                        TproxyProbeOutcome.PASSED -> {
+                            Timber.d("IPv4 TPROXY data-plane self-test PASSED")
+                        }
+                        TproxyProbeOutcome.SKIPPED_OFFLINE -> {
+                            Timber.d("IPv4 TPROXY data-plane self-test skipped (no active IPv4 route)")
+                        }
+                        TproxyProbeOutcome.FAILED -> {
+                            Timber.w("IPv4 TPROXY data-plane self-test FAILED — falling back to iptables NAT REDIRECT")
+                            IptablesManager.fallbackIpv4TproxyToNatRedirect(
+                                this@RootProxyService,
+                                whitelistUids = whitelistedUids,
+                            )
+                            isIpv4TproxyActive = false
+                            isLiveWhitelistActive = false
+                            if (!isIpv6TproxyActive && RootTproxyClient.isConnected) {
+                                RootTproxyClient.onDisconnected = null
+                                RootTproxyClient.stop(this@RootProxyService)
+                            }
+                        }
+                    }
+                }
+                isIpv4TproxyActiveSnapshot = isIpv4TproxyActive
+                isIpv6TproxyActiveSnapshot = isIpv6TproxyActive
+
                 retryManager.reset()
                 lastSyncedBlockedUids = initialBlockedUids.toSet()
                 lastSyncedLanBlockedUids = initialLanBlockedUids.toSet()
@@ -613,6 +647,8 @@ class RootProxyService : Service() {
             foregroundDelegateResolver.clearCache()
             isIpv4TproxyActive = false
             isIpv6TproxyActive = false
+            isIpv4TproxyActiveSnapshot = false
+            isIpv6TproxyActiveSnapshot = false
             isLiveWhitelistActive = false
             isFilterHttp3Active = false
             isBlockWebRtcActive = false
@@ -685,6 +721,8 @@ class RootProxyService : Service() {
             foregroundDelegateResolver.clearCache()
             isIpv4TproxyActive = false
             isIpv6TproxyActive = false
+            isIpv4TproxyActiveSnapshot = false
+            isIpv6TproxyActiveSnapshot = false
             isLiveWhitelistActive = false
             isFilterHttp3Active = false
             isBlockWebRtcActive = false
@@ -822,6 +860,8 @@ class RootProxyService : Service() {
             RootTproxyClient.onDisconnected = null
             isIpv4TproxyActive = false
             isIpv6TproxyActive = false
+            isIpv4TproxyActiveSnapshot = false
+            isIpv6TproxyActiveSnapshot = false
             isLiveWhitelistActive = false
             firewallSyncMutex.withLock {
                 if (_state.value != VpnState.RUNNING) return@withLock

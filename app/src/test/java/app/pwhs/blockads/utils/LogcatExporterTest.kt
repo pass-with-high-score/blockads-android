@@ -46,6 +46,8 @@ class LogcatExporterTest {
         assertTrue(info.contains("--- [4] NETWORK & PROTECTION STATUS ---"))
         assertTrue(info.contains("VPN Permission:"))
         assertTrue(info.contains("VPN Service State:"))
+        assertTrue(info.contains("Root Proxy State:"))
+        assertTrue(info.contains("Root TPROXY:"))
     }
 
     @Test

@@ -67,6 +67,18 @@ class VpnSessionControllerRaceTest {
     }
 
     @Test
+    fun `restart during STARTING cancels the in-flight start and ends RUNNING cleanly`() = session { f ->
+        f.configGate = CompletableDeferred()
+        f.controller.start()
+        runCurrent()
+        f.controller.restart()
+        f.configGate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(VpnState.RUNNING, f.state)
+        assertEquals(1, f.establishCalls)
+    }
+
+    @Test
     fun `a stop superseded by a new start leaves the new session alone`() = session { f ->
         startRunning(f)
         f.controller.stop()

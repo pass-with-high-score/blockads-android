@@ -193,6 +193,7 @@ object LogcatExporter {
         sb.appendLine("  VPN Uptime:       $vpnUptime")
         sb.appendLine("  Last VPN Stop:    $lastStopFormatted")
         sb.appendLine("  Private DNS Strict: ${AdBlockVpnService.privateDnsStrict.value}")
+        sb.append(RootProxyDiagnostics.collectStatusLines())
         sb.appendLine()
 
         return sb.toString()
@@ -353,6 +354,14 @@ object LogcatExporter {
     ): String {
         val sb = StringBuilder()
         sb.append(collectDeviceInfo(context))
+
+        RootProxyDiagnostics.collectIptablesSnapshot()?.let { snapshot ->
+            sb.appendLine("================================================================================")
+            sb.appendLine("  [4b] ROOT PROXY IPTABLES SNAPSHOT")
+            sb.appendLine("================================================================================")
+            sb.appendLine(snapshot)
+            sb.appendLine()
+        }
 
         // 5. Process Exit History
         sb.appendLine("================================================================================")

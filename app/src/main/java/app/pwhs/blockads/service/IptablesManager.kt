@@ -39,7 +39,8 @@ object IptablesManager {
     private const val TPROXY_MARK = "0x200000/0x200000"
     private const val TPROXY_BYPASS_MARK = "0x400000/0x400000"
     private const val TPROXY_ROUTE_TABLE = "153"
-    private const val TPROXY_RULE_PREF = "10500"
+    private const val TPROXY_RULE_PREF = "5000"
+    private const val LEGACY_TPROXY_RULE_PREF = "10500"
     private val PROTECTED_FIREWALL_UIDS = setOf(0, 1000, 1073)
 
     @Volatile
@@ -183,6 +184,7 @@ object IptablesManager {
                     "iptables -w -t mangle -F $CHAIN_DNS4_PRE 2>/dev/null",
                     "iptables -w -t mangle -X $CHAIN_DNS4_PRE 2>/dev/null",
                     "while ip -4 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+                    "while ip -4 rule del pref $LEGACY_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
                     "ip -4 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
                 )
             }
@@ -249,6 +251,7 @@ object IptablesManager {
                     "ip6tables -w -t mangle -F $CHAIN_DNS6_PRE 2>/dev/null",
                     "ip6tables -w -t mangle -X $CHAIN_DNS6_PRE 2>/dev/null",
                     "while ip -6 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+                    "while ip -6 rule del pref $LEGACY_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
                     "ip -6 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
                 )
             }
@@ -782,6 +785,7 @@ object IptablesManager {
         "iptables -w -t mangle -F $CHAIN_DNS4_PRE 2>/dev/null",
         "iptables -w -t mangle -X $CHAIN_DNS4_PRE 2>/dev/null",
         "while ip -4 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "while ip -4 rule del pref $LEGACY_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
         "ip -4 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
         // IPv4 HTTP/HTTPS nat & QUIC filter chains
         "iptables -w -t nat -D OUTPUT -j $CHAIN_HTTP 2>/dev/null",
@@ -806,6 +810,7 @@ object IptablesManager {
         "ip6tables -w -t mangle -F $CHAIN_DNS6_PRE 2>/dev/null",
         "ip6tables -w -t mangle -X $CHAIN_DNS6_PRE 2>/dev/null",
         "while ip -6 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "while ip -6 rule del pref $LEGACY_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
         "ip -6 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null",
         // IPv6 filter chain (HTTP/HTTPS & QUIC browser reject)
         "ip6tables -w -t filter -D OUTPUT -j $CHAIN_HTTP_V6 2>/dev/null",
@@ -819,6 +824,58 @@ object IptablesManager {
         // Restore Android Private DNS to automatic mode
         "settings put global private_dns_mode opportunistic",
     )
+
+    /**
+     * Roll back IPv4 mangle TPROXY DNS rules and install standard IPv4 `nat`
+     * `REDIRECT` to :15353 without disturbing DoT, HTTPS, IPv6, or firewall chains.
+     */
+    internal fun fallbackIpv4TproxyToNatRedirect(
+        context: Context,
+        whitelistUids: Collection<Int> = emptyList(),
+    ): Boolean {
+        val uid = context.applicationInfo.uid
+        val cleanup = buildList {
+            add("iptables -w -t mangle -D OUTPUT -j $CHAIN_DNS4_OUT 2>/dev/null")
+            add("iptables -w -t mangle -F $CHAIN_DNS4_OUT 2>/dev/null")
+            add("iptables -w -t mangle -X $CHAIN_DNS4_OUT 2>/dev/null")
+            add("iptables -w -t mangle -D PREROUTING -j $CHAIN_DNS4_PRE 2>/dev/null")
+            add("iptables -w -t mangle -F $CHAIN_DNS4_PRE 2>/dev/null")
+            add("iptables -w -t mangle -X $CHAIN_DNS4_PRE 2>/dev/null")
+            add("while ip -4 rule del pref $TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done")
+            add("while ip -4 rule del pref $LEGACY_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done")
+            if (IptablesTunnelRules.activeSpec?.enableUdpTproxy != true) {
+                add("ip -4 route flush table $TPROXY_ROUTE_TABLE 2>/dev/null")
+            }
+            add("iptables -w -t nat -D OUTPUT -j $CHAIN 2>/dev/null")
+            add("iptables -w -t nat -F $CHAIN 2>/dev/null")
+            add("iptables -w -t nat -X $CHAIN 2>/dev/null")
+        }
+        shell.exec(*cleanup.toTypedArray())
+        lastIpv4TproxyActive = false
+
+        val natCommands = buildIpv4Commands(
+            uid = uid,
+            blockDoT = false,
+            whitelistUids = whitelistUids,
+            httpsFiltering = false,
+            includeDnsRedirect = true,
+        )
+        var allOk = true
+        for (cmd in natCommands) {
+            val res = shell.exec(cmd)
+            if (!res.isSuccess) {
+                Timber.e("IPv4 NAT fallback cmd FAILED: [$cmd] err=${res.err}")
+                allOk = false
+            }
+        }
+        val active = isActive()
+        if (allOk && active) {
+            Timber.i("IPv4 DNS switched from TPROXY to iptables NAT REDIRECT :$LOCAL_DNS_PORT")
+        } else {
+            Timber.e("IPv4 NAT fallback verification failed (allOk=$allOk, active=$active)")
+        }
+        return allOk && active
+    }
 
     /**
      * Check if our iptables DNS redirect rules are currently active.

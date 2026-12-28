@@ -68,6 +68,10 @@ class IptablesCommandsTest {
         assertTrue(cmds.contains("iptables -w -t mangle -X BLOCKADS_DNS4_PRE 2>/dev/null"))
         assertTrue(cmds.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_OUT 2>/dev/null"))
         assertTrue(cmds.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_PRE 2>/dev/null"))
+        assertTrue(cmds.contains("while ip -4 rule del pref 5000 fwmark 0x200000/0x200000 lookup 153 2>/dev/null; do :; done"))
+        assertTrue(cmds.contains("while ip -4 rule del pref 10500 fwmark 0x200000/0x200000 lookup 153 2>/dev/null; do :; done"))
+        assertTrue(cmds.contains("while ip -6 rule del pref 5000 fwmark 0x200000/0x200000 lookup 153 2>/dev/null; do :; done"))
+        assertTrue(cmds.contains("while ip -6 rule del pref 10500 fwmark 0x200000/0x200000 lookup 153 2>/dev/null; do :; done"))
         assertEquals("settings put global private_dns_mode opportunistic", cmds.last())
     }
 
@@ -77,7 +81,7 @@ class IptablesCommandsTest {
         assertEquals(
             listOf(
                 "ip -4 route replace local 0.0.0.0/0 dev lo table 153",
-                "ip -4 rule add pref 10500 fwmark 0x200000/0x200000 lookup 153",
+                "ip -4 rule add pref 5000 fwmark 0x200000/0x200000 lookup 153",
                 "iptables -w -t mangle -N BLOCKADS_DNS4_OUT 2>/dev/null || true",
                 "iptables -w -t mangle -A BLOCKADS_DNS4_OUT -m owner --uid-owner 10123 -j RETURN",
                 "iptables -w -t mangle -A BLOCKADS_DNS4_OUT -m mark --mark 0x400000/0x400000 -j RETURN",
@@ -101,7 +105,7 @@ class IptablesCommandsTest {
         assertEquals(
             listOf(
                 "ip -6 route replace local ::/0 dev lo table 153",
-                "ip -6 rule add pref 10500 fwmark 0x200000/0x200000 lookup 153",
+                "ip -6 rule add pref 5000 fwmark 0x200000/0x200000 lookup 153",
                 "ip6tables -w -t mangle -N BLOCKADS_DNS6_OUT 2>/dev/null || true",
                 "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -m owner --uid-owner 10123 -j RETURN",
                 "ip6tables -w -t mangle -A BLOCKADS_DNS6_OUT -m mark --mark 0x400000/0x400000 -j RETURN",
@@ -319,6 +323,30 @@ class IptablesCommandsTest {
         assertTrue(shell.commands.any { it.contains("ip6tables -w -t mangle -X BLOCKADS_DNS6_PRE") })
         assertTrue(shell.commands.any { it.contains("ip6tables -w -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT") })
         assertTrue(shell.commands.any { it.contains("iptables -w -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT") })
+    }
+
+    @Test
+    fun `fallbackIpv4TproxyToNatRedirect removes mangle DNS4 rules and installs nat REDIRECT`() {
+        val appInfo = ApplicationInfo().apply { uid = 10123 }
+        val ctx = mockk<Context>()
+        every { ctx.applicationInfo } returns appInfo
+
+        val shell = FakeRootShell(respond = { cmd ->
+            when {
+                cmd.startsWith("iptables -w -t nat -L OUTPUT") -> FakeResult(out = listOf("BLOCKADS_DNS"))
+                else -> FakeResult(isSuccess = true)
+            }
+        })
+        IptablesManager.shell = shell
+
+        val ok = IptablesManager.fallbackIpv4TproxyToNatRedirect(ctx, whitelistUids = listOf(10200))
+        assertTrue(ok)
+        assertFalse(IptablesManager.lastIpv4TproxyActive)
+        assertTrue(shell.commands.any { it.contains("iptables -w -t mangle -X BLOCKADS_DNS4_PRE") })
+        assertTrue(shell.commands.any { it.contains("ip -4 rule del pref 5000 fwmark 0x200000/0x200000 lookup 153") })
+        assertTrue(shell.commands.any { it.contains("ip -4 rule del pref 10500 fwmark 0x200000/0x200000 lookup 153") })
+        assertTrue(shell.commands.any { it == "iptables -w -t nat -A BLOCKADS_DNS -m owner --uid-owner 10200 -j RETURN" })
+        assertTrue(shell.commands.any { it == "iptables -w -t nat -A BLOCKADS_DNS -p udp --dport 53 -j REDIRECT --to-ports 15353" })
     }
 
     @Ignore("which Private DNS mode to restore (saved value vs system default) needs a decision")

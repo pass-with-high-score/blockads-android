@@ -99,6 +99,8 @@ class VpnSessionController(
         if (s != VpnState.RUNNING && s != VpnState.STARTING) return
 
         Timber.d("Restarting VPN to apply new settings")
+        startJob?.cancel()
+        startJob = null
         restartJob?.cancel()
         restartJob = scope.launch(ioDispatcher) {
             tearDownForRestart()
@@ -222,6 +224,7 @@ class VpnSessionController(
                 engine.configure(config)
                 engine.startFilterUpdateWatcher(this)
 
+                if (!isActive || status.state.value != VpnState.RUNNING) return@launch
                 vpnInterface?.let { pfd ->
                     engine.startTunnel(pfd, resolvedWgConfigJson, httpsFilteringEnabled)
                 }

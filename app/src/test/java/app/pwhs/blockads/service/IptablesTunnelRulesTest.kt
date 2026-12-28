@@ -42,7 +42,7 @@ class IptablesTunnelRulesTest {
     }
 
     @Test
-    fun `tunnel UDPv4 TPROXY uses separate rule pref 10501 and skips DNS and QUIC`() {
+    fun `tunnel UDPv4 TPROXY uses separate rule pref 5001 and skips DNS and QUIC`() {
         val spec = TunnelRuleSpec(
             uid = 10123,
             whitelistUids = listOf(10200),
@@ -53,7 +53,7 @@ class IptablesTunnelRulesTest {
             enableUdpTproxy = true,
         )
         val cmds = IptablesTunnelRules.buildTunnelUdpTproxyV4Commands(spec)
-        assertTrue(cmds.contains("ip -4 rule add pref 10501 fwmark 0x200000/0x200000 lookup 153"))
+        assertTrue(cmds.contains("ip -4 rule add pref 5001 fwmark 0x200000/0x200000 lookup 153"))
         assertTrue(cmds.contains("iptables -w -t mangle -A BLOCKADS_TUN4_OUT -p udp --dport 53 -j RETURN"))
         assertTrue(cmds.contains("iptables -w -t mangle -A BLOCKADS_TUN4_OUT -p udp --dport 443 -j RETURN"))
         assertTrue(cmds.contains("iptables -w -t mangle -A BLOCKADS_TUN4_OUT -p udp -d 100.64.0.0/10 -j MARK --set-xmark 0x200000/0x200000"))
@@ -61,13 +61,15 @@ class IptablesTunnelRulesTest {
     }
 
     @Test
-    fun `teardown cleans STUN, NAT, filter, mangle, and pref 10501`() {
+    fun `teardown cleans STUN, NAT, filter, mangle, and pref 5001 plus legacy 10501`() {
         val cmds = IptablesTunnelRules.teardownCommands()
         assertTrue(cmds.contains("iptables -w -t filter -X BLOCKADS_STUN 2>/dev/null"))
         assertTrue(cmds.contains("ip6tables -w -t filter -X BLOCKADS_STUN 2>/dev/null"))
         assertTrue(cmds.contains("iptables -w -t nat -X BLOCKADS_TUNNEL_NAT 2>/dev/null"))
         assertTrue(cmds.contains("iptables -w -t filter -X BLOCKADS_TUN_FLT 2>/dev/null"))
+        assertTrue(cmds.contains("while ip -4 rule del pref 5001 fwmark 0x200000/0x200000 lookup 153 2>/dev/null; do :; done"))
         assertTrue(cmds.contains("while ip -4 rule del pref 10501 fwmark 0x200000/0x200000 lookup 153 2>/dev/null; do :; done"))
+        assertTrue(cmds.contains("while ip -6 rule del pref 5001 fwmark 0x200000/0x200000 lookup 153 2>/dev/null; do :; done"))
         assertTrue(cmds.contains("while ip -6 rule del pref 10501 fwmark 0x200000/0x200000 lookup 153 2>/dev/null; do :; done"))
     }
 }

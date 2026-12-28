@@ -45,7 +45,8 @@ object IptablesTunnelRules {
     private const val TPROXY_MARK = "0x200000/0x200000"
     private const val TPROXY_BYPASS_MARK = "0x400000/0x400000"
     private const val TPROXY_ROUTE_TABLE = "153"
-    private const val TUNNEL_TPROXY_RULE_PREF = "10501"
+    private const val TUNNEL_TPROXY_RULE_PREF = "5001"
+    private const val LEGACY_TUNNEL_TPROXY_RULE_PREF = "10501"
 
     private val LAN_CIDRS_V4 = listOf(
         "10.0.0.0/8",
@@ -233,6 +234,7 @@ object IptablesTunnelRules {
         "iptables -w -t mangle -F $CHAIN_TUNNEL_MANGLE4_PRE 2>/dev/null",
         "iptables -w -t mangle -X $CHAIN_TUNNEL_MANGLE4_PRE 2>/dev/null",
         "while ip -4 rule del pref $TUNNEL_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "while ip -4 rule del pref $LEGACY_TUNNEL_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
         "while ip6tables -w -t mangle -D OUTPUT -j $CHAIN_TUNNEL_MANGLE6_OUT 2>/dev/null; do :; done",
         "ip6tables -w -t mangle -F $CHAIN_TUNNEL_MANGLE6_OUT 2>/dev/null",
         "ip6tables -w -t mangle -X $CHAIN_TUNNEL_MANGLE6_OUT 2>/dev/null",
@@ -240,6 +242,7 @@ object IptablesTunnelRules {
         "ip6tables -w -t mangle -F $CHAIN_TUNNEL_MANGLE6_PRE 2>/dev/null",
         "ip6tables -w -t mangle -X $CHAIN_TUNNEL_MANGLE6_PRE 2>/dev/null",
         "while ip -6 rule del pref $TUNNEL_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "while ip -6 rule del pref $LEGACY_TUNNEL_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
     )
 
     fun teardownCommands(): List<String> = stunTeardownCommands() + tunnelTeardownCommands()
@@ -287,6 +290,7 @@ object IptablesTunnelRules {
                     "iptables -w -t mangle -F $CHAIN_TUNNEL_MANGLE4_PRE 2>/dev/null",
                     "iptables -w -t mangle -X $CHAIN_TUNNEL_MANGLE4_PRE 2>/dev/null",
                     "while ip -4 rule del pref $TUNNEL_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "while ip -4 rule del pref $LEGACY_TUNNEL_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
                 ).forEach { shell.exec(it) }
             }
             var v6Ok = true
@@ -306,6 +310,7 @@ object IptablesTunnelRules {
                     "ip6tables -w -t mangle -F $CHAIN_TUNNEL_MANGLE6_PRE 2>/dev/null",
                     "ip6tables -w -t mangle -X $CHAIN_TUNNEL_MANGLE6_PRE 2>/dev/null",
                     "while ip -6 rule del pref $TUNNEL_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
+        "while ip -6 rule del pref $LEGACY_TUNNEL_TPROXY_RULE_PREF fwmark $TPROXY_MARK lookup $TPROXY_ROUTE_TABLE 2>/dev/null; do :; done",
                 ).forEach { shell.exec(it) }
             }
         }

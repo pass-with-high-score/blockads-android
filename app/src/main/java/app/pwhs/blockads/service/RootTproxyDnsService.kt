@@ -119,6 +119,25 @@ class RootTproxyDnsService : RootService() {
                 true
             }
 
+            MSG_PROBE_IPV4 -> {
+                val reply = msg.replyTo
+                val timeoutMs = msg.arg1.takeIf { it > 0 } ?: 1_200
+                Thread {
+                    val outcome = RootTproxyProbe.probeIpv4Tproxy(timeoutMs)
+                    reply?.let { target ->
+                        runCatching {
+                            val resp = Message.obtain(null, MSG_PROBE_IPV4_RESULT).apply {
+                                data = Bundle().apply {
+                                    putString(KEY_PROBE_OUTCOME, outcome.name)
+                                }
+                            }
+                            target.send(resp)
+                        }
+                    }
+                }.start()
+                true
+            }
+
             else -> false
         }
     }
@@ -150,6 +169,8 @@ class RootTproxyDnsService : RootService() {
         const val MSG_START_UDP_TUNNEL = 4
         const val MSG_STOP_UDP_TUNNEL = 5
         const val MSG_START_UDP_TUNNEL_RESULT = 6
+        const val MSG_PROBE_IPV4 = 7
+        const val MSG_PROBE_IPV4_RESULT = 8
         const val KEY_FORWARD_ADDR = "forward_addr"
         const val KEY_BYPASS_ADDR = "bypass_addr"
         const val KEY_ENABLE_IPV4 = "enable_ipv4"
@@ -157,6 +178,7 @@ class RootTproxyDnsService : RootService() {
         const val KEY_TAG_UID = "tag_uid"
         const val KEY_UID_TOKEN = "uid_token"
         const val KEY_ERROR = "error"
+        const val KEY_PROBE_OUTCOME = "probe_outcome"
     }
 }
 
@@ -331,6 +353,32 @@ object RootTproxyClient {
         val remote = serviceMessenger ?: return
         runCatching {
             remote.send(Message.obtain(null, RootTproxyDnsService.MSG_STOP_UDP_TUNNEL))
+        }
+    }
+
+    suspend fun probeIpv4Tproxy(timeoutMs: Long = 2_500L): TproxyProbeOutcome {
+        val remote = serviceMessenger ?: return TproxyProbeOutcome.FAILED
+        val result = CompletableDeferred<TproxyProbeOutcome>()
+        val replyHandler = Handler(Looper.getMainLooper()) { msg ->
+            if (msg.what == RootTproxyDnsService.MSG_PROBE_IPV4_RESULT) {
+                val raw = msg.data.getString(RootTproxyDnsService.KEY_PROBE_OUTCOME)
+                val parsed = runCatching { TproxyProbeOutcome.valueOf(raw.orEmpty()) }
+                    .getOrDefault(TproxyProbeOutcome.FAILED)
+                if (!result.isCompleted) result.complete(parsed)
+                true
+            } else {
+                false
+            }
+        }
+        val probeMsg = Message.obtain(null, RootTproxyDnsService.MSG_PROBE_IPV4, 1_200, 0).apply {
+            replyTo = Messenger(replyHandler)
+        }
+        return try {
+            remote.send(probeMsg)
+            withTimeoutOrNull(timeoutMs) { result.await() } ?: TproxyProbeOutcome.FAILED
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to send IPv4 TPROXY probe command")
+            TproxyProbeOutcome.FAILED
         }
     }
 
