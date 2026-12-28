@@ -2,6 +2,7 @@ package trie
 
 import (
 	"net"
+	"net/netip"
 	"strings"
 )
 
@@ -240,23 +241,71 @@ func parseNetworkPathRule(line string) (string, string, bool) {
 	return "", "", false
 }
 
-func parseDomainLine(line string) string {
+// parseDomainLine returns the domains blocked by a raw filter line.
+// Only a hosts line can yield more than one: "0.0.0.0 a.example.com b.example.com".
+func parseDomainLine(line string) []string {
 	line = strings.TrimSpace(line)
 
 	if line == "" || line[0] == '#' || line[0] == '!' {
-		return ""
+		return nil
 	}
 
 	if strings.HasPrefix(line, "@@") {
-		return ""
+		return nil
+	}
+
+	if names, ok := parseHostsLine(line); ok {
+		var domains []string
+		for _, name := range names {
+			if d := normalizeDomain(name, false); d != "" {
+				domains = append(domains, d)
+			}
+		}
+		return domains
 	}
 
 	// Cosmetic and scriptlet rules are not domains
 	if strings.Contains(line, "##") || strings.Contains(line, "#@#") || strings.Contains(line, "#?#") ||
-		strings.Contains(line, "#$#") || strings.Contains(line, "#%#") {
-		return ""
+		strings.Contains(line, "#$#") || strings.Contains(line, "#%#") ||
+		strings.Contains(line, "#$?#") || strings.Contains(line, "#@?#") || strings.Contains(line, "#@$#") ||
+		strings.Contains(line, "#@$?#") || strings.Contains(line, "#@%#") {
+		return nil
 	}
 
+	if d := parseDomainRule(stripInlineComment(line)); d != "" {
+		return []string{d}
+	}
+	return nil
+}
+
+// parseHostsLine splits a hosts-file line whose address is a sinkhole (0.0.0.0, 127.0.0.1, ::1, ...)
+// into its host names. Fields may be separated by any mix of spaces and tabs.
+func parseHostsLine(line string) ([]string, bool) {
+	line, _, _ = strings.Cut(line, "#")
+	fields := strings.Fields(line)
+	if len(fields) < 2 {
+		return nil, false
+	}
+	addr, err := netip.ParseAddr(fields[0])
+	if err != nil || (!addr.IsUnspecified() && !addr.IsLoopback()) {
+		return nil, false
+	}
+	return fields[1:], true
+}
+
+// stripInlineComment removes a trailing "# comment". The '#' must follow whitespace,
+// because "example.com#@?#.ad" and similar are cosmetic rules.
+func stripInlineComment(line string) string {
+	for i := 1; i < len(line); i++ {
+		if line[i] == '#' && (line[i-1] == ' ' || line[i-1] == '\t') {
+			return strings.TrimSpace(line[:i])
+		}
+	}
+	return line
+}
+
+// parseDomainRule parses a line that holds a single domain: plain, wildcard, URL, dnsmasq or "||" rule.
+func parseDomainRule(line string) string {
 	// Support Wildcard domain format: *.example.com (HaGeZi wildcard, OISD domainswild)
 	if strings.HasPrefix(line, "*.") {
 		line = strings.TrimPrefix(line, "*.")
@@ -321,22 +370,18 @@ func parseDomainLine(line string) string {
 			domain = domain[:idx]
 		}
 
-	case strings.HasPrefix(line, "0.0.0.0 "),
-		strings.HasPrefix(line, "127.0.0.1 "):
-		fields := strings.Fields(line)
-		if len(fields) >= 2 {
-			domain = fields[1]
-		}
-		if idx := strings.IndexByte(domain, '#'); idx != -1 {
-			domain = domain[:idx]
-		}
-
 	default:
 		if !strings.ContainsAny(line, " \t") && strings.Contains(line, ".") {
 			domain = line
 		}
 	}
 
+	return normalizeDomain(domain, isABP)
+}
+
+// normalizeDomain lowercases a name and returns "" unless it is a blockable domain.
+// Single labels such as "zip" are accepted only for "||" rules.
+func normalizeDomain(domain string, allowSingleLabel bool) string {
 	domain = strings.TrimSpace(strings.ToLower(domain))
 
 	if domain == "" || domain == "localhost" || domain == "localhost.localdomain" ||
@@ -344,7 +389,7 @@ func parseDomainLine(line string) string {
 		return ""
 	}
 
-	if !strings.Contains(domain, ".") && !isABP {
+	if !strings.Contains(domain, ".") && !allowSingleLabel {
 		return ""
 	}
 
@@ -363,7 +408,7 @@ func parseDomainLine(line string) string {
 	}
 
 	labels := strings.Split(domain, ".")
-	if len(labels) < 2 && !isABP {
+	if len(labels) < 2 && !allowSingleLabel {
 		return ""
 	}
 	for _, label := range labels {

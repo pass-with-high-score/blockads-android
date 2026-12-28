@@ -36,8 +36,18 @@ func TestParseDomainLine(t *testing.T) {
 		{"0.0.0.0 ads.example.com # tracker", "ads.example.com"},
 		{"0.0.0.0 ads.example.com#tracker", "ads.example.com"},
 		{"0.0.0.0 ADS.Example.com", "ads.example.com"},
-		{"0.0.0.0\tads.example.com", ""}, // tab separator isn't recognized
-		{"::1 ads.example.com", ""},      // IPv6 sinks aren't recognized
+		{"0.0.0.0 ads.example.com # https://example.org/why", "ads.example.com"},
+		{"0.0.0.0 ads.example.com # see example.org#@?#.ad", "ads.example.com"},
+		{"127.0.0.1 ##.ad", ""},
+		{"0.0.0.0\tads.example.com", "ads.example.com"},
+		{"127.0.0.1 \t ads.example.com\t#tracker", "ads.example.com"},
+		{"::1 ads.example.com", "ads.example.com"},
+		{":: ads.example.com", "ads.example.com"},
+		{"0.0.0.0 a.example.com b.example.com\tc.example.com # d.example.com", "a.example.com b.example.com c.example.com"},
+		{"127.0.0.1 localhost ads.example.com", "ads.example.com"},
+		{"::1 localhost ip6-localhost ip6-loopback", ""},
+		{"ff02::1 ip6-allnodes", ""},
+		{"192.0.2.1 www.example.com", ""}, // a real address, not a sinkhole
 		{"0.0.0.0 localhost", ""},
 		{"127.0.0.1 localhost", ""},
 		{"0.0.0.0 localhost.localdomain", ""},
@@ -53,7 +63,11 @@ func TestParseDomainLine(t *testing.T) {
 		{"*.example.com", "example.com"},
 		{"*.telemetry.001-studio.com", "telemetry.001-studio.com"},
 		{"*.0-02.net", "0-02.net"},
-		{"ads.example.com # tracker", ""}, // inline comments only work on hosts lines
+		{"ads.example.com # tracker", "ads.example.com"},
+		{"ads.example.com\t\t#https://example.org/why", "ads.example.com"},
+		{"*.example.com # tracker", "example.com"},
+		{"||ads.example.com^ # https://example.org/why", "ads.example.com"},
+		{"ads.example.com tracker", ""},
 		{"localhost", ""},
 		{"example", ""},
 		{"1.2.3.4", ""},
@@ -86,10 +100,17 @@ func TestParseDomainLine(t *testing.T) {
 		{"! comment", ""},
 		{"##.ad-banner", ""},
 		{"example.com##.ad", ""},
+		{"example.com#@?#.ad #banner", ""},
+		{"example.com #?#.ad", ""},
+		{"example.com #$?#.ad { remove: true; }", ""},
+		{"example.com #@?#.ad", ""},
+		{"example.com #@$#.ad { color: red }", ""},
+		{"example.com #@$?#.ad { remove: true; }", ""},
+		{"example.com #@%#//scriptlet('x')", ""},
 		{"$removeparam=pjclid", ""},
 	}
 	for _, c := range cases {
-		if got := parseDomainLine(c.line); got != c.want {
+		if got := strings.Join(parseDomainLine(c.line), " "); got != c.want {
 			t.Errorf("parseDomainLine(%q) = %q, want %q", c.line, got, c.want)
 		}
 	}
@@ -122,16 +143,14 @@ func TestParseNetworkPathRuleSafety(t *testing.T) {
 }
 
 func FuzzParseDomainLine(f *testing.F) {
-	for _, s := range []string{"||ads.example.com^", "0.0.0.0 ads.example.com # c", "*.x.com", "@@||a.b^", "::1 a.b", "1.2.3.4"} {
+	for _, s := range []string{"||ads.example.com^", "0.0.0.0 ads.example.com # c", "*.x.com", "@@||a.b^", "::1 a.b", "0.0.0.0\ta.b c.d", "1.2.3.4"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, line string) {
-		d := parseDomainLine(line)
-		if d == "" {
-			return
-		}
-		if d != strings.TrimSpace(d) || net.ParseIP(d) != nil {
-			t.Fatalf("parseDomainLine(%q) = %q", line, d)
+		for _, d := range parseDomainLine(line) {
+			if d == "" || d != strings.TrimSpace(d) || net.ParseIP(d) != nil {
+				t.Fatalf("parseDomainLine(%q) = %q", line, d)
+			}
 		}
 	})
 }
@@ -201,6 +220,22 @@ func TestCompileLoadRoundTrip(t *testing.T) {
 	for d, want := range cases {
 		if got := tr.ContainsOrParent(d); got != want {
 			t.Errorf("ContainsOrParent(%q) = %v, want %v", d, got, want)
+		}
+	}
+}
+
+func TestCompileHostsLayouts(t *testing.T) {
+	tr, n := compile(t, strings.Join([]string{
+		"127.0.0.1\ttab.example.com",
+		"0.0.0.0 first.example.com second.example.com third.example.com",
+		"commented.example.com\t#Company - Tracker",
+	}, "\n"))
+	if n != 5 {
+		t.Errorf("compiled %d domains, want 5", n)
+	}
+	for _, d := range []string{"tab", "first", "second", "third", "commented"} {
+		if d += ".example.com"; !tr.ContainsOrParent(d) {
+			t.Errorf("%s is not blocked", d)
 		}
 	}
 }
