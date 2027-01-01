@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">ใช้ DNS ของระบบบนเครือข่ายที่เชื่อถือได้</string>
     <string name="trusted_networks_use_system_dns_desc">เปิดใช้งานการบล็อกโฆษณาต่อไป แต่ใช้เซิร์ฟเวอร์ DNS ท้องถิ่นของเครือข่าย Wi-Fi เพื่อแปลงชื่อโดเมนภายใน</string>
     <string name="dns_leak_test_title">ทดสอบการรั่วไหลของ DNS</string>
+    <string name="dns_speed_title">ทดสอบความเร็ว DNS</string>
+    <string name="dns_speed_description">เปรียบเทียบค่ามัธยฐานของเวลาที่ใช้ค้นหา example.com สามครั้งต่อเซิร์ฟเวอร์ ค่ายิ่งต่ำยิ่งเร็ว การทดสอบจะติดต่อเซิร์ฟเวอร์โดยตรง รวมถึง DNS ที่ไม่เข้ารหัส โดยไม่เปลี่ยนการตั้งค่า</string>
+    <string name="dns_speed_all">ทดสอบทุกเซิร์ฟเวอร์</string>
+    <string name="dns_speed_test_one">ทดสอบ %1$s (%2$s)</string>
+    <string name="dns_speed_progress">กำลังทดสอบ · %1$d จาก %2$d</string>
+    <string name="dns_speed_failed">ล้มเหลว</string>
+    <string name="dns_speed_plain">UDP ธรรมดา</string>
+    <string name="dns_speed_fastest">เร็วที่สุด</string>
     <string name="dns_leak_test_btn">ตรวจสอบการรั่วไหลของ DNS</string>
     <string name="dns_leak_test_desc">ตรวจสอบว่าคิวรี DNS ของคุณได้รับการเข้ารหัสอย่างปลอดภัยและไม่รั่วไหลไปยัง ISP ของคุณ</string>
     <string name="dns_leak_status_secure">ปลอดภัย (ไม่มีการรั่วไหล)</string>

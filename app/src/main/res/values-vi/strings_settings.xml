@@ -355,6 +355,14 @@
     <string name="geoip_import_invalid">Tệp cơ sở dữ liệu GeoIP không đúng định dạng</string>
     <string name="geoip_update_success">Đã cập nhật cơ sở dữ liệu GeoIP thành công</string>
     <string name="dns_leak_test_title">Kiểm tra DNS Leak</string>
+    <string name="dns_speed_title">Kiểm tra tốc độ DNS</string>
+    <string name="dns_speed_description">So sánh thời gian trung vị của ba lần tra cứu example.com trên mỗi máy chủ. Giá trị càng thấp thì càng nhanh. Phép thử liên hệ trực tiếp với máy chủ, kể cả qua DNS không mã hóa, mà không thay đổi cài đặt.</string>
+    <string name="dns_speed_all">Kiểm tra tất cả máy chủ</string>
+    <string name="dns_speed_test_one">Kiểm tra %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Đang kiểm tra · %1$d/%2$d</string>
+    <string name="dns_speed_failed">Thất bại</string>
+    <string name="dns_speed_plain">UDP thường</string>
+    <string name="dns_speed_fastest">Nhanh nhất</string>
     <string name="dns_leak_test_btn">Kiểm tra rò rỉ DNS</string>
     <string name="dns_leak_test_desc">Xác minh các truy vấn DNS của bạn được mã hóa an toàn và không bị rò rỉ cho nhà mạng</string>
     <string name="dns_leak_status_secure">An toàn (Không rò rỉ)</string>

@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">Usa DNS di sistema su reti attendibili</string>
     <string name="trusted_networks_use_system_dns_desc">Mantieni attivo il blocco annunci ma usa il server DNS locale della rete Wi-Fi per risolvere i domini interni.</string>
     <string name="dns_leak_test_title">Test di perdita DNS</string>
+    <string name="dns_speed_title">Test di velocità DNS</string>
+    <string name="dns_speed_description">Confronta il tempo mediano di tre richieste per example.com per server. Un valore più basso indica maggiore velocità. Il test contatta direttamente i server, anche tramite DNS non cifrato, senza modificare le impostazioni.</string>
+    <string name="dns_speed_all">Prova tutti i server</string>
+    <string name="dns_speed_test_one">Prova %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Test in corso · %1$d di %2$d</string>
+    <string name="dns_speed_failed">Non riuscito</string>
+    <string name="dns_speed_plain">UDP in chiaro</string>
+    <string name="dns_speed_fastest">Più veloce</string>
     <string name="dns_leak_test_btn">Controlla perdite DNS</string>
     <string name="dns_leak_test_desc">Verifica che le tue query DNS siano crittografate in modo sicuro e non trapelino al tuo ISP</string>
     <string name="dns_leak_status_secure">Sicuro (Nessuna perdita)</string>

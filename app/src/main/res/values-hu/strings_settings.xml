@@ -111,6 +111,14 @@
     <string name="dns_custom_save">Mentés</string>
     <string name="dns_custom_cancel">Mégse</string>
     <string name="dns_leak_test_title">DNS-szivárgásteszt</string>
+    <string name="dns_speed_title">DNS-sebességteszt</string>
+    <string name="dns_speed_description">Kiszolgálónként három example.com lekérdezés válaszidejének mediánját hasonlíthatja össze. A kisebb érték gyorsabb. A teszt közvetlenül éri el a kiszolgálókat, titkosítatlan DNS-en is, a beállítások módosítása nélkül.</string>
+    <string name="dns_speed_all">Összes kiszolgáló tesztelése</string>
+    <string name="dns_speed_test_one">%1$s (%2$s) tesztelése</string>
+    <string name="dns_speed_progress">Tesztelés · %1$d/%2$d</string>
+    <string name="dns_speed_failed">Sikertelen</string>
+    <string name="dns_speed_plain">Titkosítatlan UDP</string>
+    <string name="dns_speed_fastest">Leggyorsabb</string>
     <string name="dns_leak_test_btn">DNS-szivárgás ellenőrzése</string>
     <string name="dns_leak_test_desc">Ellenőrizze, hogy DNS-lekérdezései biztonságosan titkosítottak, és nem szivárognak ki az internetszolgáltatójához</string>
     <string name="dns_leak_status_secure">Biztonságos (nincs szivárgás)</string>

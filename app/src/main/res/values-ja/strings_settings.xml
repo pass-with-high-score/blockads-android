@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">信頼するネットワークでシステムDNSを使用</string>
     <string name="trusted_networks_use_system_dns_desc">広告ブロックを有効にしたまま、Wi-FiネットワークのローカルDNSサーバーを使用して内部ドメインを解決します。</string>
     <string name="dns_leak_test_title">DNSリークテスト</string>
+    <string name="dns_speed_title">DNS 速度テスト</string>
+    <string name="dns_speed_description">各サーバーに example.com を 3 回問い合わせ、応答時間の中央値を比較します。短いほど高速です。設定を変更せず、暗号化されていない DNS を含む各サーバーに直接接続します。</string>
+    <string name="dns_speed_all">すべてのサーバーをテスト</string>
+    <string name="dns_speed_test_one">%1$s（%2$s）をテスト</string>
+    <string name="dns_speed_progress">テスト中 · %1$d / %2$d</string>
+    <string name="dns_speed_failed">失敗</string>
+    <string name="dns_speed_plain">平文 UDP</string>
+    <string name="dns_speed_fastest">最速</string>
     <string name="dns_leak_test_btn">DNSリークを確認</string>
     <string name="dns_leak_test_desc">DNSクエリが安全に暗号化され、ISPに漏洩していないか検証します</string>
     <string name="dns_leak_status_secure">安全（リークなし）</string>

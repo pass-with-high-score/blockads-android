@@ -10,6 +10,7 @@ import app.pwhs.blockads.data.entities.DnsProtocol
 import app.pwhs.blockads.data.entities.DnsProvider
 import app.pwhs.blockads.data.entities.DnsProviders
 import app.pwhs.blockads.service.ServiceController
+import app.pwhs.blockads.ui.dnsprovider.speed.asTarget
 import app.pwhs.blockads.utils.AnalyticsTracker
 import app.pwhs.blockads.utils.DnsBrandResolver
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -134,41 +135,13 @@ class DnsProviderViewModel(
 
     private fun selectProvider(provider: DnsProvider) {
         viewModelScope.launch {
+            val target = provider.asTarget()
             appPrefs.setDnsProviderId(provider.id)
-            appPrefs.setUpstreamDns(provider.ipAddress)
-
-            val resolvedProtocol = if (provider.odohRelayUrl != null && provider.dohUrl != null) {
-                appPrefs.setDohUrl(provider.dohUrl)
-                appPrefs.setOdohRelayUrl(provider.odohRelayUrl)
-                DnsProtocol.ODOH
-            } else if (provider.dohUrl != null) {
-                if (app.pwhs.blockads.utils.DnsStampParser.isStamp(provider.dohUrl)) {
-                    val parsed = app.pwhs.blockads.utils.DnsStampParser.parse(provider.dohUrl)
-                    if (parsed != null) {
-                        appPrefs.setDohUrl(parsed.url)
-                        if (parsed.serverAddr.isNotBlank()) {
-                            appPrefs.setUpstreamDns(parsed.serverAddr)
-                        }
-                        parsed.protocol
-                    } else {
-                        appPrefs.setDohUrl(provider.dohUrl)
-                        DnsProtocol.DOH
-                    }
-                } else if (provider.dohUrl.startsWith("quic://", ignoreCase = true)) {
-                    appPrefs.setDohUrl(provider.dohUrl)
-                    DnsProtocol.DOQ
-                } else if (provider.dohUrl.startsWith("h3://", ignoreCase = true)) {
-                    appPrefs.setDohUrl(provider.dohUrl)
-                    DnsProtocol.DOH3
-                } else {
-                    appPrefs.setDohUrl(provider.dohUrl)
-                    DnsProtocol.DOH
-                }
-            } else {
-                DnsProtocol.PLAIN
-            }
-            appPrefs.setDnsProtocol(resolvedProtocol)
-            AnalyticsTracker.trackDnsProtocolSelected(resolvedProtocol.name)
+            appPrefs.setUpstreamDns(target.primary)
+            if (provider.dohUrl != null) appPrefs.setDohUrl(target.endpoint)
+            if (provider.odohRelayUrl != null) appPrefs.setOdohRelayUrl(target.relay)
+            appPrefs.setDnsProtocol(target.protocol)
+            AnalyticsTracker.trackDnsProtocolSelected(target.protocol.name)
 
             val currentFallback = appPrefs.fallbackDns.first()
             if (currentFallback.isNotBlank() && currentFallback == provider.ipAddress) {

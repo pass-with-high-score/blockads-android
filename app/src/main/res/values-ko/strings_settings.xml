@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">신뢰할 수 있는 네트워크에서 시스템 DNS 사용</string>
     <string name="trusted_networks_use_system_dns_desc">광고 차단을 유지하면서 Wi-Fi 네트워크의 로컬 DNS 서버를 사용하여 내부 도메인을 확인합니다.</string>
     <string name="dns_leak_test_title">DNS 유출 테스트</string>
+    <string name="dns_speed_title">DNS 속도 테스트</string>
+    <string name="dns_speed_description">서버별로 example.com을 세 번 조회한 응답 시간의 중앙값을 비교합니다. 낮을수록 빠릅니다. 설정을 변경하지 않고 암호화되지 않은 DNS를 포함한 각 서버에 직접 연결합니다.</string>
+    <string name="dns_speed_all">모든 서버 테스트</string>
+    <string name="dns_speed_test_one">%1$s(%2$s) 테스트</string>
+    <string name="dns_speed_progress">테스트 중 · %1$d/%2$d</string>
+    <string name="dns_speed_failed">실패</string>
+    <string name="dns_speed_plain">일반 UDP</string>
+    <string name="dns_speed_fastest">가장 빠름</string>
     <string name="dns_leak_test_btn">DNS 유출 확인</string>
     <string name="dns_leak_test_desc">DNS 쿼리가 안전하게 암호화되어 ISP로 유출되지 않는지 확인합니다</string>
     <string name="dns_leak_status_secure">안전 (유출 없음)</string>

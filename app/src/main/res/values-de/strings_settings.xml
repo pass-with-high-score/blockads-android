@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">System-DNS in vertrauenswürdigen Netzwerken verwenden</string>
     <string name="trusted_networks_use_system_dns_desc">Werbeblockierung aktiv halten, aber den lokalen DNS-Server des WLAN-Netzwerks verwenden, um interne Domains aufzulösen.</string>
     <string name="dns_leak_test_title">DNS-Leak-Test</string>
+    <string name="dns_speed_title">DNS-Geschwindigkeitstest</string>
+    <string name="dns_speed_description">Vergleiche den Median der Antwortzeiten von drei Anfragen für example.com pro Server. Niedriger ist schneller. Der Test kontaktiert die Server direkt, auch per unverschlüsseltem DNS, ohne deine Einstellungen zu ändern.</string>
+    <string name="dns_speed_all">Alle Server testen</string>
+    <string name="dns_speed_test_one">%1$s (%2$s) testen</string>
+    <string name="dns_speed_progress">Test läuft · %1$d von %2$d</string>
+    <string name="dns_speed_failed">Fehlgeschlagen</string>
+    <string name="dns_speed_plain">UDP unverschlüsselt</string>
+    <string name="dns_speed_fastest">Am schnellsten</string>
     <string name="dns_leak_test_btn">DNS-Leak prüfen</string>
     <string name="dns_leak_test_desc">Überprüfen Sie, ob Ihre DNS-Anfragen sicher verschlüsselt sind und nicht an Ihren Internetanbieter gelangen</string>
     <string name="dns_leak_status_secure">Sicher (Kein Leak)</string>

@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">Сенімді желілерде жүйелік DNS қолдану</string>
     <string name="trusted_networks_use_system_dns_desc">Жарнама бұғаттауын белсенді ұстайды, бірақ ішкі домендерді шешу үшін Wi-Fi желісінің жергілікті DNS серверін қолданады.</string>
     <string name="dns_leak_test_title">DNS ағып кетуін тексеру</string>
+    <string name="dns_speed_title">DNS жылдамдығын тексеру</string>
+    <string name="dns_speed_description">Әр серверге example.com үшін жіберілген үш сұраудың медианалық уақытын салыстырыңыз. Уақыт неғұрлым аз болса, сервер соғұрлым жылдам. Тексеру параметрлерді өзгертпей, серверлерге тікелей, соның ішінде шифрланбаған DNS арқылы қосылады.</string>
+    <string name="dns_speed_all">Барлық серверді тексеру</string>
+    <string name="dns_speed_test_one">%1$s (%2$s) тексеру</string>
+    <string name="dns_speed_progress">Тексерілуде · %1$d / %2$d</string>
+    <string name="dns_speed_failed">Сәтсіз</string>
+    <string name="dns_speed_plain">Ашық UDP</string>
+    <string name="dns_speed_fastest">Ең жылдам</string>
     <string name="dns_leak_test_btn">DNS ағып кетуін тексеру</string>
     <string name="dns_leak_test_desc">DNS сұрауларыңыздың қауіпсіз шифрланғанын және интернет провайдеріңізге ағып кетпейтінін тексеріңіз</string>
     <string name="dns_leak_status_secure">Қауіпсіз (Ағып кету жоқ)</string>

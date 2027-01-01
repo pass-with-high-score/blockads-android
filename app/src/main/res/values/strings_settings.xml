@@ -222,6 +222,14 @@
     <string name="dns_doh_badge" translatable="false">DoH</string>
     <string name="dns_leak_test_title">DNS Leak Test</string>
     <string name="dns_leak_test_btn">Check DNS Leak</string>
+    <string name="dns_speed_title">DNS speed test</string>
+    <string name="dns_speed_description">Compare the median time for three example.com lookups per server. Lower is faster. Tests contact servers directly, including plain DNS, without changing your settings.</string>
+    <string name="dns_speed_all">Test all servers</string>
+    <string name="dns_speed_test_one">Test %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Testing · %1$d of %2$d</string>
+    <string name="dns_speed_failed">Failed</string>
+    <string name="dns_speed_plain">Plain UDP</string>
+    <string name="dns_speed_fastest">Fastest</string>
     <string name="dns_leak_test_desc">Verify that your DNS queries are securely encrypted and not leaking to your ISP</string>
     <string name="dns_leak_status_secure">Secure (No Leak)</string>
     <string name="dns_leak_status_leaked">DNS Leak Detected!</string>

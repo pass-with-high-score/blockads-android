@@ -136,6 +136,14 @@
     <string name="dns_custom_cancel">Annuler</string>
     <string name="dns_doh_badge" translatable="false">DoH</string>
     <string name="dns_leak_test_title">Test de fuite DNS</string>
+    <string name="dns_speed_title">Test de vitesse DNS</string>
+    <string name="dns_speed_description">Comparez le temps médian de trois requêtes pour example.com par serveur. Plus il est court, mieux c’est. Le test contacte directement les serveurs, y compris en DNS non chiffré, sans modifier vos paramètres.</string>
+    <string name="dns_speed_all">Tester tous les serveurs</string>
+    <string name="dns_speed_test_one">Tester %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Test en cours · %1$d sur %2$d</string>
+    <string name="dns_speed_failed">Échec</string>
+    <string name="dns_speed_plain">UDP non chiffré</string>
+    <string name="dns_speed_fastest">Le plus rapide</string>
     <string name="dns_leak_test_btn">Vérifier les fuites DNS</string>
     <string name="dns_leak_test_desc">Vérifiez que vos requêtes DNS sont correctement chiffrées et ne fuitent pas vers votre FAI</string>
     <string name="dns_leak_status_secure">Sécurisé (aucune fuite)</string>
