@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">Używaj systemowego DNS w zaufanych sieciach</string>
     <string name="trusted_networks_use_system_dns_desc">Zachowaj blokowanie reklam aktywne, ale używaj lokalnego serwera DNS sieci Wi-Fi do rozpoznawania domen wewnętrznych.</string>
     <string name="dns_leak_test_title">Test wycieku DNS</string>
+    <string name="dns_speed_title">Test szybkości DNS</string>
+    <string name="dns_speed_description">Porównaj medianę czasu trzech zapytań o example.com na każdym serwerze. Im mniej, tym szybciej. Test łączy się bezpośrednio z serwerami, także przez nieszyfrowany DNS, bez zmiany ustawień.</string>
+    <string name="dns_speed_all">Sprawdź wszystkie serwery</string>
+    <string name="dns_speed_test_one">Sprawdź %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Testowanie · %1$d z %2$d</string>
+    <string name="dns_speed_failed">Błąd</string>
+    <string name="dns_speed_plain">Jawny UDP</string>
+    <string name="dns_speed_fastest">Najszybszy</string>
     <string name="dns_leak_test_btn">Sprawdź wyciek DNS</string>
     <string name="dns_leak_test_desc">Upewnij się, że zapytania DNS są bezpiecznie szyfrowane i nie wyciekają do dostawcy internetu</string>
     <string name="dns_leak_status_secure">Bezpiecznie (brak wycieków)</string>

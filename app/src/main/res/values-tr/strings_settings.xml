@@ -168,6 +168,14 @@ Veri toplama yok. İzleme yok.&quot;</string>
     <string name="trusted_networks_use_system_dns_toggle">Güvenilir ağlarda sistem DNS\'ini kullan</string>
     <string name="trusted_networks_use_system_dns_desc">Reklam engellemeyi etkin tutar, ancak dahili alan adlarını çözmek için Wi-Fi ağının yerel DNS sunucusunu kullanır.</string>
     <string name="dns_leak_test_title">DNS Sızıntı Testi</string>
+    <string name="dns_speed_title">DNS hız testi</string>
+    <string name="dns_speed_description">Her sunucuda example.com için yapılan üç sorgunun ortanca süresini karşılaştırın. Düşük değer daha hızlıdır. Test, ayarlarınızı değiştirmeden şifresiz DNS dahil sunuculara doğrudan bağlanır.</string>
+    <string name="dns_speed_all">Tüm sunucuları test et</string>
+    <string name="dns_speed_test_one">%1$s (%2$s) sunucusunu test et</string>
+    <string name="dns_speed_progress">Test ediliyor · %1$d / %2$d</string>
+    <string name="dns_speed_failed">Başarısız</string>
+    <string name="dns_speed_plain">Şifresiz UDP</string>
+    <string name="dns_speed_fastest">En hızlı</string>
     <string name="dns_leak_test_btn">DNS Sızıntısını Kontrol Et</string>
     <string name="dns_leak_test_desc">DNS sorgularınızın güvenli bir şekilde şifrelendiğini ve İSS\'nize sızmadığını doğrulayın</string>
     <string name="dns_leak_status_secure">Güvenli (Sızıntı Yok)</string>

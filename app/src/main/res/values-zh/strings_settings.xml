@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">在受信任的网络上使用系统DNS</string>
     <string name="trusted_networks_use_system_dns_desc">保持广告拦截开启，但使用Wi-Fi网络的本地DNS服务器解析内部域名。</string>
     <string name="dns_leak_test_title">DNS泄漏测试</string>
+    <string name="dns_speed_title">DNS 速度测试</string>
+    <string name="dns_speed_description">比较每台服务器三次查询 example.com 的耗时中位数，数值越低越快。测试会直接连接服务器（包括未加密的 DNS），不会更改设置。</string>
+    <string name="dns_speed_all">测试所有服务器</string>
+    <string name="dns_speed_test_one">测试 %1$s（%2$s）</string>
+    <string name="dns_speed_progress">正在测试 · %1$d/%2$d</string>
+    <string name="dns_speed_failed">失败</string>
+    <string name="dns_speed_plain">明文 UDP</string>
+    <string name="dns_speed_fastest">最快</string>
     <string name="dns_leak_test_btn">检查DNS泄漏</string>
     <string name="dns_leak_test_desc">验证您的DNS查询是否已安全加密且未泄漏给网络运营商(ISP)</string>
     <string name="dns_leak_status_secure">安全（无泄漏）</string>

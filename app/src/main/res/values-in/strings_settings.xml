@@ -168,6 +168,14 @@
     <string name="trusted_networks_use_system_dns_desc">Tetap aktifkan pemblokiran iklan namun gunakan server DNS lokal jaringan Wi-Fi untuk menyelesaikan domain internal.</string>
     <string name="dns_leak_test_title">Uji Kebocoran DNS</string>
     <string name="dns_leak_test_btn">Periksa Kebocoran DNS</string>
+    <string name="dns_speed_title">Uji kecepatan DNS</string>
+    <string name="dns_speed_description">Bandingkan median waktu dari tiga pencarian example.com per server. Makin rendah, makin cepat. Pengujian menghubungi server secara langsung, termasuk DNS biasa, tanpa mengubah pengaturan Anda.</string>
+    <string name="dns_speed_all">Uji semua server</string>
+    <string name="dns_speed_test_one">Uji %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Menguji · %1$d dari %2$d</string>
+    <string name="dns_speed_failed">Gagal</string>
+    <string name="dns_speed_plain">UDP biasa</string>
+    <string name="dns_speed_fastest">Tercepat</string>
     <string name="dns_leak_test_desc">Verifikasi bahwa kueri DNS Anda dienkripsi dengan aman dan tidak bocor ke ISP Anda</string>
     <string name="dns_leak_status_secure">Aman (Tidak Ada Kebocoran)</string>
     <string name="dns_leak_status_leaked">Kebocoran DNS Terdeteksi!</string>

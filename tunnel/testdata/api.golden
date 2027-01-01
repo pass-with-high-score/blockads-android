@@ -232,6 +232,7 @@ func ParseTrojanURI(rawURI string) (string, error)
 func ParseVlessURI(rawURI string) (string, error)
 func ParseVmessURI(rawURI string) (string, error)
 var ParseWgConfigJSON func(jsonStr string) (*internal/wireguard.WgConfig, error)
+func ProbeDNSLatency(protocol string, primary string, endpoint string, relay string) int64
 const ProtocolDoH internal/dns.DNSProtocol = 1
 const ProtocolDoH3 internal/dns.DNSProtocol = 5
 const ProtocolDoQ internal/dns.DNSProtocol = 3

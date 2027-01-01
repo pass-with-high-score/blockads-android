@@ -54,6 +54,7 @@ fun ActiveDnsHeroCard(
     fallbackDns: String,
     onEditFallback: () -> Unit,
     onTestDnsLeak: () -> Unit = {},
+    speedControls: @Composable () -> Unit = {},
     @DrawableRes providerIconRes: Int? = null,
     modifier: Modifier = Modifier
 ) {
@@ -210,6 +211,7 @@ fun ActiveDnsHeroCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
             Spacer(modifier = Modifier.height(10.dp))
 
+            speedControls()
             androidx.compose.material3.OutlinedButton(
                 onClick = onTestDnsLeak,
                 modifier = Modifier.fillMaxWidth(),

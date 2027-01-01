@@ -21,8 +21,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
+import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.DnsProviders
 import app.pwhs.blockads.ui.component.LocalFloatingBottomBarPadding
 import app.pwhs.blockads.ui.dnsprovider.component.ActiveDnsHeroCard
@@ -44,6 +47,12 @@ import app.pwhs.blockads.ui.dnsprovider.component.DohBypassCard
 import app.pwhs.blockads.ui.dnsprovider.component.FallbackDnsBottomSheet
 import app.pwhs.blockads.ui.dnsprovider.component.FallbackDnsCard
 import app.pwhs.blockads.ui.dnsprovider.component.WebRtcLeakCard
+import app.pwhs.blockads.ui.dnsprovider.speed.DnsSpeedIntent
+import app.pwhs.blockads.ui.dnsprovider.speed.DnsSpeedProbe
+import app.pwhs.blockads.ui.dnsprovider.speed.SpeedControls
+import app.pwhs.blockads.ui.dnsprovider.speed.SpeedReading
+import app.pwhs.blockads.ui.dnsprovider.speed.DnsSpeedViewModel
+import app.pwhs.blockads.ui.dnsprovider.speed.speedTargets
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +69,12 @@ fun DnsProviderScreen(
     var showLeakTestSheet by remember { androidx.compose.runtime.mutableStateOf(false) }
     val leakViewModel: app.pwhs.blockads.ui.dnsprovider.leak.DnsLeakTestViewModel = koinViewModel()
     val leakState by leakViewModel.uiState.collectAsStateWithLifecycle()
+    val speedViewModel: DnsSpeedViewModel = koinViewModel()
+    val speedState by speedViewModel.state.collectAsStateWithLifecycle()
+    val targets = remember(state) { state.speedTargets() }
+    DisposableEffect(speedViewModel) {
+        onDispose { speedViewModel.onIntent(DnsSpeedIntent.Cancel) }
+    }
 
     LaunchedEffect(viewModel.effects) {
         viewModel.effects.collect { effect ->
@@ -77,6 +92,11 @@ fun DnsProviderScreen(
         } else {
             DnsProviders.ALL_PROVIDERS.filter { it.category == state.selectedCategory }
         }
+    }
+
+    val fastest = remember(speedState, filteredProviders, state.selectedTab, targets) {
+        if (state.selectedTab == 0) speedState.fastestBuiltIn(filteredProviders)
+        else speedState.fastest(targets)
     }
 
     Scaffold(
@@ -132,6 +152,11 @@ fun DnsProviderScreen(
                     endpoint = state.activeEndpoint,
                     fallbackDns = state.fallbackDns,
                     providerIconRes = state.activeProviderIconRes,
+                    speedControls = {
+                        if (DnsSpeedProbe.available) {
+                            SpeedControls(targets, speedState, speedViewModel::onIntent)
+                        }
+                    },
                     onEditFallback = { viewModel.onIntent(DnsProviderUiIntent.OpenFallbackSheet) },
                     onTestDnsLeak = {
                         leakViewModel.onIntent(app.pwhs.blockads.ui.dnsprovider.leak.DnsLeakTestUiIntent.StartTest)
@@ -162,6 +187,9 @@ fun DnsProviderScreen(
                     DnsProviderGroupCard(
                         providers = filteredProviders,
                         selectedProviderId = state.selectedProviderId,
+                        speedState = speedState,
+                        fastest = fastest,
+                        onRetry = { speedViewModel.onIntent(DnsSpeedIntent.Start(listOf(it))) },
                         onSelectProvider = { viewModel.onIntent(DnsProviderUiIntent.SelectProvider(it)) }
                     )
                 }
@@ -170,6 +198,13 @@ fun DnsProviderScreen(
                 item {
                     CustomDnsTabContent(
                         isCustomActive = state.isCustomDns,
+                        speedReading = {
+                            targets.firstOrNull { it.id == AppPreferences.CUSTOM_DNS_PROVIDER_ID }?.let { target ->
+                                SpeedReading(target, speedState, target in fastest, onRetry = {
+                                    speedViewModel.onIntent(DnsSpeedIntent.Start(listOf(it)))
+                                })
+                            }
+                        },
                         currentProtocol = state.activeProtocol,
                         currentEndpoint = state.customDnsDisplay,
                         currentRelayUrl = state.odohRelayUrl,

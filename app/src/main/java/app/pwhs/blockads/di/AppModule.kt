@@ -9,6 +9,8 @@ import app.pwhs.blockads.data.remote.api.CustomFilterApi
 import app.pwhs.blockads.data.repository.CustomFilterManager
 import app.pwhs.blockads.data.repository.FilterListRepository
 import app.pwhs.blockads.ui.dnsprovider.DnsProviderViewModel
+import app.pwhs.blockads.ui.dnsprovider.speed.DnsSpeedProbe
+import app.pwhs.blockads.ui.dnsprovider.speed.DnsSpeedViewModel
 import app.pwhs.blockads.ui.filter.detail.FilterDetailViewModel
 import app.pwhs.blockads.ui.filter.overlap.FilterOverlapViewModel
 import app.pwhs.blockads.ui.filter.FilterSetupViewModel
@@ -241,6 +243,7 @@ val appModule = module {
             application = androidApplication()
         )
     }
+    viewModel { DnsSpeedViewModel(DnsSpeedProbe(androidContext(), get())::measure) }
     viewModel {
         AppManagementViewModel(
             appPrefs = get(),

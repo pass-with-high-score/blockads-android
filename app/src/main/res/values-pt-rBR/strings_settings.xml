@@ -236,6 +236,14 @@
     <string name="trusted_networks_use_system_dns_toggle">Usar DNS do sistema em redes confiáveis</string>
     <string name="trusted_networks_use_system_dns_desc">Manter o bloqueio de anúncios ativo, mas usar o servidor DNS local da rede Wi-Fi para resolver domínios internos.</string>
     <string name="dns_leak_test_title">Teste de vazamento de DNS</string>
+    <string name="dns_speed_title">Teste de velocidade do DNS</string>
+    <string name="dns_speed_description">Compare a mediana dos tempos de três consultas de example.com por servidor. Quanto menor, mais rápido. O teste contata os servidores diretamente, inclusive por DNS sem criptografia, sem alterar suas configurações.</string>
+    <string name="dns_speed_all">Testar todos os servidores</string>
+    <string name="dns_speed_test_one">Testar %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Testando · %1$d de %2$d</string>
+    <string name="dns_speed_failed">Falha</string>
+    <string name="dns_speed_plain">UDP sem criptografia</string>
+    <string name="dns_speed_fastest">Mais rápido</string>
     <string name="dns_leak_test_btn">Verificar vazamento de DNS</string>
     <string name="dns_leak_test_desc">Verifique se suas consultas DNS estão criptografadas com segurança e não vazando para o seu provedor</string>
     <string name="dns_leak_status_secure">Seguro (Sem vazamentos)</string>

@@ -168,6 +168,14 @@
     <string name="trusted_networks_use_system_dns_toggle">استخدام DNS النظام في الشبكات الموثوقة</string>
     <string name="trusted_networks_use_system_dns_desc">الإبقاء على حظر الإعلانات مفعلاً ولكن استخدام خادم DNS المحلي لشبكة Wi-Fi لحل النطاقات الداخلية.</string>
     <string name="dns_leak_test_title">اختبار تسريب DNS</string>
+    <string name="dns_speed_title">اختبار سرعة DNS</string>
+    <string name="dns_speed_description">قارن الزمن الوسيط لثلاثة استعلامات عن example.com لكل خادم. الزمن الأقل أسرع. يتصل الاختبار بالخوادم مباشرة، بما فيها خوادم DNS غير المشفّر، دون تغيير الإعدادات.</string>
+    <string name="dns_speed_all">اختبار كل الخوادم</string>
+    <string name="dns_speed_test_one">اختبار %1$s (%2$s)</string>
+    <string name="dns_speed_progress">جارٍ الاختبار · %1$d من %2$d</string>
+    <string name="dns_speed_failed">فشل</string>
+    <string name="dns_speed_plain">UDP غير مشفّر</string>
+    <string name="dns_speed_fastest">الأسرع</string>
     <string name="dns_leak_test_btn">فحص تسريب DNS</string>
     <string name="dns_leak_test_desc">التحقق من أن استعلامات DNS مشفرة بأمان ولا تتسرب إلى مزود خدمة الإنترنت (ISP)</string>
     <string name="dns_leak_status_secure">آمن (لا يوجد تسريب)</string>

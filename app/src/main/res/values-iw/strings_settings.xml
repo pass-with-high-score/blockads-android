@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">שימוש ב-DNS של המערכת ברשתות מהימנות</string>
     <string name="trusted_networks_use_system_dns_desc">השארת חסימת הפרסומות פעילה תוך שימוש בשרת ה-DNS המקומי של רשת ה-Wi-Fi לפענוח דומיינים פנימיים.</string>
     <string name="dns_leak_test_title">בדיקת דליפת DNS</string>
+    <string name="dns_speed_title">בדיקת מהירות DNS</string>
+    <string name="dns_speed_description">השוואת חציון זמני התגובה של שלוש שאילתות עבור example.com בכל שרת. זמן קצר יותר מעיד על מהירות גבוהה יותר. הבדיקה פונה ישירות לשרתים, כולל דרך DNS לא מוצפן, בלי לשנות את ההגדרות.</string>
+    <string name="dns_speed_all">בדיקת כל השרתים</string>
+    <string name="dns_speed_test_one">בדיקת %1$s (%2$s)</string>
+    <string name="dns_speed_progress">בבדיקה · %1$d מתוך %2$d</string>
+    <string name="dns_speed_failed">נכשל</string>
+    <string name="dns_speed_plain">UDP לא מוצפן</string>
+    <string name="dns_speed_fastest">המהיר ביותר</string>
     <string name="dns_leak_test_btn">בדוק דליפת DNS</string>
     <string name="dns_leak_test_desc">ודא ששאילתות ה-DNS שלך מוצפנות בצורה מאובטחת ואינן דולפות לספק האינטרנט שלך</string>
     <string name="dns_leak_status_secure">מאובטח (אין דליפה)</string>

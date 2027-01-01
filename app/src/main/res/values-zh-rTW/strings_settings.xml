@@ -124,6 +124,14 @@
     <string name="dns_custom_save">儲存</string>
     <string name="dns_custom_cancel">取消</string>
     <string name="dns_leak_test_title">DNS 洩漏測試</string>
+    <string name="dns_speed_title">DNS 速度測試</string>
+    <string name="dns_speed_description">比較每台伺服器查詢 example.com 三次的耗時中位數，數值越低越快。測試會直接連線至伺服器（包括未加密的 DNS），不會變更設定。</string>
+    <string name="dns_speed_all">測試所有伺服器</string>
+    <string name="dns_speed_test_one">測試 %1$s（%2$s）</string>
+    <string name="dns_speed_progress">測試中 · %1$d/%2$d</string>
+    <string name="dns_speed_failed">失敗</string>
+    <string name="dns_speed_plain">明文 UDP</string>
+    <string name="dns_speed_fastest">最快</string>
     <string name="dns_leak_test_btn">檢查 DNS 洩漏</string>
     <string name="dns_leak_test_desc">驗證您的 DNS 查詢是否已安全加密，且未洩漏給網際網路服務供應商 (ISP)</string>
     <string name="dns_leak_status_secure">安全（無洩漏）</string>

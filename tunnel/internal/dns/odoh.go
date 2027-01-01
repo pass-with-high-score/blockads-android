@@ -60,6 +60,10 @@ func (c *odohConfigCache) invalidate() {
 
 // queryODoH sends a DNS query using Oblivious DoH (RFC 9230).
 func (r *Resolver) queryODoH(rawQuery []byte, targetURL, relayURL string) ([]byte, error) {
+	return r.exchangeODoH(context.Background(), rawQuery, targetURL, relayURL)
+}
+
+func (r *Resolver) exchangeODoH(ctx context.Context, rawQuery []byte, targetURL, relayURL string) ([]byte, error) {
 	if targetURL == "" {
 		return nil, fmt.Errorf("ODoH target URL not configured")
 	}
@@ -67,25 +71,25 @@ func (r *Resolver) queryODoH(rawQuery []byte, targetURL, relayURL string) ([]byt
 		return nil, fmt.Errorf("ODoH relay URL not configured")
 	}
 
-	config, err := r.getOrFetchODoHConfig(targetURL)
+	config, err := r.getOrFetchODoHConfig(ctx, targetURL)
 	if err != nil {
 		return nil, fmt.Errorf("ODoH config: %w", err)
 	}
 
-	ans, err := r.executeODoHQuery(rawQuery, targetURL, relayURL, config)
+	ans, err := r.executeODoHQuery(ctx, rawQuery, targetURL, relayURL, config)
 	if err != nil && strings.Contains(err.Error(), "401") {
 		// Key might have rotated, invalidate cache and retry once
 		r.odohCache.invalidate()
-		freshConfig, fetchErr := r.getOrFetchODoHConfig(targetURL)
+		freshConfig, fetchErr := r.getOrFetchODoHConfig(ctx, targetURL)
 		if fetchErr == nil {
-			return r.executeODoHQuery(rawQuery, targetURL, relayURL, freshConfig)
+			return r.executeODoHQuery(ctx, rawQuery, targetURL, relayURL, freshConfig)
 		}
 	}
 
 	return ans, err
 }
 
-func (r *Resolver) getOrFetchODoHConfig(targetURL string) (odoh.ObliviousDoHConfigContents, error) {
+func (r *Resolver) getOrFetchODoHConfig(parent context.Context, targetURL string) (odoh.ObliviousDoHConfigContents, error) {
 	if cfg, ok := r.odohCache.get(targetURL); ok {
 		return cfg, nil
 	}
@@ -96,7 +100,7 @@ func (r *Resolver) getOrFetchODoHConfig(targetURL string) (odoh.ObliviousDoHConf
 	}
 
 	configEndpoint := fmt.Sprintf("%s://%s/.well-known/odohconfigs", u.Scheme, u.Host)
-	ctx, cancel := context.WithTimeout(context.Background(), connectTimeout)
+	ctx, cancel := context.WithTimeout(parent, connectTimeout)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, "GET", configEndpoint, nil)
@@ -134,6 +138,7 @@ func (r *Resolver) getOrFetchODoHConfig(targetURL string) (odoh.ObliviousDoHConf
 }
 
 func (r *Resolver) executeODoHQuery(
+	parent context.Context,
 	rawQuery []byte,
 	targetURL string,
 	relayURL string,
@@ -157,7 +162,7 @@ func (r *Resolver) executeODoHQuery(
 
 	relayReqURL := buildODoHRelayURL(relayURL, u.Host, targetPath)
 
-	ctx, cancel := context.WithTimeout(context.Background(), queryTimeoutODoH)
+	ctx, cancel := context.WithTimeout(parent, queryTimeoutODoH)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, "POST", relayReqURL, bytes.NewReader(queryBody))

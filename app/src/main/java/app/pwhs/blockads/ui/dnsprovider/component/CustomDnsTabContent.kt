@@ -44,7 +44,8 @@ fun CustomDnsTabContent(
     onConfigure: () -> Unit,
     @DrawableRes detectedBrandIconRes: Int? = null,
     detectedBrandName: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    speedReading: @Composable () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         SettingsCard {
@@ -99,6 +100,7 @@ fun CustomDnsTabContent(
                     }
                 }
 
+                speedReading()
                 if (isCustomActive && currentEndpoint.isNotBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(

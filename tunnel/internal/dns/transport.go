@@ -20,6 +20,10 @@ import (
 
 // queryDoH sends a DNS query via DNS-over-HTTPS (RFC 8484 POST).
 func (r *Resolver) queryDoH(rawQuery []byte, dohURL string) ([]byte, error) {
+	return r.exchangeDoH(context.Background(), rawQuery, dohURL)
+}
+
+func (r *Resolver) exchangeDoH(parent context.Context, rawQuery []byte, dohURL string) ([]byte, error) {
 	if dohURL == "" {
 		return nil, fmt.Errorf("DoH URL not configured")
 	}
@@ -36,7 +40,7 @@ func (r *Resolver) queryDoH(rawQuery []byte, dohURL string) ([]byte, error) {
 		req.Header.Set("Content-Type", "application/dns-message")
 		req.Header.Set("Accept", "application/dns-message")
 
-		ctx, cancel := context.WithTimeout(context.Background(), queryTimeoutDoH)
+		ctx, cancel := context.WithTimeout(parent, queryTimeoutDoH)
 		req = req.WithContext(ctx)
 
 		client := r.getHTTPClient()
@@ -138,13 +142,17 @@ func (r *Resolver) queryDoT(rawQuery []byte, server string) ([]byte, error) {
 		}
 	}
 
+	return exchangeDoT(conn, host, rawQuery, time.Now().Add(queryTimeoutDoT))
+}
+
+func exchangeDoT(conn net.Conn, host string, rawQuery []byte, deadline time.Time) ([]byte, error) {
 	tlsConn := tls.Client(conn, &tls.Config{
 		ServerName: host,
 		MinVersion: tls.VersionTLS12,
 	})
 	defer tlsConn.Close()
 
-	tlsConn.SetDeadline(time.Now().Add(queryTimeoutDoT))
+	tlsConn.SetDeadline(deadline)
 
 	if err := tlsConn.Handshake(); err != nil {
 		return nil, fmt.Errorf("DoT TLS handshake: %w", err)
@@ -396,6 +404,10 @@ func isTimeoutErr(err error) bool {
 
 // queryDoH3 sends a DNS query via DNS-over-HTTP/3 (RFC 9114 / RFC 8484 over HTTP/3).
 func (r *Resolver) queryDoH3(rawQuery []byte, dohURL string) ([]byte, error) {
+	return r.exchangeDoH3(context.Background(), rawQuery, dohURL, true)
+}
+
+func (r *Resolver) exchangeDoH3(ctx context.Context, rawQuery []byte, dohURL string, allowFallback bool) ([]byte, error) {
 	if dohURL == "" {
 		return nil, fmt.Errorf("DoH3 URL not configured")
 	}
@@ -416,8 +428,8 @@ func (r *Resolver) queryDoH3(rawQuery []byte, dohURL string) ([]byte, error) {
 		req.Header.Set("Content-Type", "application/dns-message")
 		req.Header.Set("Accept", "application/dns-message")
 
-		ctx, cancel := context.WithTimeout(context.Background(), queryTimeoutDoH)
-		req = req.WithContext(ctx)
+		attemptCtx, cancel := context.WithTimeout(ctx, queryTimeoutDoH)
+		req = req.WithContext(attemptCtx)
 
 		client := r.getH3Client()
 		resp, err = client.Do(req)
@@ -427,6 +439,9 @@ func (r *Resolver) queryDoH3(rawQuery []byte, dohURL string) ([]byte, error) {
 		}
 
 		cancel()
+		if !allowFallback {
+			return nil, err
+		}
 		if attempt == 1 {
 			time.Sleep(10 * time.Millisecond)
 			continue

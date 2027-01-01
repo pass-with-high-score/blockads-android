@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">Использовать системный DNS в доверенных сетях</string>
     <string name="trusted_networks_use_system_dns_desc">Сохранять блокировку рекламы, но использовать локальный DNS-сервер сети Wi-Fi для разрешения внутренних доменов.</string>
     <string name="dns_leak_test_title">Проверка утечки DNS</string>
+    <string name="dns_speed_title">Тест скорости DNS</string>
+    <string name="dns_speed_description">Сравните медианное время трёх запросов к example.com для каждого сервера. Чем меньше, тем быстрее. Тест обращается к серверам напрямую, в том числе по незашифрованному DNS, не меняя настройки.</string>
+    <string name="dns_speed_all">Проверить все серверы</string>
+    <string name="dns_speed_test_one">Проверить %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Проверка · %1$d из %2$d</string>
+    <string name="dns_speed_failed">Ошибка</string>
+    <string name="dns_speed_plain">Открытый UDP</string>
+    <string name="dns_speed_fastest">Самый быстрый</string>
     <string name="dns_leak_test_btn">Проверить утечку DNS</string>
     <string name="dns_leak_test_desc">Убедитесь, что ваши DNS-запросы безопасно зашифрованы и не утекают провайдеру</string>
     <string name="dns_leak_status_secure">Безопасно (утечек нет)</string>

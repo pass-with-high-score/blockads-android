@@ -48,6 +48,16 @@ There is a third mode, `-Ptunnel.source=prebuilt`, for when you have already pro
 
 CI builds from source on every PR, so changes to `tunnel/` are always compiled and tested. F-Droid builds from source too, since it must build everything it ships. Release builds (`deploy.yml`) use the pinned, checksum-verified published artifact.
 
+## DNS server latency testing
+
+In **DNS Server**, start a speed test to compare the built-in entries and the active custom server, if any. Each row tests only its configured protocol. The test does not switch servers or use the configured fallback. The built-in list marks the lowest successful time in the visible category, including ties. System Default is measured but never ranked. A custom server earns the badge only if it matches or beats the fastest eligible built-in result, or if it is the only eligible result.
+
+Each sample sends an `example.com` A query with a fresh resolver. The displayed value is the median of three successful lookups, including connection setup and, for ODoH, configuration retrieval. It measures cold lookup latency on the current network, not throughput or steady-state performance. Upstream DNS caches can still affect the result. HTTP/3 probes do not fall back to HTTP/2. Each sample has a two-second timeout; up to four servers are tested concurrently. Cancel restores the prior results and prevents further samples. An already running native lookup can finish.
+
+Tests run only on request and contact the listed services directly, including unencrypted UDP for plain DNS. The app does not use browsing history as input. Results are held in memory and are not saved to settings.
+
+To test before the next published tunnel bump, use `./gradlew -Ptunnel.source=local :app:assembleGithubDebug` or the prebuilt mode described above. Builds using a pinned tunnel without `probeDNSLatency` hide the test controls.
+
 ## Publishing a new tunnel
 
 `.github/workflows/update_tunnel.yml` does this automatically when `tunnel/` changes on `main`. It builds the AAR reproducibly, publishes it as a release, and opens a PR bumping the version and checksum — two lines of text rather than 19MB of binary.

@@ -167,6 +167,14 @@
     <string name="trusted_networks_use_system_dns_toggle">Používat systémový DNS v důvěryhodných sítích</string>
     <string name="trusted_networks_use_system_dns_desc">Ponechat blokování reklam aktivní, ale k překladu interních domén používat místní DNS server sítě Wi-Fi.</string>
     <string name="dns_leak_test_title">Test úniku DNS</string>
+    <string name="dns_speed_title">Test rychlosti DNS</string>
+    <string name="dns_speed_description">Porovnejte medián doby tří dotazů na example.com pro každý server. Nižší hodnota je lepší. Test se připojí přímo k serverům včetně nešifrovaného DNS a nezmění nastavení.</string>
+    <string name="dns_speed_all">Otestovat všechny servery</string>
+    <string name="dns_speed_test_one">Otestovat %1$s (%2$s)</string>
+    <string name="dns_speed_progress">Testování · %1$d z %2$d</string>
+    <string name="dns_speed_failed">Selhalo</string>
+    <string name="dns_speed_plain">Nešifrované UDP</string>
+    <string name="dns_speed_fastest">Nejrychlejší</string>
     <string name="dns_leak_test_btn">Zkontrolovat únik DNS</string>
     <string name="dns_leak_test_desc">Ověřte, že jsou vaše DNS dotazy bezpečně šifrovány a neunikají vašemu poskytovateli internetu</string>
     <string name="dns_leak_status_secure">Bezpečné (žádný únik)</string>
