@@ -8,6 +8,7 @@ import app.pwhs.blockads.R
 import app.pwhs.blockads.data.datastore.AppPreferences
 import app.pwhs.blockads.data.entities.WireGuardConfig
 import app.pwhs.blockads.utils.NetworkInfoHelper
+import app.pwhs.blockads.utils.CidrBlock
 import app.pwhs.blockads.utils.SubnetDecomposer
 import app.pwhs.blockads.utils.WgConfigIssue
 import app.pwhs.blockads.utils.wgRoutingFromPeers
@@ -33,12 +34,19 @@ class VpnTunnelBuilder(
     private val vpnService: VpnService,
     private val appPrefs: AppPreferences,
     private val hasIpv6Provider: () -> Boolean = { NetworkInfoHelper.hasRoutableIpv6(vpnService) },
-    private val hasLanFirewallRulesProvider: () -> Boolean = { false }
+    private val hasLanFirewallRulesProvider: () -> Boolean = { false },
+    private val physicalLanSubnetsProvider: () -> List<CidrBlock> = { NetworkInfoHelper.getPhysicalLanIpv4Subnets(vpnService) }
 ) {
     /** Tracks whether the last established direct-mode TUN included IPv6 (::/0). Null in WireGuard mode. */
     @Volatile
     var lastDirectAllowIpv6: Boolean? = null
         private set
+
+    @Volatile
+    private var lastDirectLanSubnets: List<CidrBlock>? = null
+
+    fun hasDirectLanSubnetsChanged(): Boolean =
+        lastDirectLanSubnets?.let { it != physicalLanSubnetsProvider().distinct().sortedBy { subnet -> subnet.start } } == true
 
     fun establish(whitelistedApps: Set<String>): TunnelResult {
         if (VpnService.prepare(vpnService) != null) {
@@ -189,6 +197,11 @@ class VpnTunnelBuilder(
                 // enter the Go tunnel so rules can be enforced; allowed LAN traffic is still
                 // dialed directly via protected sockets inside Go's FullTunnel handler.
                 val excludeLan = excludeLanPref && !tailscaleEnabled && !hasLanFirewallRules
+                val excludePhysicalLanForTailscale = excludeLanPref && tailscaleEnabled && !hasLanFirewallRules
+                val physicalLanSubnets = if (excludePhysicalLanForTailscale) {
+                    physicalLanSubnetsProvider().distinct().sortedBy { it.start }
+                } else emptyList()
+                lastDirectLanSubnets = if (excludePhysicalLanForTailscale) physicalLanSubnets else null
                 val preferredIp = runBlocking { appPrefs.preferredIPType.first() }
                 val allowIpv6 = when (preferredIp) {
                     AppPreferences.PREFERRED_IP_IPV4 -> false
@@ -212,7 +225,14 @@ class VpnTunnelBuilder(
                     b.addDnsServer("fd00::1")
                 }
                 if (allowIpv4) {
-                    addIpv4Routes(b, excludeLan)
+                    if (excludePhysicalLanForTailscale && physicalLanSubnets.isNotEmpty()) {
+                        // Keep tailnet and subnet-router ranges routed through Tailscale; bypass only
+                        // the directly connected Wi-Fi/Ethernet subnet so local devices stay reachable.
+                        addIpv4Routes(b, excludeLan = true, excludedSubnets =
+                            SubnetDecomposer.TAILSCALE_LAN_EXCLUDED_SUBNETS + physicalLanSubnets)
+                    } else {
+                        addIpv4Routes(b, excludeLan)
+                    }
                 }
                 if (allowIpv6) {
                     addIpv6Routes(b, excludeLan)
@@ -353,9 +373,17 @@ class VpnTunnelBuilder(
         }
     }
 
-    private fun addIpv4Routes(builder: VpnService.Builder, excludeLan: Boolean) {
+    private fun addIpv4Routes(
+        builder: VpnService.Builder,
+        excludeLan: Boolean,
+        excludedSubnets: List<CidrBlock> = SubnetDecomposer.DEFAULT_EXCLUDED_SUBNETS
+    ) {
         if (excludeLan) {
-            val routes = SubnetDecomposer.lanBypassRoutes
+            val routes = if (excludedSubnets == SubnetDecomposer.DEFAULT_EXCLUDED_SUBNETS) {
+                SubnetDecomposer.lanBypassRoutes
+            } else {
+                SubnetDecomposer.decompose(CidrBlock.parse("0.0.0.0/0"), excludedSubnets)
+            }
             Timber.d("Applying LAN bypass: adding ${routes.size} decomposed CIDR routes")
             for (route in routes) {
                 builder.addRoute(route.ipString, route.prefix)

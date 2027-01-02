@@ -88,6 +88,13 @@ object SubnetDecomposer {
         CidrBlock.parse("240.0.0.0/4")  // Reserved
     )
 
+    /** Ranges that should not enter a tunnel even when Tailscale needs other RFC1918 routes. */
+    val TAILSCALE_LAN_EXCLUDED_SUBNETS: List<CidrBlock> = DEFAULT_EXCLUDED_SUBNETS.filterNot {
+        it == CidrBlock.parse("10.0.0.0/8") ||
+            it == CidrBlock.parse("172.16.0.0/12") ||
+            it == CidrBlock.parse("192.168.0.0/16")
+    }
+
     /**
      * Recursively decomposes [baseBlock] by subtracting all [excludedBlocks].
      */
