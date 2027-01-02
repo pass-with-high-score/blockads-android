@@ -2727,33 +2727,6 @@
     "ipsUrl": "https://filter.pwhs.app/stevenblack_social.ips?v=1795350743"
   },
   {
-    "id": "urlhaus_malware",
-    "name": "URLhaus Malicious URL Blocklist",
-    "description": "Blocks malware distribution sites — updated frequently by abuse.ch",
-    "isEnabled": false,
-    "isBuiltIn": true,
-    "category": "security",
-    "ruleCount": 421,
-    "stats": {
-      "domains": 0,
-      "ips": 0,
-      "cosmetic": 0,
-      "cosmeticExceptions": 0,
-      "injectCss": 0,
-      "scriptlets": 0,
-      "scriptletExceptions": 0,
-      "blockPaths": 0,
-      "removeParams": 0
-    },
-    "downloadUrl": "https://filter.pwhs.app/urlhaus_abuse_hostfile_623edc34.zip?v=1792391612",
-    "originalUrl": "https://urlhaus.abuse.ch/downloads/hostfile/",
-    "bloomUrl": "https://filter.pwhs.app/urlhaus_abuse_hostfile_623edc34.bloom?v=1792391612",
-    "trieUrl": "https://filter.pwhs.app/urlhaus_abuse_hostfile_623edc34.trie?v=1792391612",
-    "cssUrl": "https://filter.pwhs.app/urlhaus_abuse_hostfile_623edc34.css?v=1792391612",
-    "scriptletsUrl": "https://filter.pwhs.app/urlhaus_abuse_hostfile_623edc34.scriptlets?v=1792391612",
-    "ipsUrl": "https://filter.pwhs.app/urlhaus_abuse_hostfile_623edc34.ips?v=1792391612"
-  },
-  {
     "id": "yoyo_adservers",
     "name": "Peter Lowe's Ad and tracking server list",
     "description": "Lightweight host-based ad and tracking server blocklist",
