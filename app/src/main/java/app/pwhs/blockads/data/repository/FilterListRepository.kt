@@ -618,11 +618,14 @@ class FilterListRepository(
             var completed = 0
 
             var totalCount = 0
+            var successfulDownloads = 0
+            var firstDownloadFailure: Throwable? = null
 
             for (filter in enabledBuiltIn) {
                 // Force download the binary files from the remote server
                 val result = downloadManager.downloadFilterList(filter, forceUpdate = true)
                 if (result.isSuccess) {
+                    successfulDownloads++
                     filterListDao.updateStats(
                         id = filter.id,
                         count = filter.ruleCount,
@@ -630,6 +633,9 @@ class FilterListRepository(
                     )
                     totalCount += filter.ruleCount
                 } else {
+                    if (firstDownloadFailure == null) {
+                        firstDownloadFailure = result.exceptionOrNull()
+                    }
                     Timber.e("Failed to force update built-in filter: ${filter.name}")
                 }
                 completed++
@@ -640,6 +646,17 @@ class FilterListRepository(
             invalidateCompiledSidecarCache()
             loadAllEnabledFilters()
             val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+            if (total > 0 && successfulDownloads == 0) {
+                val failure = firstDownloadFailure ?: IllegalStateException("No enabled filters were updated")
+                tx?.status = SpanStatus.INTERNAL_ERROR
+                tx?.finish()
+                AnalyticsTracker.trackUpdate(
+                    AnalyticsTracker.UpdateComponent.FILTERS,
+                    AnalyticsTracker.UpdateOutcome.FAILED,
+                    durationMs = elapsedMs,
+                )
+                return@withContext Result.failure(failure)
+            }
             tx?.status = SpanStatus.OK
             tx?.finish()
             AnalyticsTracker.trackUpdate(
