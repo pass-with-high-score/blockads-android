@@ -91,7 +91,6 @@ class FilterListRepositoryTest {
         assertEquals("https://cdn.example/EasyList.trie", row.trieUrl)
     }
 
-    @Ignore("known bug: forced update reports success when every download fails")
     @Test
     fun `force update fails when every enabled built-in download fails`() = runTest {
         catalog = "[${remote("EasyList", "https://easylist.to/easylist/easylist.txt")}]"
