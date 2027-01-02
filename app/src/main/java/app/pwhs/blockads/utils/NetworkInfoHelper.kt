@@ -33,6 +33,27 @@ data class CurrentNetworkInfo(
 
 object NetworkInfoHelper {
 
+    /** IPv4 prefixes on connected Wi-Fi/Ethernet networks, excluding the VPN itself. */
+    fun getPhysicalLanIpv4Subnets(context: Context): List<CidrBlock> {
+        return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return emptyList()
+            cm.allNetworks.flatMap { network ->
+                val caps = cm.getNetworkCapabilities(network) ?: return@flatMap emptyList()
+                if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                    !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                ) return@flatMap emptyList()
+                cm.getLinkProperties(network)?.linkAddresses.orEmpty().mapNotNull { linkAddress ->
+                    val address = linkAddress.address as? Inet4Address ?: return@mapNotNull null
+                    CidrBlock.parse("${address.hostAddress}/${linkAddress.prefixLength}")
+                }
+            }.distinct()
+        } catch (e: Exception) {
+            Timber.w(e, "Could not read physical LAN IPv4 subnets")
+            emptyList()
+        }
+    }
+
     fun getNetworkNameAndType(context: Context): Pair<String, CurrentNetworkType> {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return context.getString(R.string.proxy_hero_network_disconnected) to CurrentNetworkType.DISCONNECTED

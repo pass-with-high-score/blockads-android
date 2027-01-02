@@ -161,10 +161,31 @@ class VpnTunnelBuilderTest {
     }
 
     @Test
-    fun `excludeLan keeps full 0_0_0_0 route when Tailscale is enabled so subnet routers work`() {
+    fun `excludeLan bypasses only the physical subnet when Tailscale is enabled`() {
         excludeLan = true
         tailscaleEnabled = true
-        establish()
+        VpnTunnelBuilder(
+            service,
+            prefs,
+            hasIpv6Provider = { true },
+            physicalLanSubnetsProvider = { listOf(app.pwhs.blockads.utils.CidrBlock.parse("192.168.1.0/24")) }
+        ).establish(emptySet())
+        assertTrue("0.0.0.0/0" !in routes)
+        assertTrue("10.0.0.0/8" in routes)
+        assertTrue(routes.none { it.startsWith("192.168.1.") })
+    }
+
+    @Test
+    fun `Tailscale keeps LAN in tunnel when LAN firewall rules need to filter it`() {
+        excludeLan = true
+        tailscaleEnabled = true
+        VpnTunnelBuilder(
+            service,
+            prefs,
+            hasIpv6Provider = { true },
+            hasLanFirewallRulesProvider = { true },
+            physicalLanSubnetsProvider = { listOf(app.pwhs.blockads.utils.CidrBlock.parse("192.168.1.0/24")) }
+        ).establish(emptySet())
         assertTrue("0.0.0.0/0" in routes)
     }
 

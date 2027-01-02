@@ -202,6 +202,7 @@ class AdBlockVpnService : VpnService() {
                     engineCoordinator.handleLinkPropertiesChanged(goTunnelAdapter, linkProperties)
                 }
                 scheduleIpv6RouteReconcile()
+                scheduleLanRouteReconcile()
             },
             onPhysicalNetworkLostChanged = { lost -> session.onPhysicalNetworkLostChanged(lost) },
             onNetworkActiveChanged = { _ ->
@@ -489,6 +490,21 @@ class AdBlockVpnService : VpnService() {
             val nowHasIpv6 = app.pwhs.blockads.utils.NetworkInfoHelper.hasRoutableIpv6(this@AdBlockVpnService)
             if (tunnelBuilder.lastDirectAllowIpv6 == currentTunIpv6 && currentTunIpv6 != nowHasIpv6) {
                 Timber.d("Physical network IPv6 changed ($currentTunIpv6 -> $nowHasIpv6); restarting VPN to reconcile TUN routes")
+                session.restart()
+            }
+        }
+    }
+
+    private var lanReconcileJob: kotlinx.coroutines.Job? = null
+
+    private fun scheduleLanRouteReconcile() {
+        if (!isRunning || !::tunnelBuilder.isInitialized) return
+        lanReconcileJob?.cancel()
+        lanReconcileJob = serviceScope.launch {
+            // Wait for DHCP to publish the new physical subnet before comparing tunnel routes.
+            kotlinx.coroutines.delay(1500L)
+            if (isRunning && tunnelBuilder.hasDirectLanSubnetsChanged()) {
+                Timber.d("Physical LAN subnet changed; restarting VPN to reconcile Tailscale LAN bypass")
                 session.restart()
             }
         }
